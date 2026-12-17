@@ -1,6 +1,7 @@
 .PHONY: test iso boot
 test:
 	node tests/contracts.cjs
+	node scripts/whitepaper.cjs --check
 	python3 -B -m unittest discover -s tests -v
 	bash -n scripts/build
 	bash -n scripts/check-iso

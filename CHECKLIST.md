@@ -1,0 +1,60 @@
+# KLART OS · checklista för varje version
+
+En bock för källkod betyder att filen finns i förvaret. Ett godkänt startprov kräver separat dokumentation i [testprotokollet](docs/TESTPROTOKOLL.md). Ange alltid revision och SHA-256 för den ISO som testats.
+
+## 1. Utvecklingsunderlag
+
+- [x] Dokumentera produkt, arbetsflöden, gränser och mätmål i whitepaper.
+- [x] Välj Debian 13 trixie, amd64, Wayland och labwc.
+- [x] Lägg in paketlista, startprofil och installationsval i live-build.
+- [x] Lägg in lokal sökning, snabbanteckning och menyer.
+- [x] Skriv automatiska tester och kommandon för isolerade VM-prov.
+- [x] Kontrollera sammanhanget mellan paket, kortkommandon och byggflaggor med Node-kompatibel kontrollkod.
+- [ ] Kör hela make test på Linux och länka loggen.
+- [ ] Kontrollera att workflow körs på huvudgrenen och vid pull requests.
+
+## 2. Byggkandidat
+
+- [ ] Kör make iso från tom dist/ på en ren, isolerad amd64-maskin.
+- [ ] Kontrollera att kärna, initrd, installerare och SquashFS finns.
+- [ ] Kontrollera att systemets VERSION_CODENAME är trixie.
+- [ ] Kontrollera BIOS- och UEFI-poster i ISO:n.
+- [ ] Hämta artefakten på nytt. Kontrollera SHA256SUMS och spara build.txt.
+- [ ] Dokumentera aktuella paket och bedöm kända fel före installation.
+
+## 3. Start och installation
+
+- [ ] Starta Live i BIOS utan nät och utan skrivbar hårddisk.
+- [ ] Starta samma ISO i UEFI utan nät. Dokumentera Secure Boot separat.
+- [ ] Kontrollera automatisk liveinloggning, grafisk session, svenskt tangentbord och fungerande avslut.
+- [ ] Testa startmenyns installationsval med tom virtuell disk i båda lägen.
+- [ ] Säkerställ att partitionering kräver val av användaren.
+- [ ] Starta om utan ISO. Bekräfta att installationen använder det skapade kontot och att ingen liveinloggning finns kvar.
+- [ ] Spara en fil. Starta om en andra gång. Läs filen.
+- [ ] Kontrollera låsning, upplåsning, nätverk och uppdateringar efter installation.
+
+## 4. Fokus, filer och vardagsarbete
+
+- [ ] Öppna två utforskare och en terminal. Byt fokus utan mus.
+- [ ] Kontrollera att sökningen avbryts med Escape och att specialtecken i filnamn inte tolkas som kommandon.
+- [ ] Prova 50/50 och 70/30, anslut extern skärm och återgå till en skärm.
+- [ ] Skriv ÅÄÖ i en snabbanteckning, stäng direkt och kontrollera texten efter omstart på disk.
+- [ ] Simulera skrivfel i en isolerad hemkatalog. Fönstret får inte tappa osparad text.
+- [ ] Prova ljud, Wi-Fi, viloläge, batterilarm och återgång på vald laptop.
+- [ ] Dokumentera P50, P95 och tomgång enligt whitepapret.
+
+## 5. Fortsatt utveckling
+
+- [ ] Sök lokalt utan att vänta på långsamma kataloger. Lägg till exkludering och indexkontroll.
+- [ ] Prova reversibelt fokusläge och Super + 4 med två mappar och en terminal.
+- [ ] Prova miniatyrer med integritetsskydd och frigöring vid låsning.
+- [ ] Lägg till diagnostik, dynamiska snabbval och kontroll över notiser.
+- [ ] Utvärdera egen utforskare med inställningsflikar mot Thunar på samma data.
+- [ ] Lägg optimeringsförslag i separat gren med testlogg, referensmätning och återställningsplan.
+
+## 6. Utgåva
+
+- [ ] Stäng alla fel som kan förstöra data eller förhindra start.
+- [ ] Granska firmware, licenser, källkodstillgång och omfördelningsvillkor.
+- [ ] Publicera validerad ISO, signerad kontrollsumma, kända begränsningar och installationstext i privat GitHub Release.
+- [ ] Verifiera hämtning och omstart från just den publicerade filen.

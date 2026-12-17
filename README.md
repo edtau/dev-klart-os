@@ -1,6 +1,88 @@
 # KLART OS
 
-Ett tangentbordsstyrt, lokalt Linuxskrivbord för koncentrerat arbete.
-Basen är Debian 13 (trixie) för amd64, Wayland och labwc.
+Ett lokalt Linuxskrivbord för koncentrerat arbete. **Debian 13 (trixie) · amd64 · Wayland · labwc**.
 
-**Status** Projektet är under utveckling. Målet är en hybrid-ISO som kan köras från USB och installeras på disk. Ingen utgåva har verifierats ännu.
+[Whitepaper](docs/WHITEPAPER.md) · [PDF, 12 sidor](docs/KLART_OS_Whitepaper.pdf) · [Checklista](CHECKLIST.md) · [Provprotokoll](docs/TESTPROTOKOLL.md) · [Byggloggar och artefakter](https://github.com/edtau/dev-klart-os/actions/workflows/live.yml)
+
+> Utvecklingsversion 0.1. Ingen ISO är godkänd för installation på en arbetsdator. Testa först på en tom virtuell disk. Ett grönt bygge säger inget om huruvida installationen och omstarten har lyckats.
+
+## 1. Vad finns här?
+
+| Område | Nuvarande kod | Fortsatt utveckling |
+|---|---|---|
+| Bas | Debian live-build, Debian Installer i live-läge, svensk liveprofil | Verifiering på BIOS, UEFI och fysisk dator |
+| Skrivbord | Labwc, enfärgad bakgrund, högerklicksmeny, tangentbindningar | Miniatyrer, dynamiska värden, skärmanpassning |
+| Sök | Fuzzel, GIO och begränsad lokal filsökning | Asynkront filindex och mätning av svarstid |
+| Filer och text | Thunar, Foot, Mousepad, GTK-snabbanteckning | Egen utforskare och integrerade inställningsflikar |
+| Fokus | Helskärm, halvor och 70/30 per fönster | Återställbar fönstergrupp, Super + 4 |
+| Kvalitet | Testkod, statiska kontroller, ISO-granskning och QEMU-kommandon | Genomförd installation med publicerat provprotokoll |
+
+Källkod och byggrecept ligger här. Debians egna paket hämtas från Debian under bygget. De stora binärfilerna ingår inte i Git-historiken. Programmen använder Debian main och firmware kan komma från non-free-firmware. Versionsvalet följer säkerhetsuppdateringar inom trixie. Ingen garanti om byteidentiska nybyggen ges.
+
+## 2. Hämta eller bygg en testkandidat
+
+Öppna **Actions → Debian Live**. En lyckad byggkörning ger en zip under **Artifacts** i 14 dagar. Om det saknas lyckad körning finns ännu ingen bekräftad nedladdning. Den manuella vägen är **Run workflow → main**. En granskad version ska senare läggas under [Releases](https://github.com/edtau/dev-klart-os/releases) med kontrollsumma och provprotokoll.
+
+Packa upp artefakten i en tom katalog `dist/`. Kontrollera att `SHA256SUMS` avser `klart-os-trixie-amd64.iso`. Kör från projektroten.
+
+```sh
+(cd dist && sha256sum --check SHA256SUMS)
+```
+
+Kontrollsumman upptäcker skadade nedladdningar. Den utgör inget separat bevis för avsändaren.
+
+### Eget bygge
+
+Använd en isolerad Linuxmaskin för amd64 med Git, GNU Make, Python 3.11 eller senare, Node.js 20 eller senare, Bash, Docker och gott om ledigt utrymme. Installera QEMU för lokala startprov. På Debian 13 kan verktygen installeras med följande kommandon.
+
+```sh
+sudo apt update
+sudo apt install git make python3 nodejs docker.io qemu-system-x86 qemu-utils ovmf
+git clone https://github.com/edtau/dev-klart-os.git
+cd dev-klart-os
+make test
+make iso
+```
+
+Docker måste vara tillgängligt för den som kör bygget. `make iso` kör ett privilegierat byggsteg för de monteringar som live-build behöver. Kör bara granskad kod på en avskild byggmaskin. Ingen fysisk måldisk ska anslutas. Bygget avbryts om dist/ redan innehåller filer. Flytta tidigare resultat innan ett nytt bygge.
+
+Efter lyckat bygge innehåller dist/ ISO, SHA256SUMS, build.txt och packages.status. Den sista filen är statusdatabasen hämtad från den färdiga SquashFS-avbilden.
+
+## 3. Prova livesystemet och installationen
+
+| Kommando | Utförande |
+|---|---|
+| `make boot` | Välj Live. Ingen skrivbar hårddisk eller nätverksanslutning kopplas till gästen. |
+| `make install-test` | Välj installationsalternativet i ISO:ns startmeny. Installera endast på den nya virtuella disken på 32 GiB. |
+| `make disk-test` | Efter att QEMU stängts vid omstart, starta från samma disk utan ISO. Logga in med det skapade kontot. |
+
+Installation sker via Debian Installer från startmenyn på samma medium. Om du befinner dig i liveskrivbordet startar du om och väljer installation. Räkna inte med att ändringar och text från livesessionen sparas. Välj ett svenskt tangentbord i installationsguiden för att matcha prototypen.
+
+Testdisken är `build/test.qcow2`. Kör aldrig två prov mot samma disk samtidigt. Kommandona förutsätter QEMU:s vanliga BIOS. För UEFI används ett separat prov enligt [protokollet](docs/TESTPROTOKOLL.md). Kör installerad gäst två gånger och kontrollera att en sparad fil ligger kvar. Inga skrivkommandon mot USB eller datorns riktiga diskar behövs.
+
+## 4. Arbeta med tangentbordet
+
+Super är vanligtvis tangenten med en Windows-symbol.
+
+| Genväg | Funktion i koden |
+|---|---|
+| Super + Space | Sök i program, lokala filer och inställningar |
+| Super + Escape | Systemmeny, även via högerklick på skrivbordet |
+| Super + E / T / N | Thunar / Foot / Mousepad |
+| Super + S | Snabbanteckning. Escape sparar och stänger. |
+| Super + I | Nätverk, Wi-Fi, ljud och diagnostik |
+| Super + F | Helskärm för aktivt fönster |
+| Super + vänster / höger | Placera aktivt fönster på en skärmhalva |
+| Super + 3 / Super + Skift + 3 | Placera aktivt fönster på 70 respektive 30 procent |
+| Super + upp / ned | Maximera eller återställ |
+| Alt + Tab / Alt + Skift + Tab | Byt fönster framåt eller bakåt |
+| Alt + F4 | Stäng aktivt fönster |
+| Super + L | Lås installerad session. Liveprofilen ska inte låsa in användaren. |
+
+## 5. Hitta i förvaret
+
+- [Byggrecept](scripts/build) och [ISO-kontroller](scripts/check-iso)
+- [Debianpaket](live/config/package-lists/klart.list.chroot) och [startprofil](live/config/includes.chroot/etc/profile.d/klart.sh)
+- [Labwc](live/config/includes.chroot/etc/xdg/labwc) och [startprogram](live/config/includes.chroot/usr/local/bin/klart)
+- [Tester](tests), [virtuell maskin](scripts/vm) och [utvecklingsregler](CONTRIBUTING.md)
+- [Whitepaper-källa](docs/chapters.json). Kör `node scripts/whitepaper.cjs` efter ändring och checka in PDF och Markdown samtidigt.
