@@ -1,0 +1,114 @@
+#!/usr/bin/env python3
+"""Boot a verified live CD in an offline, diskless VM. Inspect real pixels via QMP."""
+import argparse
+from pathlib import Path
+import json
+import socket
+import subprocess
+import time
+
+BACKGROUND = bytes.fromhex("29485b")
+
+
+def coverage(ppm):
+    # QEMU's PPM display dump has 8-bit RGB pixels with no padding.
+    magic, dims, maximum, data = ppm.split(b"\n", 3)
+    w, h = map(int, dims.split())
+    if magic != b"P6" or maximum != b"255" or min(w, h) <= 0 or len(data) != 3*w*h:
+        raise ValueError("Unexpected QEMU screenshot format")
+    return data.count(BACKGROUND) / (w*h)
+
+
+def qmp(channel, command, **args):
+    message = json.dumps({"execute": command, "arguments": args}).encode() + b"\n"
+    channel.write(message)
+    channel.flush()
+    while True:
+        reply = json.loads(channel.readline())
+        if "error" in reply:
+            raise RuntimeError(reply["error"])
+        if "return" in reply:
+            return reply["return"]
+
+
+def arguments(iso, mode, monitor):
+    if mode not in ("bios", "uefi"):
+        raise ValueError(mode)
+    args = ["qemu-system-x86_64", "-m", "3584", "-smp", "2",
+            "-machine", "q35,accel=kvm:tcg", "-vga", "virtio",
+            "-nic", "none", "-display", "none", "-no-reboot",
+            "-qmp", "unix:" + str(monitor) + ",server=on,wait=off",
+            "-boot", "d", "-cdrom", str(iso)]
+    if mode == "uefi":
+        args += ["-drive", "if=pflash,unit=0,format=raw,readonly=on,file=/usr/share/OVMF/OVMF_CODE_4M.fd",
+                 "-drive", "if=pflash,unit=1,format=raw,snapshot=on,file=/usr/share/OVMF/OVMF_VARS_4M.fd"]
+    return args
+
+
+def probe(channel, target, timeout):
+    deadline = time.monotonic() + timeout
+    stage = "desktop"
+    stable = 0
+    while time.monotonic() < deadline:
+        time.sleep(4)
+        shot = target / (stage + ".ppm")
+        qmp(channel, "screendump", filename=str(shot))
+        ratio = coverage(shot.read_bytes())
+        print(stage, round(ratio, 3), flush=True)
+        if stage == "desktop":
+            stable = stable+1 if ratio >= .90 else 0
+            if stable >= 2:
+                qmp(channel, "human-monitor-command", **{"command-line": "sendkey meta_l-t"})
+                stage = "terminal"
+                stable = 0
+        elif stage == "terminal":
+            stable = stable+1 if ratio <= .87 else 0
+            if stable >= 2:
+                qmp(channel, "human-monitor-command", **{"command-line": "sendkey alt-f4"})
+                stage = "restored"
+                stable = 0
+        elif ratio >= .90:
+            return
+    raise TimeoutError("No matching screen during stage " + stage)
+
+
+def main(mode):
+    import tempfile
+    iso = Path("dist/klart-os-trixie-amd64.iso").resolve(strict=True)
+    subprocess.run(["sha256sum", "--check", "SHA256SUMS"], cwd=iso.parent, check=True)
+    target = Path("evidence", mode).resolve()
+    target.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory() as tmp:
+        monitor = Path(tmp) / "qmp"
+        proc = subprocess.Popen(arguments(iso, mode, monitor))
+        try:
+            with socket.socket(socket.AF_UNIX) as sock:
+                sock.settimeout(30)
+                for _ in range(100):
+                    if proc.poll() is not None:
+                        raise RuntimeError("QEMU stopped before start")
+                    try:
+                        sock.connect(str(monitor))
+                        break
+                    except (FileNotFoundError, ConnectionRefusedError):
+                        time.sleep(.1)
+                else:
+                    raise TimeoutError("QMP socket unavailable")
+                with sock.makefile("rwb") as stream:
+                    if "QMP" not in json.loads(stream.readline()):
+                        raise RuntimeError("No QMP greeting")
+                    qmp(stream, "qmp_capabilities")
+                    probe(stream, target, 540)
+        finally:
+            proc.terminate()
+            try:
+                proc.wait(timeout=15)
+            except subprocess.TimeoutExpired:
+                proc.kill()
+                proc.wait()
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser()
+    parser.add_argument("mode", choices=["bios", "uefi"])
+    main(parser.parse_args().mode)

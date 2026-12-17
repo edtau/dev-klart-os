@@ -1,0 +1,70 @@
+name: QEMU Live
+on:
+  push:
+    branches: [main]
+    paths: ['scripts/smoke', 'scripts/vm', 'tests/**', 'docs/**', '.github/workflows/**']
+  workflow_run:
+    workflows: ["Debian Live"]
+    branches: [main]
+    types: [completed]
+  workflow_dispatch:
+    inputs:
+      build_id:
+        description: ID of successful main build
+        required: true
+        type: string
+      build_number:
+        description: Run number for artifact
+        required: true
+        type: string
+permissions:
+  actions: read
+  contents: read
+jobs:
+  source:
+    if: github.event_name == 'push'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - run: make test
+  boot:
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.event != 'pull_request' &&
+       github.event.workflow_run.head_repository.full_name == github.repository &&
+       github.event.workflow_run.run_number >= 7)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    strategy:
+      fail-fast: false
+      matrix:
+        firmware: [bios, uefi]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: make test
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: ${{ inputs.build_id || github.event.workflow_run.id }}
+          name: klart-os-trixie-amd64-${{ inputs.build_number || github.event.workflow_run.run_number }}
+          path: dist
+      - name: Install QEMU on ephemeral runner
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends qemu-system-x86 ovmf acl
+          if test -c /dev/kvm; then sudo setfacl -m "u:$(id -un):rw" /dev/kvm; fi
+      - name: Boot the ISO without a disk or network
+        run: python3 scripts/smoke ${{ matrix.firmware }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: boot-${{ matrix.firmware }}-${{ github.run_number }}
+          path: |
+            evidence/
+            dist/build.txt
+            dist/SHA256SUMS
+          retention-days: 7

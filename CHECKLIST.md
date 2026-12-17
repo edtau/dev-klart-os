@@ -10,8 +10,9 @@ En bock för källkod betyder att filen finns i förvaret. Ett godkänt startpro
 - [x] Lägg in lokal sökning, snabbanteckning och menyer.
 - [x] Skriv automatiska tester och kommandon för isolerade VM-prov.
 - [x] Kontrollera sammanhanget mellan paket, kortkommandon och byggflaggor med Node-kompatibel kontrollkod.
-- [ ] Kör hela make test på Linux och länka loggen.
-- [ ] Kontrollera att workflow körs på huvudgrenen och vid pull requests.
+- [x] Kör första make test på Linux. [Körning 7](https://github.com/edtau/dev-klart-os/actions/runs/50030605906) godkände 19 enhetstester, 42 statiska kontroller, skalsyntax och dokument. Kör igen efter ändringar.
+- [x] Bekräfta att körning på huvudgrenen startar.
+- [ ] Bekräfta verifiering vid pull requests.
 
 ## 2. Byggkandidat
 

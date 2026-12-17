@@ -3,8 +3,11 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths-ignore: ['docs/**', '**.md']
+    paths: ['live/**', 'scripts/build', 'scripts/check-iso', 'Makefile']
   pull_request:
+concurrency:
+  group: live-${{ github.ref }}
+  cancel-in-progress: true
 permissions:
   contents: read
 jobs:

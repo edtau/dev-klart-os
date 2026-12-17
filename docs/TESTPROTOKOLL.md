@@ -72,3 +72,11 @@ Använd samma utrustning för alla jämförelser. Lagra försöken som CSV med k
 ## 4. Beslut
 
 Ange kvarvarande fel, hur de återskapas, risk för dataförlust, beslut om publicering och senast fungerande version. Ta bort personliga filnamn och hemligheter ur bifogade loggar.
+
+## 5. Automatiskt rökprov utan hårddisk
+
+[QEMU Live](https://github.com/edtau/dev-klart-os/actions/workflows/smoke.yml) är avsett att följa en lyckad byggkörning från och med bygge 7 på huvudgrenen. Äldre parallella byggförsök saknar den aktuella testprofilen. Ett manuellt prov kan använda valt körnings-ID och nummer. Spara alltid build.txt och SHA256SUMS med underlaget.
+
+På en Linuxdator med QEMU och OVMF kan du köra `python3 scripts/smoke bios` och `python3 scripts/smoke uefi`. Provet använder en dator utan nätkort och hårddisk. QEMU sparar bildrutor under evidence/. Provet väntar på enfärgad bakgrund, skickar Super + T, letar efter en stor förändring och använder Alt + F4 för att kontrollera återgången.
+
+Detta är en bildbaserad indikator. Granska skärmbilderna manuellt. En ändrad bakgrundsfärg kräver att testet uppdateras. Ett godkänt prov visar inte att filer har installerats på disk, att terminalen tar emot kommandon eller att datorns verkliga grafik fungerar.
