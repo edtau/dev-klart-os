@@ -1,0 +1,113 @@
+from pathlib import Path
+import tempfile
+import runpy
+import unittest
+from unittest.mock import Mock, patch
+
+ROOT = Path(__file__).resolve().parents[1]
+M = runpy.run_path(str(ROOT / "desktop/model.py"))
+
+
+class Workspace(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = Path(tmp.name)
+
+    def test_isolated_tabs_and_forward_branch(self):
+        first = M["History"](self.root)
+        second = M["History"](self.root)
+        first.go(self.root / "Bilder")
+        self.assertEqual(second.path, self.root)
+        first.go(self.root, -1)
+        first.go(self.root / "Musik")
+        with self.assertRaises(IndexError):
+            first.go(self.root / "Bilder", 1)
+        self.assertEqual(first.path, self.root / "Musik")
+        first.go(self.root, -1)
+        self.assertEqual(first.path, self.root)
+
+    def test_bounded_history(self):
+        h = M["History"](self.root)
+        for i in range(120):
+            h.go(self.root / str(i))
+        self.assertEqual(len(h.paths), 100)
+        self.assertEqual(h.path, self.root / "119")
+
+    def test_directories_first_hidden_files_and_broken_symlink(self):
+        (self.root / "Zebra").mkdir()
+        (self.root / "ÅÄÖ.txt").write_text("Sverige")
+        (self.root / ".token").touch()
+        (self.root / "broken").symlink_to("missing")
+        rows = M["read_folder"](self.root, False)
+        self.assertEqual([r[1] for r in rows], ["folder", "link", "file"])
+        self.assertEqual(M["visible"](rows, " åäö ")[0][0], "ÅÄÖ.txt")
+        self.assertEqual(len(M["read_folder"](self.root, True)), 4)
+        self.assertFalse(M["visible"](rows, "no match"))
+
+    def test_reject_escape_and_collisions(self):
+        for name in ("", " ", ".", "..", "a/b", "/etc", "\x00"):
+            with self.assertRaises(ValueError):
+                M["child"](self.root, name)
+        for name in ("a", "b"):
+            path = self.root / name
+            if name == "a":
+                path.touch()
+            else:
+                path.symlink_to("missing")
+            with self.assertRaises(FileExistsError):
+                M["child"](self.root, name)
+        self.assertEqual(M["child"](self.root, "$(id); test").name, "$(id); test")
+
+    def test_preferences_persist_privately(self):
+        path = self.root / "prefs/settings.json"
+        prefs = M["Preferences"](path)
+        prefs.change(dark=True, wallpaper="/Bilder/Sjö.png", titles=False)
+        self.assertEqual(M["Preferences"](path).values, prefs.values)
+        self.assertEqual(path.stat().st_mode & 0o777, 0o600)
+        with self.assertRaises(ValueError):
+            prefs.change(dark="false")
+        self.assertTrue(prefs.values["dark"])
+
+    def test_preferences_io_error(self):
+        path = self.root / "prefs/settings.json"
+        prefs = M["Preferences"](path)
+        prefs.change(dark=True)
+        with patch("os.replace", side_effect=OSError("disk full")):
+            with self.assertRaises(OSError):
+                prefs.change(dark=False)
+        self.assertTrue(prefs.values["dark"])
+        self.assertTrue(M["Preferences"](path).values["dark"])
+        self.assertEqual(list(path.parent.iterdir()), [path])
+
+    def test_bad_preferences(self):
+        path = self.root / "prefs"
+        for data in ("{", "[]", '{"dark": 1, "wallpaper":42, "unsafe":"value"}'):
+            path.write_text(data)
+            self.assertEqual(M["Preferences"](path).values, M["DEFAULTS"])
+
+    def test_focus_keeps_user_minimized_windows_out_of_restore_set(self):
+        def win(active=False, minimized=False, skip=False):
+            w = Mock()
+            w.is_active.return_value = active
+            w.is_minimized.return_value = minimized
+            w.is_skip_tasklist.return_value = skip
+            return w
+        other = win()
+        self.assertEqual(M["focus_targets"]([win(active=True), other, win(minimized=True), win(skip=True)]), [other])
+
+    def test_launcher_routes_only_listed_desktop_actions(self):
+        launch = runpy.run_path(str(ROOT / "live/config/includes.chroot/usr/local/bin/klart"))["main"]
+        with patch("subprocess.call", return_value=0) as call:
+            for action in ("settings", "apps", "files", "desktop", "focus", "layout"):
+                self.assertEqual(launch(action), 0)
+                call.assert_called_with(["/usr/bin/python3", "-B", "/usr/share/klart/ui.py", action])
+            self.assertEqual(launch("files; echo"), 2)
+            self.assertEqual(call.call_count, 6)
+
+    def test_package_has_all_dependencies_in_live(self):
+        deb = runpy.run_path(str(ROOT / "scripts/desktop-deb"))
+        pkgs = (ROOT / "live/config/package-lists/klart.list.chroot").read_text().split()
+        self.assertEqual(set(deb["DEPENDS"].split(", ")) - set(pkgs), set())
+        for name in deb["ASSETS"]:
+            self.assertIn("usr/share/klart/" + name, (ROOT / "scripts/check-iso").read_text())

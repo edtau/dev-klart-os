@@ -30,7 +30,12 @@ jobs:
           export WLR_BACKENDS=headless WLR_RENDERER=pixman WLR_LIBINPUT_NO_DEVICES=1
           export GDK_BACKEND=wayland NO_AT_BRIDGE=1
           export KLART_SOURCE="$PWD"
-          dbus-run-session -- timeout 110 labwc -C "$PWD/live/config/includes.chroot/etc/xdg/labwc" -s "bash $PWD/tests/gui.sh"
+          mkdir -p /tmp/labtest
+          cp live/config/includes.chroot/etc/xdg/labwc/* /tmp/labtest/
+          : > /tmp/labtest/autostart
+          ln -s "$PWD/desktop" /usr/share/klart
+          install -m755 live/config/includes.chroot/usr/local/bin/klart /usr/bin/klart
+          dbus-run-session -- timeout 110 labwc -C /tmp/labtest -s "bash $PWD/tests/gui.sh"
           test -f evidence/done
       - name: Save review images
         if: always()
