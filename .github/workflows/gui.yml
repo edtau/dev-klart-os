@@ -1,0 +1,39 @@
+name: Wayland desktop
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['desktop/**', 'live/config/includes.chroot/**', 'tests/gui*', '.github/workflows/gui.yml']
+permissions:
+  contents: read
+jobs:
+  session:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    container: debian:trixie
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install native Wayland test dependencies
+        run: |
+          apt-get update -qq
+          DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+            labwc foot fuzzel swaybg dbus-daemon dbus-x11 python3-gi gir1.2-gtk-3.0 \
+            gir1.2-gtklayershell-0.1 gir1.2-libxfce4windowing-0.0 adwaita-icon-theme \
+            fonts-dejavu-core wtype grim python3-pil xdg-user-dirs
+      - name: Run Labwc without a physical display
+        run: |
+          mkdir -p /tmp/seat /tmp/desk evidence
+          chmod 700 /tmp/seat
+          export XDG_RUNTIME_DIR=/tmp/seat HOME=/tmp/desk XDG_SESSION_TYPE=wayland
+          export WLR_BACKENDS=headless WLR_RENDERER=pixman WLR_LIBINPUT_NO_DEVICES=1
+          export GDK_BACKEND=wayland NO_AT_BRIDGE=1
+          dbus-run-session -- timeout 110 labwc -C "$PWD/live/config/includes.chroot/etc/xdg/labwc" -s "bash $PWD/tests/gui.sh"
+          test -f evidence/done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: desktop-evidence
+          path: evidence/
+          retention-days: 7
