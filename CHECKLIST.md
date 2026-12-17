@@ -53,7 +53,7 @@ En bock för källkod betyder att filen finns i förvaret. Ett godkänt startpro
 ## 5. Fortsatt utveckling
 
 - [ ] Sök lokalt utan att vänta på långsamma kataloger. Lägg till exkludering och indexkontroll.
-- [ ] Prova reversibelt fokusläge och Super + 4 med två mappar och en terminal.
+- [x] Prova reversibelt fokusläge och Super + 4 med två mappar och en terminal.
 - [ ] Prova miniatyrer med integritetsskydd och frigöring vid låsning.
 - [ ] Lägg till diagnostik, dynamiska snabbval och kontroll över notiser.
 - [ ] Utvärdera egen utforskare med inställningsflikar mot Thunar på samma data.
@@ -76,3 +76,13 @@ En bock för källkod betyder att filen finns i förvaret. Ett godkänt startpro
 - [ ] Genomför installation via webbläsaren och två starter från samma virtuella disk. Bekräfta att anteckningen finns kvar.
 - [ ] Följ [uppdateringsguiden](docs/UPPDATERING.md) i en installerad testmiljö. Prova ändrad programkod, grafisk inloggning efter uppgradering och återställning.
 - [ ] Integrera paketet i ISO:n och verifiera signerad distribution av skrivbordsuppdateringar.
+
+## 8. KLART OS 0.2 och appteman
+
+- [x] Öppna mappar i separata fönster och flikar. Verifiera oberoende navigering, sök och namnkollisioner.
+- [x] Öppna inställningar som flik, växla färgskala och läs tillbaka sparade värden.
+- [x] Minimera ett riktigt fönster och återställ det med GTK-knappen på skrivbordet.
+- [x] Prova två filfönster och en terminal, följt av fokus och återställning, i Labwc.
+- [x] Installera och uppgradera 0.2-paketet i en separat Debian-container.
+- [ ] Följ [gränssnittets checklista](docs/GRANSSNITT.md) för hårdvara, jämförelse med Thunar och programteman.
+- [ ] Prova LibreOffice med dokument och beräkningsblad efter att utseendet för KLART har fastställts.

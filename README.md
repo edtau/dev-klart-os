@@ -4,31 +4,37 @@ Ett lokalt Linuxskrivbord för koncentrerat arbete. **Debian 13 (trixie) · amd6
 
 [Whitepaper](docs/WHITEPAPER.md) · [PDF, 12 sidor](docs/KLART_OS_Whitepaper.pdf) · [Checklista](CHECKLIST.md) · [Provprotokoll](docs/TESTPROTOKOLL.md) · [Byggloggar och artefakter](https://github.com/edtau/dev-klart-os/actions/workflows/live.yml)
 
+## KLART OS 0.2 · Alfa
+
+[Gränssnitt, skärmbilder och genvägar](docs/GRANSSNITT.md) · [Wayland-prov](https://github.com/edtau/dev-klart-os/actions/workflows/gui.yml) · [Debianpaket](https://github.com/edtau/dev-klart-os/actions/workflows/desktop.yml)
+
+![Två utforskare och en terminal](docs/prov/8/layout.jpg)
+
+**Super + 4** öppnar arbetslayouten. **Super + I** öppnar inställningar i en flik. **Super + Skift + F** döljer övriga fönster och hämtar tillbaka dem med samma tangentkombination.
+
 ## Prova i webbläsaren
 
 **[Öppna KLART OS i Codespaces](https://codespaces.new/edtau/dev-klart-os?quickstart=1)** · [Steg för steg](docs/MOLNTEST.md) · [Uppdatera installerat system](docs/UPPDATERING.md)
 
 Välj **Create codespace**, kör `make cloud-start` i terminalen och öppna privat port **6080** i en egen flik. Välj **Live system (amd64)**. Testa två utforskare och en terminal med knappraden. Live har ingen hårddisk och gästens nät är avstängt. När du är klar, kör `make cloud-stop` och stoppa sedan miljön på [GitHub](https://github.com/codespaces).
 
-## Testkandidat 7 · 17 december 2026
+### Tidigare testkandidat 7 · KLART OS 0.1
 
 **[Hämta ISO i zip-format](https://github.com/edtau/dev-klart-os/actions/runs/50030605906/artifacts/17104893030)** · [Provresultat och faktiska skärmbilder](docs/prov/7/README.md) · [Kontrollsumma](docs/prov/7/SHA256SUMS)
 
 Den privata Actions-filen är cirka 1,95 GB och har ett planerat slutdatum den 31 december 2026 kl. 10.36 UTC. Hämta efter inloggning. Välj **Live system (amd64)** för att prova eller **Start installer** för installation. Använd en virtuell maskin med standard-VGA, 4 GB RAM och en ny tom disk. VirtIO-grafik gav ritfel i provningen. Live fungerar i QEMU med BIOS och UEFI. En automatiserad BIOS-installation startade från disk till inloggningsprompten. Installerad grafisk session, fysisk dator och UEFI-installation återstår.
 
-![Sökrutan i QEMU](docs/prov/7/sok.png)
-
-> Utvecklingsversion 0.1. Ingen ISO är godkänd för installation på en arbetsdator. Testa först på en tom virtuell disk. Ett grönt bygge säger inget om huruvida installationen och omstarten har lyckats.
+> Utvecklingsversion. Ingen ISO är godkänd för installation på en arbetsdator. Testa först på en tom virtuell disk. Ett grönt bygge säger inget om huruvida installationen och omstarten har lyckats.
 
 ## 1. Vad finns här?
 
 | Område | Nuvarande kod | Fortsatt utveckling |
 |---|---|---|
 | Bas | Debian live-build, Debian Installer i live-läge, svensk liveprofil | Verifiering på BIOS, UEFI och fysisk dator |
-| Skrivbord | Labwc, enfärgad bakgrund, högerklicksmeny, tangentbindningar | Miniatyrer, dynamiska värden, skärmanpassning |
+| Skrivbord | Labwc, valbar bakgrund, ikon och titel för minimerade fönster | Flera skärmar och valbara miniatyrer |
 | Sök | Fuzzel, GIO och begränsad lokal filsökning | Asynkront filindex och mätning av svarstid |
-| Filer och text | Thunar, Foot, Mousepad, GTK-snabbanteckning | Egen utforskare och integrerade inställningsflikar |
-| Fokus | Helskärm, halvor och 70/30 per fönster | Återställbar fönstergrupp, Super + 4 |
+| Filer och text | Egen GTK-utforskare, inställningar i flikar, Thunar som komplement, Foot, Mousepad, snabbanteckning | Flera markerade filer och prestandaprov |
+| Fokus | Återställbar fönstergrupp, Super + 4, helskärm, halvor, 70/30 | Prov med externa skärmar |
 | Kvalitet | Testkod, statiska kontroller, ISO-granskning och QEMU-kommandon | Genomförd installation med publicerat provprotokoll |
 
 Källkod och byggrecept ligger här. Debians egna paket hämtas från Debian under bygget. De stora binärfilerna ingår inte i Git-historiken. Programmen använder Debian main och firmware kan komma från non-free-firmware. Versionsvalet följer säkerhetsuppdateringar inom trixie. Ingen garanti om byteidentiska nybyggen ges.
@@ -82,9 +88,12 @@ Super är vanligtvis tangenten med en Windows-symbol.
 |---|---|
 | Super + Space | Sök i program, lokala filer och inställningar |
 | Super + Escape | Systemmeny, även via högerklick på skrivbordet |
-| Super + E / T / N | Thunar / Foot / Mousepad |
+| Super + E / T / N | KLART Utforskaren / Foot / Mousepad |
 | Super + S | Snabbanteckning. Escape sparar och stänger. |
-| Super + I | Nätverk, Wi-Fi, ljud och diagnostik |
+| Super + I | Inställningar i Utforskaren |
+| Super + M | Minimera till skrivbordet |
+| Super + 4 | Öppna två utforskare och en terminal |
+| Super + Skift + F | Fokusläge och återställning |
 | Super + F | Helskärm för aktivt fönster |
 | Super + vänster / höger | Placera aktivt fönster på en skärmhalva |
 | Super + 3 / Super + Skift + 3 | Placera aktivt fönster på 70 respektive 30 procent |
@@ -95,6 +104,7 @@ Super är vanligtvis tangenten med en Windows-symbol.
 
 ## 5. Hitta i förvaret
 
+- [GTK-gränssnitt](desktop/ui.py), [tema](desktop/klart.css) och [filmodell](desktop/model.py)
 - [Byggrecept](scripts/build) och [ISO-kontroller](scripts/check-iso)
 - [Debianpaket](live/config/package-lists/klart.list.chroot) och [startprofil](live/config/includes.chroot/etc/profile.d/klart.sh)
 - [Labwc](live/config/includes.chroot/etc/xdg/labwc) och [startprogram](live/config/includes.chroot/usr/local/bin/klart)

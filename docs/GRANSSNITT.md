@@ -1,0 +1,69 @@
+# KLART OS 0.2 · Utforskaren och skrivbordet
+
+Utgå från två fönster med olika mappar. Lägg inställningarna bredvid en mapp som en flik. Terminalen, textredigeraren och webbläsaren är egna fönster som du kan flytta fritt.
+
+![Två filfönster över en flyttbar terminal](prov/8/layout.jpg)
+
+Bilderna kommer från det körande gränssnittet på Debian 13 med Labwc och en virtuell skärm. Knappraden i webbläsarlabbet ligger utanför skrivbordet.
+
+## 1. Hitta filer
+
+Tryck **Super + E** för ett nytt fönster. Öppna en mapp med Enter eller dubbelklick. **Ctrl + T** öppnar samma mapp i en ny flik. Varje flik håller reda på sin historik och sitt filter. Dra i flikarna för att ändra ordning.
+
+| Uppgift | Tangenter |
+|---|---|
+| Nytt fönster | Super + E eller Ctrl + N |
+| Ny flik, byt flik, stäng flik | Ctrl + T, Ctrl + Tab, Ctrl + W |
+| Gå till en sökväg | Ctrl + L och Enter |
+| Sök i aktuell mapp | Ctrl + F, sedan Esc för att rensa |
+| Bakåt, framåt, upp en nivå | Alt + ←, Alt + →, Alt + ↑ |
+| Skapa mapp eller byt namn | Ctrl + Skift + N eller F2 |
+| Kopiera en fil mellan KLART-fönster | Ctrl + C och Ctrl + V |
+| Flytta till papperskorgen efter bekräftelse | Delete |
+| Visa eller dölj dolda filer | Ctrl + H |
+| Uppdatera listan | F5 |
+
+Klicka på kolumnnamn för att sortera. Högerklicka för att öppna en terminal i aktuell mapp. **Program** visar startbara program. **Fler filåtgärder i Thunar** hanterar bland annat kopiering av katalogträd. Papperskorgen öppnas också i Thunar.
+
+Kopieringen är intern för KLART och avser en fil åt gången. Ett befintligt mål ger ett fel. Ett misslyckat försök att använda papperskorgen övergår aldrig till permanent radering. Sökningen i en mapp filtrerar filnamnen i den mappen. Använd **Super + Mellanslag** för systemets globala sökning.
+
+## 2. Anpassa arbetsytan
+
+![Skrivbordsinställningar i en egen flik](prov/8/light.jpg)
+
+**Super + I** öppnar Inställningar i senast använda utforskarfönster. **Ctrl + komma** fungerar i Utforskaren. Inställningsfliken återanvänds i samma fönster. Välj **Till filer** för att gå till en mapp.
+
+- **Skrivbord** har val för bakgrund, enfärgat läge, ljus eller mörk färgskala, animationer och minimerade fönster.
+- **Fönster** innehåller arbetslayouten och tangentguiden.
+- **Filer** styr radavstånd och dolda filer.
+- **Bildskärm** visar anslutna skärmars logiska mått och öppnar wdisplays.
+- **Ljud** öppnar Pavucontrol. **Nätverk** använder NetworkManager med nmtui och anslutningsredigeraren.
+- **System** visar version och ledigt utrymme. Diagnostik startar endast på begäran.
+
+Inställningarna sparas i `~/.config/klart/preferences.json` eller under `$XDG_CONFIG_HOME`. Bakgrunden är en sökväg till en lokal PNG- eller JPEG-fil. Behåll filen på plats. Välj **Återställ** för att gå tillbaka till sjöbilden. Ändringar i live-läge är tillfälliga.
+
+![Mörkt läge i KLART](prov/8/dark.jpg)
+
+## 3. Ordna fönster
+
+**Super + 4** öppnar två särskilda utforskarfönster över en terminal. De övre fönstren får halva bredden var och terminalen får 70 procent av bredden. Fönstren förblir flyttbara. Upprepa för att återanvända öppna layoutfönster. Kommandot flyttar inte om andra program som redan är öppna.
+
+**Super + M** minimerar. Klicka på ikonen och titeln på skrivbordet för att få tillbaka fönstret. Under Skrivbord kan du dölja titlarna och välja sida. Listan fyller en kolumn uppifrån och ned och fortsätter sedan i nästa. Den lagrar inga skärmbilder av dokumenten.
+
+**Super + Skift + F** minimerar övriga synliga program. Tryck igen för att hämta tillbaka dem. Ett fönster du själv redan hade minimerat ska ligga kvar på skrivbordet. Helskärm finns kvar på **Super + F**.
+
+![Fokusläge med två minimerade fönster](prov/8/focus.jpg)
+
+## 4. Vad återstår?
+
+- [ ] Kontrollera fokus och placering vid byte mellan laptopskärm och extern skärm. Kontrollera låsning med privata fönstertitlar.
+- [ ] Prova stora kataloger, trasiga lagringsmedier, externa diskar, flerfilshantering och filnamn som inte är giltig UTF-8. Den första listvyn hoppar över sådana namn.
+- [ ] Jämför tidsåtgång och minnesanvändning med Thunar. Kontrollera att inmatning fortsätter fungera under större filoperationer.
+- [ ] Utvärdera valbara miniatyrbilder med innehållsskydd. Idag visas ikon och valfri titel.
+- [ ] Efter att OS-gränssnittet stabiliserats, anpassa externa program. Börja med LibreOffice Writer och Calc. Matcha ikoner, menyer, fokusmarkeringar, kontrast, verktygsfält och filväljare. Kontrollera ljus och mörk skala, hög DPI samt tangentbord. Lämna dokumentens egna färger, typsnitt, utskriftsformat och PDF-export orörda.
+
+## 5. Verifiering
+
+Kör `make test` för modeller, XML, paketering och byggkontrakt. [Wayland desktop](https://github.com/edtau/dev-klart-os/actions/workflows/gui.yml) kör GTK i en isolerad Debianmiljö med Labwc och testdata. [Desktop update](https://github.com/edtau/dev-klart-os/actions/workflows/desktop.yml) installerar och uppgraderar paketet i en separat container. [QEMU Live](https://github.com/edtau/dev-klart-os/actions/workflows/smoke.yml) provar avbildningen efter bygget.
+
+Ändringslogg för AI-stött arbete den 17 december 2026. Uppdraget var att genomföra inställningar, utforskare och fönsterhantering enligt KLART-skisserna och lägga externa appteman senare. Codex, GPT-6, arbetade från revision `9498a2f`. [Integrationen](https://github.com/edtau/dev-klart-os/commit/22ea365e3e4ff2b1199342fc1a69bf181eaa9206) ersätter den primära Thunar-genvägen och återanvänder GTK 3 och Labwc. [Filprov och återställning](https://github.com/edtau/dev-klart-os/actions/runs/50072397297) och [paketprov](https://github.com/edtau/dev-klart-os/actions/runs/50071632091) gick igenom.
