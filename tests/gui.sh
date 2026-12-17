@@ -6,7 +6,9 @@ mkdir -p "$HOME"/{Dokument,Bilder,Projekt,Hämtningar} "$HOME/.config"
 printf 'XDG_DOCUMENTS_DIR="$HOME/Dokument"\nXDG_PICTURES_DIR="$HOME/Bilder"\nXDG_DOWNLOAD_DIR="$HOME/Hämtningar"\n' > "$HOME/.config/user-dirs.dirs"
 echo 'KLART' > "$HOME/Läs mig.txt"
 function photo() { sleep 1; grim "evidence/$1.png"; }
-python3 -B tests/gui_probe.py
+python3 -B tests/gui_probe.py > evidence/probe.log 2>&1 || { cat evidence/probe.log; exit 1; }
+cat evidence/probe.log
+if grep -E 'Traceback|CRITICAL|Error:' evidence/probe.log; then exit 1; fi
 klart desktop >evidence/session.log 2>&1 &
 sleep 1
 klart files

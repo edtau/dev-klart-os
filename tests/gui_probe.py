@@ -93,6 +93,17 @@ def check():
     assert win.tabs.get_n_pages() == 4
     win.close_page(win.current())
     assert win.tabs.get_n_pages() == 3
+    app.desktop = ui.Desktop()
+    desk = app.desktop
+    wait(lambda: any(w.is_active() for w in desk.screen.get_windows()), "active window")
+    win.iconify()
+    wait(lambda: desk.shelf.get_visible() and desk.items.get_children(), "minimize")
+    first = desk.items.get_children()[0].get_children()[0]
+    assert first.get_tooltip_text() and "Utforskaren" in first.get_tooltip_text()
+    first.clicked()
+    wait(lambda: not desk.shelf.get_visible(), "click shelf to restore")
+    wait(lambda: any(w.is_active() for w in desk.screen.get_windows()), "focus restored")
+    print("PASS shelf minimized and restored through GTK button")
     win.destroy()
     assert not errors, errors
     print("PASS independent tabs, navigation, copy, conflict, rename, mkdir, search, settings, style and apps")

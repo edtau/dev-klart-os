@@ -68,7 +68,7 @@ def print_preview(path):
         print("END_PREVIEW", flush=True)
 
 
-def probe(channel, target, timeout):
+def probe(channel, target, timeout, workspace=False):
     def capture(name):
         shot = target / (name + ".ppm")
         qmp(channel, "screendump", filename=str(shot))
@@ -106,6 +106,28 @@ def probe(channel, target, timeout):
         final = capture("final")
         print("Search delta, restored delta", difference(closed, search), difference(closed, final))
         if difference(closed, search) >= .012 and difference(closed, final) <= .015:
+            if workspace:
+                send("meta_l-4")
+                for _ in range(6):
+                    time.sleep(4)
+                    trio = capture("workspace")
+                    if difference(final, trio) > .58:
+                        break
+                else:
+                    raise RuntimeError("Two file windows did not open")
+                time.sleep(3)
+                trio = capture("workspace")
+                send("meta_l-shift-f")
+                time.sleep(5)
+                focused = capture("focus")
+                send("meta_l-shift-f")
+                time.sleep(5)
+                restored = capture("workspace-restored")
+                delta = difference(trio, focused)
+                back = difference(trio, restored)
+                print("Focus delta, restore delta", delta, back)
+                if delta < .22 or back > .10:
+                    raise RuntimeError("Focus cycle changed the workspace")
             return
     raise TimeoutError("Terminal or search did not open and close on the live desktop")
 
@@ -136,7 +158,9 @@ def main(mode):
                     if "QMP" not in json.loads(stream.readline()):
                         raise RuntimeError("No QMP greeting")
                     qmp(stream, "qmp_capabilities")
-                    probe(stream, target, 75)
+                    manifest = iso.parent / "packages.status"
+                    desktop = manifest.is_file() and "Package: klart-desktop\n" in manifest.read_text()
+                    probe(stream, target, 75, desktop)
         finally:
             proc.terminate()
             try:
