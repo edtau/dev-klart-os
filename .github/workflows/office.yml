@@ -18,14 +18,14 @@ jobs:
       - name: Install native Wayland test dependencies
         run: |
           apt-get update -qq
-          DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+          DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends locales \
             labwc foot fuzzel swaybg dbus-daemon dbus-x11 python3-gi gir1.2-gtk-3.0 \
             gir1.2-gtklayershell-0.1 gir1.2-libxfce4windowing-0.0 adwaita-icon-theme \
             fonts-dejavu-core grim python3-pil xdg-user-dirs libreoffice-writer libreoffice-calc \
             libreoffice-gtk3 libreoffice-style-sifr libreoffice-l10n-sv python3-uno poppler-utils
+          localedef -i sv_SE -f UTF-8 sv_SE.UTF-8
           dpkg -L libreoffice-style-sifr | grep zip
           ls -ld /usr/lib/libreoffice/share/registry /etc/libreoffice/registry
-          grep CONFIGURATION_LAYERS /usr/lib/libreoffice/program/*rc || true
           install -D -m644 applications/klart.xcd /usr/lib/libreoffice/share/registry/klart.xcd
           install -d /usr/share/themes/KLART/gtk-3.0
           install -m644 applications/*.css /usr/share/themes/KLART/gtk-3.0/
@@ -38,6 +38,7 @@ jobs:
           export XDG_RUNTIME_DIR=/tmp/seat HOME=/home/klart XDG_SESSION_TYPE=wayland
           export WLR_BACKENDS=headless WLR_RENDERER=pixman WLR_LIBINPUT_NO_DEVICES=1
           export GDK_BACKEND=wayland NO_AT_BRIDGE=1
+          export LANG=sv_SE.UTF-8 LC_ALL=sv_SE.UTF-8
           export KLART_SOURCE="$PWD"
           mkdir -p /tmp/labtest
           cp live/config/includes.chroot/etc/xdg/labwc/* /tmp/labtest/

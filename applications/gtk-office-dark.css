@@ -1,0 +1,9 @@
+@import url("gtk-dark.css");
+/* Sifr has dark strokes. Give the document tools a light surface. */
+toolbar, toolbar.background, toolbar.horizontal, toolbar.vertical, toolbar > toolitem,
+toolbar button:not(:disabled), .toolbar, .toolbar button:not(:disabled) {
+  background-color: #e5eaec;
+  color: #202a30;
+  border-color: #dce1e3;
+}
+toolbar button:hover, toolbar button:checked { background-color: #c5d8de; }

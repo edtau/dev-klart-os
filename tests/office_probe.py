@@ -16,7 +16,7 @@ def prop(name, value):
 
 def probe(root, mode):
     pipe = "klart_test_" + os.urandom(8).hex()
-    env = dict(os.environ, GTK_THEME="KLART" + (":dark" if mode == "dark" else ""),
+    env = dict(os.environ, GTK_THEME="KLART" + (":office-dark" if mode == "dark" else ""),
                SAL_USE_VCLPLUGIN="gtk3")
     proc = subprocess.Popen(["libreoffice", "-env:UserInstallation=" + (root / "profile").as_uri(),
                              "--norestore", "--nologo", "--nodefault", "--nofirststartwizard",
@@ -42,6 +42,7 @@ def probe(root, mode):
                                                         (prop("nodepath", path),))
         style = config("/org.openoffice.Office.Common/Misc").getPropertyValue("SymbolStyle")
         print("OFFICE", mode, "SymbolStyle", style, flush=True)
+        print("OFFICE", ctx.getValueByName("/singletons/com.sun.star.util.theMacroExpander").expandMacros("${CONFIGURATION_LAYERS}"), flush=True)
         desk = service("frame.Desktop")
         for app, ext, native, pdf in (("swriter","odt","writer8","writer_pdf_Export"),
                                       ("scalc","ods","calc8","calc_pdf_Export")):
