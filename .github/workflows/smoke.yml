@@ -36,11 +36,11 @@ jobs:
        github.event.workflow_run.event != 'pull_request' &&
        github.event.workflow_run.head_repository.full_name == github.repository)
     runs-on: ubuntu-24.04
-    timeout-minutes: 18
+    timeout-minutes: 24
     strategy:
       fail-fast: false
       matrix:
-        firmware: [bios, uefi, install]
+        firmware: [bios, uefi, install, install-uefi]
     steps:
       - uses: actions/checkout@v4
         with:
@@ -66,11 +66,14 @@ jobs:
           sudo apt-get install -y --no-install-recommends qemu-system-x86 ovmf acl python3-pil cpio xorriso qemu-utils
           if test -c /dev/kvm; then sudo setfacl -m "u:$(id -un):rw" /dev/kvm; fi
       - name: Boot the ISO without a disk or network
-        if: matrix.firmware != 'install'
+        if: matrix.firmware == 'bios' || matrix.firmware == 'uefi'
         run: python3 scripts/smoke ${{ matrix.firmware }}
       - name: Install to temporary virtual disk and reboot without CD
         if: matrix.firmware == 'install'
         run: python3 scripts/install-smoke
+      - name: Install using private UEFI variables and boot the installed desktop
+        if: matrix.firmware == 'install-uefi'
+        run: python3 scripts/install-smoke --uefi
       - uses: actions/upload-artifact@v4
         if: always()
         with:

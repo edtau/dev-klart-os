@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
-"""Offline BIOS installation on a disposable disk, never part of the shipped image."""
+"""Offline BIOS or UEFI installation on a disposable disk, never part of the shipped image."""
 from pathlib import Path
+import argparse
 import gzip
 import json
 import runpy
@@ -50,13 +51,19 @@ d-i finish-install/reboot_in_progress note
 """
 
 
-def test_answers(password):
+def test_answers(password, uefi=False):
     # Neither the command line nor the repository contains the temporary password.
     hashed = subprocess.check_output(["openssl", "passwd", "-6", "-stdin"],
                                      input=password + "\n", text=True).strip()
     if not hashed.startswith("$6$"):
         raise ValueError("Unexpected password hash")
-    return ANSWERS.replace("user-password-crypted password !",
+    answers = ANSWERS
+    if uefi:
+        # Require a mounted ESP containing Debian's loader as well as a UEFI boot.
+        answers = answers.replace("test -x /target/usr/bin/labwc",
+            "test -d /sys/firmware/efi && test -s /target/boot/efi/EFI/debian/grubx64.efi "
+            "&& test -x /target/usr/bin/labwc")
+    return answers.replace("user-password-crypted password !",
                            "user-password-crypted password " + hashed)
 
 
@@ -94,11 +101,15 @@ def desktop_login(work, password):
             print("PASS installed VT1 login, terminal, search, workspace, focus and restore")
 
 
-def vm_args(iso=None):
-    args = ["qemu-system-x86_64", "-machine", "pc,accel=kvm:tcg",
+def vm_args(iso=None, uefi=False):
+    chipset = "q35" if uefi else "pc"
+    args = ["qemu-system-x86_64", "-machine", chipset + ",accel=kvm:tcg",
             "-m", "3584", "-smp", "2", "-display", "none", "-nic", "none",
             "-no-reboot", "-serial", "file:serial.log", "-monitor", "none",
             "-drive", "file=disk.qcow2,if=virtio,format=qcow2"]
+    if uefi:
+        args += ["-drive", "if=pflash,unit=0,format=raw,readonly=on,file=/usr/share/OVMF/OVMF_CODE_4M.fd",
+                 "-drive", "if=pflash,unit=1,format=raw,file=vars.fd"]
     if iso is not None:
         args += ["-cdrom", str(iso), "-kernel", "vmlinuz", "-initrd", "vm.gz",
                  "-append", "auto=true priority=critical DEBIAN_FRONTEND=text "
@@ -109,10 +120,10 @@ def vm_args(iso=None):
     return args
 
 
-def run_guest(work, iso=None, timeout=600, *, password=None):
+def run_guest(work, iso=None, timeout=600, *, password=None, uefi=False):
     log = work / "serial.log"
     log.unlink(missing_ok=True)
-    proc = subprocess.Popen(vm_args(iso), cwd=work)
+    proc = subprocess.Popen(vm_args(iso, uefi), cwd=work)
     deadline = time.monotonic() + timeout
     output = b""
     try:
@@ -142,7 +153,7 @@ def run_guest(work, iso=None, timeout=600, *, password=None):
                 proc.wait()
 
 
-def main():
+def main(uefi=False):
     iso = Path("dist/klart-os-trixie-amd64.iso").resolve(strict=True)
     subprocess.run(["sha256sum", "--check", "SHA256SUMS"], cwd=iso.parent, check=True)
     with tempfile.TemporaryDirectory() as temp:
@@ -157,17 +168,23 @@ def main():
         for name in ("vmlinuz", "initrd.gz"):
             run("xorriso", "-osirrox", "on", "-indev", str(iso),
                 "-extract", folder + "/" + name, name)
+        if uefi:
+            # One private NVRAM file survives both launches. Never write the host template.
+            shutil.copyfile("/usr/share/OVMF/OVMF_VARS_4M.fd", work / "vars.fd")
         password = secrets.token_hex(12)
-        (work / "preseed.cfg").write_text(test_answers(password))
+        (work / "preseed.cfg").write_text(test_answers(password, uefi))
         cpio = run("cpio", "-o", "-H", "newc", input=b"preseed.cfg\n",
                    stdout=subprocess.PIPE).stdout
         original = (work / "initrd.gz").read_bytes()
         (work / "vm.gz").write_bytes(original + gzip.compress(cpio))
         run("qemu-img", "create", "-f", "qcow2", "disk.qcow2", "32G")
-        run_guest(work, iso)
+        run_guest(work, iso, uefi=uefi)
         run("qemu-img", "check", "-f", "qcow2", "disk.qcow2")
-        run_guest(work, timeout=180, password=password)
+        run_guest(work, timeout=180, password=password, uefi=uefi)
+        print("PASS", "UEFI" if uefi else "BIOS", "install and disk-only desktop")
 
 
 if __name__ == "__main__":
-    main()
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--uefi", action="store_true")
+    main(parser.parse_args().uefi)

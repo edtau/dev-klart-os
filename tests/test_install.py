@@ -61,3 +61,18 @@ class InstallerTest(TestCase):
                 guest(folder, timeout=1, password="synthetic")
                 login.assert_called_once_with(folder, "synthetic")
                 self.assertNotIn("synthetic", str(proc.call_args))
+
+    def test_uefi_uses_private_persistent_nvram(self):
+        for iso in ("test.iso", None):
+            args = D["vm_args"](iso, uefi=True)
+            self.assertIn("q35,accel=kvm:tcg", args)
+            self.assertEqual(args[args.index("-nic") + 1], "none")
+            self.assertIn("if=pflash,unit=1,format=raw,file=vars.fd", args)
+            self.assertTrue(any("readonly=on" in arg and "OVMF_CODE" in arg for arg in args))
+            self.assertNotIn("OVMF_VARS", str(args))
+            self.assertEqual("-cdrom" in args, bool(iso))
+        self.assertNotIn("pflash", str(D["vm_args"]()))
+
+    def test_uefi_checks_boot_partition_before_reporting_success(self):
+        self.assertIn("/target/boot/efi/EFI/debian/grubx64.efi", D["test_answers"]("test", uefi=True))
+        self.assertNotIn("grubx64.efi", D["test_answers"]("test"))
