@@ -7,12 +7,15 @@ SMOKE = runpy.run_path(str(Path(__file__).resolve().parents[1] / "scripts/smoke"
 
 class SmokeTest(TestCase):
     def test_pixel_ratio(self):
-        image = b"P6\n2 1\n255\n" + SMOKE["BACKGROUND"] + bytes(3)
-        self.assertEqual(SMOKE["coverage"](image), .5)
+        image = b"P6\n2 1\n255\n" + bytes([255]*3) + bytes(3)
+        sample = SMOKE["fingerprint"](image)
+        self.assertEqual(SMOKE["difference"](sample, bytes(6)), .5)
+        self.assertEqual(SMOKE["difference"](sample, sample), 0)
+        self.assertEqual(SMOKE["difference"](sample, bytes(3)), 1.0)
 
     def test_partial_frame(self):
         with self.assertRaises(ValueError):
-            SMOKE["coverage"](b"P6\n2 1\n255\n" + bytes(5))
+            SMOKE["fingerprint"](b"P6\n2 1\n255\n" + bytes(5))
 
     def test_offline_firmware(self):
         for mode in ("bios", "uefi"):

@@ -7,16 +7,20 @@ import socket
 import subprocess
 import time
 
-BACKGROUND = bytes.fromhex("29485b")
-
-
-def coverage(ppm):
-    # QEMU's PPM display dump has 8-bit RGB pixels with no padding.
+def fingerprint(ppm):
+    # Compare sampled RGB values instead of assuming a flat background.
     magic, dims, maximum, data = ppm.split(b"\n", 3)
     w, h = map(int, dims.split())
     if magic != b"P6" or maximum != b"255" or min(w, h) <= 0 or len(data) != 3*w*h:
         raise ValueError("Unexpected QEMU screenshot format")
-    return data.count(BACKGROUND) / (w*h)
+    stride = max(1, (w*h)//24000)
+    return data[::stride*3] + data[1::stride*3] + data[2::stride*3]
+
+
+def difference(left, right):
+    if len(left) != len(right):
+        return 1.0
+    return sum(abs(a-b) > 6 for a, b in zip(left, right)) / len(left)
 
 
 def qmp(channel, command, **args):
@@ -65,46 +69,45 @@ def print_preview(path):
 
 
 def probe(channel, target, timeout):
-    deadline = time.monotonic() + timeout
-    stage = "desktop"
-    stable = 0
-    frames = 0
-    while time.monotonic() < deadline:
-        time.sleep(4)
-        shot = target / (stage + ".ppm")
+    def capture(name):
+        shot = target / (name + ".ppm")
         qmp(channel, "screendump", filename=str(shot))
-        ratio = coverage(shot.read_bytes())
-        frames += 1
-        if frames in (2, 12, 19, 30, 40):
-            print_preview(shot)
-        if frames == 2 and ratio < .90:
-            # Select the highlighted default Live entry in GRUB or ISOLINUX.
-            qmp(channel, "human-monitor-command", **{"command-line": "sendkey ret"})
-        print(stage, round(ratio, 3), flush=True)
-        if stage == "desktop" and frames in (17, 26) and .01 < ratio < .90:
-            # Exercise the session and force a repaint if only part of the virtual screen changed.
-            qmp(channel, "human-monitor-command", **{"command-line": "sendkey meta_l-t"})
-            time.sleep(3)
-            qmp(channel, "screendump", filename=str(shot))
-            print_preview(shot)
-            qmp(channel, "human-monitor-command", **{"command-line": "sendkey alt-f4"})
+        print_preview(shot)
+        return fingerprint(shot.read_bytes())
+
+    def send(keys):
+        qmp(channel, "human-monitor-command", **{"command-line": "sendkey " + keys})
+
+    time.sleep(8)
+    capture("menu")
+    send("ret")
+    time.sleep(55)
+    deadline = time.monotonic() + timeout
+    while time.monotonic() < deadline:
+        base = capture("desktop")
+        send("meta_l-t")
+        time.sleep(6)
+        opened = capture("terminal")
+        if difference(base, opened) < .035:
+            print("No terminal change yet", flush=True)
+            time.sleep(6)
             continue
-        if stage == "desktop":
-            stable = stable+1 if ratio >= .90 else 0
-            if stable >= 2:
-                qmp(channel, "human-monitor-command", **{"command-line": "sendkey meta_l-t"})
-                stage = "terminal"
-                stable = 0
-        elif stage == "terminal":
-            stable = stable+1 if ratio <= .87 else 0
-            if stable >= 2:
-                qmp(channel, "human-monitor-command", **{"command-line": "sendkey alt-f4"})
-                stage = "restored"
-                stable = 0
-        elif ratio >= .90:
-            print_preview(target / "terminal.ppm")
+        send("alt-f4")
+        time.sleep(4)
+        closed = capture("restored")
+        print("Terminal delta, restored delta", difference(base, opened), difference(base, closed))
+        if difference(base, closed) > .015:
+            continue
+        send("meta_l-spc")
+        time.sleep(4)
+        search = capture("search")
+        send("esc")
+        time.sleep(3)
+        final = capture("final")
+        print("Search delta, restored delta", difference(closed, search), difference(closed, final))
+        if difference(closed, search) >= .012 and difference(closed, final) <= .015:
             return
-    raise TimeoutError("No matching screen during stage " + stage)
+    raise TimeoutError("Terminal or search did not open and close on the live desktop")
 
 
 def main(mode):
@@ -133,7 +136,7 @@ def main(mode):
                     if "QMP" not in json.loads(stream.readline()):
                         raise RuntimeError("No QMP greeting")
                     qmp(stream, "qmp_capabilities")
-                    probe(stream, target, 210)
+                    probe(stream, target, 75)
         finally:
             proc.terminate()
             try:

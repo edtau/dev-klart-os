@@ -77,9 +77,7 @@ Ange kvarvarande fel, hur de återskapas, risk för dataförlust, beslut om publ
 
 [QEMU Live](https://github.com/edtau/dev-klart-os/actions/workflows/smoke.yml) är avsett att följa en lyckad byggkörning från och med bygge 7 på huvudgrenen. Äldre parallella byggförsök saknar den aktuella testprofilen. Ett manuellt prov kan använda valt körnings-ID och nummer. Spara alltid build.txt och SHA256SUMS med underlaget.
 
-På en Linuxdator med QEMU och OVMF kan du köra `python3 scripts/smoke bios` och `python3 scripts/smoke uefi`. Provet använder en dator utan nätkort och hårddisk. QEMU sparar bildrutor under evidence/. Provet väntar på enfärgad bakgrund, skickar Super + T, letar efter en stor förändring och använder Alt + F4 för att kontrollera återgången.
-
-Detta är en bildbaserad indikator. Granska skärmbilderna manuellt. En ändrad bakgrundsfärg kräver att testet uppdateras. Ett godkänt prov visar inte att filer har installerats på disk, att terminalen tar emot kommandon eller att datorns verkliga grafik fungerar.
+På en Linuxdator med QEMU och OVMF kan du köra `python3 scripts/smoke bios` och `python3 scripts/smoke uefi`. Provet använder en dator utan nätkort och hårddisk. QEMU sparar bildrutor under evidence/. Provet väljer Live, tar en referensbild och provar Super + T följt av Alt + F4. Därefter provas Super + Space följt av Escape. För båda krävs förändring när fönstret öppnas och återgång nära referensbilden när det stängs. Granska även bilderna manuellt. En specifik bakgrundsfärg krävs inte. Provet påvisar varken installation på disk eller att en fysisk GPU fungerar.
 
 ## 6. Installationstest i isolerad gäst
 
