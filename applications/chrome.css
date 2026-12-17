@@ -1,0 +1,27 @@
+/* Style controls only. Document, sheet, image and font colour controls keep their own colours. */
+@define-color theme_bg_color @panel;
+@define-color theme_fg_color @ink;
+@define-color theme_base_color @paper;
+@define-color theme_text_color @ink;
+@define-color theme_selected_bg_color @chosen;
+@define-color theme_selected_fg_color @ink;
+window.background, headerbar, menubar, toolbar, notebook > header, statusbar {
+  background: @panel; color: @ink; border-color: @line;
+  border-radius: 0; box-shadow: none; text-shadow: none;
+}
+menubar > menuitem, menu > menuitem { padding: 5px 9px; }
+menu { background: @paper; color: @ink; border: 1px solid @line; }
+menuitem:hover, toolbar button:hover, toolbar button:checked {
+  background: @chosen; color: @ink;
+}
+toolbar button, headerbar button, entry, notebook > header > tabs > tab {
+  border-radius: 0; box-shadow: none; text-shadow: none;
+}
+toolbar button:not(:hover):not(:checked):not(:active) {
+  background: transparent; border-color: transparent;
+}
+toolbar button:not(:disabled), headerbar button:not(:disabled) { color: @ink; }
+toolbar image, headerbar image { -gtk-icon-style: symbolic; -gtk-icon-shadow: none; }
+notebook > header > tabs > tab:checked { box-shadow: inset 0 -2px @mark; }
+entry:focus { border-color: @mark; }
+button:focus { outline-color: @mark; }

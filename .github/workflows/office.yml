@@ -1,0 +1,68 @@
+name: Office and GTK
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['applications/**', 'tests/office*', '.github/workflows/office.yml', 'scripts/desktop-deb']
+permissions:
+  contents: read
+jobs:
+  office:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    container: debian:trixie
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install native Wayland test dependencies
+        run: |
+          apt-get update -qq
+          DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+            labwc foot fuzzel swaybg dbus-daemon dbus-x11 python3-gi gir1.2-gtk-3.0 \
+            gir1.2-gtklayershell-0.1 gir1.2-libxfce4windowing-0.0 adwaita-icon-theme \
+            fonts-dejavu-core grim python3-pil xdg-user-dirs libreoffice-writer libreoffice-calc \
+            libreoffice-gtk3 libreoffice-style-sifr libreoffice-l10n-sv python3-uno poppler-utils
+          dpkg -L libreoffice-style-sifr | grep zip
+          ls -ld /usr/lib/libreoffice/share/registry /etc/libreoffice/registry
+          install -D -m644 applications/klart.xcd /etc/libreoffice/registry/klart.xcd
+          install -d /usr/share/themes/KLART/gtk-3.0
+          install -m644 applications/*.css /usr/share/themes/KLART/gtk-3.0/
+      - name: Run Labwc without a physical display
+        run: |
+          useradd -m -s /bin/bash klart
+          mkdir -p /tmp/seat evidence
+          chown klart:klart /tmp/seat evidence
+          chmod 700 /tmp/seat
+          export XDG_RUNTIME_DIR=/tmp/seat HOME=/home/klart XDG_SESSION_TYPE=wayland
+          export WLR_BACKENDS=headless WLR_RENDERER=pixman WLR_LIBINPUT_NO_DEVICES=1
+          export GDK_BACKEND=wayland NO_AT_BRIDGE=1
+          export KLART_SOURCE="$PWD"
+          mkdir -p /tmp/labtest
+          cp live/config/includes.chroot/etc/xdg/labwc/* /tmp/labtest/
+          : > /tmp/labtest/autostart
+          ln -s "$PWD/desktop" /usr/share/klart
+          install -m755 live/config/includes.chroot/usr/local/bin/klart /usr/bin/klart
+          runuser -p -u klart -- dbus-run-session -- timeout 160 labwc -C /tmp/labtest -s "bash $PWD/tests/office.sh"
+          test -f evidence/done
+      - name: Save review images
+        if: always()
+        run: |
+          cd evidence
+          python3 - <<'PY'
+          from PIL import Image
+          import glob, base64, io, textwrap
+          for name in glob.glob("*.png"):
+              frame = Image.open(name).convert("RGB")
+              frame.thumbnail((1280, 800))
+              data = io.BytesIO()
+              frame.save(data, format="JPEG", quality=87)
+              for line in textwrap.wrap(base64.b64encode(data.getvalue()).decode(), width=2048, break_on_hyphens=False):
+                  print("SHOT_" + name, line)
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: office-evidence
+          path: evidence/
+          retention-days: 7

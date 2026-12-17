@@ -1,0 +1,8 @@
+@import url("resource:///org/gtk/libgtk/theme/Adwaita/gtk-contained.css");
+@define-color paper #ffffff;
+@define-color ink #202a30;
+@define-color panel #f6f8f8;
+@define-color line #dce1e3;
+@define-color mark #376472;
+@define-color chosen #dfeaed;
+@import url("chrome.css");
