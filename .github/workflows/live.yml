@@ -18,24 +18,7 @@ jobs:
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y poppler-utils
-          pdfinfo docs/KLART_OS_Whitepaper.pdf | grep -Eq '^Pages:[[:space:]]+12
-  build:
-    needs: verify
-    if: github.event_name == 'workflow_dispatch' || github.event_name == 'push'
-    runs-on: ubuntu-24.04
-    timeout-minutes: 80
-    steps:
-      - uses: actions/checkout@v4
-      - name: Build and verify ISO on Debian 13
-        run: make iso
-      - uses: actions/upload-artifact@v4
-        with:
-          name: klart-os-trixie-amd64-${{ github.run_number }}
-          path: dist/
-          if-no-files-found: error
-          retention-days: 14
-          compression-level: 0
-
+          pdfinfo docs/KLART_OS_Whitepaper.pdf | grep -Eq '^Pages:[[:space:]]+12$'
   build:
     needs: verify
     if: github.event_name == 'workflow_dispatch' || github.event_name == 'push'
