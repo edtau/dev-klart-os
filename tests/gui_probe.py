@@ -100,7 +100,7 @@ def check():
     win.iconify()
     wait(lambda: desk.shelf.get_visible() and desk.items.get_children(), "minimize")
     first = desk.items.get_children()[0].get_children()[0]
-    assert first.get_tooltip_text() and "Utforskaren" in first.get_tooltip_text()
+    assert not first.get_has_tooltip() and "Utforskaren" in first.get_accessible().get_name()
     first.clicked()
     wait(lambda: not desk.shelf.get_visible(), "click shelf to restore")
     wait(lambda: any(w.is_active() for w in desk.screen.get_windows()), "focus restored")

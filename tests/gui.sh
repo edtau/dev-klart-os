@@ -30,7 +30,9 @@ sleep 1
 sleep 2
 photo layout
 wtype -M logo -M shift -k f -m shift -m logo
-sleep 4
+sleep 1
+wlrctl pointer move 1 -18
+sleep 3
 photo focus
 wtype -M logo -M shift -k f -m shift -m logo
 sleep 4

@@ -21,7 +21,7 @@ jobs:
           DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
             labwc foot fuzzel swaybg dbus-daemon dbus-x11 python3-gi gir1.2-gtk-3.0 \
             gir1.2-gtklayershell-0.1 gir1.2-libxfce4windowing-0.0 adwaita-icon-theme \
-            fonts-dejavu-core wtype grim python3-pil xdg-user-dirs
+            fonts-dejavu-core wtype wlrctl grim python3-pil xdg-user-dirs
       - name: Run Labwc without a physical display
         run: |
           useradd -m -s /bin/bash klart

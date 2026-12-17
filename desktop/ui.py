@@ -740,7 +740,11 @@ class Desktop:
             if P["titles"]:
                 text = add(line, label(title, limit=28), True)
                 text.set_width_chars(22)
-                b.set_tooltip_text(title)
+                # A layer-shell tooltip can outlive its parent when restoring
+                # with the pointer on the shelf. Keep the name in ATK only.
+                b.get_accessible().set_name(title)
+            else:
+                b.get_accessible().set_name("Återställ fönster")
             b.add(line)
             b.connect("clicked", lambda _, window=w: self.restore(window))
         self.shelf.show_all()
@@ -750,10 +754,14 @@ class Desktop:
     def toggle_focus(self):
         windows = self.screen.get_windows()
         if self.hidden:
+            active = next((w for w in windows if w.is_active()), None)
             for w in self.hidden:
                 if w in windows and w.is_minimized():
                     w.set_minimized(False)
             self.hidden = []
+            seats = self.screen.get_seats()
+            if active and seats:
+                active.activate(seats[0], Gtk.get_current_event_time())
         elif any(w.is_active() for w in windows):
             self.hidden = focus_targets(windows)
             for w in self.hidden:
