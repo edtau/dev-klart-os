@@ -1,0 +1,53 @@
+// Read-only cross-file contracts. Run with node tests/contracts.cjs.
+function verify(read) {
+  const inc = 'live/config/includes.chroot/';
+  const desktop = inc + 'etc/xdg/labwc/';
+  const xml = read(desktop + 'rc.xml');
+  const menu = read(desktop + 'menu.xml');
+  const packages = read('live/config/package-lists/klart.list.chroot').trim().split(/\s+/);
+  const build = read('scripts/build');
+  const ci = read('.github/workflows/live.yml');
+  const check = read('scripts/check-iso');
+  const launcher = read(inc + 'usr/local/bin/klart');
+  let assertions = 0;
+  function expect(condition, message) {
+    if (!condition) throw new Error(message);
+    assertions++;
+  }
+  expect(packages.length === new Set(packages).size, 'Duplicate packages');
+  const providers = {'nm-connection-editor':'network-manager-gnome', nmtui:'network-manager', top:'procps'};
+  for (const match of (xml + menu).matchAll(/command="([^"]+)"/g)) {
+    const [name, arg] = match[1].split(' ');
+    if (name === 'klart') {
+      expect(['scratch','settings','search','power'].includes(arg) && launcher.includes('"'+arg+'"'), match[1]);
+    } else {
+      expect(packages.includes(providers[name] || name), 'Missing provider for '+name);
+    }
+  }
+  const keys = [...xml.matchAll(/keybind key="([^"]+)"/g)].map(m=>m[1]);
+  expect(keys.length >= 15 && new Set(keys).size === keys.length, 'Key conflicts');
+  for (const key of ['W-space','W-t','W-e','W-n','W-s','W-i','W-Left','W-Right','A-Tab','A-F4']) {
+    expect(keys.includes(key), 'Missing key '+key);
+  }
+  for (const m of xml.matchAll(/region="([^"]+)"/g)) {
+    expect(xml.includes('<region name="'+m[1]+'"'), 'Unknown snap region');
+  }
+  expect(!/Minne|Temperatur|Processor/.test(menu), 'Keep diagnostics off root menu');
+  expect(!launcher.includes('shell=True'), 'Never pass queries to the shell');
+  for (const opt of ['--architecture amd64','--distribution trixie','--debian-installer live','--binary-images iso-hybrid']) {
+    expect(build.includes(opt), 'Missing '+opt);
+  }
+  expect(build.includes('sha256sum -c SHA256SUMS'), 'Unverified digest');
+  expect(build.includes('scripts/check-iso') && ['UEFI','BIOS','squashfs','initrd','vmlinuz'].every(x=>check.includes(x)), 'Missing ISO checks');
+  expect(ci.includes('needs: verify') && ci.includes('make test') && ci.includes('make iso'), 'CI dependencies');
+  expect(ci.includes('contents: read') && ci.includes('if-no-files-found: error'), 'Artifact contract');
+  expect(!build.includes('partman-auto') && !build.includes('preseed.cfg'), 'No unattended partitioning');
+  return assertions;
+}
+if (typeof module !== 'undefined') {
+  module.exports = verify;
+  if (require.main === module) {
+    const count = verify(path => require('node:fs').readFileSync(path, 'utf8'));
+    console.log(count + ' contracts passed');
+  }
+}
