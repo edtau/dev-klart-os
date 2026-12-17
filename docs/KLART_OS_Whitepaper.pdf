@@ -1,0 +1,597 @@
+%PDF-1.4
+%âãÏÓ
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Count 12 /Kids [5 0 R 7 0 R 9 0 R 11 0 R 13 0 R 15 0 R 17 0 R 19 0 R 21 0 R 23 0 R 25 0 R 27 0 R] >>
+endobj
+3 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>
+endobj
+4 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>
+endobj
+5 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /R 3 0 R /B 4 0 R >> >> /Contents 6 0 R >>
+endobj
+6 0 obj
+<< /Length 2004 >>
+stream
+0.067 0.204 0.286 rg 0 0 595 842 re f
+0.941 0.404 0.263 rg 44 778 32 5 re f
+BT /B 10 Tf 0.839 0.910 0.929 rg 44 744 Td (SYSTEMDESIGN     /     WHITEPAPER     0.1) Tj ET
+BT /B 75 Tf 1.000 1.000 1.000 rg 40 633 Td (KLART OS) Tj ET
+BT /R 19 Tf 1.000 1.000 1.000 rg 44 582 Td (Ett Linuxskrivbord för koncentrerat arbete) Tj ET
+BT /R 13 Tf 0.839 0.910 0.929 rg 44 539 Td (Från första tangenttryck till installerad dator) Tj ET
+0.769 0.855 0.894 rg 44 276 507 184 re f
+0.463 0.616 0.686 rg 44 276 507 75 re f
+0.314 0.486 0.569 rg 44 276 507 54 re f
+0.941 0.404 0.263 rg 481 433 m 508 433 508 393 481 393 c 454 393 454 433 481 433 c f
+1.000 1.000 1.000 rg 65 313 186 123 re f
+0.067 0.204 0.286 rg 65 420 186 16 re f
+BT /B 8.2 Tf 1.000 1.000 1.000 rg 72 425 Td (Utforskaren) Tj ET
+BT /R 7 Tf 1.000 1.000 1.000 rg 221 425 Td (-    +    x) Tj ET
+BT /R 8.3 Tf 0.098 0.216 0.275 rg 73 407 Td (Dokument      Projekt      Inställningar) Tj ET
+BT /R 8.3 Tf 0.098 0.216 0.275 rg 73 395 Td () Tj ET
+BT /R 8.3 Tf 0.098 0.216 0.275 rg 73 383 Td (Mina projekt) Tj ET
+BT /R 8.3 Tf 0.098 0.216 0.275 rg 73 371 Td (Resplan.odt) Tj ET
+BT /R 8.3 Tf 0.098 0.216 0.275 rg 73 359 Td (Utkast.txt) Tj ET
+BT /R 8.3 Tf 0.098 0.216 0.275 rg 73 347 Td (Läslista.txt) Tj ET
+0.067 0.204 0.286 rg 217 297 214 78 re f
+0.027 0.404 0.475 rg 217 359 214 16 re f
+BT /B 8.2 Tf 1.000 1.000 1.000 rg 224 364 Td (Sök     ter) Tj ET
+BT /R 7 Tf 1.000 1.000 1.000 rg 401 364 Td (-    +    x) Tj ET
+BT /R 8.3 Tf 1.000 1.000 1.000 rg 225 346 Td (Terminal) Tj ET
+BT /R 8.3 Tf 1.000 1.000 1.000 rg 225 334 Td (Program   /   Terminal) Tj ET
+BT /R 8.3 Tf 1.000 1.000 1.000 rg 225 322 Td (Fil   /   terminal.txt) Tj ET
+BT /B 11 Tf 1.000 1.000 1.000 rg 44 208 Td (DEBIAN 13     /     AMD64     /     WAYLAND     /     LABWC) Tj ET
+BT /R 13 Tf 0.839 0.910 0.929 rg 44 163 Td (Design, teknik, provning och leveransplan) Tj ET
+BT /R 10 Tf 0.839 0.910 0.929 rg 44 80 Td (17 december 2026) Tj ET
+BT /B 10 Tf 0.839 0.910 0.929 rg 381 80 Td (UTVECKLINGSVERSION) Tj ET
+endstream
+endobj
+7 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /R 3 0 R /B 4 0 R >> >> /Contents 8 0 R >>
+endobj
+8 0 obj
+<< /Length 3250 >>
+stream
+0.027 0.404 0.475 rg 0 834 595 8 re f
+0.941 0.404 0.263 rg 44 792 22 4 re f
+BT /B 10 Tf 0.027 0.404 0.475 rg 77 791 Td (01    /    PRODUKTIDÉ) Tj ET
+BT /B 26 Tf 0.067 0.204 0.286 rg 44 744 Td (Ett skrivbord för koncentration) Tj ET
+BT /B 13.3 Tf 0.027 0.404 0.475 rg 44 708 Td (En användare ska kunna hitta en fil, öppna en terminal och återgå till sitt) Tj ET
+BT /B 13.3 Tf 0.027 0.404 0.475 rg 44 689 Td (arbete utan att först ordna om skrivbordet.) Tj ET
+BT /B 14 Tf 0.067 0.204 0.286 rg 44 652 Td (En vanlig arbetsmorgon) Tj ET
+BT /R 12.2 Tf 0.098 0.216 0.275 rg 44 628 Td (Dokument ligger till vänster och projektmappen till höger. Under dem står en terminal i) Tj ET
+BT /R 12.2 Tf 0.098 0.216 0.275 rg 44 610.2 Td (projektets katalog. Du behöver en anteckning från i går. Med Super + Space söker du) Tj ET
+BT /R 12.2 Tf 0.098 0.216 0.275 rg 44 592.4 Td (efter namnet, öppnar filen och återgår till terminalen med Alt + Tab. Fönstren ligger) Tj ET
+BT /R 12.2 Tf 0.098 0.216 0.275 rg 44 574.5999999999999 Td (kvar.) Tj ET
+BT /B 14 Tf 0.067 0.204 0.286 rg 44 537.8 Td (Utgångspunkten) Tj ET
+BT /R 12.2 Tf 0.098 0.216 0.275 rg 44 513.8 Td (KLART OS utgår från en bärbar dator med tangentbord. Fönstren är fristående. När) Tj ET
+BT /R 12.2 Tf 0.098 0.216 0.275 rg 44 495.99999999999994 Td (alla är stängda syns bara bakgrunden. Användaren väljer när systeminformation,) Tj ET
+BT /R 12.2 Tf 0.098 0.216 0.275 rg 44 478.19999999999993 Td (sökresultat och anteckningar ska visas.) Tj ET
+0.067 0.204 0.286 rg 44 416.3999999999999 507 31 re f
+BT /B 10 Tf 1.000 1.000 1.000 rg 54 430.3999999999999 Td (Beslut) Tj ET
+BT /B 10 Tf 1.000 1.000 1.000 rg 217 430.3999999999999 Td (Praktisk följd) Tj ET
+0.953 0.965 0.957 rg 44 385.3999999999999 507 31 re f
+BT /B 10 Tf 0.098 0.216 0.275 rg 54 399.3999999999999 Td (Debian 13, amd64) Tj ET
+BT /R 10 Tf 0.098 0.216 0.275 rg 217 399.3999999999999 Td (Ett gemensamt installationsmedium för x86-64.) Tj ET
+0.898 0.933 0.941 rg 44 354.3999999999999 507 31 re f
+BT /B 10 Tf 0.098 0.216 0.275 rg 54 368.3999999999999 Td (Lokal användning) Tj ET
+BT /R 10 Tf 0.098 0.216 0.275 rg 217 368.3999999999999 Td (Filer, sökning och textarbete fungerar utan konto.) Tj ET
+0.953 0.965 0.957 rg 44 323.3999999999999 507 31 re f
+BT /B 10 Tf 0.098 0.216 0.275 rg 54 337.3999999999999 Td (Lugnt skrivbord) Tj ET
+BT /R 10 Tf 0.098 0.216 0.275 rg 217 337.3999999999999 Td (Ingen permanent panel eller nyhetsström.) Tj ET
+0.898 0.933 0.941 rg 44 292.39999999999986 507 31 re f
+BT /B 10 Tf 0.098 0.216 0.275 rg 54 306.39999999999986 Td (Mätbar snabbhet) Tj ET
+BT /R 10 Tf 0.098 0.216 0.275 rg 217 306.39999999999986 Td (Svarstid och fel mäts per arbetsmoment.) Tj ET
+BT /B 14 Tf 0.067 0.204 0.286 rg 44 266.39999999999986 Td (Första leveransen) Tj ET
+BT /R 12.2 Tf 0.098 0.216 0.275 rg 44 242.39999999999986 Td (En startbar live-ISO med Debian Installer är första milstolpen. Dokumentet skiljer den) Tj ET
+BT /R 12.2 Tf 0.098 0.216 0.275 rg 44 224.5999999999999 Td (kod som finns i förvaret från planerade funktioner och verifierade resultat.) Tj ET
+0.722 0.796 0.816 rg 44 47 507 1 re f
+BT /B 9 Tf 0.286 0.396 0.451 rg 44 28 Td (KLART OS     /     WHITEPAPER      0.1) Tj ET
+BT /B 9 Tf 0.286 0.396 0.451 rg 487 28 Td (02   /   12) Tj ET
+endstream
+endobj
+9 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /R 3 0 R /B 4 0 R >> >> /Contents 10 0 R >>
+endobj
+10 0 obj
+<< /Length 3353 >>
+stream
+0.027 0.404 0.475 rg 0 834 595 8 re f
+0.941 0.404 0.263 rg 44 792 22 4 re f
+BT /B 10 Tf 0.027 0.404 0.475 rg 77 791 Td (02    /    ARBETSFLÖDE) Tj ET
+BT /B 26 Tf 0.067 0.204 0.286 rg 44 744 Td (Sök före meny) Tj ET
+BT /B 13.3 Tf 0.027 0.404 0.475 rg 44 708 Td (En enda tangentkombination ska räcka för att börja leta efter ett program,) Tj ET
+BT /B 13.3 Tf 0.027 0.404 0.475 rg 44 689 Td (en fil eller en inställning.) Tj ET
+BT /B 14 Tf 0.067 0.204 0.286 rg 44 652 Td (Sökning som bevarar fokus) Tj ET
+BT /R 12.2 Tf 0.098 0.216 0.275 rg 44 628 Td (Super + Space öppnar listan över det aktiva fönstret. Enter väljer en träff. Escape) Tj ET
+BT /R 12.2 Tf 0.098 0.216 0.275 rg 44 610.2 Td (avbryter utan att öppna något. Program startas via sina registrerade skrivbordsposter.) Tj ET
+BT /R 12.2 Tf 0.098 0.216 0.275 rg 44 592.4 Td (Filnamn skickas som argument. Fritext körs aldrig som ett skalkommando.) Tj ET
+BT /B 14 Tf 0.067 0.204 0.286 rg 44 555.5999999999999 Td (Ett första genomförande) Tj ET
+BT /R 12.2 Tf 0.098 0.216 0.275 rg 44 531.5999999999999 Td (Startprogrammet hämtar program från GIO och presenterar val i Fuzzel. Det söker i) Tj ET
+BT /R 12.2 Tf 0.098 0.216 0.275 rg 44 513.8 Td (hemkatalogen till begränsat djup, hoppar över dolda objekt och symboliska länkar och) Tj ET
+BT /R 12.2 Tf 0.098 0.216 0.275 rg 44 495.99999999999994 Td (har en budget på 2 000 räknade poster. Avlägsna filer kan därför saknas. En stor) Tj ET
+BT /R 12.2 Tf 0.098 0.216 0.275 rg 44 478.19999999999993 Td (katalog kan ändå ge lång väntan.) Tj ET
+0.067 0.204 0.286 rg 44 416.3999999999999 507 31 re f
+BT /B 10 Tf 1.000 1.000 1.000 rg 54 430.3999999999999 Td (Exempel) Tj ET
+BT /B 10 Tf 1.000 1.000 1.000 rg 217 430.3999999999999 Td (Önskat resultat) Tj ET
+0.953 0.965 0.957 rg 44 385.3999999999999 507 31 re f
+BT /B 10 Tf 0.098 0.216 0.275 rg 54 399.3999999999999 Td (ter) Tj ET
+BT /R 10 Tf 0.098 0.216 0.275 rg 217 399.3999999999999 Td (Terminalen blir direkt valbar.) Tj ET
+0.898 0.933 0.941 rg 44 354.3999999999999 507 31 re f
+BT /B 10 Tf 0.098 0.216 0.275 rg 54 368.3999999999999 Td (wifi) Tj ET
+BT /R 10 Tf 0.098 0.216 0.275 rg 217 368.3999999999999 Td (Nätverksinställningarna kan öppnas.) Tj ET
+0.953 0.965 0.957 rg 44 323.3999999999999 507 31 re f
+BT /B 10 Tf 0.098 0.216 0.275 rg 54 337.3999999999999 Td (rapport) Tj ET
+BT /R 10 Tf 0.098 0.216 0.275 rg 217 337.3999999999999 Td (En lokal fil går att välja med tangentbordet.) Tj ET
+0.898 0.933 0.941 rg 44 292.39999999999986 507 31 re f
+BT /B 10 Tf 0.098 0.216 0.275 rg 54 306.39999999999986 Td (Escape) Tj ET
+BT /R 10 Tf 0.098 0.216 0.275 rg 217 306.39999999999986 Td (Sökningen stängs utan att starta ett program.) Tj ET
+BT /B 14 Tf 0.067 0.204 0.286 rg 44 266.39999999999986 Td (Nästa förbättring) Tj ET
+BT /R 12.2 Tf 0.098 0.216 0.275 rg 44 242.39999999999986 Td (Visa program och inställningar innan filsökningen börjar. Lägg filnamn i ett lokalt,) Tj ET
+BT /R 12.2 Tf 0.098 0.216 0.275 rg 44 224.5999999999999 Td (händelsestyrt index med valbara mappar. Avbryt gamla frågor när nästa tecken skrivs.) Tj ET
+BT /R 12.2 Tf 0.098 0.216 0.275 rg 44 206.79999999999995 Td (Indexera inte innehåll som standard.) Tj ET
+0.722 0.796 0.816 rg 44 47 507 1 re f
+BT /B 9 Tf 0.286 0.396 0.451 rg 44 28 Td (KLART OS     /     WHITEPAPER      0.1) Tj ET
+BT /B 9 Tf 0.286 0.396 0.451 rg 487 28 Td (03   /   12) Tj ET
+endstream
+endobj
+11 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /R 3 0 R /B 4 0 R >> >> /Contents 12 0 R >>
+endobj
+12 0 obj
+<< /Length 4488 >>
+stream
+0.027 0.404 0.475 rg 0 834 595 8 re f
+0.941 0.404 0.263 rg 44 792 22 4 re f
+BT /B 10 Tf 0.027 0.404 0.475 rg 77 791 Td (03    /    FÖNSTER) Tj ET
+BT /B 26 Tf 0.067 0.204 0.286 rg 44 744 Td (Två mappar och en terminal) Tj ET
+BT /B 13.3 Tf 0.027 0.404 0.475 rg 44 708 Td (En enda arbetsyta ska stödja både jämförelser och ostört arbete. Fönster) Tj ET
+BT /B 13.3 Tf 0.027 0.404 0.475 rg 44 689 Td (som göms ska kunna återställas med sin tidigare placering.) Tj ET
+BT /B 14 Tf 0.067 0.204 0.286 rg 44 652 Td (Filer och arbetsverktyg) Tj ET
+BT /R 12.2 Tf 0.098 0.216 0.275 rg 44 628 Td (Mappar och inställningssidor är tänkta att ligga i flikar i Utforskaren. Terminal,) Tj ET
+BT /R 12.2 Tf 0.098 0.216 0.275 rg 44 610.2 Td (webbläsare och textredigerare ska kunna flyttas var för sig. Första versionen) Tj ET
+BT /R 12.2 Tf 0.098 0.216 0.275 rg 44 592.4 Td (använder Thunar och Mousepad medan den egna utforskaren utvärderas.) Tj ET
+BT /B 14 Tf 0.067 0.204 0.286 rg 44 555.5999999999999 Td (Placering i första versionen) Tj ET
+BT /R 12.2 Tf 0.098 0.216 0.275 rg 44 531.5999999999999 Td (Super + vänster eller höger placerar ett fönster på en skärmhalva. Super + 3 väljer den) Tj ET
+BT /R 12.2 Tf 0.098 0.216 0.275 rg 44 513.8 Td (breda ytan och Super + Skift + 3 den smala. Fördelningen görs per fönster. Super + F) Tj ET
+BT /R 12.2 Tf 0.098 0.216 0.275 rg 44 495.99999999999994 Td (växlar helskärm för det aktiva programmet.) Tj ET
+0.769 0.855 0.894 rg 44 280.19999999999993 507 184 re f
+0.463 0.616 0.686 rg 44 280.19999999999993 507 75 re f
+0.314 0.486 0.569 rg 44 280.19999999999993 507 54 re f
+0.941 0.404 0.263 rg 481 437.19999999999993 m 508 437.19999999999993 508 397.19999999999993 481 397.19999999999993 c 454 397.19999999999993 454 437.19999999999993 481 437.19999999999993 c f
+1.000 1.000 1.000 rg 60 366.19999999999993 181 86 re f
+0.067 0.204 0.286 rg 60 436.19999999999993 181 16 re f
+BT /B 8.2 Tf 1.000 1.000 1.000 rg 67 441.19999999999993 Td (Dokument) Tj ET
+BT /R 7 Tf 1.000 1.000 1.000 rg 211 441.19999999999993 Td (-    +    x) Tj ET
+BT /R 8.3 Tf 0.098 0.216 0.275 rg 68 423.19999999999993 Td (Ekonomi) Tj ET
+BT /R 8.3 Tf 0.098 0.216 0.275 rg 68 411.19999999999993 Td (Manus) Tj ET
+BT /R 8.3 Tf 0.098 0.216 0.275 rg 68 399.19999999999993 Td (Projekt) Tj ET
+BT /R 8.3 Tf 0.098 0.216 0.275 rg 68 387.19999999999993 Td (Anteckningar.txt) Tj ET
+BT /R 8.3 Tf 0.098 0.216 0.275 rg 68 375.19999999999993 Td (Budget.ods) Tj ET
+1.000 1.000 1.000 rg 254 366.19999999999993 181 86 re f
+0.067 0.204 0.286 rg 254 436.19999999999993 181 16 re f
+BT /B 8.2 Tf 1.000 1.000 1.000 rg 261 441.19999999999993 Td (Projekt  /  KLART OS) Tj ET
+BT /R 7 Tf 1.000 1.000 1.000 rg 405 441.19999999999993 Td (-    +    x) Tj ET
+BT /R 8.3 Tf 0.098 0.216 0.275 rg 262 423.19999999999993 Td (docs) Tj ET
+BT /R 8.3 Tf 0.098 0.216 0.275 rg 262 411.19999999999993 Td (live) Tj ET
+BT /R 8.3 Tf 0.098 0.216 0.275 rg 262 399.19999999999993 Td (scripts) Tj ET
+BT /R 8.3 Tf 0.098 0.216 0.275 rg 262 387.19999999999993 Td (tests) Tj ET
+BT /R 8.3 Tf 0.098 0.216 0.275 rg 262 375.19999999999993 Td (Makefile) Tj ET
+0.067 0.204 0.286 rg 114 291.19999999999993 309 68 re f
+0.027 0.404 0.475 rg 114 343.19999999999993 309 16 re f
+BT /B 8.2 Tf 1.000 1.000 1.000 rg 121 348.19999999999993 Td (Terminal) Tj ET
+BT /R 7 Tf 1.000 1.000 1.000 rg 393 348.19999999999993 Td (-    +    x) Tj ET
+BT /R 8.3 Tf 1.000 1.000 1.000 rg 122 330.19999999999993 Td (~/Projekt/dev-klart-os  $  git status --short) Tj ET
+BT /R 8.3 Tf 1.000 1.000 1.000 rg 122 318.19999999999993 Td ( M  docs/WHITEPAPER.md) Tj ET
+BT /R 8.3 Tf 1.000 1.000 1.000 rg 122 306.19999999999993 Td (~/Projekt/dev-klart-os  $  _) Tj ET
+BT /R 9 Tf 0.286 0.396 0.451 rg 44 265.19999999999993 Td (Målbild för två kataloger och en terminal på samma skärm.   /   Designskiss) Tj ET
+BT /B 14 Tf 0.067 0.204 0.286 rg 44 236.19999999999993 Td (Det som återstår) Tj ET
+BT /R 12.2 Tf 0.098 0.216 0.275 rg 44 212.19999999999993 Td (Super + 4 ska ordna två utforskare och en terminal tillsammans. Ett fullständigt) Tj ET
+BT /R 12.2 Tf 0.098 0.216 0.275 rg 44 194.39999999999998 Td (fokusläge behöver bevara fokus, tidigare placering och skärm även när en extern) Tj ET
+BT /R 12.2 Tf 0.098 0.216 0.275 rg 44 176.60000000000002 Td (bildskärm kopplas bort. Helskärm är bara första steget.) Tj ET
+0.722 0.796 0.816 rg 44 47 507 1 re f
+BT /B 9 Tf 0.286 0.396 0.451 rg 44 28 Td (KLART OS     /     WHITEPAPER      0.1) Tj ET
+BT /B 9 Tf 0.286 0.396 0.451 rg 487 28 Td (04   /   12) Tj ET
+endstream
+endobj
+13 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /R 3 0 R /B 4 0 R >> >> /Contents 14 0 R >>
+endobj
+14 0 obj
+<< /Length 4319 >>
+stream
+0.027 0.404 0.475 rg 0 834 595 8 re f
+0.941 0.404 0.263 rg 44 792 22 4 re f
+BT /B 10 Tf 0.027 0.404 0.475 rg 77 791 Td (04    /    SKRIVBORD) Tj ET
+BT /B 26 Tf 0.067 0.204 0.286 rg 44 744 Td (Det som syns på begäran) Tj ET
+BT /B 13.3 Tf 0.027 0.404 0.475 rg 44 708 Td (Högerklick öppnar systemmenyn. Super + Escape ger åtkomst när en app) Tj ET
+BT /B 13.3 Tf 0.027 0.404 0.475 rg 44 689 Td (täcker hela bakgrunden.) Tj ET
+BT /B 14 Tf 0.067 0.204 0.286 rg 44 652 Td (Systemmenyn) Tj ET
+BT /R 12.2 Tf 0.098 0.216 0.275 rg 44 628 Td (Sök ligger först. Nätverk och ljud är genvägar. CPU, minne och temperatur hör till) Tj ET
+BT /R 12.2 Tf 0.098 0.216 0.275 rg 44 610.2 Td (diagnostik. Första versionen öppnar top för processer och minne. Temperatur och) Tj ET
+BT /R 12.2 Tf 0.098 0.216 0.275 rg 44 592.4 Td (dynamiska värden för batteri, ljus och ljud kräver ytterligare integration.) Tj ET
+BT /B 14 Tf 0.067 0.204 0.286 rg 44 555.5999999999999 Td (Minimering) Tj ET
+BT /R 12.2 Tf 0.098 0.216 0.275 rg 44 531.5999999999999 Td (Målet är en stillbild med titel för varje minimerat fönster. Placera dem uppifrån och) Tj ET
+BT /R 12.2 Tf 0.098 0.216 0.275 rg 44 513.8 Td (ned i kolumner. Ett klick återställer fönstret. Vid återställning eller stängning) Tj ET
+BT /R 12.2 Tf 0.098 0.216 0.275 rg 44 495.99999999999994 Td (försvinner bilden. Grundläget i prototypen använder Alt + Tab.) Tj ET
+0.769 0.855 0.894 rg 44 280.19999999999993 507 184 re f
+0.463 0.616 0.686 rg 44 280.19999999999993 507 75 re f
+0.314 0.486 0.569 rg 44 280.19999999999993 507 54 re f
+0.941 0.404 0.263 rg 481 437.19999999999993 m 508 437.19999999999993 508 397.19999999999993 481 397.19999999999993 c 454 397.19999999999993 454 437.19999999999993 481 437.19999999999993 c f
+1.000 1.000 1.000 rg 62 290.19999999999993 140 164 re f
+0.067 0.204 0.286 rg 62 438.19999999999993 140 16 re f
+BT /B 8.2 Tf 1.000 1.000 1.000 rg 69 443.19999999999993 Td (KLART OS) Tj ET
+BT /R 7 Tf 1.000 1.000 1.000 rg 172 443.19999999999993 Td (-    +    x) Tj ET
+BT /R 8.3 Tf 0.098 0.216 0.275 rg 70 425.19999999999993 Td (Sök ...) Tj ET
+BT /R 8.3 Tf 0.098 0.216 0.275 rg 70 413.19999999999993 Td (Utforskaren) Tj ET
+BT /R 8.3 Tf 0.098 0.216 0.275 rg 70 401.19999999999993 Td (Terminal) Tj ET
+BT /R 8.3 Tf 0.098 0.216 0.275 rg 70 389.19999999999993 Td (Anteckningar) Tj ET
+BT /R 8.3 Tf 0.098 0.216 0.275 rg 70 377.19999999999993 Td (Snabbanteckning) Tj ET
+BT /R 8.3 Tf 0.098 0.216 0.275 rg 70 365.19999999999993 Td (Inställningar) Tj ET
+BT /R 8.3 Tf 0.098 0.216 0.275 rg 70 353.19999999999993 Td (Nätverk) Tj ET
+BT /R 8.3 Tf 0.098 0.216 0.275 rg 70 341.19999999999993 Td (Ljud) Tj ET
+BT /R 8.3 Tf 0.098 0.216 0.275 rg 70 329.19999999999993 Td (Lås) Tj ET
+BT /R 8.3 Tf 0.098 0.216 0.275 rg 70 317.19999999999993 Td (Logga ut) Tj ET
+BT /R 8.3 Tf 0.098 0.216 0.275 rg 70 305.19999999999993 Td (Ström ...) Tj ET
+1.000 1.000 1.000 rg 222 316.19999999999993 238 88 re f
+0.067 0.204 0.286 rg 222 388.19999999999993 238 16 re f
+BT /B 8.2 Tf 1.000 1.000 1.000 rg 229 393.19999999999993 Td (Sök     wifi) Tj ET
+BT /R 7 Tf 1.000 1.000 1.000 rg 430 393.19999999999993 Td (-    +    x) Tj ET
+BT /R 8.3 Tf 0.098 0.216 0.275 rg 230 375.19999999999993 Td (Inställningar   /   Wi-Fi) Tj ET
+BT /R 8.3 Tf 0.098 0.216 0.275 rg 230 363.19999999999993 Td (Inställningar   /   Nätverk) Tj ET
+BT /R 8.3 Tf 0.098 0.216 0.275 rg 230 351.19999999999993 Td () Tj ET
+BT /R 8.3 Tf 0.098 0.216 0.275 rg 230 339.19999999999993 Td (Enter   Öppna          Esc   Avbryt) Tj ET
+BT /R 9 Tf 0.286 0.396 0.451 rg 44 265.19999999999993 Td (Systemmeny och sök med diagnostik utanför huvudmenyn.   /   Designskiss) Tj ET
+BT /B 14 Tf 0.067 0.204 0.286 rg 44 236.19999999999993 Td (Skyddade fönster) Tj ET
+BT /R 12.2 Tf 0.098 0.216 0.275 rg 44 212.19999999999993 Td (En miniatyr kan röja innehåll. Erbjud enbart ikon för valda appar, rensa bilder vid) Tj ET
+BT /R 12.2 Tf 0.098 0.216 0.275 rg 44 194.39999999999998 Td (låsning och håll dem i arbetsminnet. Testa först om kompositören kan leverera en bild) Tj ET
+BT /R 12.2 Tf 0.098 0.216 0.275 rg 44 176.60000000000002 Td (vid rätt tidpunkt utan kontinuerlig skärminspelning.) Tj ET
+0.722 0.796 0.816 rg 44 47 507 1 re f
+BT /B 9 Tf 0.286 0.396 0.451 rg 44 28 Td (KLART OS     /     WHITEPAPER      0.1) Tj ET
+BT /B 9 Tf 0.286 0.396 0.451 rg 487 28 Td (05   /   12) Tj ET
+endstream
+endobj
+15 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /R 3 0 R /B 4 0 R >> >> /Contents 16 0 R >>
+endobj
+16 0 obj
+<< /Length 3249 >>
+stream
+0.027 0.404 0.475 rg 0 834 595 8 re f
+0.941 0.404 0.263 rg 44 792 22 4 re f
+BT /B 10 Tf 0.027 0.404 0.475 rg 77 791 Td (05    /    LOKALA VERKTYG) Tj ET
+BT /B 26 Tf 0.067 0.204 0.286 rg 44 744 Td (Skriv utan att tappa tråden) Tj ET
+BT /B 13.3 Tf 0.027 0.404 0.475 rg 44 708 Td (En anteckning ska gå att fånga utan filnamn, dialogruta eller ett nytt) Tj ET
+BT /B 13.3 Tf 0.027 0.404 0.475 rg 44 689 Td (projekt.) Tj ET
+BT /B 14 Tf 0.067 0.204 0.286 rg 44 652 Td (Snabbanteckning) Tj ET
+BT /R 12.2 Tf 0.098 0.216 0.275 rg 44 628 Td (Super + S öppnar en liten GTK-yta. Efter 350 ms skrivpaus sparas texten lokalt) Tj ET
+BT /R 12.2 Tf 0.098 0.216 0.275 rg 44 610.2 Td (genom att ersätta filen med en temporär fil i samma katalog. Escape begär sparning) Tj ET
+BT /R 12.2 Tf 0.098 0.216 0.275 rg 44 592.4 Td (och stänger. Om skrivningen misslyckas ska texten ligga kvar i fönstret.) Tj ET
+BT /B 14 Tf 0.067 0.204 0.286 rg 44 555.5999999999999 Td (Skillnaden mellan live och installerat) Tj ET
+BT /R 12.2 Tf 0.098 0.216 0.275 rg 44 531.5999999999999 Td (Anteckningen ligger i ~/.local/share/klart/scratch.txt med filrättigheten 0600. Den är) Tj ET
+BT /R 12.2 Tf 0.098 0.216 0.275 rg 44 513.8 Td (inte krypterad av programmet. I en vanlig livesession försvinner ändringar vid omstart.) Tj ET
+BT /R 12.2 Tf 0.098 0.216 0.275 rg 44 495.99999999999994 Td (Kopiera viktiga filer till beständig lagring innan du stänger av.) Tj ET
+0.067 0.204 0.286 rg 44 434.19999999999993 507 31 re f
+BT /B 10 Tf 1.000 1.000 1.000 rg 54 448.19999999999993 Td (Kommando) Tj ET
+BT /B 10 Tf 1.000 1.000 1.000 rg 217 448.19999999999993 Td (Första versionens beteende) Tj ET
+0.953 0.965 0.957 rg 44 403.19999999999993 507 31 re f
+BT /B 10 Tf 0.098 0.216 0.275 rg 54 417.19999999999993 Td (Super + T) Tj ET
+BT /R 10 Tf 0.098 0.216 0.275 rg 217 417.19999999999993 Td (Öppna Foot.) Tj ET
+0.898 0.933 0.941 rg 44 372.19999999999993 507 31 re f
+BT /B 10 Tf 0.098 0.216 0.275 rg 54 386.19999999999993 Td (Super + N) Tj ET
+BT /R 10 Tf 0.098 0.216 0.275 rg 217 386.19999999999993 Td (Öppna Mousepad för ett vanligt dokument.) Tj ET
+0.953 0.965 0.957 rg 44 341.19999999999993 507 31 re f
+BT /B 10 Tf 0.098 0.216 0.275 rg 54 355.19999999999993 Td (Super + S) Tj ET
+BT /R 10 Tf 0.098 0.216 0.275 rg 217 355.19999999999993 Td (Öppna eller återvänd till snabbanteckningen.) Tj ET
+0.898 0.933 0.941 rg 44 310.19999999999993 507 31 re f
+BT /B 10 Tf 0.098 0.216 0.275 rg 54 324.19999999999993 Td (Super + I) Tj ET
+BT /R 10 Tf 0.098 0.216 0.275 rg 217 324.19999999999993 Td (Öppna den separata inställningsmenyn.) Tj ET
+BT /B 14 Tf 0.067 0.204 0.286 rg 44 284.19999999999993 Td (Avbrott och notiser) Tj ET
+BT /R 12.2 Tf 0.098 0.216 0.275 rg 44 260.19999999999993 Td (Systemet ska kunna tysta vanliga notiser. Kritisk batterinivå och misslyckade) Tj ET
+BT /R 12.2 Tf 0.098 0.216 0.275 rg 44 242.39999999999998 Td (skrivningar behöver en tydlig signal. Återkomst efter vila, full disk och två samtidiga) Tj ET
+BT /R 12.2 Tf 0.098 0.216 0.275 rg 44 224.60000000000002 Td (snabbkommandon ingår i provningen.) Tj ET
+0.722 0.796 0.816 rg 44 47 507 1 re f
+BT /B 9 Tf 0.286 0.396 0.451 rg 44 28 Td (KLART OS     /     WHITEPAPER      0.1) Tj ET
+BT /B 9 Tf 0.286 0.396 0.451 rg 487 28 Td (06   /   12) Tj ET
+endstream
+endobj
+17 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /R 3 0 R /B 4 0 R >> >> /Contents 18 0 R >>
+endobj
+18 0 obj
+<< /Length 3365 >>
+stream
+0.027 0.404 0.475 rg 0 834 595 8 re f
+0.941 0.404 0.263 rg 44 792 22 4 re f
+BT /B 10 Tf 0.027 0.404 0.475 rg 77 791 Td (06    /    TEKNISK GRUND) Tj ET
+BT /B 26 Tf 0.067 0.204 0.286 rg 44 744 Td (En avgränsad Debianbas) Tj ET
+BT /B 13.3 Tf 0.027 0.404 0.475 rg 44 708 Td (Bygget väljer Debian 13 med kodnamnet trixie. Målplattformen är amd64.) Tj ET
+BT /B 13.3 Tf 0.027 0.404 0.475 rg 44 689 Td (En eventuell ARM-utgåva kräver ett eget bygge och egna startprov.) Tj ET
+BT /B 14 Tf 0.067 0.204 0.286 rg 44 652 Td (Varför denna bas) Tj ET
+BT /R 12.2 Tf 0.098 0.216 0.275 rg 44 628 Td (Debian hanterar paketen, kärnan och säkerhetsuppdateringarna. Labwc sköter) Tj ET
+BT /R 12.2 Tf 0.098 0.216 0.275 rg 44 610.2 Td (fristående Wayland-fönster. Fuzzel, Foot och Thunar ger tidigt en användbar) Tj ET
+BT /R 12.2 Tf 0.098 0.216 0.275 rg 44 592.4 Td (testmiljö. En egen kärna är motiverad först om mätningar på målmaskinen visar en) Tj ET
+BT /R 12.2 Tf 0.098 0.216 0.275 rg 44 574.5999999999999 Td (vinst.) Tj ET
+BT /B 14 Tf 0.067 0.204 0.286 rg 44 537.8 Td (Start och inloggning) Tj ET
+BT /R 12.2 Tf 0.098 0.216 0.275 rg 44 513.8 Td (Vid lokal inloggning på första textkonsolen startar profilen labwc för en vanlig) Tj ET
+BT /R 12.2 Tf 0.098 0.216 0.275 rg 44 495.99999999999994 Td (användare. Live-konfigurationen ansvarar för livekontot. Installerad disk ska kräva) Tj ET
+BT /R 12.2 Tf 0.098 0.216 0.275 rg 44 478.19999999999993 Td (egen inloggning. Andra textkonsoler ska finnas kvar för felsökning.) Tj ET
+0.067 0.204 0.286 rg 44 416.3999999999999 507 31 re f
+BT /B 10 Tf 1.000 1.000 1.000 rg 54 430.3999999999999 Td (Del) Tj ET
+BT /B 10 Tf 1.000 1.000 1.000 rg 217 430.3999999999999 Td (Val och avgränsning) Tj ET
+0.953 0.965 0.957 rg 44 385.3999999999999 507 31 re f
+BT /B 10 Tf 0.098 0.216 0.275 rg 54 399.3999999999999 Td (Grafik) Tj ET
+BT /R 10 Tf 0.098 0.216 0.275 rg 217 399.3999999999999 Td (Wayland, labwc, Xwayland för äldre program.) Tj ET
+0.898 0.933 0.941 rg 44 354.3999999999999 507 31 re f
+BT /B 10 Tf 0.098 0.216 0.275 rg 54 368.3999999999999 Td (Nät och ljud) Tj ET
+BT /R 10 Tf 0.098 0.216 0.275 rg 217 368.3999999999999 Td (NetworkManager, PipeWire och WirePlumber.) Tj ET
+0.953 0.965 0.957 rg 44 323.3999999999999 507 31 re f
+BT /B 10 Tf 0.098 0.216 0.275 rg 54 337.3999999999999 Td (Språk) Tj ET
+BT /R 10 Tf 0.098 0.216 0.275 rg 217 337.3999999999999 Td (Svenskt tangentbord och svensk livesession.) Tj ET
+0.898 0.933 0.941 rg 44 292.39999999999986 507 31 re f
+BT /B 10 Tf 0.098 0.216 0.275 rg 54 306.39999999999986 Td (Programvara) Tj ET
+BT /R 10 Tf 0.098 0.216 0.275 rg 217 306.39999999999986 Td (Debian main och non-free-firmware för hårdvara.) Tj ET
+BT /B 14 Tf 0.067 0.204 0.286 rg 44 266.39999999999986 Td (Testa den egna utforskaren separat) Tj ET
+BT /R 12.2 Tf 0.098 0.216 0.275 rg 44 242.39999999999986 Td (En framtida implementation i Rust och GTK4 ska kunna provas mot samma filsamling) Tj ET
+BT /R 12.2 Tf 0.098 0.216 0.275 rg 44 224.5999999999999 Td (som Thunar. Mät första synliga filrad, tangentrespons vid pågående läsning och) Tj ET
+BT /R 12.2 Tf 0.098 0.216 0.275 rg 44 206.79999999999995 Td (avbrott av nätverksanrop innan ett byte.) Tj ET
+0.722 0.796 0.816 rg 44 47 507 1 re f
+BT /B 9 Tf 0.286 0.396 0.451 rg 44 28 Td (KLART OS     /     WHITEPAPER      0.1) Tj ET
+BT /B 9 Tf 0.286 0.396 0.451 rg 487 28 Td (07   /   12) Tj ET
+endstream
+endobj
+19 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /R 3 0 R /B 4 0 R >> >> /Contents 20 0 R >>
+endobj
+20 0 obj
+<< /Length 3432 >>
+stream
+0.027 0.404 0.475 rg 0 834 595 8 re f
+0.941 0.404 0.263 rg 44 792 22 4 re f
+BT /B 10 Tf 0.027 0.404 0.475 rg 77 791 Td (07    /    INSTALLATION) Tj ET
+BT /B 26 Tf 0.067 0.204 0.286 rg 44 744 Td (Från källkod till installerad disk) Tj ET
+BT /B 13.3 Tf 0.027 0.404 0.475 rg 44 708 Td (Ett fungerande skrivbord från USB är bara halva provet. Den installerade) Tj ET
+BT /B 13.3 Tf 0.027 0.404 0.475 rg 44 689 Td (datorn måste starta utan USB och utan nätverk.) Tj ET
+BT /B 14 Tf 0.067 0.204 0.286 rg 44 652 Td (Byggkedja) Tj ET
+BT /R 12.2 Tf 0.098 0.216 0.275 rg 44 628 Td (make test kontrollerar källor och konfiguration. make iso bygger i en tillfällig) Tj ET
+BT /R 12.2 Tf 0.098 0.216 0.275 rg 44 610.2 Td (Debian-miljö med live-build. En hybridavbild ska innehålla både BIOS- och) Tj ET
+BT /R 12.2 Tf 0.098 0.216 0.275 rg 44 592.4 Td (UEFI-startposter, Linuxkärna, initrd, SquashFS samt Debians installerare.) Tj ET
+BT /B 14 Tf 0.067 0.204 0.286 rg 44 555.5999999999999 Td (Installationsväg) Tj ET
+BT /R 12.2 Tf 0.098 0.216 0.275 rg 44 531.5999999999999 Td (Starta installationsvalet i samma ISO:s startmeny. Debian Installer i live-läge kopierar) Tj ET
+BT /R 12.2 Tf 0.098 0.216 0.275 rg 44 513.8 Td (den förberedda rotavbilden, skapar användare och installerar starthanteraren. Ingen) Tj ET
+BT /R 12.2 Tf 0.098 0.216 0.275 rg 44 495.99999999999994 Td (automatisk partitionering är förvald av KLART. En installationsknapp inne i) Tj ET
+BT /R 12.2 Tf 0.098 0.216 0.275 rg 44 478.19999999999993 Td (skrivbordet är en separat möjlig funktion.) Tj ET
+0.067 0.204 0.286 rg 44 416.3999999999999 507 31 re f
+BT /B 10 Tf 1.000 1.000 1.000 rg 54 430.3999999999999 Td (Prov) Tj ET
+BT /B 10 Tf 1.000 1.000 1.000 rg 217 430.3999999999999 Td (Vad som ska observeras) Tj ET
+0.953 0.965 0.957 rg 44 385.3999999999999 507 31 re f
+BT /B 10 Tf 0.098 0.216 0.275 rg 54 399.3999999999999 Td (make boot) Tj ET
+BT /R 10 Tf 0.098 0.216 0.275 rg 217 399.3999999999999 Td (Starta ISO utan skrivbar virtuell disk.) Tj ET
+0.898 0.933 0.941 rg 44 354.3999999999999 507 31 re f
+BT /B 10 Tf 0.098 0.216 0.275 rg 54 368.3999999999999 Td (make install-test) Tj ET
+BT /R 10 Tf 0.098 0.216 0.275 rg 217 368.3999999999999 Td (Installera på en ny virtuell disk på 32 GiB.) Tj ET
+0.953 0.965 0.957 rg 44 323.3999999999999 507 31 re f
+BT /B 10 Tf 0.098 0.216 0.275 rg 54 337.3999999999999 Td (make disk-test) Tj ET
+BT /R 10 Tf 0.098 0.216 0.275 rg 217 337.3999999999999 Td (Starta samma disk utan ISO och nätverk.) Tj ET
+0.898 0.933 0.941 rg 44 292.39999999999986 507 31 re f
+BT /B 10 Tf 0.098 0.216 0.275 rg 54 306.39999999999986 Td (Fysisk dator) Tj ET
+BT /R 10 Tf 0.098 0.216 0.275 rg 217 306.39999999999986 Td (Kontrollera UEFI, grafik, radio, vila och ljud.) Tj ET
+BT /B 14 Tf 0.067 0.204 0.286 rg 44 266.39999999999986 Td (Krav för nedladdning) Tj ET
+BT /R 12.2 Tf 0.098 0.216 0.275 rg 44 242.39999999999986 Td (En byggartefakt är en testkandidat. Bifoga SHA-256, Git-revision, paketlista och) Tj ET
+BT /R 12.2 Tf 0.098 0.216 0.275 rg 44 224.5999999999999 Td (provprotokoll. Lägg ut en beständig version i GitHub Releases först när) Tj ET
+BT /R 12.2 Tf 0.098 0.216 0.275 rg 44 206.79999999999995 Td (installationsprov, återstart och kända begränsningar har granskats.) Tj ET
+0.722 0.796 0.816 rg 44 47 507 1 re f
+BT /B 9 Tf 0.286 0.396 0.451 rg 44 28 Td (KLART OS     /     WHITEPAPER      0.1) Tj ET
+BT /B 9 Tf 0.286 0.396 0.451 rg 487 28 Td (08   /   12) Tj ET
+endstream
+endobj
+21 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /R 3 0 R /B 4 0 R >> >> /Contents 22 0 R >>
+endobj
+22 0 obj
+<< /Length 3511 >>
+stream
+0.027 0.404 0.475 rg 0 834 595 8 re f
+0.941 0.404 0.263 rg 44 792 22 4 re f
+BT /B 10 Tf 0.027 0.404 0.475 rg 77 791 Td (08    /    PROVNING) Tj ET
+BT /B 26 Tf 0.067 0.204 0.286 rg 44 744 Td (Snabbhet som går att mäta) Tj ET
+BT /B 13.3 Tf 0.027 0.404 0.475 rg 44 708 Td (Värdena nedan är designmål. De är inte uppmätta egenskaper hos ett) Tj ET
+BT /B 13.3 Tf 0.027 0.404 0.475 rg 44 689 Td (färdigt system.) Tj ET
+BT /B 14 Tf 0.067 0.204 0.286 rg 44 652 Td (Mät samma arbetsmoment) Tj ET
+BT /R 12.2 Tf 0.098 0.216 0.275 rg 44 628 Td (Använd samma maskin, skärmskalning, strömläge, filuppsättning och) Tj ET
+BT /R 12.2 Tf 0.098 0.216 0.275 rg 44 610.2 Td (programversioner. Mät från tangenttryck till första användbara bildruta. Separera) Tj ET
+BT /R 12.2 Tf 0.098 0.216 0.275 rg 44 592.4 Td (kallstart från varmstart och live-USB från installerad SSD.) Tj ET
+BT /B 14 Tf 0.067 0.204 0.286 rg 44 555.5999999999999 Td (Representativa försök) Tj ET
+BT /R 12.2 Tf 0.098 0.216 0.275 rg 44 531.5999999999999 Td (Gör fem uppvärmningar och minst 30 mätningar per varm arbetsuppgift. Redovisa) Tj ET
+BT /R 12.2 Tf 0.098 0.216 0.275 rg 44 513.8 Td (median och 95:e percentilen. Mät även vid pågående filkopiering. Testa både en liten) Tj ET
+BT /R 12.2 Tf 0.098 0.216 0.275 rg 44 495.99999999999994 Td (projektkatalog och en katalog med 10 000 filer.) Tj ET
+0.067 0.204 0.286 rg 44 434.19999999999993 507 31 re f
+BT /B 10 Tf 1.000 1.000 1.000 rg 54 448.19999999999993 Td (Preliminärt mål) Tj ET
+BT /B 10 Tf 1.000 1.000 1.000 rg 217 448.19999999999993 Td (Godkännande på referensdatorn) Tj ET
+0.953 0.965 0.957 rg 44 403.19999999999993 507 31 re f
+BT /B 10 Tf 0.098 0.216 0.275 rg 54 417.19999999999993 Td (Sökfält) Tj ET
+BT /R 10 Tf 0.098 0.216 0.275 rg 217 417.19999999999993 Td (95:e percentilen under 50 ms vid varmstart.) Tj ET
+0.898 0.933 0.941 rg 44 372.19999999999993 507 31 re f
+BT /B 10 Tf 0.098 0.216 0.275 rg 54 386.19999999999993 Td (Lokala träffar) Tj ET
+BT /R 10 Tf 0.098 0.216 0.275 rg 217 386.19999999999993 Td (Program under 20 ms, indexerad fil under 100 ms.) Tj ET
+0.953 0.965 0.957 rg 44 341.19999999999993 507 31 re f
+BT /B 10 Tf 0.098 0.216 0.275 rg 54 355.19999999999993 Td (Utforskare) Tj ET
+BT /R 10 Tf 0.098 0.216 0.275 rg 217 355.19999999999993 Td (Första användbara fillistan under 100 ms varm.) Tj ET
+0.898 0.933 0.941 rg 44 310.19999999999993 507 31 re f
+BT /B 10 Tf 0.098 0.216 0.275 rg 54 324.19999999999993 Td (Terminal och editor) Tj ET
+BT /R 10 Tf 0.098 0.216 0.275 rg 217 324.19999999999993 Td (Under 50 ms vardera vid varmstart.) Tj ET
+0.953 0.965 0.957 rg 44 279.19999999999993 507 31 re f
+BT /B 10 Tf 0.098 0.216 0.275 rg 54 293.19999999999993 Td (Tomgång) Tj ET
+BT /R 10 Tf 0.098 0.216 0.275 rg 217 293.19999999999993 Td (Under 500 MB använt RAM och 1 % CPU i snitt.) Tj ET
+BT /B 14 Tf 0.067 0.204 0.286 rg 44 253.19999999999993 Td (Så undviks missvisande resultat) Tj ET
+BT /R 12.2 Tf 0.098 0.216 0.275 rg 44 229.19999999999993 Td (Mät tomgång i fem minuter efter stabilisering. Redovisa totalminne minus) Tj ET
+BT /R 12.2 Tf 0.098 0.216 0.275 rg 44 211.39999999999998 Td (MemAvailable och CPU-belastning över alla kärnor. Dokumentera fel och uteblivna) Tj ET
+BT /R 12.2 Tf 0.098 0.216 0.275 rg 44 193.60000000000002 Td (svar. En snabb tom lista räknas inte som ett färdigt sökresultat.) Tj ET
+0.722 0.796 0.816 rg 44 47 507 1 re f
+BT /B 9 Tf 0.286 0.396 0.451 rg 44 28 Td (KLART OS     /     WHITEPAPER      0.1) Tj ET
+BT /B 9 Tf 0.286 0.396 0.451 rg 487 28 Td (09   /   12) Tj ET
+endstream
+endobj
+23 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /R 3 0 R /B 4 0 R >> >> /Contents 24 0 R >>
+endobj
+24 0 obj
+<< /Length 3241 >>
+stream
+0.027 0.404 0.475 rg 0 834 595 8 re f
+0.941 0.404 0.263 rg 44 792 22 4 re f
+BT /B 10 Tf 0.027 0.404 0.475 rg 77 791 Td (09    /    UTVECKLING) Tj ET
+BT /B 26 Tf 0.067 0.204 0.286 rg 44 744 Td (Varje ändring ska kunna prövas) Tj ET
+BT /B 13.3 Tf 0.027 0.404 0.475 rg 44 708 Td (Ett förslag ska beskriva vad som blir bättre, vad som kan gå sönder och) Tj ET
+BT /B 13.3 Tf 0.027 0.404 0.475 rg 44 689 Td (hur den tidigare versionen återställs.) Tj ET
+BT /B 14 Tf 0.067 0.204 0.286 rg 44 652 Td (Automatiska och manuella kontroller) Tj ET
+BT /R 12.2 Tf 0.098 0.216 0.275 rg 44 628 Td (Granska menykommandon, paket, genvägar och byggflaggor tillsammans.) Tj ET
+BT /R 12.2 Tf 0.098 0.216 0.275 rg 44 610.2 Td (Enhetstesta filurval, avbrott och sparande med tillfälliga mappar. Kontrollera sedan) Tj ET
+BT /R 12.2 Tf 0.098 0.216 0.275 rg 44 592.4 Td (ISO-innehållet. Bekräfta slutligen verkligt beteende i virtuell maskin och på datorn.) Tj ET
+BT /B 14 Tf 0.067 0.204 0.286 rg 44 555.5999999999999 Td (AI som frivilligt utvecklingsverktyg) Tj ET
+BT /R 12.2 Tf 0.098 0.216 0.275 rg 44 531.5999999999999 Td (Ollama kan användas lokalt. En extern modell som Claude får bara uttryckligen utvalt,) Tj ET
+BT /R 12.2 Tf 0.098 0.216 0.275 rg 44 513.8 Td (granskat material. En agent föreslår en ändring på en gren. Testa isolerat mot en) Tj ET
+BT /R 12.2 Tf 0.098 0.216 0.275 rg 44 495.99999999999994 Td (referens. Inga automatiska ingrepp i den aktiva installationen.) Tj ET
+0.067 0.204 0.286 rg 44 434.19999999999993 507 31 re f
+BT /B 10 Tf 1.000 1.000 1.000 rg 54 448.19999999999993 Td (Underlag) Tj ET
+BT /B 10 Tf 1.000 1.000 1.000 rg 217 448.19999999999993 Td (Det som sparas per försök) Tj ET
+0.953 0.965 0.957 rg 44 403.19999999999993 507 31 re f
+BT /B 10 Tf 0.098 0.216 0.275 rg 54 417.19999999999993 Td (Spårbarhet) Tj ET
+BT /R 10 Tf 0.098 0.216 0.275 rg 217 417.19999999999993 Td (Ärende, Git-revision, testmiljö och ändrade filer.) Tj ET
+0.898 0.933 0.941 rg 44 372.19999999999993 507 31 re f
+BT /B 10 Tf 0.098 0.216 0.275 rg 54 386.19999999999993 Td (Mätning) Tj ET
+BT /R 10 Tf 0.098 0.216 0.275 rg 217 386.19999999999993 Td (Råvärden, baslinje och utfall efter ändringen.) Tj ET
+0.953 0.965 0.957 rg 44 341.19999999999993 507 31 re f
+BT /B 10 Tf 0.098 0.216 0.275 rg 54 355.19999999999993 Td (Fel) Tj ET
+BT /R 10 Tf 0.098 0.216 0.275 rg 217 355.19999999999993 Td (Minsta reproducerbara fall och rensad logg.) Tj ET
+0.898 0.933 0.941 rg 44 310.19999999999993 507 31 re f
+BT /B 10 Tf 0.098 0.216 0.275 rg 54 324.19999999999993 Td (Beslut) Tj ET
+BT /R 10 Tf 0.098 0.216 0.275 rg 217 324.19999999999993 Td (Behåll eller återställ med motivering.) Tj ET
+BT /B 14 Tf 0.067 0.204 0.286 rg 44 284.19999999999993 Td (Fel som ska stoppa en utgåva) Tj ET
+BT /R 12.2 Tf 0.098 0.216 0.275 rg 44 260.19999999999993 Td (Förlorade filer, obehörig åtkomst, en låst livesession, utebliven diskstart eller felaktig) Tj ET
+BT /R 12.2 Tf 0.098 0.216 0.275 rg 44 242.39999999999998 Td (kontrollsumma stoppar utgivningen. En tidsvinst kan aldrig väga upp ett sådant fel.) Tj ET
+0.722 0.796 0.816 rg 44 47 507 1 re f
+BT /B 9 Tf 0.286 0.396 0.451 rg 44 28 Td (KLART OS     /     WHITEPAPER      0.1) Tj ET
+BT /B 9 Tf 0.286 0.396 0.451 rg 487 28 Td (10   /   12) Tj ET
+endstream
+endobj
+25 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /R 3 0 R /B 4 0 R >> >> /Contents 26 0 R >>
+endobj
+26 0 obj
+<< /Length 3580 >>
+stream
+0.027 0.404 0.475 rg 0 834 595 8 re f
+0.941 0.404 0.263 rg 44 792 22 4 re f
+BT /B 10 Tf 0.027 0.404 0.475 rg 77 791 Td (10    /    LEVERANSPLAN) Tj ET
+BT /B 26 Tf 0.067 0.204 0.286 rg 44 744 Td (Vad som räknas som klart) Tj ET
+BT /B 13.3 Tf 0.027 0.404 0.475 rg 44 708 Td (Varje etapp har ett konkret slutprov. Källkod, funktion och utgiven ISO får) Tj ET
+BT /B 13.3 Tf 0.027 0.404 0.475 rg 44 689 Td (egna statusmarkeringar i projektet.) Tj ET
+BT /B 14 Tf 0.067 0.204 0.286 rg 44 652 Td (Första etappen) Tj ET
+BT /R 12.2 Tf 0.098 0.216 0.275 rg 44 628 Td (Förvaret innehåller recept, tangentbindningar, lokal sökning, en snabbanteckning och) Tj ET
+BT /R 12.2 Tf 0.098 0.216 0.275 rg 44 610.2 Td (testkod. Den här versionen dokumenterar utvecklingsläget. För att godkänna basen) Tj ET
+BT /R 12.2 Tf 0.098 0.216 0.275 rg 44 592.4 Td (behövs en grön bygglogg och start från den producerade ISO-filen.) Tj ET
+BT /B 14 Tf 0.067 0.204 0.286 rg 44 555.5999999999999 Td (Andra etappen) Tj ET
+BT /R 12.2 Tf 0.098 0.216 0.275 rg 44 531.5999999999999 Td (När installationen fungerar granskas fokusläge, miniatyrbilder och sökindex var för sig.) Tj ET
+BT /R 12.2 Tf 0.098 0.216 0.275 rg 44 513.8 Td (Utvärdera en egen utforskare efter att standardverktygen har gett en jämförbar) Tj ET
+BT /R 12.2 Tf 0.098 0.216 0.275 rg 44 495.99999999999994 Td (baslinje. Standardinstallationen ska kunna fungera utan AI-tjänster.) Tj ET
+0.067 0.204 0.286 rg 44 434.19999999999993 507 31 re f
+BT /B 10 Tf 1.000 1.000 1.000 rg 54 448.19999999999993 Td (Etapp) Tj ET
+BT /B 10 Tf 1.000 1.000 1.000 rg 217 448.19999999999993 Td (Beslutspunkt) Tj ET
+0.953 0.965 0.957 rg 44 403.19999999999993 507 31 re f
+BT /B 10 Tf 0.098 0.216 0.275 rg 54 417.19999999999993 Td (A · Bas) Tj ET
+BT /R 10 Tf 0.098 0.216 0.275 rg 217 417.19999999999993 Td (ISO byggd och provad i BIOS samt UEFI.) Tj ET
+0.898 0.933 0.941 rg 44 372.19999999999993 507 31 re f
+BT /B 10 Tf 0.098 0.216 0.275 rg 54 386.19999999999993 Td (B · Installation) Tj ET
+BT /R 10 Tf 0.098 0.216 0.275 rg 217 386.19999999999993 Td (Omstart utan ISO och beständig användarfil.) Tj ET
+0.953 0.965 0.957 rg 44 341.19999999999993 507 31 re f
+BT /B 10 Tf 0.098 0.216 0.275 rg 54 355.19999999999993 Td (C · Arbetsflöde) Tj ET
+BT /R 10 Tf 0.098 0.216 0.275 rg 217 355.19999999999993 Td (Fokus, sökning och tre fönster provas med tangentbord.) Tj ET
+0.898 0.933 0.941 rg 44 310.19999999999993 507 31 re f
+BT /B 10 Tf 0.098 0.216 0.275 rg 54 324.19999999999993 Td (D · Hårdvara) Tj ET
+BT /R 10 Tf 0.098 0.216 0.275 rg 217 324.19999999999993 Td (Datorprofil, energi och svarstider dokumenterade.) Tj ET
+0.953 0.965 0.957 rg 44 279.19999999999993 507 31 re f
+BT /B 10 Tf 0.098 0.216 0.275 rg 54 293.19999999999993 Td (E · Utgåva) Tj ET
+BT /R 10 Tf 0.098 0.216 0.275 rg 217 293.19999999999993 Td (Verifierad hämtning och installationsanvisning.) Tj ET
+BT /B 14 Tf 0.067 0.204 0.286 rg 44 253.19999999999993 Td (Underlag och fortsatt arbete) Tj ET
+BT /R 12.2 Tf 0.098 0.216 0.275 rg 44 229.19999999999993 Td (Se även projektets checklistor, testprotokoll och källförteckning i GitHub.) Tj ET
+BT /R 12.2 Tf 0.098 0.216 0.275 rg 44 211.39999999999998 Td (Versionssätt dokument och kod tillsammans. Vid osäkerhet är det testprotokollet för) Tj ET
+BT /R 12.2 Tf 0.098 0.216 0.275 rg 44 193.60000000000002 Td (den aktuella ISO-filens kontrollsumma som avgör vad som har verifierats.) Tj ET
+0.722 0.796 0.816 rg 44 47 507 1 re f
+BT /B 9 Tf 0.286 0.396 0.451 rg 44 28 Td (KLART OS     /     WHITEPAPER      0.1) Tj ET
+BT /B 9 Tf 0.286 0.396 0.451 rg 487 28 Td (11   /   12) Tj ET
+endstream
+endobj
+27 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /R 3 0 R /B 4 0 R >> >> /Contents 28 0 R >>
+endobj
+28 0 obj
+<< /Length 1912 >>
+stream
+0.027 0.404 0.475 rg 0 834 595 8 re f
+BT /B 10 Tf 0.027 0.404 0.475 rg 44 784 Td (11    /    REFERENSER) Tj ET
+BT /B 26 Tf 0.067 0.204 0.286 rg 44 737 Td (Tekniska källor) Tj ET
+BT /B 12 Tf 0.098 0.216 0.275 rg 44 683 Td (Debian 13) Tj ET
+BT /R 8.3 Tf 0.027 0.404 0.475 rg 44 664 Td (https://www.debian.org/releases/trixie/) Tj ET
+BT /B 12 Tf 0.098 0.216 0.275 rg 44 620 Td (Debian Live) Tj ET
+BT /R 8.3 Tf 0.027 0.404 0.475 rg 44 601 Td (https://www.debian.org/CD/live/) Tj ET
+BT /B 12 Tf 0.098 0.216 0.275 rg 44 557 Td (Debian Installer) Tj ET
+BT /R 8.3 Tf 0.027 0.404 0.475 rg 44 538 Td (https://live-team.pages.debian.net/live-manual/html/live-manual/customizing-installer.en.html) Tj ET
+BT /B 12 Tf 0.098 0.216 0.275 rg 44 494 Td (live-build) Tj ET
+BT /R 8.3 Tf 0.027 0.404 0.475 rg 44 475 Td (https://manpages.debian.org/trixie/live-build/lb_config.1.en.html) Tj ET
+BT /B 12 Tf 0.098 0.216 0.275 rg 44 431 Td (labwc) Tj ET
+BT /R 8.3 Tf 0.027 0.404 0.475 rg 44 412 Td (https://manpages.debian.org/trixie/labwc/labwc-actions.5.en.html) Tj ET
+BT /B 12 Tf 0.098 0.216 0.275 rg 44 368 Td (labwc-konfiguration) Tj ET
+BT /R 8.3 Tf 0.027 0.404 0.475 rg 44 349 Td (https://manpages.debian.org/trixie/labwc/labwc-config.5.en.html) Tj ET
+BT /B 12 Tf 0.098 0.216 0.275 rg 44 305 Td (Fuzzel) Tj ET
+BT /R 8.3 Tf 0.027 0.404 0.475 rg 44 286 Td (https://manpages.debian.org/trixie/fuzzel/fuzzel.1.en.html) Tj ET
+0.953 0.965 0.957 rg 44 102 507 111 re f
+BT /B 13 Tf 0.067 0.204 0.286 rg 58 188 Td (Projekt och testunderlag) Tj ET
+BT /R 11 Tf 0.027 0.404 0.475 rg 58 163 Td (https://github.com/edtau/dev-klart-os) Tj ET
+BT /R 10 Tf 0.098 0.216 0.275 rg 58 135 Td (Se CHECKLIST.md och docs/TESTPROTOKOLL.md för nästa verifiering.) Tj ET
+0.722 0.796 0.816 rg 44 47 507 1 re f
+BT /B 9 Tf 0.286 0.396 0.451 rg 44 28 Td (KLART OS     /     WHITEPAPER      0.1) Tj ET
+BT /B 9 Tf 0.286 0.396 0.451 rg 487 28 Td (12   /   12) Tj ET
+endstream
+endobj
+xref
+0 29
+0000000000 65535 f 
+0000000015 00000 n 
+0000000064 00000 n 
+0000000197 00000 n 
+0000000294 00000 n 
+0000000396 00000 n 
+0000000530 00000 n 
+0000002585 00000 n 
+0000002719 00000 n 
+0000006020 00000 n 
+0000006155 00000 n 
+0000009560 00000 n 
+0000009696 00000 n 
+0000014236 00000 n 
+0000014372 00000 n 
+0000018743 00000 n 
+0000018879 00000 n 
+0000022180 00000 n 
+0000022316 00000 n 
+0000025733 00000 n 
+0000025869 00000 n 
+0000029353 00000 n 
+0000029489 00000 n 
+0000033052 00000 n 
+0000033188 00000 n 
+0000036481 00000 n 
+0000036617 00000 n 
+0000040249 00000 n 
+0000040385 00000 n 
+trailer
+<< /Size 29 /Root 1 0 R >>
+startxref
+42349
+%%EOF
