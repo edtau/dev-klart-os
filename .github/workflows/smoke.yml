@@ -2,7 +2,7 @@ name: QEMU Live
 on:
   push:
     branches: [main]
-    paths: ['scripts/smoke', 'scripts/vm', 'tests/**', 'docs/**', '.github/workflows/**']
+    paths: ['scripts/smoke', 'scripts/install-smoke', 'scripts/vm', 'tests/**', 'docs/**', '.github/workflows/**']
   workflow_run:
     workflows: ["Debian Live"]
     branches: [main]
@@ -40,7 +40,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        firmware: [bios, uefi]
+        firmware: [bios, uefi, install]
     steps:
       - uses: actions/checkout@v4
         with:
@@ -55,10 +55,14 @@ jobs:
       - name: Install QEMU on ephemeral runner
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y --no-install-recommends qemu-system-x86 ovmf acl
+          sudo apt-get install -y --no-install-recommends qemu-system-x86 ovmf acl cpio xorriso qemu-utils
           if test -c /dev/kvm; then sudo setfacl -m "u:$(id -un):rw" /dev/kvm; fi
       - name: Boot the ISO without a disk or network
+        if: matrix.firmware != 'install'
         run: python3 scripts/smoke ${{ matrix.firmware }}
+      - name: Install to temporary virtual disk and reboot without CD
+        if: matrix.firmware == 'install'
+        run: python3 scripts/install-smoke
       - uses: actions/upload-artifact@v4
         if: always()
         with:

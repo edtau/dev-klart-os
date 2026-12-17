@@ -80,3 +80,9 @@ Ange kvarvarande fel, hur de återskapas, risk för dataförlust, beslut om publ
 På en Linuxdator med QEMU och OVMF kan du köra `python3 scripts/smoke bios` och `python3 scripts/smoke uefi`. Provet använder en dator utan nätkort och hårddisk. QEMU sparar bildrutor under evidence/. Provet väntar på enfärgad bakgrund, skickar Super + T, letar efter en stor förändring och använder Alt + F4 för att kontrollera återgången.
 
 Detta är en bildbaserad indikator. Granska skärmbilderna manuellt. En ändrad bakgrundsfärg kräver att testet uppdateras. Ett godkänt prov visar inte att filer har installerats på disk, att terminalen tar emot kommandon eller att datorns verkliga grafik fungerar.
+
+## 6. Installationstest i isolerad gäst
+
+`python3 scripts/install-smoke` använder QEMU, qemu-img, cpio och xorriso. Testet extraherar installationskärnan och initrd från den kontrollerade ISO-filen. En extra svarskatalog läggs till i en tillfällig kopia av initrd. Den används enbart i en virtuell BIOS-maskin utan nätkort med en ny, tom virtuell disk på 32 GiB. Installeraren får partitionera just den virtuella disken automatiskt. Inga svarsfiler läggs in i distributionsavbilden. Testkontot har inget användbart lösenord.
+
+Provet kräver att labwc, startprogrammet, konfigurationen och testkontot finns på målet. Därefter körs en separat start utan ISO, installationskärna eller extra initrd. Testet letar efter en inloggningsprompt på seriell konsol. Detta är inte ett manuellt test av installationsmenyn, den grafiska inloggningen eller ett bevis för att alla datorer stöds. Den tillfälliga gästen tas bort efter provet.

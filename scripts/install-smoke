@@ -1,0 +1,117 @@
+#!/usr/bin/env python3
+"""Offline BIOS installation on a disposable disk, never part of the shipped image."""
+from pathlib import Path
+import gzip
+import subprocess
+import tempfile
+import time
+
+# Only passed to a private, per-test copy of d-i's initrd inside the VM.
+# No interactive login credentials are provisioned in this throwaway VM.
+ANSWERS = """d-i debian-installer/locale string en_US.UTF-8
+d-i keyboard-configuration/xkb-keymap select us
+d-i netcfg/enable boolean false
+d-i hw-detect/load_firmware boolean false
+d-i netcfg/get_hostname string klart-test
+d-i netcfg/get_domain string local
+d-i clock-setup/utc boolean true
+d-i clock-setup/ntp boolean false
+d-i time/zone string Europe/Stockholm
+d-i passwd/root-login boolean false
+d-i passwd/user-fullname string VM Test
+d-i passwd/username string testuser
+d-i passwd/user-password-crypted password !
+d-i partman-auto/disk string /dev/vda
+d-i partman-auto/method string regular
+d-i partman-auto/choose_recipe select atomic
+d-i partman-partitioning/confirm_write_new_label boolean true
+d-i partman/choose_partition select finish
+d-i partman/confirm boolean true
+d-i partman/confirm_nooverwrite boolean true
+d-i live-installer/enable boolean true
+d-i apt-setup/use_mirror boolean false
+d-i apt-setup/services-select multiselect
+d-i apt-setup/cdrom/set-first boolean false
+d-i apt-setup/cdrom/set-next boolean false
+d-i cdrom-detect/eject boolean false
+d-i pkgsel/upgrade select none
+popularity-contest popularity-contest/participate boolean false
+d-i grub-installer/only_debian boolean true
+d-i grub-installer/bootdev string /dev/vda
+d-i preseed/late_command string test -x /target/usr/bin/labwc && test -x /target/usr/local/bin/klart && test -e /target/etc/xdg/labwc/rc.xml && grep -q '^testuser:' /target/etc/passwd && echo KLART_TARGET_OK >/dev/ttyS0
+d-i finish-install/reboot_in_progress note
+"""
+
+
+def vm_args(iso=None):
+    args = ["qemu-system-x86_64", "-machine", "pc,accel=kvm:tcg",
+            "-m", "3584", "-smp", "2", "-display", "none", "-nic", "none",
+            "-no-reboot", "-serial", "file:serial.log", "-monitor", "none",
+            "-drive", "file=disk.qcow2,if=virtio,format=qcow2"]
+    if iso is not None:
+        args += ["-cdrom", str(iso), "-kernel", "vmlinuz", "-initrd", "vm.gz",
+                 "-append", "auto=true priority=critical DEBIAN_FRONTEND=text "
+                 "locale=en_US.UTF-8 keymap=us netcfg/enable=false "
+                 "console=ttyS0,115200n8 --- console=ttyS0,115200n8"]
+    return args
+
+
+def run_guest(work, iso=None, timeout=600):
+    log = work / "serial.log"
+    log.unlink(missing_ok=True)
+    proc = subprocess.Popen(vm_args(iso), cwd=work)
+    deadline = time.monotonic() + timeout
+    output = b""
+    try:
+        while time.monotonic() < deadline:
+            time.sleep(3)
+            if log.is_file():
+                output = log.read_bytes()
+            if iso is None and b"login:" in output:
+                print("Disk-only boot reached the login prompt.")
+                return
+            if proc.poll() is not None:
+                if iso is not None and proc.returncode == 0 and b"KLART_TARGET_OK" in output:
+                    print("Installation verified labwc, launcher, configuration and test account.")
+                    return
+                break
+        raise RuntimeError("No verified guest result. Last serial output:\n"
+                           + output[-2300:].decode(errors="replace"))
+    finally:
+        if proc.poll() is None:
+            proc.terminate()
+            try:
+                proc.wait(timeout=10)
+            except subprocess.TimeoutExpired:
+                proc.kill()
+                proc.wait()
+
+
+def main():
+    iso = Path("dist/klart-os-trixie-amd64.iso").resolve(strict=True)
+    subprocess.run(["sha256sum", "--check", "SHA256SUMS"], cwd=iso.parent, check=True)
+    with tempfile.TemporaryDirectory() as temp:
+        work = Path(temp)
+
+        def run(*args, **kw):
+            return subprocess.run(args, cwd=work, check=True, **kw)
+
+        files = run("xorriso", "-indev", str(iso), "-find", "/", "-type", "f",
+                    "-exec", "echo", capture_output=True, text=True).stdout
+        folder = "/install.amd" if "/install.amd/initrd.gz" in files else "/install"
+        for name in ("vmlinuz", "initrd.gz"):
+            run("xorriso", "-osirrox", "on", "-indev", str(iso),
+                "-extract", folder + "/" + name, name)
+        (work / "preseed.cfg").write_text(ANSWERS)
+        cpio = run("cpio", "-o", "-H", "newc", input=b"preseed.cfg\n",
+                   stdout=subprocess.PIPE).stdout
+        original = (work / "initrd.gz").read_bytes()
+        (work / "vm.gz").write_bytes(original + gzip.compress(cpio))
+        run("qemu-img", "create", "-f", "qcow2", "disk.qcow2", "32G")
+        run_guest(work, iso)
+        run("qemu-img", "check", "-f", "qcow2", "disk.qcow2")
+        run_guest(work, timeout=180)
+
+
+if __name__ == "__main__":
+    main()
