@@ -208,9 +208,17 @@ def cli(mode):
             print("Tidigare testdisk flyttad till", archive(DISK))
             return
         if mode == "refresh":
-            if (STATE / "image").is_dir():
-                (STATE / "image").rename(STATE / ("image-" + uuid.uuid4().hex))
-            print("Verifierad", get_artifact())
+            cache = STATE / "image"
+            if (ROOT / "dist" / ISO).exists():
+                raise ValueError("Flytta det lokala bygget från dist/ innan du hämtar en ny ISO.")
+            backup = STATE / ("image-" + uuid.uuid4().hex)
+            if cache.is_dir():
+                cache.rename(backup)
+            try:
+                print("Verifierad", get_artifact())
+            finally:
+                if backup.is_dir() and not cache.exists():
+                    backup.rename(cache)
             return
         if mode == "install" and (DISK.exists() or DISK.is_symlink()):
             raise FileExistsError("Testdisk finns redan. Kör make cloud-boot eller arkivera med make cloud-reset.")

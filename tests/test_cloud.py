@@ -108,3 +108,14 @@ class BrowserLab(TestCase):
             with self.assertRaises(FileExistsError):
                 cli("install")
             run.assert_not_called()
+
+    def test_failed_refresh_restores_cache(self):
+        image = self.root / "image"
+        image.mkdir()
+        (image / "run").write_text("7")
+        cli = C["cli"]
+        with patch.dict(cli.__globals__, ROOT=self.root, STATE=self.root), \
+                patch("subprocess.check_output", return_value="[]"):
+            with self.assertRaises(ValueError):
+                cli("refresh")
+        self.assertEqual((image / "run").read_text(), "7")

@@ -39,6 +39,14 @@ jobs:
         run: |
           npm install --prefix "$RUNNER_TEMP/probe" --ignore-scripts playwright-core@1.56.1
           NODE_PATH="$RUNNER_TEMP/probe/node_modules" node cloud/browser.cjs
+      - name: Record window layout for review
+        if: always()
+        run: |
+          for f in three-windows last; do
+            if test -f "evidence/$f.png"; then
+              base64 -w 2048 "evidence/$f.png" | sed "s/^/FRAME-$f /"
+            fi
+          done
       - name: Check shutdown
         run: |
           docker exec lab make cloud-stop
