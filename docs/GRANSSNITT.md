@@ -4,7 +4,7 @@ Utgå från två fönster med olika mappar. Lägg inställningarna bredvid en ma
 
 ![Två filfönster över en flyttbar terminal](prov/8/layout.jpg)
 
-Bilderna kommer från det körande gränssnittet på Debian 13 med Labwc och en virtuell skärm. Knappraden i webbläsarlabbet ligger utanför skrivbordet.
+Bilderna kommer från [den första grafiska testkörningen med ett vanligt användarkonto](https://github.com/edtau/dev-klart-os/actions/runs/50072721032) på Debian 13 med Labwc och en virtuell skärm. [Bilder från den korrigerade ISO:n finns i provprotokollet för bygge 9](prov/9/README.md). Knappraden i webbläsarlabbet ligger utanför skrivbordet.
 
 ## 1. Hitta filer
 

@@ -2,9 +2,9 @@
 
 ## KLART OS 0.2
 
-Kontrollera först `dpkg-query -W klart-desktop`. När `0.2.0~alpha1` redan är installerat kan du hoppa över övergången från bygge 7. Nya versioner av det här paketet ska gå via APT och hantera skrivbordsinställningarna som konfigurationsfiler. Spara alltid en kopia av användarens ändringar innan du provar en ny version.
+Kontrollera först `dpkg-query -W klart-desktop`. När `0.2.0~alpha2` redan är installerat kan du hoppa över övergången från bygge 7. Nya versioner av det här paketet ska gå via APT och hantera skrivbordsinställningarna som konfigurationsfiler. Spara alltid en kopia av användarens ändringar innan du provar en ny version.
 
-[Debianpaket 0.2 med kontrollsumma](https://github.com/edtau/dev-klart-os/actions/runs/50071632091/artifacts/17124288675) · [Test av installation och versionsbyte](https://github.com/edtau/dev-klart-os/actions/runs/50071632091)
+[Debianpaket 0.2 med kontrollsumma](https://github.com/edtau/dev-klart-os/actions/runs/50077495039/artifacts/17128216532) · [Test av installation och versionsbyte](https://github.com/edtau/dev-klart-os/actions/runs/50077495039)
 
 Testet körs i en ren Debian 13-container med samma skrivbordskod i två paketversioner. Det kontrollerar att en ändrad autostartfil och en anteckning finns kvar. Verifiering från ett äldre grafiskt system med användarändringar och efter omstart återstår. För att prova 0.2 från molnet är live-läget enklast.
 

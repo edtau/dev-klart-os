@@ -4,7 +4,11 @@ Ett lokalt Linuxskrivbord för koncentrerat arbete. **Debian 13 (trixie) · amd6
 
 [Whitepaper](docs/WHITEPAPER.md) · [PDF, 12 sidor](docs/KLART_OS_Whitepaper.pdf) · [Checklista](CHECKLIST.md) · [Provprotokoll](docs/TESTPROTOKOLL.md) · [Byggloggar och artefakter](https://github.com/edtau/dev-klart-os/actions/workflows/live.yml)
 
-## KLART OS 0.2 · Alfa
+## KLART OS 0.2 · Alfa · Bygge 9
+
+**[Hämta bygge 9 som zip](https://github.com/edtau/dev-klart-os/actions/runs/50077495031/artifacts/17130305812)** · [Kontrollsumma för ISO](docs/prov/9/SHA256SUMS) · [Provresultat](docs/prov/9/README.md)
+
+Privat testversion för amd64, cirka 1,95 GB. Logga in på GitHub för att hämta filen före 31 december 2026 kl. 15.49 svensk tid. Prova **Live system (amd64)** i en virtuell maskin med standard-VGA. Använd en separat tom virtuell disk för **Start installer**.
 
 [Gränssnitt, skärmbilder och genvägar](docs/GRANSSNITT.md) · [Wayland-prov](https://github.com/edtau/dev-klart-os/actions/workflows/gui.yml) · [Debianpaket](https://github.com/edtau/dev-klart-os/actions/workflows/desktop.yml)
 
@@ -18,11 +22,7 @@ Ett lokalt Linuxskrivbord för koncentrerat arbete. **Debian 13 (trixie) · amd6
 
 Välj **Create codespace**, kör `make cloud-start` i terminalen och öppna privat port **6080** i en egen flik. Välj **Live system (amd64)**. Testa två utforskare och en terminal med knappraden. Live har ingen hårddisk och gästens nät är avstängt. När du är klar, kör `make cloud-stop` och stoppa sedan miljön på [GitHub](https://github.com/codespaces).
 
-### Tidigare testkandidat 7 · KLART OS 0.1
-
-**[Hämta ISO i zip-format](https://github.com/edtau/dev-klart-os/actions/runs/50030605906/artifacts/17104893030)** · [Provresultat och faktiska skärmbilder](docs/prov/7/README.md) · [Kontrollsumma](docs/prov/7/SHA256SUMS)
-
-Den privata Actions-filen är cirka 1,95 GB och har ett planerat slutdatum den 31 december 2026 kl. 10.36 UTC. Hämta efter inloggning. Välj **Live system (amd64)** för att prova eller **Start installer** för installation. Använd en virtuell maskin med standard-VGA, 4 GB RAM och en ny tom disk. VirtIO-grafik gav ritfel i provningen. Live fungerar i QEMU med BIOS och UEFI. En automatiserad BIOS-installation startade från disk till inloggningsprompten. Installerad grafisk session, fysisk dator och UEFI-installation återstår.
+Har du redan en Codespace, spara arbetet och stäng gästen. Kör `git pull --ff-only`, `make cloud-refresh` och `make cloud-start`. [Bygge 8 drogs tillbaka](docs/prov/8/README.md) efter ett fel vid återställning av fokusläget. [Bygge 7](docs/prov/7/README.md) använder fortfarande Thunar som standard.
 
 > Utvecklingsversion. Ingen ISO är godkänd för installation på en arbetsdator. Testa först på en tom virtuell disk. Ett grönt bygge säger inget om huruvida installationen och omstarten har lyckats.
 

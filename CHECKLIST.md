@@ -75,7 +75,8 @@ En bock för källkod betyder att filen finns i förvaret. Ett godkänt startpro
 - [ ] Följ [molnguiden](docs/MOLNTEST.md) i en ny personlig Codespace. Kontrollera privat port samt tangentbord och pekskärm på en riktig telefon.
 - [ ] Genomför installation via webbläsaren och två starter från samma virtuella disk. Bekräfta att anteckningen finns kvar.
 - [ ] Följ [uppdateringsguiden](docs/UPPDATERING.md) i en installerad testmiljö. Prova ändrad programkod, grafisk inloggning efter uppgradering och återställning.
-- [ ] Integrera paketet i ISO:n och verifiera signerad distribution av skrivbordsuppdateringar.
+- [x] Integrera paketet i ISO:n och kontrollera att startprogrammet och skrivbordsfilerna finns i den byggda avbildningen.
+- [ ] Verifiera signerad distribution av skrivbordsuppdateringar.
 
 ## 8. KLART OS 0.2 och appteman
 
@@ -86,3 +87,12 @@ En bock för källkod betyder att filen finns i förvaret. Ett godkänt startpro
 - [x] Installera och uppgradera 0.2-paketet i en separat Debian-container.
 - [ ] Följ [gränssnittets checklista](docs/GRANSSNITT.md) för hårdvara, jämförelse med Thunar och programteman.
 - [ ] Prova LibreOffice med dokument och beräkningsblad efter att utseendet för KLART har fastställts.
+
+## 9. Startprov med bygge 9
+
+- [x] [BIOS och UEFI](https://github.com/edtau/dev-klart-os/actions/runs/50080444134) med standard-VGA. Kontrollera sökning, terminal, Super + 4 och två växlingar av fokusläge.
+- [x] [Vanligt användarkonto med virtuell mus och tangentbord](https://github.com/edtau/dev-klart-os/actions/runs/50077494999). Kontrollera återställning när pekaren ligger över minimerade fönster.
+- [x] Testa att molnverktyget avvisar bygge 8 även vid återanvändning av cache.
+- [x] [Testa webbläsarknappar mot rätt ISO](https://github.com/edtau/dev-klart-os/actions/runs/50080444122) och bekräfta att arbetslayouten återkommer.
+- [x] Installera till tom virtuell BIOS-disk och starta utan ISO till inloggningsprompt.
+- [ ] Verifiera installerad grafisk session, fysisk hårdvara, UEFI-installation och uppgraderingar på disk.
