@@ -45,15 +45,41 @@ def arguments(iso, mode, monitor):
     return args
 
 
+def print_preview(path):
+    # Only for a blank, network-free guest. No user home or host input attached.
+    import base64
+    import io
+    try:
+        from PIL import Image
+    except ImportError:
+        return
+    with Image.open(path) as image:
+        image.thumbnail((780, 520))
+        output = io.BytesIO()
+        image.save(output, "PNG", optimize=True)
+        data = base64.b64encode(output.getvalue()).decode("ascii")
+        print("BEGIN_PREVIEW", flush=True)
+        for start in range(0, len(data), 2000):
+            print("FRAME_" + data[start:start+2000], flush=True)
+        print("END_PREVIEW", flush=True)
+
+
 def probe(channel, target, timeout):
     deadline = time.monotonic() + timeout
     stage = "desktop"
     stable = 0
+    frames = 0
     while time.monotonic() < deadline:
         time.sleep(4)
         shot = target / (stage + ".ppm")
         qmp(channel, "screendump", filename=str(shot))
         ratio = coverage(shot.read_bytes())
+        frames += 1
+        if frames in (2, 6, 14, 25, 40):
+            print_preview(shot)
+        if frames == 2 and ratio < .90:
+            # Select the highlighted default Live entry in GRUB or ISOLINUX.
+            qmp(channel, "human-monitor-command", **{"command-line": "sendkey ret"})
         print(stage, round(ratio, 3), flush=True)
         if stage == "desktop":
             stable = stable+1 if ratio >= .90 else 0
@@ -68,6 +94,7 @@ def probe(channel, target, timeout):
                 stage = "restored"
                 stable = 0
         elif ratio >= .90:
+            print_preview(target / "terminal.ppm")
             return
     raise TimeoutError("No matching screen during stage " + stage)
 
@@ -98,7 +125,7 @@ def main(mode):
                     if "QMP" not in json.loads(stream.readline()):
                         raise RuntimeError("No QMP greeting")
                     qmp(stream, "qmp_capabilities")
-                    probe(stream, target, 540)
+                    probe(stream, target, 210)
         finally:
             proc.terminate()
             try:
