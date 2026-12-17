@@ -10,23 +10,29 @@ En bock för källkod betyder att filen finns i förvaret. Ett godkänt startpro
 - [x] Lägg in lokal sökning, snabbanteckning och menyer.
 - [x] Skriv automatiska tester och kommandon för isolerade VM-prov.
 - [x] Kontrollera sammanhanget mellan paket, kortkommandon och byggflaggor med Node-kompatibel kontrollkod.
-- [x] Kör första make test på Linux. [Körning 7](https://github.com/edtau/dev-klart-os/actions/runs/50030605906) godkände 19 enhetstester, 42 statiska kontroller, skalsyntax och dokument. Kör igen efter ändringar.
+- [x] Kör första make test på Linux. [Körning 7](https://github.com/edtau/dev-klart-os/actions/runs/50030605906) godkände 19 enhetstester, 42 statiska kontroller, skalsyntax och dokument. [Utökad svit](https://github.com/edtau/dev-klart-os/actions/runs/50035944052) godkände 26 enhetstester och 42 statiska kontroller.
 - [x] Bekräfta att körning på huvudgrenen startar.
 - [ ] Bekräfta verifiering vid pull requests.
 
 ## 2. Byggkandidat
 
-- [ ] Kör make iso från tom dist/ på en ren, isolerad amd64-maskin.
-- [ ] Kontrollera att kärna, initrd, installerare och SquashFS finns.
-- [ ] Kontrollera att systemets VERSION_CODENAME är trixie.
-- [ ] Kontrollera BIOS- och UEFI-poster i ISO:n.
-- [ ] Hämta artefakten på nytt. Kontrollera SHA256SUMS och spara build.txt.
+- [x] Kör make iso från tom dist/ på en ren, isolerad amd64-maskin.
+- [x] Kontrollera att kärna, initrd, installerare och SquashFS finns.
+- [x] Kontrollera att systemets VERSION_CODENAME är trixie.
+- [x] Kontrollera BIOS- och UEFI-poster i ISO:n.
+- [x] Hämta artefakten på nytt. Kontrollera SHA256SUMS och spara build.txt.
 - [ ] Dokumentera aktuella paket och bedöm kända fel före installation.
 
 ## 3. Start och installation
 
-- [ ] Starta Live i BIOS utan nät och utan skrivbar hårddisk.
-- [ ] Starta samma ISO i UEFI utan nät. Dokumentera Secure Boot separat.
+[Provresultat för bygge 7](docs/prov/7/README.md)
+
+- [x] Installera automatiskt i BIOS-gäst och nå inloggningsprompt efter omstart utan ISO.
+- [x] Verifiera terminal och sökruta med Super + T och Super + Space i BIOS och UEFI med standard-VGA.
+- [ ] Åtgärda ofullständig bild med virtuell VirtIO-grafik och lägg till regressionstest.
+
+- [x] Starta Live i BIOS utan nät och utan skrivbar hårddisk.
+- [x] Starta samma ISO i UEFI utan nät. Dokumentera Secure Boot separat.
 - [ ] Kontrollera automatisk liveinloggning, grafisk session, svenskt tangentbord och fungerande avslut.
 - [ ] Testa startmenyns installationsval med tom virtuell disk i båda lägen.
 - [ ] Säkerställ att partitionering kräver val av användaren.

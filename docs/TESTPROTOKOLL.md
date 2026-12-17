@@ -1,5 +1,7 @@
 # Provprotokoll för KLART OS
 
+[Se resultaten för bygge 7](prov/7/README.md).
+
 Kopiera mallen till en fil med versionsnummer och provdatum. Ange **godkänt**, **underkänt** eller **ej kört** för varje rad. Fyll inte i godkänt enbart för att motsvarande inställning finns i koden.
 
 ## 1. Identitet
@@ -44,7 +46,7 @@ cp /usr/share/OVMF/OVMF_VARS_4M.fd "$uefi/vars.fd"
 qemu-img create -f qcow2 "$uefi/disk.qcow2" 32G
 start_klart_uefi() {
   qemu-system-x86_64 -machine q35,accel=kvm:tcg -m 4096 -smp 2 \
-    -vga virtio -nic none -no-reboot \
+    -vga std -nic none -no-reboot \
     -drive if=pflash,format=raw,unit=0,readonly=on,file=/usr/share/OVMF/OVMF_CODE_4M.fd \
     -drive if=pflash,format=raw,unit=1,file="$uefi/vars.fd" "$@"
 }
@@ -75,12 +77,12 @@ Ange kvarvarande fel, hur de återskapas, risk för dataförlust, beslut om publ
 
 ## 5. Automatiskt rökprov utan hårddisk
 
-[QEMU Live](https://github.com/edtau/dev-klart-os/actions/workflows/smoke.yml) är avsett att följa en lyckad byggkörning från och med bygge 7 på huvudgrenen. Äldre parallella byggförsök saknar den aktuella testprofilen. Ett manuellt prov kan använda valt körnings-ID och nummer. Spara alltid build.txt och SHA256SUMS med underlaget.
+[QEMU Live](https://github.com/edtau/dev-klart-os/actions/workflows/smoke.yml) är avsett att följa en lyckad byggkörning på huvudgrenen. Ett manuellt prov kan använda valt körnings-ID och nummer. Spara alltid build.txt och SHA256SUMS med underlaget.
 
 På en Linuxdator med QEMU och OVMF kan du köra `python3 scripts/smoke bios` och `python3 scripts/smoke uefi`. Provet använder en dator utan nätkort och hårddisk. QEMU sparar bildrutor under evidence/. Provet väljer Live, tar en referensbild och provar Super + T följt av Alt + F4. Därefter provas Super + Space följt av Escape. För båda krävs förändring när fönstret öppnas och återgång nära referensbilden när det stängs. Granska även bilderna manuellt. En specifik bakgrundsfärg krävs inte. Provet påvisar varken installation på disk eller att en fysisk GPU fungerar.
 
 ## 6. Installationstest i isolerad gäst
 
-`python3 scripts/install-smoke` använder QEMU, qemu-img, cpio och xorriso. Testet extraherar installationskärnan och initrd från den kontrollerade ISO-filen. En extra svarskatalog läggs till i en tillfällig kopia av initrd. Den används enbart i en virtuell BIOS-maskin utan nätkort med en ny, tom virtuell disk på 32 GiB. Installeraren får partitionera just den virtuella disken automatiskt. Inga svarsfiler läggs in i distributionsavbilden. Testkontot har inget användbart lösenord.
+`python3 scripts/install-smoke` använder QEMU, qemu-img, cpio och xorriso. Testet extraherar installationskärnan och initrd från den kontrollerade ISO-filen. En extra svarsfil läggs till i en tillfällig kopia av initrd. Den används enbart i en virtuell BIOS-maskin utan nätkort med en ny, tom virtuell disk på 32 GiB. Installeraren får partitionera just den virtuella disken automatiskt. Inga svarsfiler läggs in i distributionsavbilden. Testkontot har inget användbart lösenord.
 
 Provet kräver att labwc, startprogrammet, konfigurationen och testkontot finns på målet. Därefter körs en separat start utan ISO, installationskärna eller extra initrd. Testet letar efter en inloggningsprompt på seriell konsol. Detta är inte ett manuellt test av installationsmenyn, den grafiska inloggningen eller ett bevis för att alla datorer stöds. Den tillfälliga gästen tas bort efter provet.

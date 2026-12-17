@@ -4,6 +4,14 @@ Ett lokalt Linuxskrivbord för koncentrerat arbete. **Debian 13 (trixie) · amd6
 
 [Whitepaper](docs/WHITEPAPER.md) · [PDF, 12 sidor](docs/KLART_OS_Whitepaper.pdf) · [Checklista](CHECKLIST.md) · [Provprotokoll](docs/TESTPROTOKOLL.md) · [Byggloggar och artefakter](https://github.com/edtau/dev-klart-os/actions/workflows/live.yml)
 
+## Testkandidat 7 · 17 december 2026
+
+**[Hämta ISO i zip-format](https://github.com/edtau/dev-klart-os/actions/runs/50030605906/artifacts/17104893030)** · [Provresultat och faktiska skärmbilder](docs/prov/7/README.md) · [Kontrollsumma](docs/prov/7/SHA256SUMS)
+
+Den privata Actions-filen är cirka 1,95 GB och har ett planerat slutdatum den 31 december 2026 kl. 10.36 UTC. Hämta efter inloggning. Välj **Live system (amd64)** för att prova eller **Start installer** för installation. Använd en virtuell maskin med standard-VGA, 4 GB RAM och en ny tom disk. VirtIO-grafik gav ritfel i provningen. Live fungerar i QEMU med BIOS och UEFI. En automatiserad BIOS-installation startade från disk till inloggningsprompten. Installerad grafisk session, fysisk dator och UEFI-installation återstår.
+
+![Sökrutan i QEMU](docs/prov/7/sok.png)
+
 > Utvecklingsversion 0.1. Ingen ISO är godkänd för installation på en arbetsdator. Testa först på en tom virtuell disk. Ett grönt bygge säger inget om huruvida installationen och omstarten har lyckats.
 
 ## 1. Vad finns här?
