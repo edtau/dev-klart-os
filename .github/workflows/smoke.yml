@@ -30,6 +30,7 @@ jobs:
       - run: make test
   boot:
     if: >-
+      (github.event_name == 'push' && contains(github.event.head_commit.message, '[test-iso]')) ||
       github.event_name == 'workflow_dispatch' ||
       (github.event.workflow_run.conclusion == 'success' &&
        github.event.workflow_run.event != 'pull_request' &&
@@ -45,11 +46,19 @@ jobs:
         with:
           persist-credentials: false
       - run: make test
+      - name: Locate latest successful main image for a requested regression run
+        if: github.event_name == 'push'
+        id: latest
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh run list --workflow live.yml --branch main --event push --status success --limit 1 \
+            --json databaseId,number | jq -er '.[0] | select(.databaseId and .number) | "run=\(.databaseId)\nnumber=\(.number)"' >> "$GITHUB_OUTPUT"
       - uses: actions/download-artifact@v4
         with:
           github-token: ${{ github.token }}
-          run-id: ${{ inputs.build_id || github.event.workflow_run.id }}
-          name: klart-os-trixie-amd64-${{ inputs.build_number || github.event.workflow_run.run_number }}
+          run-id: ${{ inputs.build_id || steps.latest.outputs.run || github.event.workflow_run.id }}
+          name: klart-os-trixie-amd64-${{ inputs.build_number || steps.latest.outputs.number || github.event.workflow_run.run_number }}
           path: dist
       - name: Install QEMU on ephemeral runner
         run: |

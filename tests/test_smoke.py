@@ -109,3 +109,23 @@ class SmokeTest(TestCase):
             with self.assertRaisesRegex(TimeoutError, "search"):
                 probe(None, Path(work), 10, live=False)
         self.assertNotIn("sendkey esc", sent)
+
+    def test_slow_focus_roundtrip_sends_exactly_two_shortcuts(self):
+        from unittest.mock import patch
+        import tempfile
+        probe = SMOKE["probe"]
+        sent = []
+        dark, light = bytes(12), bytes([180]*12)
+        frames = [dark, light, dark, light, dark, light, light, light, dark, dark, light]
+
+        def fake(channel, action, **args):
+            if action == "human-monitor-command":
+                if args["command-line"] == "sendkey meta_l-shift-f":
+                    sent.append(len(frames))
+
+        with tempfile.TemporaryDirectory() as work, patch.dict(probe.__globals__, qmp=fake,
+                fingerprint=lambda _: frames.pop(0)), patch("time.sleep"), \
+                patch.object(Path, "read_bytes", return_value=b""):
+            probe(None, Path(work), 10, workspace=True, live=False)
+        self.assertEqual(sent, [4, 2])
+        self.assertFalse(frames)
