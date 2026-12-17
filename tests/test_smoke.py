@@ -69,3 +69,43 @@ class SmokeTest(TestCase):
         self.assertEqual(sent[0], "sendkey meta_l-t")
         self.assertNotIn("sendkey ret", sent)
         self.assertFalse(frames)
+
+    def test_slow_launch_waits_for_search_before_escape(self):
+        from unittest.mock import patch
+        import tempfile
+        probe = SMOKE["probe"]
+        sent = []
+        dark, light = bytes(12), bytes([180]*12)
+        frames = [dark, light, dark, dark, dark, light, light, dark]
+
+        def fake(channel, action, **args):
+            if action == "human-monitor-command":
+                if args["command-line"] == "sendkey esc":
+                    self.assertEqual(len(frames), 2)
+                sent.append(args["command-line"])
+
+        with tempfile.TemporaryDirectory() as work, patch.dict(probe.__globals__, qmp=fake,
+                fingerprint=lambda _: frames.pop(0)), patch("time.sleep"), \
+                patch.object(Path, "read_bytes", return_value=b""):
+            probe(None, Path(work), 10, live=False)
+        self.assertEqual(sent, ["sendkey meta_l-t", "sendkey alt-f4", "sendkey meta_l-spc", "sendkey esc"])
+        self.assertFalse(frames)
+
+    def test_missing_search_fails_without_sending_blind_escape(self):
+        from unittest.mock import patch
+        import tempfile
+        probe = SMOKE["probe"]
+        sent = []
+        dark, light = bytes(12), bytes([180]*12)
+        frames = [dark, light, dark]
+
+        def fake(channel, action, **args):
+            if action == "human-monitor-command":
+                sent.append(args["command-line"])
+
+        with tempfile.TemporaryDirectory() as work, patch.dict(probe.__globals__, qmp=fake,
+                fingerprint=lambda _: frames.pop(0) if frames else dark), patch("time.sleep"), \
+                patch.object(Path, "read_bytes", return_value=b""):
+            with self.assertRaisesRegex(TimeoutError, "search"):
+                probe(None, Path(work), 10, live=False)
+        self.assertNotIn("sendkey esc", sent)

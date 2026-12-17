@@ -79,6 +79,18 @@ def probe(channel, target, timeout, workspace=False, *, live=True):
     def send(keys):
         qmp(channel, "human-monitor-command", **{"command-line": "sendkey " + keys})
 
+    def wait_for_frame(name, reference, ready, delay):
+        # TCG may be slower than KVM, especially on the first cold launch.
+        # Avoid injecting another shortcut until the previous change is visible.
+        time.sleep(delay)
+        for attempt in range(9):
+            if attempt:
+                time.sleep(2)
+            result = capture(name)
+            if ready(difference(reference, result)):
+                return result
+        raise TimeoutError(f"No expected screen change for {name}")
+
     if live:
         time.sleep(8)
         capture("menu")
@@ -101,11 +113,9 @@ def probe(channel, target, timeout, workspace=False, *, live=True):
         if difference(base, closed) > .015:
             continue
         send("meta_l-spc")
-        time.sleep(4)
-        search = capture("search")
+        search = wait_for_frame("search", closed, lambda delta: delta >= .012, 4)
         send("esc")
-        time.sleep(3)
-        final = capture("final")
+        final = wait_for_frame("final", closed, lambda delta: delta <= .015, 3)
         print("Search delta, restored delta", difference(closed, search), difference(closed, final))
         if difference(closed, search) >= .012 and difference(closed, final) <= .015:
             if workspace:
