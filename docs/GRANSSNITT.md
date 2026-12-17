@@ -1,10 +1,12 @@
-# KLART OS 0.2 · Utforskaren och skrivbordet
+# KLART OS 0.3 · Utforskaren och skrivbordet
 
 Utgå från två fönster med olika mappar. Lägg inställningarna bredvid en mapp som en flik. Terminalen, textredigeraren och webbläsaren är egna fönster som du kan flytta fritt.
 
-![Två filfönster över en flyttbar terminal](prov/8/layout.jpg)
+![Två filfönster över en flyttbar terminal](prov/11/layout.jpg)
 
-Bilderna kommer från [den första grafiska testkörningen med ett vanligt användarkonto](https://github.com/edtau/dev-klart-os/actions/runs/50072721032) på Debian 13 med Labwc och en virtuell skärm. [Bilder från den korrigerade ISO:n finns i provprotokollet för bygge 9](prov/9/README.md). Knappraden i webbläsarlabbet ligger utanför skrivbordet.
+KLART visar filnamn, sidofält, flikar, program och minimerade fönster utan programikoner. Pilar, sök och flikknappar följer textfärgen. Fönsterramarna i Labwc behåller minimera, maximera och stäng. **Alt + Tab** visar en textlista utan förhandsvisning.
+
+Bilderna är från [ett vanligt testkonto på Debian 13 och Labwc](https://github.com/edtau/dev-klart-os/actions/runs/50124027796). Knappraden i webbläsarlabbet ligger utanför skrivbordet. Externa program och systemets filväljare kan ha egna ikoner.
 
 ## 1. Hitta filer
 
@@ -23,13 +25,15 @@ Tryck **Super + E** för ett nytt fönster. Öppna en mapp med Enter eller dubbe
 | Visa eller dölj dolda filer | Ctrl + H |
 | Uppdatera listan | F5 |
 
-Klicka på kolumnnamn för att sortera. Högerklicka för att öppna en terminal i aktuell mapp. **Program** visar startbara program. **Fler filåtgärder i Thunar** hanterar bland annat kopiering av katalogträd. Papperskorgen öppnas också i Thunar.
+Mappar har fetstil och texten **Mapp**. Symboliska länkar har texten **Länk**. För vanliga filer visas storleken. **Mer** innehåller bland annat **Ny mapp** och **Uppdatera**. I smala fönster hittar du även platserna från det dolda sidofältet där.
+
+Klicka på kolumnnamn för att sortera. Högerklicka för att öppna en terminal i aktuell mapp. **Program** öppnar en sökbar lista. Skriv ett namn och tryck Enter för att starta den första träffen. **Fler filåtgärder i Thunar** hanterar bland annat kopiering av katalogträd. Papperskorgen öppnas också i Thunar.
 
 Kopieringen är intern för KLART och avser en fil åt gången. Ett befintligt mål ger ett fel. Ett misslyckat försök att använda papperskorgen övergår aldrig till permanent radering. Sökningen i en mapp filtrerar filnamnen i den mappen. Använd **Super + Mellanslag** för systemets globala sökning.
 
 ## 2. Anpassa arbetsytan
 
-![Skrivbordsinställningar i en egen flik](prov/8/light.jpg)
+![Skrivbordsinställningar i en egen flik](prov/11/light.jpg)
 
 **Super + I** öppnar Inställningar i senast använda utforskarfönster. **Ctrl + komma** fungerar i Utforskaren. Inställningsfliken återanvänds i samma fönster. Välj **Till filer** för att gå till en mapp.
 
@@ -42,24 +46,26 @@ Kopieringen är intern för KLART och avser en fil åt gången. Ett befintligt m
 
 Inställningarna sparas i `~/.config/klart/preferences.json` eller under `$XDG_CONFIG_HOME`. Bakgrunden är en sökväg till en lokal PNG- eller JPEG-fil. Behåll filen på plats. Välj **Återställ** för att gå tillbaka till sjöbilden. Ändringar i live-läge är tillfälliga.
 
-![Mörkt läge i KLART](prov/8/dark.jpg)
+![Mörkt läge i KLART](prov/11/dark.jpg)
 
 ## 3. Ordna fönster
 
 **Super + 4** öppnar två särskilda utforskarfönster över en terminal. De övre fönstren får halva bredden var och terminalen får 70 procent av bredden. Fönstren förblir flyttbara. Upprepa för att återanvända öppna layoutfönster. Kommandot flyttar inte om andra program som redan är öppna.
 
-**Super + M** minimerar. Klicka på ikonen och titeln på skrivbordet för att få tillbaka fönstret. Under Skrivbord kan du dölja titlarna och välja sida. Listan fyller en kolumn uppifrån och ned och fortsätter sedan i nästa. Den lagrar inga skärmbilder av dokumenten.
+**Super + M** minimerar. Klicka på titeln på skrivbordet för att få tillbaka fönstret. Under **Inställningar → Skrivbord** kan du välja sida och stänga av **Visa fönstertitlar**. Då får varje knapp ett namn som **Fönster 1**. Numreringen följer den aktuella ordningen. Detta val gäller bara minimerade fönster på skrivbordet. Listan fyller en kolumn uppifrån och ned och fortsätter sedan i nästa. Den lagrar inga skärmbilder av dokumenten.
 
 **Super + Skift + F** minimerar övriga synliga program. Tryck igen för att hämta tillbaka dem. Ett fönster du själv redan hade minimerat ska ligga kvar på skrivbordet. Helskärm finns kvar på **Super + F**.
 
-![Fokusläge med två minimerade fönster](prov/8/focus.jpg)
+![Fokusläge med två minimerade fönster](prov/11/focus.jpg)
+
+![Minimerat fönster med dold titel](prov/11/private.jpg)
 
 ## 4. Vad återstår?
 
 - [ ] Kontrollera fokus och placering vid byte mellan laptopskärm och extern skärm. Kontrollera låsning med privata fönstertitlar.
 - [ ] Prova stora kataloger, trasiga lagringsmedier, externa diskar, flerfilshantering och filnamn som inte är giltig UTF-8. Den första listvyn hoppar över sådana namn.
 - [ ] Jämför tidsåtgång och minnesanvändning med Thunar. Kontrollera att inmatning fortsätter fungera under större filoperationer.
-- [ ] Utvärdera valbara miniatyrbilder med innehållsskydd. Idag visas ikon och valfri titel.
+- [ ] Prova långa fönstertitlar och tangentbordsnavigering med flera språk och hög skärmskalning.
 - [ ] Efter att OS-gränssnittet stabiliserats, anpassa externa program. Börja med LibreOffice Writer och Calc. Matcha ikoner, menyer, fokusmarkeringar, kontrast, verktygsfält och filväljare. Kontrollera ljus och mörk skala, hög DPI samt tangentbord. Lämna dokumentens egna färger, typsnitt, utskriftsformat och PDF-export orörda.
 
 ## 5. Verifiering

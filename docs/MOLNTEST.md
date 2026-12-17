@@ -16,9 +16,11 @@ Gästen har 3 GiB RAM, två virtuella processorer och standard-VGA. Utan tillgä
 
 ## 2. Ett första arbetspass
 
-I version 0.2 väljer du **Två mappar + terminal** i knappraden eller trycker **Super + 4**. Prova **Fokus** två gånger. Klicka i en mapp, välj **Ny flik** och öppna sedan **Inställningar**. Prova mörkt läge. Tryck **Minimera** och klicka på fönstret på skrivbordet. På en smal skärm kan du behöva svepa i knappraden.
+I version 0.3 väljer du **Två mappar + terminal** i knappraden eller trycker **Super + 4**. Prova **Fokus** två gånger. Klicka i en mapp, välj **Ny flik** och öppna sedan **Inställningar**. Prova mörkt läge. Tryck **Minimera** och klicka på fönstret på skrivbordet. På en smal skärm kan du behöva svepa i knappraden.
 
-![Layout i 0.2](prov/8/layout.jpg)
+Stäng av **Visa fönstertitlar** under **Inställningar → Skrivbord**. Minimera igen och kontrollera att knappen nu visar ett nummer.
+
+![Layout i 0.3](prov/11/layout.jpg)
 
 Har du en befintlig Codespace med det gamla skrivbordet? Spara och stäng gästen, kontrollera att du arbetar på main och kör följande i Codespaces-terminalen.
 

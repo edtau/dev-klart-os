@@ -100,8 +100,12 @@ En bock för källkod betyder att filen finns i förvaret. Ett godkänt startpro
 ## 10. KLART OS 0.3 · Text och fönster
 
 - [x] Kontrollera i enhetstester att programikoner saknas i fönsterramen och att dolda titlar blir numrerade knappar.
-- [ ] Prova filtyper, flikar, inställningar, programstart via Enter och återställning utan synlig titel i Labwc.
-- [ ] Granska ljus och mörk skala samt två filfönster och terminal i halvbredd.
-- [ ] Verifiera Debianpaket och uppgradering i testmiljö.
-- [ ] Starta den nya ISO:n med BIOS och UEFI, kör webbläsarprovet och installera på tom virtuell disk.
+- [x] Prova filtyper, flikar, inställningar, programstart via Enter och återställning utan synlig titel i Labwc.
+- [x] Granska ljus och mörk skala samt två filfönster och terminal i halvbredd.
+- [x] Verifiera Debianpaket och uppgradering i testmiljö.
+- [x] Starta den nya ISO:n med BIOS och UEFI, kör webbläsarprovet och installera på tom virtuell disk.
 - [ ] Prova hög DPI, lång text, tangentbordsfokus och flera skärmar på fysisk dator.
+- [x] Kontrollera avståndet mellan sökfältet och Mer vid två bredder.
+- [x] Prova fördröjd och utebliven sökvy samt långsam växling till och från fokus i testkoden.
+- [x] [Installera bygge 11, starta från disk, logga in på tty1 och öppna skrivbordet](docs/prov/11/README.md). Kontrollera sökning, terminal, två filfönster, fokus och återställning.
+- [ ] Prova uppgradering från 0.2 med lokalt ändrad konfiguration och grafisk omstart.

@@ -4,15 +4,17 @@ Ett lokalt Linuxskrivbord för koncentrerat arbete. **Debian 13 (trixie) · amd6
 
 [Whitepaper](docs/WHITEPAPER.md) · [PDF, 12 sidor](docs/KLART_OS_Whitepaper.pdf) · [Checklista](CHECKLIST.md) · [Provprotokoll](docs/TESTPROTOKOLL.md) · [Byggloggar och artefakter](https://github.com/edtau/dev-klart-os/actions/workflows/live.yml)
 
-## KLART OS 0.2 · Alfa · Bygge 9
+## KLART OS 0.3 · Alfa · Bygge 11
 
-**[Hämta bygge 9 som zip](https://github.com/edtau/dev-klart-os/actions/runs/50077495031/artifacts/17130305812)** · [Kontrollsumma för ISO](docs/prov/9/SHA256SUMS) · [Provresultat](docs/prov/9/README.md)
+**[Hämta bygge 11 som zip](https://github.com/edtau/dev-klart-os/actions/runs/50124027736/artifacts/17151056079)** · [Kontrollsumma för ISO](docs/prov/11/SHA256SUMS) · [Provresultat](docs/prov/11/README.md)
 
-Privat testversion för amd64, cirka 1,95 GB. Logga in på GitHub för att hämta filen före 31 december 2026 kl. 15.49 svensk tid. Prova **Live system (amd64)** i en virtuell maskin med standard-VGA. Använd en separat tom virtuell disk för **Start installer**.
+Privat testversion för amd64, cirka 1,95 GB. Logga in på GitHub för att hämta filen före 31 december 2026 kl. 19.33 svensk tid. Prova **Live system (amd64)** i en virtuell maskin med standard-VGA. Använd en separat tom virtuell disk för **Start installer**.
+
+I 0.3 visas filnamn, platser och program som text. Minimerade fönster får en knapp med titel eller nummer. De få symbolerna i KLART följer textfärgen. Externa program kan fortfarande ha egna ikoner.
 
 [Gränssnitt, skärmbilder och genvägar](docs/GRANSSNITT.md) · [Wayland-prov](https://github.com/edtau/dev-klart-os/actions/workflows/gui.yml) · [Debianpaket](https://github.com/edtau/dev-klart-os/actions/workflows/desktop.yml)
 
-![Två utforskare och en terminal](docs/prov/8/layout.jpg)
+![Två utforskare och en terminal](docs/prov/11/layout.jpg)
 
 **Super + 4** öppnar arbetslayouten. **Super + I** öppnar inställningar i en flik. **Super + Skift + F** döljer övriga fönster och hämtar tillbaka dem med samma tangentkombination.
 
@@ -31,11 +33,11 @@ Har du redan en Codespace, spara arbetet och stäng gästen. Kör `git pull --ff
 | Område | Nuvarande kod | Fortsatt utveckling |
 |---|---|---|
 | Bas | Debian live-build, Debian Installer i live-läge, svensk liveprofil | Verifiering på BIOS, UEFI och fysisk dator |
-| Skrivbord | Labwc, valbar bakgrund, ikon och titel för minimerade fönster | Flera skärmar och valbara miniatyrer |
+| Skrivbord | Labwc, valbar bakgrund, textknappar för minimerade fönster | Flera skärmar och hög DPI |
 | Sök | Fuzzel, GIO och begränsad lokal filsökning | Asynkront filindex och mätning av svarstid |
 | Filer och text | Egen GTK-utforskare, inställningar i flikar, Thunar som komplement, Foot, Mousepad, snabbanteckning | Flera markerade filer och prestandaprov |
 | Fokus | Återställbar fönstergrupp, Super + 4, helskärm, halvor, 70/30 | Prov med externa skärmar |
-| Kvalitet | Testkod, statiska kontroller, ISO-granskning och QEMU-kommandon | Genomförd installation med publicerat provprotokoll |
+| Kvalitet | Testkod, statiska kontroller, ISO-granskning och QEMU-kommandon | Längre användning på fysisk dator |
 
 Källkod och byggrecept ligger här. Debians egna paket hämtas från Debian under bygget. De stora binärfilerna ingår inte i Git-historiken. Programmen använder Debian main och firmware kan komma från non-free-firmware. Versionsvalet följer säkerhetsuppdateringar inom trixie. Ingen garanti om byteidentiska nybyggen ges.
 

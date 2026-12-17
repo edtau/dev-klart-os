@@ -1,5 +1,20 @@
 # Uppdatera installerat KLART OS
 
+## KLART OS 0.3
+
+[Debianpaket 0.3 med kontrollsumma](https://github.com/edtau/dev-klart-os/actions/runs/50124027919/artifacts/17149102654) · [Paketprov](https://github.com/edtau/dev-klart-os/actions/runs/50124027919)
+
+Kontrollera versionen med `dpkg-query -W klart-desktop`. På en separat testinstallation som redan har paketet från bygge 9 kan du använda följande kommandon från katalogen med det uppackade 0.3-paketet. Kontrollera källan och säkerhetskopiera egna ändringar först. Fortsätt bara om kontrollsumman stämmer.
+
+```sh
+sha256sum -c klart-desktop_0.3.0~alpha2_amd64.deb.sha256
+sudo apt install ./klart-desktop_0.3.0~alpha2_amd64.deb
+```
+
+Spara arbetet, logga ut och logga in igen. Om du har en egen Labwc-konfiguration kan den ha företräde. Jämför i så fall titelraden i din konfiguration med den levererade i `/etc/xdg/labwc/rc.xml`.
+
+Paketprovet i en ren container gick från `0.3.0~alpha2` till en testversion med samma kod. Övergång från ett installerat 0.2-skrivbord behöver provas separat.
+
 ## KLART OS 0.2
 
 Kontrollera först `dpkg-query -W klart-desktop`. När `0.2.0~alpha2` redan är installerat kan du hoppa över övergången från bygge 7. Nya versioner av det här paketet ska gå via APT och hantera skrivbordsinställningarna som konfigurationsfiler. Spara alltid en kopia av användarens ändringar innan du provar en ny version.
