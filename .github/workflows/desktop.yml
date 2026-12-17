@@ -1,0 +1,50 @@
+name: Desktop update
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['packaging/**', 'scripts/desktop-deb', 'tests/test_desktop_deb.py', 'live/config/includes.chroot/**', '.github/workflows/desktop.yml']
+permissions:
+  contents: read
+jobs:
+  package:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: make test desktop-deb
+      - name: Prepare disposable upgrade fixture
+        run: python3 scripts/desktop-deb --version "$(cat packaging/VERSION)+test1" --out build/next
+      - name: Install and upgrade on isolated Debian 13
+        run: |
+          docker run --rm -v "$PWD/build:/test:ro" -v "$PWD/live/config/includes.chroot:/baseline:ro" \
+            -e DEBIAN_FRONTEND=noninteractive debian:trixie bash -euc '
+            cd /test/packages
+            sha256sum -c *.sha256
+            apt-get update -qq
+            cp -a /baseline/. /
+            apt-get install -y --no-install-recommends ./*.deb
+            cmp /usr/local/bin/klart /usr/bin/klart
+            mv /usr/local/bin/klart /usr/local/bin/klart.before-deb
+            test "$(command -v klart)" = /usr/bin/klart
+            original=$(dpkg-query -W -f="\${Version}" klart-desktop)
+            echo "# preserved local change" >> /etc/xdg/labwc/autostart
+            mkdir -p /home/test/.local/share/klart
+            echo "ÅÄÖ" > /home/test/.local/share/klart/scratch.txt
+            cd /test/next
+            sha256sum -c *.sha256
+            apt-get install -y --no-install-recommends ./*.deb
+            updated=$(dpkg-query -W -f="\${Version}" klart-desktop)
+            dpkg --compare-versions "$updated" gt "$original"
+            grep -q "preserved local change" /etc/xdg/labwc/autostart
+            grep -q ÅÄÖ /home/test/.local/share/klart/scratch.txt
+            cmp /usr/local/bin/klart.before-deb /usr/bin/klart
+            echo "PASS: $original -> $updated"'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: klart-desktop-amd64
+          path: build/packages/
+          if-no-files-found: error
+          retention-days: 14

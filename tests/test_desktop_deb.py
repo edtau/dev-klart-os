@@ -1,0 +1,33 @@
+from pathlib import Path
+import runpy
+import subprocess
+import tempfile
+from unittest import TestCase
+
+ROOT = Path(__file__).resolve().parents[1]
+D = runpy.run_path(str(ROOT / "scripts/desktop-deb"))
+
+
+class DesktopPackage(TestCase):
+    def test_build_and_extract(self):
+        with tempfile.TemporaryDirectory() as td:
+            out = Path(td)
+            version = (ROOT / "packaging/VERSION").read_text().strip()
+            deb = D["build"](version, out)
+            subprocess.run(["sha256sum", "-c", deb.name + ".sha256"], cwd=out, check=True)
+            stage = out / "check"
+            subprocess.run(["dpkg-deb", "-R", deb, stage], check=True)
+            paths = {str(f.relative_to(stage)) for f in stage.rglob("*") if f.is_file()}
+            self.assertEqual(paths, {*D["CONF"], "DEBIAN/conffiles", "DEBIAN/control", "usr/bin/klart"})
+            self.assertEqual(set((stage / "DEBIAN/conffiles").read_text().splitlines()),
+                             {"/" + name for name in D["CONF"]})
+            self.assertIn(f"Version: {version}\n", (stage / "DEBIAN/control").read_text())
+            self.assertEqual((stage / "usr/bin/klart").read_bytes(),
+                             (D["BASE"] / "usr/local/bin/klart").read_bytes())
+            for f in ("usr/bin/klart", "etc/xdg/labwc/autostart"):
+                self.assertEqual((stage / f).stat().st_mode & 0o777, 0o755)
+
+    def test_reject_invalid_version(self):
+        for version in ("", "1/../../oops", "1\nDepends: evil"):
+            with self.assertRaises(ValueError):
+                D["build"](version, ROOT)

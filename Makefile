@@ -25,3 +25,7 @@ disk-test:
 	python3 scripts/vm disk
 
 include cloud/targets.mk
+
+.PHONY: desktop-deb
+desktop-deb:
+	python3 scripts/desktop-deb

@@ -1,0 +1,110 @@
+from pathlib import Path
+import hashlib
+import json
+import runpy
+import tempfile
+from unittest import TestCase
+from unittest.mock import patch
+
+ROOT = Path(__file__).resolve().parents[1]
+C = runpy.run_path(str(ROOT / "scripts/cloud"))
+V = runpy.run_path(str(ROOT / "scripts/viewer.py"))
+
+
+class BrowserLab(TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = Path(tmp.name)
+        self.disk = self.root / "disk.qcow2"
+        self.iso = self.root / C["ISO"]
+        self.iso.write_bytes(b"test")
+        self.checksum = self.root / "SHA256SUMS"
+        self.checksum.write_text(hashlib.sha256(b"test").hexdigest() + "  " + C["ISO"])
+
+    def args(self, mode):
+        return C["build_args"](mode, self.iso, self.disk, "/socket", "/control")
+
+    def test_isolation(self):
+        args = self.args("live")
+        self.assertIn("-cdrom", args)
+        self.assertNotIn("-drive", args)
+        self.assertEqual(args[args.index("-vnc")+1], "unix:/socket")
+        self.assertEqual(args[args.index("-nic")+1], "none")
+        self.assertEqual(args[args.index("-vga")+1], "std")
+
+    def test_install_and_disk_boot(self):
+        self.disk.touch()
+        self.assertIn("-drive", self.args("install"))
+        self.assertIn("-cdrom", self.args("install"))
+        self.assertNotIn("-cdrom", self.args("disk"))
+        self.assertIn("-drive", self.args("disk"))
+
+    def test_refuse_link(self):
+        self.disk.symlink_to(self.iso)
+        with self.assertRaises(ValueError):
+            self.args("disk")
+        with self.assertRaises(ValueError):
+            C["archive"](self.disk)
+
+    def test_reset_preserves_data(self):
+        self.disk.write_bytes(b"my notes")
+        saved = C["archive"](self.disk)
+        self.assertFalse(self.disk.exists())
+        self.assertEqual(saved.read_bytes(), b"my notes")
+
+    def test_hash_and_rejection(self):
+        self.assertEqual(C["verify"](self.root), self.iso)
+        self.iso.write_bytes(b"unexpected")
+        with self.assertRaises(ValueError):
+            C["verify"](self.root)
+
+    def test_pinned_revision(self):
+        (self.root / "run").write_text("50030605906")
+        with self.assertRaises(ValueError):
+            C["verify"](self.root)
+
+    def test_origin(self):
+        expected = C["address"]({"CODESPACE_NAME":"sample"})
+        self.assertEqual(expected,"https://sample-6080.app.github.dev")
+        for value in (None, "null", "https://other.invalid", expected + ".invalid"):
+            self.assertFalse(V["trusted_origin"](value,expected,6080))
+        self.assertTrue(V["trusted_origin"](expected,expected,6080))
+
+    def test_cloud_config(self):
+        config = json.loads((ROOT / ".devcontainer/devcontainer.json").read_text())
+        self.assertEqual(config["forwardPorts"], [6080])
+        self.assertEqual(config["remoteUser"], "vscode")
+        self.assertEqual(config["customizations"]["codespaces"]["repositories"][C["REPO"]]["permissions"],
+                         {"actions": "read"})
+
+    def test_artifact_selection(self):
+        entries = [dict(databaseId=i, number=i, event=e, headSha="abc")
+                   for i, e in enumerate(["pull_request", "push", "workflow_dispatch"])]
+        responses = [json.dumps(entries), json.dumps({"artifacts":[]}),
+                     json.dumps({"artifacts":[{"name":"klart-os-trixie-amd64-2","expired":False}]})]
+
+        def download(cmd, check):
+            self.assertEqual(cmd[3], "2")
+            folder = Path(cmd[-1])
+            folder.mkdir()
+            (folder / C["ISO"]).write_bytes(b"test")
+            (folder / "SHA256SUMS").write_bytes(self.checksum.read_bytes())
+            (folder / "build.txt").write_text("git=abc\n")
+
+        get = C["get_artifact"]
+        with patch.dict(get.__globals__, ROOT=self.root, STATE=self.root), \
+                patch("subprocess.check_output", side_effect=responses), \
+                patch("subprocess.run", side_effect=download) as fetch:
+            self.assertEqual(get(), self.root / "image" / C["ISO"])
+            self.assertEqual(get(), self.root / "image" / C["ISO"])
+            self.assertEqual(fetch.call_count, 1)
+
+    def test_no_overwrite(self):
+        self.disk.touch()
+        cli = C["cli"]
+        with patch.dict(cli.__globals__, STATE=self.root, DISK=self.disk), \
+                patch("subprocess.run") as run:
+            with self.assertRaises(FileExistsError):
+                cli("install")
+            run.assert_not_called()
