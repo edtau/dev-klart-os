@@ -1,0 +1,55 @@
+name: Private browser lab
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.devcontainer/**', 'cloud/**', 'scripts/cloud', 'scripts/viewer.py', '.github/workflows/cloud.yml']
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: cloud-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 22
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: make test
+      - name: Build the same image as Codespaces
+        run: docker build -t klart-cloud .devcontainer
+      - name: Start clean lab
+        run: |
+          mkdir -p evidence
+          devices=()
+          if test -c /dev/kvm; then devices=(--device=/dev/kvm --group-add "$(stat -c %g /dev/kvm)"); fi
+          docker run -d --name lab --network host "${devices[@]}" --user "$(id -u):$(id -g)" -e HOME=/tmp \
+            -v "$PWD:/src" -w /src klart-cloud sleep infinity
+          docker exec lab gh --version
+      - name: Load verified main image and start test
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          docker exec -e GH_TOKEN lab make cloud-start
+          docker exec lab make cloud-status
+      - name: Exercise browser and mobile shortcuts
+        run: |
+          npm install --prefix "$RUNNER_TEMP/probe" --ignore-scripts playwright-core@1.56.1
+          NODE_PATH="$RUNNER_TEMP/probe/node_modules" node cloud/browser.cjs
+      - name: Check shutdown
+        run: |
+          docker exec lab make cloud-stop
+          docker exec lab make cloud-status | grep Stoppad
+      - if: always()
+        run: |
+          tail -n 40 build/cloud/console.log || true
+          docker rm -f lab || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: browser-evidence
+          path: evidence/
+          retention-days: 7

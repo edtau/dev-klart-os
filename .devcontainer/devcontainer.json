@@ -1,0 +1,32 @@
+{
+  "name": "KLART OS · Privat testdator",
+  "build": {
+    "dockerfile": "Dockerfile"
+  },
+  "remoteUser": "vscode",
+  "forwardPorts": [
+    6080
+  ],
+  "portsAttributes": {
+    "6080": {
+      "label": "KLART OS",
+      "onAutoForward": "notify",
+      "protocol": "http"
+    }
+  },
+  "otherPortsAttributes": {
+    "onAutoForward": "ignore"
+  },
+  "customizations": {
+    "codespaces": {
+      "repositories": {
+        "edtau/dev-klart-os": {
+          "permissions": {
+            "actions": "read"
+          }
+        }
+      }
+    }
+  },
+  "postAttachCommand": "python3 scripts/cloud welcome"
+}

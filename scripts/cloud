@@ -1,0 +1,255 @@
+#!/usr/bin/env python3
+"""Private, local-only browser lab. All persistent state lives under build/cloud/."""
+import argparse
+import fcntl
+import hashlib
+import json
+import os
+from pathlib import Path
+import socket
+import subprocess
+import sys
+import tempfile
+import time
+import uuid
+
+ROOT = Path(__file__).resolve().parents[1]
+STATE = ROOT / "build/cloud"
+DISK = STATE / "installation.qcow2"
+ISO = "klart-os-trixie-amd64.iso"
+REPO = "edtau/dev-klart-os"
+PORT = 6080
+PIN = "369add5762201547da39783de299486c2c2f7a1d4ad5d015d528d21d94e6dc8c"
+
+
+def address(env):
+    name = env.get("CODESPACE_NAME")
+    if name:
+        domain = env.get("GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN", "app.github.dev")
+        return f"https://{name}-{PORT}.{domain}"
+    return f"http://127.0.0.1:{PORT}"
+
+
+def verify(folder):
+    iso = folder / ISO
+    checksum = folder / "SHA256SUMS"
+    if not iso.is_file() or iso.is_symlink() or checksum.is_symlink():
+        raise ValueError("ISO saknas eller är en symbolisk länk.")
+    pair = checksum.read_text().split()
+    if len(pair) != 2 or pair[1] != ISO:
+        raise ValueError("Felaktig SHA256SUMS.")
+    with iso.open("rb") as file:
+        digest = hashlib.file_digest(file, "sha256").hexdigest()
+    if digest != pair[0]:
+        raise ValueError("ISO-filens kontrollsumma stämmer inte.")
+    if (folder / "run").exists() and (folder / "run").read_text().strip() == "50030605906":
+        if digest != PIN:
+            raise ValueError("Fel kontrollsumma för den publicerade testkandidaten.")
+    return iso
+
+
+def get_artifact():
+    local = ROOT / "dist"
+    if (local / ISO).exists():
+        print("Använder dist/ från ditt lokala bygge.")
+        return verify(local)
+    cache = STATE / "image"
+    if cache.exists():
+        return verify(cache)
+    print("Hämtar senaste lyckade Debian Live-bygge från main. Det kan ta några minuter.", flush=True)
+    data = subprocess.check_output([
+        "gh", "run", "list", "-R", REPO, "--workflow", "live.yml",
+        "--branch", "main", "--status", "success", "--limit", "30",
+        "--json", "databaseId,number,event,headSha"], text=True)
+    for row in json.loads(data):
+        if row["event"] not in ("push", "workflow_dispatch"):
+            continue
+        run = str(row["databaseId"])
+        name = "klart-os-trixie-amd64-" + str(row["number"])
+        meta = json.loads(subprocess.check_output(
+            ["gh", "api", f"repos/{REPO}/actions/runs/{run}/artifacts"], text=True))
+        if not any(a["name"] == name and not a["expired"] for a in meta["artifacts"]):
+            continue
+        print("Bygge", row["number"], "·", row["headSha"], flush=True)
+        with tempfile.TemporaryDirectory(dir=STATE) as tmp:
+            image = Path(tmp) / "image"
+            subprocess.run(["gh", "run", "download", run, "-R", REPO,
+                            "--name", name, "--dir", str(image)], check=True)
+            if ("git=" + row["headSha"]) not in (image / "build.txt").read_text().splitlines():
+                raise ValueError("Byggets revision stämmer inte.")
+            (image / "run").write_text(run)
+            verify(image)
+            image.rename(cache)
+        return cache / ISO
+    raise ValueError("Ingen giltig ISO kvar i Actions. Kör Debian Live på main eller lägg ISO och SHA256SUMS i dist/.")
+
+
+def build_args(mode, iso, disk, vnc, control):
+    if mode not in ("live", "install", "disk"):
+        raise ValueError(mode)
+    args = ["qemu-system-x86_64", "-machine", "accel=kvm:tcg", "-m", "3072",
+            "-smp", "2", "-vga", "std", "-nic", "none", "-no-reboot",
+            "-display", "none", "-vnc", "unix:" + str(vnc), "-monitor", "none",
+            "-qmp", "unix:" + str(control) + ",server=on,wait=off"]
+    if mode != "disk":
+        args += ["-boot", "d", "-cdrom", str(iso)]
+    if mode != "live":
+        if disk.is_symlink() or not disk.is_file():
+            raise ValueError("Ingen virtuell disk. Kör make cloud-install först.")
+        args += ["-drive", "file=" + str(disk).replace(",", ",,") + ",if=virtio,format=qcow2"]
+    return args
+
+
+def archive(disk):
+    if disk.is_symlink() or not disk.is_file():
+        raise ValueError("Ingen vanlig testdisk att arkivera.")
+    backup = disk.with_name("backup-" + uuid.uuid4().hex + ".qcow2")
+    disk.rename(backup)
+    return backup
+
+
+def qmp(sockpath, action):
+    with socket.socket(socket.AF_UNIX) as sock:
+        sock.settimeout(4)
+        sock.connect(str(sockpath))
+        with sock.makefile("rwb") as stream:
+            if "QMP" not in json.loads(stream.readline()):
+                raise RuntimeError("Ingen QMP-session.")
+            for command in ["qmp_capabilities", action]:
+                stream.write(json.dumps({"execute": command}).encode() + b"\n")
+                stream.flush()
+                while True:
+                    line = stream.readline()
+                    if not line and command == "quit":
+                        return
+                    reply = json.loads(line)
+                    if "error" in reply:
+                        raise RuntimeError(str(reply["error"]))
+                    if "return" in reply:
+                        break
+
+
+def supervisor(mode, iso, runtime):
+    import asyncio
+    from viewer import serve
+    control = runtime / "control"
+    vnc = runtime / "display"
+    try:
+        args = build_args(mode, iso, DISK, vnc, control)
+        proc = subprocess.Popen(args)
+        try:
+            for _ in range(200):
+                if proc.poll() is not None:
+                    raise RuntimeError("QEMU avslutades vid start.")
+                if vnc.exists() and control.exists():
+                    break
+                time.sleep(.1)
+            else:
+                raise TimeoutError("Ingen lokal QEMU-anslutning.")
+            asyncio.run(serve(proc, vnc, PORT, address(os.environ), runtime / "ready"))
+        finally:
+            if proc.poll() is None:
+                proc.terminate()
+                try:
+                    proc.wait(10)
+                except subprocess.TimeoutExpired:
+                    proc.kill()
+                    proc.wait()
+    finally:
+        (runtime / "ready").unlink(missing_ok=True)
+
+
+def session():
+    state = STATE / "session.json"
+    if not state.is_file():
+        return None
+    data = json.loads(state.read_text())
+    runtime = Path(data["runtime"])
+    if (runtime / "ready").exists():
+        try:
+            qmp(runtime / "control", "query-status")
+            return data
+        except (FileNotFoundError, ConnectionRefusedError):
+            pass
+    return None
+
+
+def cli(mode):
+    if mode == "welcome":
+        print("KLART OS · Skriv make cloud-start i terminalen. Öppna sedan privat port 6080 under Portar.")
+        return
+    if STATE.parent.is_symlink() or STATE.is_symlink():
+        raise ValueError("Använd en vanlig lokal byggkatalog.")
+    STATE.mkdir(parents=True, mode=0o700, exist_ok=True)
+    with (STATE / "lock").open("a") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        current = session()
+        if mode == "status":
+            print(current["mode"] + " · " + address(os.environ) if current else "Stoppad")
+            return
+        if mode == "stop":
+            if not current:
+                print("Redan stoppad.")
+                return
+            runtime = Path(current["runtime"])
+            qmp(runtime / "control", "quit" if current["mode"] == "live" else "system_powerdown")
+            for _ in range(150):
+                if not (runtime / "ready").exists():
+                    print("Gästen är stoppad. Stoppa även din Codespace i GitHub.")
+                    return
+                time.sleep(.2)
+            raise RuntimeError("Gästen svarade inte på avstängning. Stäng av via gästens meny.")
+        if current:
+            print(current["mode"], address(os.environ))
+            if mode != current["mode"]:
+                raise RuntimeError("Stäng den aktiva gästen innan du byter läge.")
+            return
+        if mode == "reset":
+            print("Tidigare testdisk flyttad till", archive(DISK))
+            return
+        if mode == "refresh":
+            if (STATE / "image").is_dir():
+                (STATE / "image").rename(STATE / ("image-" + uuid.uuid4().hex))
+            print("Verifierad", get_artifact())
+            return
+        if mode == "install" and (DISK.exists() or DISK.is_symlink()):
+            raise FileExistsError("Testdisk finns redan. Kör make cloud-boot eller arkivera med make cloud-reset.")
+        if mode == "disk" and (not DISK.is_file() or DISK.is_symlink()):
+            raise ValueError("Ingen installerad disk hittades.")
+        iso = get_artifact() if mode != "disk" else "-"
+        if mode == "install":
+            subprocess.run(["qemu-img", "create", "-f", "qcow2", str(DISK), "32G"], check=True)
+        runtime = Path(tempfile.mkdtemp(prefix="klart-", dir="/tmp"))
+        logfile = STATE / "console.log"
+        # Keep GitHub credentials out of the web service and QEMU.
+        env = {k: os.environ[k] for k in ("PATH", "HOME", "LANG", "CODESPACE_NAME",
+               "GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN") if k in os.environ}
+        with logfile.open("w") as log:
+            proc = subprocess.Popen([sys.executable, "-B", __file__, "_serve", mode, str(iso), str(runtime)],
+                                    env=env, stdin=subprocess.DEVNULL, stdout=log, stderr=log,
+                                    start_new_session=True)
+        for _ in range(250):
+            if proc.poll() is not None:
+                raise RuntimeError(logfile.read_text()[-1500:])
+            if (runtime / "ready").exists():
+                (STATE / "session.json").write_text(json.dumps({"mode": mode, "runtime": str(runtime)}))
+                print("KLART OS ·", mode, "·", address(os.environ))
+                print("Använd endast privat port 6080. Tryck Enter för Live eller välj Start installer vid installation.")
+                return
+            time.sleep(.1)
+        proc.terminate()
+        raise TimeoutError("Kontrollera build/cloud/console.log")
+
+
+if __name__ == "__main__":
+    os.umask(0o077)
+    if sys.argv[1:2] == ["_serve"]:
+        supervisor(sys.argv[2], sys.argv[3], Path(sys.argv[4]))
+    else:
+        parser = argparse.ArgumentParser()
+        parser.add_argument("mode", choices=["welcome", "live", "install", "disk",
+                                             "status", "stop", "reset", "refresh"])
+        try:
+            cli(parser.parse_args().mode)
+        except (OSError, RuntimeError, ValueError, subprocess.CalledProcessError) as err:
+            sys.exit("KLART OS · " + str(err))

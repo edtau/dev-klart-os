@@ -23,3 +23,5 @@ install-test:
 	python3 scripts/vm install
 disk-test:
 	python3 scripts/vm disk
+
+include cloud/targets.mk

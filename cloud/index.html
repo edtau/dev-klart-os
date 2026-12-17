@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="sv">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>KLART OS · Testdator</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;display:flex;flex-direction:column;height:100vh;height:100dvh;background:#0d1921;color:#eef6fa;font:14px system-ui,sans-serif}
+header,nav{display:flex;align-items:center;gap:8px;background:#152b39;padding:7px 12px;flex-shrink:0}
+header{border-bottom:1px solid #33505e}
+strong{font-size:13px;letter-spacing:1.6px}
+#state{color:#aad5e4;margin-left:auto}
+main{flex:1;min-height:0;overflow:hidden}
+nav{flex-wrap:wrap;justify-content:center;gap:5px;padding:6px 6px max(6px,env(safe-area-inset-bottom))}
+button{font:inherit;font-weight:500;cursor:pointer;background:#213e50;color:inherit;border:1px solid #466372;padding:8px 11px;min-height:38px;border-radius:3px;touch-action:manipulation}
+button:hover,button:focus-visible{background:#215c75;outline:1px solid #76cbe9}
+button:active{background:#0d708b}
+#enter{background:#b4dce6;color:#122835}
+#keyboard{position:fixed;left:1px;bottom:1px;width:1px;height:1px;opacity:.01;font-size:16px}
+#again{display:none}
+@media(max-height:500px){header{display:none}nav{overflow-x:auto;flex-wrap:nowrap;justify-content:flex-start}button{white-space:nowrap;min-height:34px;padding:5px 10px}}
+</style>
+<header><strong>KLART OS</strong><span id="state" role="status">Ansluter …</span><button id="again">Återanslut</button></header>
+<main id="screen" aria-label="Virtuell dator"></main>
+<nav aria-label="Tangentbord">
+<button id="enter">Enter</button><button id="up">↑</button><button id="down">↓</button>
+<button id="tab">Tab</button><button id="escape">Esc</button><button id="type">Tangentbord</button>
+<button id="find">Sök</button><button id="files">Utforskaren</button><button id="terminal">Terminal</button>
+<button id="switch">Byt fönster</button><button id="close">Stäng fönster</button>
+</nav>
+<input id="keyboard" aria-label="Skriv i gästen" autocomplete="off" autocapitalize="off" spellcheck="false">
+<script type="module">
+import RFB from '/novnc/core/rfb.js';
+const el = id => document.getElementById(id);
+const url = new URL('/display', location.href);
+url.protocol = location.protocol === 'https:' ? 'wss:' : 'ws:';
+const rfb = new RFB(el('screen'), url.href, {shared: false});
+rfb.scaleViewport = true;
+rfb.resizeSession = false;
+rfb.addEventListener('connect', () => {
+  el('state').textContent = 'Ansluten';
+  document.body.dataset.connected = 'true';
+  rfb.focus();
+});
+rfb.addEventListener('disconnect', () => {
+  document.body.dataset.connected = 'false';
+  el('state').textContent = 'Frånkopplad';
+  el('again').style.display = 'inline-block';
+});
+el('again').onclick = () => location.reload();
+const meta = [0xffeb, 'MetaLeft'], alt = [0xffe9, 'AltLeft'];
+function key(sym, code, modifier) {
+  if (modifier) rfb.sendKey(...modifier, true);
+  rfb.sendKey(sym, code);
+  if (modifier) rfb.sendKey(...modifier, false);
+}
+const keys = {
+  enter:[0xff0d,'Enter'], up:[0xff52,'ArrowUp'], down:[0xff54,'ArrowDown'],
+  tab:[0xff09,'Tab'], escape:[0xff1b,'Escape'], files:[101,'KeyE',meta],
+  terminal:[116,'KeyT',meta], find:[32,'Space',meta], switch:[0xff09,'Tab',alt],
+  close:[0xffc1,'F4',alt]
+};
+Object.entries(keys).forEach(([id,args]) => {
+  el(id).onclick = () => {key(...args); rfb.focus();};
+});
+const field = el('keyboard');
+el('type').onclick = () => { field.value=' '; field.focus(); };
+field.addEventListener('input', event => {
+  if (event.isComposing) return;
+  if (event.inputType === 'deleteContentBackward') key(0xff08,'Backspace');
+  else for (const letter of event.data || '') {
+    const point = letter.codePointAt(0);
+    if (point >= 32) rfb.sendKey(point > 255 ? 0x01000000 + point : point);
+  }
+  field.value = ' ';
+});
+field.onkeydown = event => {
+  if (event.key === 'Enter') {event.preventDefault();key(...keys.enter);}
+};
+</script>
+</html>

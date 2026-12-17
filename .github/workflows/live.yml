@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['live/**', 'scripts/build', 'scripts/check-iso', 'Makefile']
+    paths: ['live/**', 'scripts/build', 'scripts/check-iso']
   pull_request:
 concurrency:
   group: live-${{ github.ref }}
