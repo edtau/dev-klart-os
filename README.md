@@ -4,6 +4,12 @@ Ett lokalt Linuxskrivbord för koncentrerat arbete. **Debian 13 (trixie) · amd6
 
 [Whitepaper](docs/WHITEPAPER.md) · [PDF, 12 sidor](docs/KLART_OS_Whitepaper.pdf) · [Checklista](CHECKLIST.md) · [Provprotokoll](docs/TESTPROTOKOLL.md) · [Byggloggar och artefakter](https://github.com/edtau/dev-klart-os/actions/workflows/live.yml)
 
+## Prova i webbläsaren
+
+**[Öppna KLART OS i Codespaces](https://codespaces.new/edtau/dev-klart-os?quickstart=1)** · [Steg för steg](docs/MOLNTEST.md) · [Uppdatera installerat system](docs/UPPDATERING.md)
+
+Välj **Create codespace**, kör `make cloud-start` i terminalen och öppna privat port **6080** i en egen flik. Välj **Live system (amd64)**. Testa två utforskare och en terminal med knappraden. Live har ingen hårddisk och gästens nät är avstängt. När du är klar, kör `make cloud-stop` och stoppa sedan miljön på [GitHub](https://github.com/codespaces).
+
 ## Testkandidat 7 · 17 december 2026
 
 **[Hämta ISO i zip-format](https://github.com/edtau/dev-klart-os/actions/runs/50030605906/artifacts/17104893030)** · [Provresultat och faktiska skärmbilder](docs/prov/7/README.md) · [Kontrollsumma](docs/prov/7/SHA256SUMS)

@@ -1,0 +1,59 @@
+# Uppdatera installerat KLART OS
+
+## 1. Vad uppdateras?
+
+| Del | Metod | Läget i testkandidat 7 |
+|---|---|---|
+| Live-system | `make cloud-refresh` följt av `make cloud-start` | Den virtuella disken lämnas orörd. |
+| Debian 13 och vanliga program | APT från Debian | Kräver fungerande paketkällor och nät i det installerade systemet. |
+| KLART-skrivbordet | Ett versionsmärkt `klart-desktop` för amd64 | Manuell installation av ett lokalt Debianpaket. Automatiska uppdateringar av KLART saknas. |
+
+[Provet i Debian 13](https://github.com/edtau/dev-klart-os/actions/runs/50056756405) installerade version `0.1.0~alpha7.1` och uppgraderade till ett tillfälligt paket med högre versionsnummer och samma programkod. En lokal ändring i autostart och en anteckning i hemkatalogen fanns kvar. Det var ett paketprov i en ren container. Uppgradering i en installerad grafisk session återstår.
+
+**Använd först en separat testinstallation med säkerhetskopia.** Molngästen saknar nätverkskort. Kommandona nedan avser installerat KLART OS med åtkomst till Debians paketkällor. Kör dem aldrig på värden för Codespaces eller på en annan Linuxdistribution. Paketet ändrar den lokala inloggningen på tty1.
+
+## 2. Debian
+
+Kontrollera att datorn kör Debian 13 trixie på amd64, att säkerhetskällorna för trixie finns och att en aktuell återställningskopia går att läsa. Kör kommandona stegvis med administratörsrättigheter och granska föreslagna ändringar innan du bekräftar.
+
+```sh
+cat /etc/os-release
+dpkg --print-architecture
+sudo apt update
+apt-cache policy
+apt list --upgradable
+sudo apt upgrade
+```
+
+Avbryt vid fel på källor eller signaturer. Efter uppdatering av kärnan, starta om och verifiera att inloggning och skrivbord fungerar.
+
+## 3. Första övergången från bygge 7
+
+Hämta [testpaketet och kontrollsumman](https://github.com/edtau/dev-klart-os/actions/runs/50056756405/artifacts/17117077996) från den granskade körningen. Om filen gått ut finns byggreceptet i projektet. SHA-256 upptäcker överföringsfel. Kontrollera även att källan och git-revisionen är betrodda. Packa upp i en tom katalog, använd en terminal där och kör ett kommando i taget. Fortsätt bara om kontrollsumman stämmer.
+
+```sh
+sha256sum -c klart-desktop_0.1.0~alpha7.1_amd64.deb.sha256
+sudo apt install ./klart-desktop_0.1.0~alpha7.1_amd64.deb
+dpkg-query -W klart-desktop
+```
+
+Bygge 7 lade startprogrammet lokalt i `/usr/local/bin/klart`. Det kan skymma det nya programmet i `/usr/bin`. Flytta bara undan en identisk fil när paketet har installerats. Om kopiorna skiljer sig eller en säkerhetskopia redan finns, stanna och granska dem manuellt.
+
+```sh
+test -x /usr/bin/klart &&
+  test -f /usr/local/bin/klart &&
+  test ! -L /usr/local/bin/klart &&
+  test ! -e /usr/local/bin/klart.before-deb &&
+  cmp /usr/local/bin/klart /usr/bin/klart &&
+  sudo mv -n /usr/local/bin/klart /usr/local/bin/klart.before-deb
+hash -r
+command -v klart
+```
+
+Sista raden ska visa `/usr/bin/klart`. Logga ut och in igen. Testa sök, snabbanteckning, terminal och båda utforskarna. Starta om och läs anteckningen igen. Vid fel, använd säkerhetskopian från före försöket.
+
+## 4. Nästa skrivbordsversion
+
+Hämta det granskade paketet från [Desktop update](https://github.com/edtau/dev-klart-os/actions/workflows/desktop.yml). Använd samma kontroll och `sudo apt install ./filnamn.deb` med den nya filens exakta namn. Den lokala startfilen behöver bara hanteras en gång. Granska eventuella frågor om ändrade konfigurationsfiler. Upprepa omstartsprovet. Ingen ny ISO krävs för en vanlig paketuppgradering.
+
+För utveckling, höj `packaging/VERSION` när skrivbordets innehåll ändras. Kör `make test desktop-deb`. Filerna skrivs till `build/packages/`. Testversionen med suffixet `+test1` hör bara till CI. Innan bredare distribution återstår att integrera paketet direkt i nya ISO-byggen, signera distributionen och prova återställning.

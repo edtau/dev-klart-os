@@ -65,3 +65,14 @@ En bock för källkod betyder att filen finns i förvaret. Ett godkänt startpro
 - [ ] Granska firmware, licenser, källkodstillgång och omfördelningsvillkor.
 - [ ] Publicera validerad ISO, signerad kontrollsumma, kända begränsningar och installationstext i privat GitHub Release.
 - [ ] Verifiera hämtning och omstart från just den publicerade filen.
+
+## 7. Molnprov och uppdateringar
+
+- [x] [Hämta bygge 7 och prova live i Chrome](https://github.com/edtau/dev-klart-os/actions/runs/50056002388), inklusive terminal, sök, Utforskaren i mobilbredd och avstängning.
+- [x] [Testa kontrollsummor, skydd mot överskrivning, arkivering och misslyckad ISO-uppdatering](https://github.com/edtau/dev-klart-os/actions/runs/50056997122).
+- [x] [Prova installation och versionsbyte av Debianpaket](https://github.com/edtau/dev-klart-os/actions/runs/50056756405) med lokala ändringar och sparad anteckning.
+- [x] [Öppna två utforskare på varsin halva och en terminal ovanpå](https://github.com/edtau/dev-klart-os/actions/runs/50056997044). Bekräfta att föregående layout återkommer när fönster stängs. [Skärmbild](docs/prov/7/moln.png)
+- [ ] Följ [molnguiden](docs/MOLNTEST.md) i en ny personlig Codespace. Kontrollera privat port samt tangentbord och pekskärm på en riktig telefon.
+- [ ] Genomför installation via webbläsaren och två starter från samma virtuella disk. Bekräfta att anteckningen finns kvar.
+- [ ] Följ [uppdateringsguiden](docs/UPPDATERING.md) i en installerad testmiljö. Prova ändrad programkod, grafisk inloggning efter uppgradering och återställning.
+- [ ] Integrera paketet i ISO:n och verifiera signerad distribution av skrivbordsuppdateringar.
