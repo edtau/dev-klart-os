@@ -1,15 +1,21 @@
 #!/bin/bash
 set -eu
+test "$HOME" = /home/klart && test "$(id -u)" != 0 && test "$WLR_BACKENDS" = headless || exit 1
 cd "$KLART_SOURCE"
 trap 'cat evidence/session.log 2>/dev/null || true; labwc --exit' EXIT
 mkdir -p "$HOME"/{Dokument,Bilder,Projekt,Hämtningar} "$HOME/.config"
 printf 'XDG_DOCUMENTS_DIR="$HOME/Dokument"\nXDG_PICTURES_DIR="$HOME/Bilder"\nXDG_DOWNLOAD_DIR="$HOME/Hämtningar"\n' > "$HOME/.config/user-dirs.dirs"
 echo 'KLART' > "$HOME/Läs mig.txt"
 function photo() { sleep 1; grim "evidence/$1.png"; }
+swaybg -i "$KLART_SOURCE/desktop/gryning.png" -m fill &
+backdrop=$!
 python3 -B tests/gui_probe.py > evidence/probe.log 2>&1 || { cat evidence/probe.log; exit 1; }
 cat evidence/probe.log
 if grep -E 'Traceback|CRITICAL|Error:' evidence/probe.log; then exit 1; fi
-klart desktop >evidence/session.log 2>&1 &
+kill "$backdrop"
+mkdir -p "$HOME"/Dokument/{Ekonomi,Manus,Resor} "$HOME"/Projekt/{Design,Källkod,Tester}
+echo 'KLART OS' > "$HOME/Projekt/Planering.txt"
+(cd "$HOME" && exec klart desktop) >evidence/session.log 2>&1 &
 sleep 1
 klart files
 photo files
@@ -19,11 +25,12 @@ klart settings
 photo settings
 wtype -M alt -k F4 -m alt
 sleep .4
-klart layout
+wtype -M logo -k 4 -m logo
+sleep 1
 photo layout
-klart focus
+wtype -M logo -M shift -k f -m shift -m logo
 photo focus
-klart focus
+wtype -M logo -M shift -k f -m shift -m logo
 photo restored
 python3 - <<'PY'
 from PIL import Image, ImageChops

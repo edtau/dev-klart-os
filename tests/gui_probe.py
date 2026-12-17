@@ -9,7 +9,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "desktop"))
 import ui
 from ui import GLib, Gtk, HOME
 
-assert HOME == Path("/tmp/desk")
+assert HOME == Path("/home/klart") and ui.os.getuid() != 0 and ui.os.environ.get("WLR_BACKENDS") == "headless"
 app = ui.Session()
 app.set_application_id("se.klart.WorkspaceProbe")
 assert app.register() and not app.get_is_remote()
@@ -89,6 +89,7 @@ def check():
     frame("dark")
     dark.set_active(False)
     wait(lambda: not ui.P["dark"], "reset")
+    frame("light")
     win.page("apps")
     assert win.tabs.get_n_pages() == 4
     win.close_page(win.current())

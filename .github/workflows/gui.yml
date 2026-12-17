@@ -24,9 +24,11 @@ jobs:
             fonts-dejavu-core wtype grim python3-pil xdg-user-dirs
       - name: Run Labwc without a physical display
         run: |
-          mkdir -p /tmp/seat /tmp/desk evidence
+          useradd -m -s /bin/bash klart
+          mkdir -p /tmp/seat evidence
+          chown klart:klart /tmp/seat evidence
           chmod 700 /tmp/seat
-          export XDG_RUNTIME_DIR=/tmp/seat HOME=/tmp/desk XDG_SESSION_TYPE=wayland
+          export XDG_RUNTIME_DIR=/tmp/seat HOME=/home/klart XDG_SESSION_TYPE=wayland
           export WLR_BACKENDS=headless WLR_RENDERER=pixman WLR_LIBINPUT_NO_DEVICES=1
           export GDK_BACKEND=wayland NO_AT_BRIDGE=1
           export KLART_SOURCE="$PWD"
@@ -35,7 +37,7 @@ jobs:
           : > /tmp/labtest/autostart
           ln -s "$PWD/desktop" /usr/share/klart
           install -m755 live/config/includes.chroot/usr/local/bin/klart /usr/bin/klart
-          dbus-run-session -- timeout 110 labwc -C /tmp/labtest -s "bash $PWD/tests/gui.sh"
+          runuser -p -u klart -- dbus-run-session -- timeout 110 labwc -C /tmp/labtest -s "bash $PWD/tests/gui.sh"
           test -f evidence/done
       - name: Save review images
         if: always()
@@ -46,9 +48,9 @@ jobs:
           import glob, base64, io, textwrap
           for name in glob.glob("*.png"):
               frame = Image.open(name).convert("RGB")
-              frame.thumbnail((1050, 770))
+              frame.thumbnail((1280, 800))
               data = io.BytesIO()
-              frame.save(data, format="JPEG", quality=78)
+              frame.save(data, format="JPEG", quality=87)
               for line in textwrap.wrap(base64.b64encode(data.getvalue()).decode(), width=2048, break_on_hyphens=False):
                   print("SHOT_" + name, line)
           PY
