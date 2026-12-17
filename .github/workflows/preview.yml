@@ -1,0 +1,54 @@
+name: Private preview
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/preview.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  publish:
+    if: >-
+      github.repository == 'edtau/dev-klart-os' && github.event.repository.private &&
+      github.ref == 'refs/heads/main' &&
+      (github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[preview-7]'))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    permissions:
+      actions: read
+      contents: write
+    env:
+      REV: '89e264e51431d8e2f29cd3aa63fd3e3da1337229'
+      TAG: v0.1.0-alpha.7
+      GH_REPO: edtau/dev-klart-os
+    steps:
+      - name: Require actual CI evidence for this private preview
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(gh api repos/$GH_REPO --jq .private)" = true
+          test "$(gh api repos/$GH_REPO/actions/runs/50030605906 --jq .conclusion)" = success
+          test "$(gh api repos/$GH_REPO/actions/runs/50030605906 --jq .head_sha)" = "$REV"
+          test "$(gh api repos/$GH_REPO/actions/jobs/154235937528 --jq .conclusion)" = success
+          test "$(gh api repos/$GH_REPO/actions/runs/50035944052 --jq .conclusion)" = success
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 50030605906
+          name: klart-os-trixie-amd64-7
+          path: dist
+      - name: Verify the payload then store as private prerelease
+        working-directory: dist
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          grep -Fx "git=$REV" build.txt
+          grep -Ex '[0-9a-f]{64}  klart-os-trixie-amd64\.iso' SHA256SUMS
+          sha256sum --check SHA256SUMS
+          gh release create "$TAG" --target "$REV" --prerelease --title "KLART OS 0.1 alpha 7 · Debian 13 amd64" \
+            --notes "Privat testversion för virtuell maskin. Starta Live eller välj Start installer i startmenyn. Provad i QEMU med standard-VGA, BIOS och UEFI. Automatisk installation på virtuell disk med BIOS nådde inloggningsprompten. VirtIO-grafik gav ritfel. Ej verifierad på fysisk hårdvara, med Secure Boot eller vid UEFI-installation. Se provprotokollet på main. Kontrollera SHA256SUMS före användning." \
+            klart-os-trixie-amd64.iso SHA256SUMS build.txt packages.status
+          gh release view "$TAG" --json isPrerelease,assets,url --jq '{prerelease:.isPrerelease,url:.url,files:[.assets[]|{name,size,digest}]}'
+          test "$(gh release view "$TAG" --json assets --jq '.assets | length')" -eq 4
