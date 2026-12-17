@@ -35,6 +35,7 @@ jobs:
         run: |
           docker exec -e GH_TOKEN lab make cloud-start
           docker exec lab make cloud-status
+          docker exec lab cat build/cloud/image/SHA256SUMS
       - name: Exercise browser and mobile shortcuts
         run: |
           npm install --prefix "$RUNNER_TEMP/probe" --ignore-scripts playwright-core@1.56.1
@@ -42,7 +43,7 @@ jobs:
       - name: Record window layout for review
         if: always()
         run: |
-          for f in three-windows last; do
+          for f in workspace settings last; do
             if test -f "evidence/$f.png"; then
               base64 -w 2048 "evidence/$f.png" | sed "s/^/FRAME-$f /"
             fi

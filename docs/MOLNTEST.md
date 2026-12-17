@@ -16,6 +16,28 @@ Gästen har 3 GiB RAM, två virtuella processorer och standard-VGA. Utan tillgä
 
 ## 2. Ett första arbetspass
 
+I version 0.2 väljer du **Två mappar + terminal** i knappraden eller trycker **Super + 4**. Prova **Fokus** två gånger. Klicka i en mapp, välj **Ny flik** och öppna sedan **Inställningar**. Prova mörkt läge. Tryck **Minimera** och klicka på fönstret på skrivbordet. På en smal skärm kan du behöva svepa i knappraden.
+
+![Layout i 0.2](prov/8/layout.jpg)
+
+Har du en befintlig Codespace med det gamla skrivbordet? Spara och stäng gästen, kontrollera att du arbetar på main och kör följande i Codespaces-terminalen.
+
+```sh
+git pull --ff-only
+make cloud-status
+```
+
+När gästen är stoppad och `dist/` inte innehåller en egen ISO kan du hämta det nya bygget.
+
+```sh
+make cloud-refresh
+make cloud-start
+```
+
+Öppna privat port 6080 på nytt och ladda om webbsidan. Välj Live. Inställningar ska visas i en flik. Om du ser det gamla Thunar-fönstret på **Super + E**, kontrollera versionsnumret i `build/cloud/image/build.txt` samt eventuellt eget bygge i `dist/`. Kommandot `make cloud-boot` startar fortfarande din tidigare installation.
+
+### Jämförelse med version 0.1 och manuellt fönsterprov
+
 ![Två Thunar-fönster och Foot i webbläsaren](prov/7/moln.png)
 
 Skärmbild från [Chrome-provet den 17 december 2026](https://github.com/edtau/dev-klart-os/actions/runs/50056997044). QEMU startade [ISO-bygge 7](prov/7/README.md). Provet öppnade två Thunar-fönster i 412 pixlars webbläsarbredd, placerade dem på varsin skärmhalva och öppnade Foot ovanpå. Bilden togs efter växling till 1280 × 800. Knappraden hör till webbläsaren.

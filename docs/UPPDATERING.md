@@ -1,5 +1,13 @@
 # Uppdatera installerat KLART OS
 
+## KLART OS 0.2
+
+Kontrollera först `dpkg-query -W klart-desktop`. När `0.2.0~alpha1` redan är installerat kan du hoppa över övergången från bygge 7. Nya versioner av det här paketet ska gå via APT och hantera skrivbordsinställningarna som konfigurationsfiler. Spara alltid en kopia av användarens ändringar innan du provar en ny version.
+
+[Debianpaket 0.2 med kontrollsumma](https://github.com/edtau/dev-klart-os/actions/runs/50071632091/artifacts/17124288675) · [Test av installation och versionsbyte](https://github.com/edtau/dev-klart-os/actions/runs/50071632091)
+
+Testet körs i en ren Debian 13-container med samma skrivbordskod i två paketversioner. Det kontrollerar att en ändrad autostartfil och en anteckning finns kvar. Verifiering från ett äldre grafiskt system med användarändringar och efter omstart återstår. För att prova 0.2 från molnet är live-läget enklast.
+
 ## 1. Vad uppdateras?
 
 | Del | Metod | Läget i testkandidat 7 |
@@ -29,7 +37,7 @@ Avbryt vid fel på källor eller signaturer. Efter uppdatering av kärnan, start
 
 ## 3. Första övergången från bygge 7
 
-Hämta [testpaketet och kontrollsumman](https://github.com/edtau/dev-klart-os/actions/runs/50056756405/artifacts/17117077996) från den granskade körningen. Om filen gått ut finns byggreceptet i projektet. SHA-256 upptäcker överföringsfel. Kontrollera även att källan och git-revisionen är betrodda. Packa upp i en tom katalog, använd en terminal där och kör ett kommando i taget. Fortsätt bara om kontrollsumman stämmer.
+Hämta [testpaketet och kontrollsumman](https://github.com/edtau/dev-klart-os/actions/runs/50056756405/artifacts/17117077996) från den granskade körningen. Om filen gått ut finns byggreceptet i projektet vid revision `984cd39`. Använd 0.1-paketet i detta mellanled eftersom startprogrammet ändras i 0.2. SHA-256 upptäcker överföringsfel. Kontrollera även att källan och git-revisionen är betrodda. Packa upp i en tom katalog, använd en terminal där och kör ett kommando i taget. Fortsätt bara om kontrollsumman stämmer.
 
 ```sh
 sha256sum -c klart-desktop_0.1.0~alpha7.1_amd64.deb.sha256
@@ -56,4 +64,4 @@ Sista raden ska visa `/usr/bin/klart`. Logga ut och in igen. Testa sök, snabban
 
 Hämta det granskade paketet från [Desktop update](https://github.com/edtau/dev-klart-os/actions/workflows/desktop.yml). Använd samma kontroll och `sudo apt install ./filnamn.deb` med den nya filens exakta namn. Den lokala startfilen behöver bara hanteras en gång. Granska eventuella frågor om ändrade konfigurationsfiler. Upprepa omstartsprovet. Ingen ny ISO krävs för en vanlig paketuppgradering.
 
-För utveckling, höj `packaging/VERSION` när skrivbordets innehåll ändras. Kör `make test desktop-deb`. Filerna skrivs till `build/packages/`. Testversionen med suffixet `+test1` hör bara till CI. Innan bredare distribution återstår att integrera paketet direkt i nya ISO-byggen, signera distributionen och prova återställning.
+För utveckling, höj `packaging/VERSION` när skrivbordets innehåll ändras. Kör `make test desktop-deb`. Filerna skrivs till `build/packages/`. Testversionen med suffixet `+test1` hör bara till CI. Innan bredare distribution återstår att verifiera omstart efter uppgradering, signera distributionen och prova återställning.

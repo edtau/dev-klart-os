@@ -64,6 +64,23 @@ const assert = require('node:assert/strict');
       assert(delta(pair,await pixels('pair-again'))<0.015, 'restore both file managers');
       await page.click('#close'); await wait(2500);
       assert(delta(left,await pixels('left-again'))<0.015, 'restore first file manager');
+      // Only exercise new controls when the guest contains the packaged workspace.
+      const fs = require('node:fs');
+      const manifest = 'build/cloud/image/packages.status';
+      if (fs.existsSync(manifest) && fs.readFileSync(manifest,'utf8').includes('Package: klart-desktop\n')) {
+        await page.click('#settings'); await wait(3800);
+        const settings = await pixels('settings');
+        assert(delta(left, settings) > .015, 'integrated settings');
+        await page.click('#close'); await wait(2500);
+        await page.click('#layout'); await wait(6500);
+        const workspace = await pixels('workspace');
+        assert(delta(restored, workspace) > .56, 'work layout');
+        await page.click('#focus'); await wait(3200);
+        assert(delta(workspace, await pixels('focus')) > .22, 'focus');
+        await page.click('#focus'); await wait(3500);
+        assert(delta(workspace, await pixels('returned')) < .10, 'restore focus');
+        console.log('PASS integrated settings, layout and focus controls');
+      }
       console.log('PASS terminal, search, narrow screen, two file managers and terminal');
       return;
     }
