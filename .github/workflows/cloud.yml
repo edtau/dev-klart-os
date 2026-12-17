@@ -1,6 +1,10 @@
 name: Private browser lab
 on:
   workflow_dispatch:
+  workflow_run:
+    workflows: ["Debian Live"]
+    branches: [main]
+    types: [completed]
   push:
     branches: [main]
     paths: ['.devcontainer/**', 'cloud/**', 'scripts/cloud', 'scripts/viewer.py', '.github/workflows/cloud.yml']
@@ -12,6 +16,11 @@ concurrency:
   cancel-in-progress: true
 jobs:
   browser:
+    if: >-
+      github.event_name != 'workflow_run' ||
+      (github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.event != 'pull_request' &&
+       github.event.workflow_run.head_repository.full_name == github.repository)
     runs-on: ubuntu-24.04
     timeout-minutes: 22
     steps:
@@ -32,10 +41,14 @@ jobs:
       - name: Load verified main image and start test
         env:
           GH_TOKEN: ${{ github.token }}
+          EXPECTED_RUN: ${{ github.event.workflow_run.id }}
         run: |
           docker exec -e GH_TOKEN lab make cloud-start
           docker exec lab make cloud-status
           docker exec lab cat build/cloud/image/SHA256SUMS
+          if test -n "$EXPECTED_RUN"; then
+            test "$(docker exec lab cat build/cloud/image/run)" = "$EXPECTED_RUN"
+          fi
       - name: Exercise browser and mobile shortcuts
         run: |
           npm install --prefix "$RUNNER_TEMP/probe" --ignore-scripts playwright-core@1.56.1

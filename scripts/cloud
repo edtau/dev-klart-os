@@ -19,6 +19,7 @@ DISK = STATE / "installation.qcow2"
 ISO = "klart-os-trixie-amd64.iso"
 REPO = "edtau/dev-klart-os"
 PORT = 6080
+WITHDRAWN = {"50071632066"}  # Build 8 loses file windows when leaving focus mode.
 PIN = "369add5762201547da39783de299486c2c2f7a1d4ad5d015d528d21d94e6dc8c"
 
 
@@ -42,7 +43,10 @@ def verify(folder):
         digest = hashlib.file_digest(file, "sha256").hexdigest()
     if digest != pair[0]:
         raise ValueError("ISO-filens kontrollsumma stämmer inte.")
-    if (folder / "run").exists() and (folder / "run").read_text().strip() == "50030605906":
+    run = (folder / "run").read_text().strip() if (folder / "run").exists() else ""
+    if run in WITHDRAWN or digest == "b4c3a590645af17d9adc993a7e61e2442cba49e8a4437c7b81559bb511454feb":
+        raise ValueError("Bygge 8 drogs tillbaka. Flytta ev. lokal ISO i dist/ och kör make cloud-refresh.")
+    if run == "50030605906":
         if digest != PIN:
             raise ValueError("Fel kontrollsumma för den publicerade testkandidaten.")
     return iso
@@ -65,6 +69,8 @@ def get_artifact():
         if row["event"] not in ("push", "workflow_dispatch"):
             continue
         run = str(row["databaseId"])
+        if run in WITHDRAWN:
+            continue
         name = "klart-os-trixie-amd64-" + str(row["number"])
         meta = json.loads(subprocess.check_output(
             ["gh", "api", f"repos/{REPO}/actions/runs/{run}/artifacts"], text=True))

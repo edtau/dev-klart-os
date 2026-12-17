@@ -64,6 +64,11 @@ class BrowserLab(TestCase):
         with self.assertRaises(ValueError):
             C["verify"](self.root)
 
+    def test_withdrawn_build_not_reused(self):
+        (self.root / "run").write_text("50071632066")
+        with self.assertRaisesRegex(ValueError, "cloud-refresh"):
+            C["verify"](self.root)
+
     def test_origin(self):
         expected = C["address"]({"CODESPACE_NAME":"sample"})
         self.assertEqual(expected,"https://sample-6080.app.github.dev")
@@ -81,6 +86,7 @@ class BrowserLab(TestCase):
     def test_artifact_selection(self):
         entries = [dict(databaseId=i, number=i, event=e, headSha="abc")
                    for i, e in enumerate(["pull_request", "push", "workflow_dispatch"])]
+        entries.insert(0, dict(databaseId=50071632066, event="push", number=8))
         responses = [json.dumps(entries), json.dumps({"artifacts":[]}),
                      json.dumps({"artifacts":[{"name":"klart-os-trixie-amd64-2","expired":False}]})]
 
