@@ -3,6 +3,9 @@
 from pathlib import Path
 import argparse
 import gzip
+import hashlib
+import os
+import select
 import json
 import runpy
 import secrets
@@ -74,6 +77,67 @@ def type_line(channel, text):
         time.sleep(.15)
 
 
+NOTE = "klart"
+
+
+def save_note_and_shutdown(channel):
+    """Use only the synthetic account in this guest. Require an orderly shutdown."""
+    send = SMOKE["qmp"]
+    send(channel, "human-monitor-command", **{"command-line": "sendkey meta_l-s"})
+    time.sleep(8)
+    type_line(channel, NOTE)
+    send(channel, "send-key", keys=[{"type": "qcode", "data": "esc"}])
+    time.sleep(5)
+    send(channel, "system_powerdown")
+
+
+def expect_console(stream, token, timeout):
+    deadline = time.monotonic() + timeout
+    tail = b""
+    while True:
+        remaining = deadline - time.monotonic()
+        if remaining <= 0 or not select.select([stream], [], [], remaining)[0]:
+            raise TimeoutError("Second boot console did not reach the next step")
+        chunk = os.read(stream.fileno(), 4096)
+        if not chunk:
+            raise RuntimeError("Second boot console closed early")
+        # Never include the serial data in a failure report.
+        tail = (tail + chunk)[-8192:]
+        if token in tail:
+            return
+
+
+def read_note(proc, password):
+    expect_console(proc.stdout, b"login:", 180)
+    proc.stdin.write(b"testuser\n")
+    expect_console(proc.stdout, b"Password:", 30)
+    proc.stdin.write((password + "\n").encode())
+    expect_console(proc.stdout, b"$ ", 45)
+    # Only the host knows the expected digest. Echoing the command cannot pass.
+    proc.stdin.write(b'sha256sum "$HOME/.local/share/klart/scratch.txt"\n')
+    digest = hashlib.sha256((NOTE + "\n").encode()).hexdigest().encode()
+    expect_console(proc.stdout, digest + b"  ", 20)
+
+
+def verify_second_boot(work, password, uefi):
+    args = vm_args(uefi=uefi)
+    # Use a private pipe, no display, no access to the host console or network.
+    index = args.index("-qmp")
+    del args[index:index + 2]
+    args[args.index("-serial") + 1] = "stdio"
+    with subprocess.Popen(args, cwd=work, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                          bufsize=0) as proc:
+        try:
+            read_note(proc, password)
+            print("PASS second disk-only boot, user login and exact scratch note checksum")
+        finally:
+            proc.terminate()
+            try:
+                proc.wait(timeout=10)
+            except subprocess.TimeoutExpired:
+                proc.kill()
+
+
 def desktop_login(work, password):
     # The serial port only signals boot readiness. Log in normally on local VT1.
     with socket.socket(socket.AF_UNIX) as sock:
@@ -98,6 +162,7 @@ def desktop_login(work, password):
             for view in ("workspace", "focus", "workspace-restored"):
                 shutil.copyfile(work / (view + ".ppm"), target / (view + ".ppm"))
             SMOKE["print_preview"](target / "workspace-restored.ppm")
+            save_note_and_shutdown(channel)
             print("PASS installed VT1 login, terminal, search, workspace, focus and restore")
 
 
@@ -135,6 +200,8 @@ def run_guest(work, iso=None, timeout=600, *, password=None, uefi=False):
                 print("Disk-only boot reached the login prompt.", flush=True)
                 if password:
                     desktop_login(work, password)
+                    if proc.wait(timeout=90) != 0:
+                        raise RuntimeError("Guest failed to shut down cleanly")
                 return
             if proc.poll() is not None:
                 if iso is not None and proc.returncode == 0 and b"KLART_TARGET_OK" in output:
@@ -181,6 +248,8 @@ def main(uefi=False):
         run_guest(work, iso, uefi=uefi)
         run("qemu-img", "check", "-f", "qcow2", "disk.qcow2")
         run_guest(work, timeout=180, password=password, uefi=uefi)
+        run("qemu-img", "check", "-f", "qcow2", "disk.qcow2")
+        verify_second_boot(work, password, uefi)
         print("PASS", "UEFI" if uefi else "BIOS", "install and disk-only desktop")
 
 

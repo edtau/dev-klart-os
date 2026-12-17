@@ -58,6 +58,7 @@ class InstallerTest(TestCase):
             login = Mock()
             with patch.dict(guest.__globals__, desktop_login=login), \
                     patch("time.sleep", side_effect=write_prompt), patch("subprocess.Popen") as proc:
+                proc.return_value.wait.return_value = 0
                 guest(folder, timeout=1, password="synthetic")
                 login.assert_called_once_with(folder, "synthetic")
                 self.assertNotIn("synthetic", str(proc.call_args))
@@ -76,3 +77,42 @@ class InstallerTest(TestCase):
     def test_uefi_checks_boot_partition_before_reporting_success(self):
         self.assertIn("/target/boot/efi/EFI/debian/grubx64.efi", D["test_answers"]("test", uefi=True))
         self.assertNotIn("grubx64.efi", D["test_answers"]("test"))
+
+    def test_write_scratch_before_acpi_shutdown(self):
+        from unittest.mock import patch
+        calls = []
+        def message(channel, cmd, **kw):
+            calls.append(kw.get("command-line") or
+                         (kw["keys"][0]["data"] if "keys" in kw else cmd))
+        with patch.dict(D["SMOKE"], qmp=message), patch("time.sleep"):
+            D["save_note_and_shutdown"](None)
+        self.assertEqual(calls, ["sendkey meta_l-s", *"klart", "ret", "esc", "system_powerdown"])
+
+    def test_second_boot_uses_same_disk_and_verifies_exact_note(self):
+        from unittest.mock import patch
+        import hashlib
+        digest = hashlib.sha256(b"klart\n").hexdigest().encode()
+        with patch("subprocess.Popen") as launch, patch("select.select", return_value=([1], [], [])), \
+                patch("os.read", side_effect=[b"log", b"in:", b"Password: ", b"user$ ",
+                                               digest[:40], digest[40:]+b"  /home/testuser/"]):
+            D["verify_second_boot"](Path("/tmp"), "testonly", True)
+        args = launch.call_args.args[0]
+        self.assertIn("file=disk.qcow2,if=virtio,format=qcow2", args)
+        self.assertIn("if=pflash,unit=1,format=raw,file=vars.fd", args)
+        self.assertNotIn("-cdrom", args)
+        self.assertNotIn("-qmp", args)
+        self.assertNotIn("testonly", str(args))
+        self.assertEqual(args[args.index("-nic")+1], "none")
+        writes = launch.return_value.__enter__.return_value.stdin.write.call_args_list
+        self.assertEqual([x.args[0] for x in writes], [
+            b"testuser\n", b"testonly\n", b'sha256sum "$HOME/.local/share/klart/scratch.txt"\n'])
+
+    def test_missing_note_and_timeout_must_fail_without_logging_console(self):
+        from unittest.mock import patch, Mock
+        with patch("select.select", return_value=([1], [], [])), \
+                patch("os.read", side_effect=[b"login:", b"Password:", b"$ ", b"private output", b""]):
+            with self.assertRaisesRegex(RuntimeError, "^Second boot console closed early$"):
+                D["read_note"](Mock(), "testonly")
+        with patch("select.select", return_value=([], [], [])):
+            with self.assertRaises(TimeoutError):
+                D["read_note"](Mock(), "testonly")
