@@ -13,7 +13,7 @@ import gi
 gi.require_version("Gtk", "3.0")
 gi.require_version("Gdk", "3.0")
 from gi.repository import Gtk, Gdk, Gio, GLib, GdkPixbuf, Pango
-from model import Preferences, History, child, read_folder, visible, focus_targets, shelf_title
+from model import Preferences, History, child, read_folder, focus_targets, shelf_title, app_environment, memory_snapshot
 
 HERE = Path(__file__).resolve().parent
 HOME = Path.home()
@@ -103,9 +103,19 @@ def message(owner, text, ask=False):
 
 def launch(owner, *args):
     try:
-        subprocess.Popen(args, start_new_session=True)
+        subprocess.Popen(args, start_new_session=True, env={**os.environ, **app_environment(args[0], P)})
     except OSError as err:
         message(owner, str(err))
+
+
+def launch_context(app):
+    overrides = app_environment(app.get_executable(), P)
+    if not overrides:
+        return None
+    ctx = Gdk.Display.get_default().get_app_launch_context()
+    for key, value in overrides.items():
+        ctx.setenv(key, value)
+    return ctx
 
 
 def wallpaper():
@@ -138,7 +148,7 @@ class Folder(Gtk.Box):
         self.address.connect("activate", lambda e: self.load(self.history.path / Path(e.get_text()).expanduser()))
         self.search = add(bar, Gtk.SearchEntry(placeholder_text="Sök här", width_chars=11))
         self.search.get_accessible().set_name("Sök i mappen")
-        self.search.connect("search-changed", lambda *_: self.render())
+        self.search.connect("search-changed", lambda *_: self.refilter())
         self.search.connect("stop-search", lambda *_: self.clear_search())
         self.more = add(bar, button("Mer", self.menu))
         body = add(self, box(), True)
@@ -153,7 +163,10 @@ class Folder(Gtk.Box):
         add(side, button("Papperskorg", lambda: launch(win, "thunar", "trash:///"), side=True))
         add(side, button("Inställningar", win.settings, side=True))
         # Display name, weight, description, date, original filename.
-        self.store = Gtk.ListStore(str, int, str, str, str)
+        self.listing = Gtk.ListStore(str, int, str, str, str, str)
+        self.store = self.listing.filter_new()
+        self.needle = ""
+        self.store.set_visible_func(self.matches)
         tree = self.tree = Gtk.TreeView(model=self.store, enable_search=False)
         name = Gtk.TreeViewColumn("Namn")
         renderer = Gtk.CellRendererText(ellipsize=Pango.EllipsizeMode.MIDDLE)
@@ -264,8 +277,9 @@ class Folder(Gtk.Box):
         if not self.alive:
             return
         selected = self.selected()
-        self.store.clear()
-        rows = visible(self.rows, self.search.get_text())
+        self.needle = self.search.get_text().strip().casefold()
+        self.listing.clear()
+        rows = list(self.rows)
         field, reverse = self.order
         rows.sort(key=lambda r: r[field] if field else r[0].casefold(), reverse=reverse)
         rows.sort(key=lambda r: r[1] != "folder")
@@ -279,9 +293,27 @@ class Folder(Gtk.Box):
             detail = {"folder": "Mapp", "link": "Länk"}.get(kind)
             weight = 600 if kind == "folder" else 400
             modified = datetime.fromtimestamp(stamp).strftime("%Y-%m-%d  %H:%M")
-            idx = self.store.append([text, weight, detail or GLib.format_size(size), modified, name])
+            idx = self.listing.append([text, weight, detail or GLib.format_size(size),
+                                       modified, name, name.casefold()])
             if selected and selected.name == name:
-                self.tree.get_selection().select_iter(idx)
+                valid, filtered = self.store.convert_child_iter_to_iter(idx)
+                if valid:
+                    self.tree.get_selection().select_iter(filtered)
+        self.update_count()
+
+    def matches(self, model, idx, *_):
+        return not self.needle or self.needle in (model.get_value(idx, 5) or "")
+
+    def refilter(self):
+        if not self.alive:
+            return
+        needle = self.search.get_text().strip().casefold()
+        if needle != self.needle:
+            self.needle = needle
+            self.store.refilter()
+            self.update_count()
+
+    def update_count(self):
         n = len(self.store)
         self.count.set_text(f"{n} objekt" if n else ("Inga träffar" if self.rows else "Tom mapp"))
 
@@ -304,7 +336,9 @@ class Folder(Gtk.Box):
             self.load(path)
         else:
             try:
-                Gio.AppInfo.launch_default_for_uri(path.as_uri(), None)
+                target = Gio.File.new_for_path(str(path))
+                app = target.query_default_handler(None)
+                app.launch([target], launch_context(app))
             except GLib.Error as err:
                 message(self.win, str(err))
 
@@ -417,7 +451,7 @@ class Settings(Gtk.Box):
         add(side, button("Till filer", win.files, side=True))
         add(side, Gtk.Separator())
         self.links = {}
-        for title in ("Skrivbord", "Fönster", "Filer", "Bildskärm", "Ljud", "Nätverk", "System"):
+        for title in ("Skrivbord", "Fönster", "Filer", "Program", "Bildskärm", "Ljud", "Nätverk", "System"):
             self.links[title] = add(side, button(title, lambda name=title: self.select(name), side=True))
         self.content = box(True, space=7)
         self.content.set_border_width(18)
@@ -480,6 +514,19 @@ class Settings(Gtk.Box):
             self.toggle("Kompakta rader", "compact")
             self.row("Hemkatalog", label(str(HOME), "small", 22))
             app("Papperskorg", "thunar", "trash:///")
+        elif title == "Program":
+            self.toggle("Använd KLART-temat i program", "app_theme")
+            note = add(self.content, label("Starta om programmet efter ett temabyte. "
+                                          "Välj ljust eller mörkt läge under Skrivbord.", "small"))
+            note.set_line_wrap(True)
+            note.set_max_width_chars(46)
+            section("Skriva och räkna")
+            app("LibreOffice Writer", "libreoffice", "--writer")
+            app("LibreOffice Calc", "libreoffice", "--calc")
+            app("Anteckningar", "mousepad")
+            app("Snabbanteckning", "klart", "scratch")
+            section("Filer")
+            app("Thunar", "thunar", str(HOME))
         elif title == "Bildskärm":
             display = self.get_display()
             for n in range(display.get_n_monitors()):
@@ -493,14 +540,26 @@ class Settings(Gtk.Box):
             app("Wi-Fi och anslutningar", "foot", "nmtui")
             app("Sparade nätverk", "nm-connection-editor")
         else:
-            self.row("KLART OS", label("0.3 · Alfa"))
+            self.row("KLART OS", label("0.4 · Alfa"))
             self.row("Grundsystem", label(GLib.get_os_info("PRETTY_NAME") or "Linux"))
             self.row("Ledigt i hemkatalogen", label(GLib.format_size(shutil.disk_usage(HOME).free)))
+            self.row("KLART-processens minne", button("Mät", self.measure))
+            self.measurement = add(self.content, label("", "small"))
+            self.measurement.set_line_wrap(True)
+            self.measurement.set_max_width_chars(44)
             app("Diagnostik på begäran", "foot", "top")
             app("Lås sessionen", "klart", "lock")
             app("Ström", "klart", "power")
         self.content.show_all()
         self.sw.get_vadjustment().set_value(0)
+
+    def measure(self):
+        sample = memory_snapshot()
+        if "VmRSS" in sample and "VmHWM" in sample:
+            current, peak = (sample[k] / 1048576 for k in ("VmRSS", "VmHWM"))
+            self.measurement.set_text(f"Nu {current:.1f} MiB   ·   Som mest {peak:.1f} MiB")
+        else:
+            self.measurement.set_text("Mätvärden saknas.")
 
     def background(self, path):
         if self.win.app.change(wallpaper=path, flat=False):
@@ -547,7 +606,7 @@ def programs(win):
     search.connect("search-changed", lambda *_: items.invalidate_filter())
     def start(_, row):
         try:
-            row.app.launch([], None)
+            row.app.launch([], launch_context(row.app))
         except GLib.Error as err:
             message(win, str(err))
     items.connect("row-activated", start)

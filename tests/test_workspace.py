@@ -128,3 +128,36 @@ class Workspace(unittest.TestCase):
         ui = (ROOT / "desktop/ui.py").read_text()
         for source in ("CellRendererPixbuf", "new_from_gicon", "new_from_icon_name", "set_icon_name"):
             self.assertNotIn(source, ui)
+
+    def test_theme_scope_and_opt_out(self):
+        env = M["app_environment"]
+        prefs = M["DEFAULTS"].copy()
+        self.assertEqual(env("/usr/bin/mousepad", prefs), {"GTK_THEME": "KLART"})
+        self.assertEqual(env("firefox-esr", prefs), {})
+        self.assertEqual(env(None, prefs), {})
+        prefs["dark"] = True
+        self.assertEqual(env("libreoffice", prefs), {"GTK_THEME": "KLART:office-dark", "SAL_USE_VCLPLUGIN": "gtk3"})
+        prefs["app_theme"] = False
+        for app in ("libreoffice", "scratch", "mousepad", "thunar"):
+            self.assertEqual(env(app, prefs), {})
+
+    def test_measure_memory_and_missing_procfs(self):
+        read = M["memory_snapshot"]
+        path = self.root / "status"
+        self.assertEqual(read(path), {})
+        path.write_text("Name: python3\nVmRSS: 512 kB\nVmHWM: 2048 kB\n")
+        self.assertEqual(read(path), {"VmRSS": 524288, "VmHWM": 2097152})
+        for bad in ("VmRSS: 7 TB", "VmRSS: -1 kB", "VmRSS: -"):
+            path.write_text(bad)
+            self.assertEqual(read(path), {})
+
+    def test_writer_and_calc_launch_without_a_shell(self):
+        launch = runpy.run_path(str(ROOT / "live/config/includes.chroot/usr/local/bin/klart"))["main"]
+        import sys
+        with patch.object(sys, "path", list(sys.path)), patch("subprocess.call", return_value=0) as call, \
+                patch.dict(launch.__globals__, program_style=lambda _: None):
+            for mode in ("writer", "calc"):
+                self.assertEqual(launch(mode), 0)
+                call.assert_called_with(["libreoffice", "--" + mode])
+            self.assertEqual(launch("writer; exit"), 2)
+            self.assertEqual(call.call_count, 2)

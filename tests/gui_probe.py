@@ -87,7 +87,15 @@ def check():
     with patch.object(work, "prompt", return_value="Underlag"):
         work.mkdir()
     wait(lambda: len(work.store) == 2, "create folder")
-    work.search.set_text("ändr")
+    base = work.listing
+    with patch.object(work, "render", side_effect=AssertionError("search rebuilt every row")):
+        work.search.set_text("ändr")
+        wait(lambda: len(work.store) == 1, "search")
+    assert base is work.listing and len(base) == 2
+    work.tree.get_selection().select_path(0)
+    assert work.selected() == changed
+    work.sort(2)
+    assert work.selected() == changed
     wait(lambda: len(work.store) == 1, "search")
     work.clear_search()
     work.step(-1)
@@ -100,6 +108,14 @@ def check():
     assert settings == win.current() and win.tabs.get_n_pages() == 3
     for name in settings.links:
         settings.select(name)
+    settings.select("System")
+    assert settings.measurement.get_text() == ""
+    settings.measure()
+    assert "MiB" in settings.measurement.get_text()
+    print("METRIC", settings.measurement.get_text())
+    frame("system")
+    settings.select("Program")
+    frame("app-settings")
     settings.select("Skrivbord")
     controls = [w for row in settings.content.get_children() if isinstance(row, Gtk.Box)
                 for w in row.get_children() if isinstance(w, Gtk.Switch)]

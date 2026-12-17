@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['desktop/**', 'packaging/**', 'scripts/desktop-deb', 'tests/test_desktop_deb.py', 'live/config/includes.chroot/**', '.github/workflows/desktop.yml']
+    paths: ['applications/**', 'desktop/**', 'packaging/**', 'scripts/desktop-deb', 'tests/test_desktop_deb.py', 'live/config/includes.chroot/**', '.github/workflows/desktop.yml']
 permissions:
   contents: read
 jobs:
@@ -15,32 +15,43 @@ jobs:
         with:
           persist-credentials: false
       - run: make test desktop-deb
-      - name: Prepare disposable upgrade fixture
-        run: python3 scripts/desktop-deb --version "$(cat packaging/VERSION)+test1" --out build/next
+      - name: Check out build 11 desktop sources
+        uses: actions/checkout@v4
+        with:
+          ref: 27bca4f39cd7eb5044e16f86d00d69be122cb355
+          path: previous
+          persist-credentials: false
+      - name: Package actual 0.3 desktop
+        run: python3 previous/scripts/desktop-deb --out build/previous
       - name: Install and upgrade on isolated Debian 13
         run: |
-          docker run --rm -v "$PWD/build:/test:ro" -v "$PWD/live/config/includes.chroot:/baseline:ro" \
+          docker run --rm -v "$PWD/build:/test:ro" -v "$PWD/live/config/includes.chroot:/new:ro" \
             -e DEBIAN_FRONTEND=noninteractive debian:trixie bash -euc '
-            cd /test/packages
+            cd /test/previous
             sha256sum -c *.sha256
             apt-get update -qq
-            cp -a /baseline/. /
             apt-get install -y --no-install-recommends ./*.deb
-            cmp /usr/local/bin/klart /usr/bin/klart
-            mv /usr/local/bin/klart /usr/local/bin/klart.before-deb
             test "$(command -v klart)" = /usr/bin/klart
             original=$(dpkg-query -W -f="\${Version}" klart-desktop)
             echo "# preserved local change" >> /etc/xdg/labwc/autostart
             mkdir -p /home/test/.local/share/klart
             echo "ÅÄÖ" > /home/test/.local/share/klart/scratch.txt
-            cd /test/next
+            mkdir -p /home/test/.config/klart
+            echo "{\"dark\":true,\"titles\":false}" > /home/test/.config/klart/preferences.json
+            cp /home/test/.config/klart/preferences.json /tmp/expected
+            cd /test/packages
             sha256sum -c *.sha256
             apt-get install -y --no-install-recommends ./*.deb
             updated=$(dpkg-query -W -f="\${Version}" klart-desktop)
             dpkg --compare-versions "$updated" gt "$original"
             grep -q "preserved local change" /etc/xdg/labwc/autostart
             grep -q ÅÄÖ /home/test/.local/share/klart/scratch.txt
-            cmp /usr/local/bin/klart.before-deb /usr/bin/klart
+            cmp /new/usr/local/bin/klart /usr/bin/klart
+            cmp /tmp/expected /home/test/.config/klart/preferences.json
+            test -r /usr/lib/libreoffice/share/registry/klart.xcd
+            test -x /usr/bin/libreoffice
+            test -f /usr/share/themes/KLART/gtk-3.0/gtk.css
+            test "$original" = "0.3.0~alpha2"
             echo "PASS: $original -> $updated"'
       - uses: actions/upload-artifact@v4
         with:

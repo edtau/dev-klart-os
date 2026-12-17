@@ -4,7 +4,7 @@ import os
 from pathlib import Path
 import tempfile
 
-DEFAULTS = dict(dark=False, hidden=False, compact=False, titles=True,
+DEFAULTS = dict(dark=False, app_theme=True, hidden=False, compact=False, titles=True,
                 right=False, wallpaper="", flat=False, motion=False)
 
 
@@ -101,3 +101,35 @@ def shelf_title(name, index, show_titles):
     """Keep title-free buttons distinct without disclosing window names to ATK."""
     title = " ".join((name or "").split()) if show_titles else ""
     return title or f"Fönster {index + 1}"
+
+
+def app_environment(command, prefs):
+    """Only opt known GTK 3 clients in, leaving other toolkits alone."""
+    if not prefs["app_theme"] or not isinstance(command, str):
+        return {}
+    app = Path(command).name
+    office = app in ("libreoffice", "soffice", "swriter", "scalc")
+    if not office and app not in ("mousepad", "thunar", "Thunar", "scratch", "pavucontrol",
+                                  "nm-connection-editor", "wdisplays"):
+        return {}
+    env = {"GTK_THEME": "KLART:dark" if prefs["dark"] else "KLART"}
+    if office:
+        env["SAL_USE_VCLPLUGIN"] = "gtk3"
+        if prefs["dark"]:
+            env["GTK_THEME"] = "KLART:office-dark"
+    return env
+
+
+def memory_snapshot(path=Path("/proc/self/status")):
+    """Linux reports resident and peak resident memory in KiB."""
+    values = {}
+    try:
+        for line in path.read_text().splitlines():
+            key, _, content = line.partition(":")
+            if key in ("VmRSS", "VmHWM"):
+                number, unit = content.split()
+                if unit == "kB" and number.isdecimal():
+                    values[key] = int(number) * 1024
+    except (OSError, ValueError):
+        return {}
+    return values

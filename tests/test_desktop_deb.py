@@ -18,7 +18,7 @@ class DesktopPackage(TestCase):
             stage = out / "check"
             subprocess.run(["dpkg-deb", "-R", deb, stage], check=True)
             paths = {str(f.relative_to(stage)) for f in stage.rglob("*") if f.is_file()}
-            self.assertEqual(paths, {*D["CONF"], *("usr/share/klart/" + name for name in D["ASSETS"]), "DEBIAN/conffiles", "DEBIAN/control", "usr/bin/klart"})
+            self.assertEqual(paths, {*D["CONF"], *D["THEMES"], *("usr/share/klart/" + name for name in D["ASSETS"]), "DEBIAN/conffiles", "DEBIAN/control", "usr/bin/klart"})
             self.assertEqual(set((stage / "DEBIAN/conffiles").read_text().splitlines()),
                              {"/" + name for name in D["CONF"]})
             self.assertIn(f"Version: {version}\n", (stage / "DEBIAN/control").read_text())
@@ -31,3 +31,15 @@ class DesktopPackage(TestCase):
         for version in ("", "1/../../oops", "1\nDepends: evil"):
             with self.assertRaises(ValueError):
                 D["build"](version, ROOT)
+
+    def test_theme_and_office_assets(self):
+        import xml.etree.ElementTree as ET
+        tree = ET.parse(ROOT / "applications/klart.xcd")
+        self.assertEqual(tree.findtext(".//prop/value"), "sifr")
+        for theme in ("gtk.css", "gtk-dark.css"):
+            self.assertIn('@import url("chrome.css")', (ROOT / "applications" / theme).read_text())
+        self.assertIn("applications:/src/applications:ro", (ROOT / "Makefile").read_text())
+        for name in ("libreoffice-writer", "libreoffice-calc", "libreoffice-style-sifr",
+                     "libreoffice-gtk3", "libreoffice-l10n-sv"):
+            self.assertIn(name, D["DEPENDS"].split(", "))
+            self.assertIn(name, (ROOT / "scripts/check-iso").read_text())

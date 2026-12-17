@@ -7,3 +7,9 @@ toolbar button:not(:disabled), .toolbar, .toolbar button:not(:disabled) {
   border-color: #dce1e3;
 }
 toolbar button:hover, toolbar button:checked { background-color: #c5d8de; }
+statusbar, statusbar.background, toolbar entry, toolbar combobox button {
+  background: #e5eaec;
+  color: #202a30;
+  text-shadow: none;
+  border-color: #b6c4ca;
+}

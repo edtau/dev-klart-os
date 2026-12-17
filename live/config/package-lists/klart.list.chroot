@@ -41,3 +41,9 @@ gir1.2-libxfce4windowing-0.0
 adwaita-icon-theme
 wdisplays
 gvfs
+libreoffice-writer
+libreoffice-calc
+libreoffice-gtk3
+libreoffice-l10n-sv
+libreoffice-style-sifr
+fonts-liberation

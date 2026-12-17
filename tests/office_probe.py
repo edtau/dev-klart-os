@@ -1,11 +1,15 @@
 """Integration with real LibreOffice in a temporary unprivileged Wayland session."""
 from pathlib import Path
 import os
+import sys
 import subprocess
 import tempfile
 import time
 import uno
 from com.sun.star.beans import PropertyValue
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "desktop"))
+from model import DEFAULTS, app_environment
 
 
 def prop(name, value):
@@ -16,8 +20,7 @@ def prop(name, value):
 
 def probe(root, mode):
     pipe = "klart_test_" + os.urandom(8).hex()
-    env = dict(os.environ, GTK_THEME="KLART" + (":office-dark" if mode == "dark" else ""),
-               SAL_USE_VCLPLUGIN="gtk3")
+    env = dict(os.environ, **app_environment("libreoffice", dict(DEFAULTS, dark=mode == "dark")))
     proc = subprocess.Popen(["libreoffice", "-env:UserInstallation=" + (root / "profile").as_uri(),
                              "--norestore", "--nologo", "--nodefault", "--nofirststartwizard",
                              "--accept=pipe,name=" + pipe + ";urp;StarOffice.ComponentContext"], env=env)
@@ -42,7 +45,6 @@ def probe(root, mode):
                                                         (prop("nodepath", path),))
         style = config("/org.openoffice.Office.Common/Misc").getPropertyValue("SymbolStyle")
         print("OFFICE", mode, "SymbolStyle", style, flush=True)
-        print("OFFICE", ctx.getValueByName("/singletons/com.sun.star.util.theMacroExpander").expandMacros("${CONFIGURATION_LAYERS}"), flush=True)
         desk = service("frame.Desktop")
         for app, ext, native, pdf in (("swriter","odt","writer8","writer_pdf_Export"),
                                       ("scalc","ods","calc8","calc_pdf_Export")):
@@ -60,6 +62,12 @@ def probe(root, mode):
             doc.storeAsURL(file, (prop("FilterName", native),))
             time.sleep(2)
             subprocess.run(["grim", f"evidence/{app}-{mode}.png"], check=True)
+            from PIL import Image, ImageStat
+            # A dark-on-dark Sifr toolbar can pass the UNO checks but is unusable.
+            with Image.open(f"evidence/{app}-{mode}.png") as snap:
+                toolbar = snap.convert("L").crop((8, 72, 360, 103))
+                stats = ImageStat.Stat(toolbar)
+                assert stats.mean[0] > 145 and stats.stddev[0] > 18, (stats.mean, stats.stddev)
             doc.close(True)
             saved = desk.loadComponentFromURL(file, "_blank", 0, (prop("Hidden", True),))
             if ext == "odt":

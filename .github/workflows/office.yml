@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['applications/**', 'tests/office*', '.github/workflows/office.yml', 'scripts/desktop-deb']
+    paths: ['desktop/model.py', 'applications/**', 'tests/office*', '.github/workflows/office.yml', 'scripts/desktop-deb']
 permissions:
   contents: read
 jobs:

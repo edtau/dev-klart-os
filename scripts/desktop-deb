@@ -13,7 +13,11 @@ BASE = ROOT / "live/config/includes.chroot"
 CONF = ("etc/profile.d/klart.sh", "etc/xdg/labwc/autostart",
         "etc/xdg/labwc/themerc-override", "etc/xdg/labwc/menu.xml", "etc/xdg/labwc/rc.xml")
 ASSETS = ("ui.py", "model.py", "klart.css", "gryning.png")
-DEPENDS = ("gir1.2-gtklayershell-0.1, gir1.2-libxfce4windowing-0.0, adwaita-icon-theme, wdisplays, gvfs, "
+THEMES = {f"usr/share/themes/KLART/gtk-3.0/{name}": name
+          for name in ("gtk.css", "gtk-dark.css", "gtk-office-dark.css", "chrome.css")}
+THEMES["usr/lib/libreoffice/share/registry/klart.xcd"] = "klart.xcd"
+DEPENDS = ("libreoffice-writer, libreoffice-calc, libreoffice-l10n-sv, libreoffice-gtk3, libreoffice-style-sifr, "
+           "gir1.2-gtklayershell-0.1, gir1.2-libxfce4windowing-0.0, adwaita-icon-theme, wdisplays, gvfs, "
            "labwc, foot, fuzzel, swaybg, swaylock, thunar, mousepad, python3, python3-gi, "
            "gir1.2-gtk-3.0, xdg-utils, xdg-user-dirs, network-manager, network-manager-gnome, "
            "pavucontrol, polkit-kde-agent-1, procps, dbus-user-session, libpam-systemd, xkb-data")
@@ -39,6 +43,11 @@ def build(version, out):
         for name in ASSETS:
             shutil.copyfile(ROOT / "desktop" / name, data / name)
             (data / name).chmod(0o644)
+        for target, source in THEMES.items():
+            dest = root / target
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(ROOT / "applications" / source, dest)
+            dest.chmod(0o644)
         meta = root / "DEBIAN"
         meta.mkdir()
         (meta / "conffiles").write_text("".join("/" + p + "\n" for p in CONF))
