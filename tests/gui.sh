@@ -27,10 +27,13 @@ wtype -M alt -k F4 -m alt
 sleep .4
 wtype -M logo -k 4 -m logo
 sleep 1
+sleep 2
 photo layout
 wtype -M logo -M shift -k f -m shift -m logo
+sleep 4
 photo focus
 wtype -M logo -M shift -k f -m shift -m logo
+sleep 4
 photo restored
 python3 - <<'PY'
 from PIL import Image, ImageChops
