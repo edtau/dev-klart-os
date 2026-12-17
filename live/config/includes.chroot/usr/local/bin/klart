@@ -12,7 +12,7 @@ SETTINGS = {
     "Inställningar · Ljud": ("pavucontrol",),
     "Inställningar · Diagnostik": ("foot", "top"),
 }
-POWER = {"Viloläge": ("systemctl", "suspend"), "Starta om": ("systemctl", "reboot"),
+POWER = {"Vänteläge": ("systemctl", "suspend"), "Starta om": ("systemctl", "reboot"),
          "Stäng av": ("systemctl", "poweroff")}
 
 
@@ -118,6 +118,11 @@ def scratch():
 
 
 def main(action):
+    if action == "lock":
+        if Path("/run/live/medium").is_dir():
+            choose(["Låsning är avstängd i livesystemet"], "KLART")
+            return 0
+        return subprocess.call(["swaylock", "-c", "152938"])
     if action == "scratch":
         return scratch()
     entries = SETTINGS.copy()

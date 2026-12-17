@@ -37,7 +37,7 @@ class Desktop(TestCase):
     def test_build_target(self):
         script = (ROOT / "scripts/build").read_text()
         for option in ("--distribution trixie", "--architecture amd64",
-                       "--binary-images iso-hybrid", "--debian-installer live"):
+                       "--binary-image iso-hybrid", "--debian-installer live"):
             self.assertIn(option, script)
         self.assertFalse((LIVE / "binary_debian-installer/preseed.cfg").exists())
 
@@ -90,3 +90,15 @@ class Desktop(TestCase):
 
     def test_invalid_action(self):
         self.assertEqual(K["main"]("unknown"), 2)
+
+    def test_live_lock_does_not_trap_user(self):
+        main = K["main"]
+        with patch.object(Path, "is_dir", return_value=True), patch("subprocess.call") as call:
+            with patch.dict(main.__globals__, choose=lambda *args: None):
+                self.assertEqual(main("lock"), 0)
+                call.assert_not_called()
+
+    def test_installed_lock(self):
+        with patch.object(Path, "is_dir", return_value=False), patch("subprocess.call") as call:
+            K["main"]("lock")
+            call.assert_called_once_with(["swaylock", "-c", "152938"])

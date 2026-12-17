@@ -1,0 +1,54 @@
+#!/usr/bin/env python3
+"""Exercise only an isolated QEMU disk. Never attach a host disk or NIC."""
+import argparse
+from pathlib import Path
+import subprocess
+
+ISO = "dist/klart-os-trixie-amd64.iso"
+
+
+def commands(mode, root):
+    root = Path(root)
+    disk = root / "build" / "test.qcow2"
+    iso = root / ISO
+    if mode not in ("live", "install", "disk"):
+        raise ValueError(mode)
+    if mode != "disk" and not iso.is_file():
+        raise FileNotFoundError(iso)
+    if disk.parent.is_symlink() or disk.is_symlink():
+        raise ValueError("VM paths must not be symbolic links")
+    qemu = ["qemu-system-x86_64", "-m", "4096", "-smp", "2",
+            "-machine", "accel=kvm:tcg", "-vga", "virtio", "-nic", "none",
+            "-no-reboot"]
+    steps = []
+    if mode == "install":
+        if disk.exists():
+            raise FileExistsError("Keep the previous VM or rename it before starting a new installation")
+
+    if mode == "disk":
+        if not disk.is_file():
+            raise FileNotFoundError(disk)
+        steps.append(["qemu-img", "check", "-f", "qcow2", "build/test.qcow2"])
+    else:
+        steps.append(["sha256sum", "--check", "SHA256SUMS"])
+        if mode == "install":
+            steps.append(["qemu-img", "create", "-f", "qcow2", "build/test.qcow2", "32G"])
+        qemu += ["-boot", "d", "-cdrom", ISO]
+    if mode != "live":
+        qemu += ["-drive", "file=build/test.qcow2,if=virtio,format=qcow2"]
+    return steps + [qemu]
+
+
+def run(mode, root, execute=subprocess.run):
+    plan = commands(mode, root)
+    if mode == "install":
+        (root / "build").mkdir(exist_ok=True)
+    for args in plan:
+        cwd = root / "dist" if args[0] == "sha256sum" else root
+        execute(args, cwd=cwd, check=True)
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser()
+    parser.add_argument("mode", choices=["live", "install", "disk"])
+    run(parser.parse_args().mode, Path(__file__).resolve().parents[1])

@@ -1,5 +1,6 @@
 .PHONY: test iso boot
 test:
+	node tests/contracts.cjs
 	python3 -B -m unittest discover -s tests -v
 	bash -n scripts/build
 	bash -n scripts/check-iso
@@ -8,12 +9,16 @@ test:
 
 iso: test
 	mkdir -p dist
-	test -z "$(ls -A dist)" || { echo "Move previous output out of dist/ first"; exit 1; }
+	test -z "$$(ls -A dist)" || { echo "Move previous output out of dist/ first"; exit 1; }
 	docker run --rm --privileged --platform linux/amd64 \
 	  -v "$(CURDIR)/live:/src/live:ro" -v "$(CURDIR)/scripts:/src/scripts:ro" \
 	  -v "$(CURDIR)/dist:/out" -e REVISION="$$(git rev-parse HEAD)" \
 	  debian:trixie bash /src/scripts/build
 
+.PHONY: install-test disk-test
 boot:
-	qemu-system-x86_64 -m 4096 -smp 2 -machine accel=kvm:tcg -device virtio-vga \
-	  -nic none -boot d -cdrom dist/klart-os-trixie-amd64.iso
+	python3 scripts/vm live
+install-test:
+	python3 scripts/vm install
+disk-test:
+	python3 scripts/vm disk

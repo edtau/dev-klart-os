@@ -11,7 +11,7 @@
     <item label="Nätverk"><action name="Execute" command="nm-connection-editor"/></item>
     <item label="Ljud"><action name="Execute" command="pavucontrol"/></item>
     <separator/>
-    <item label="Lås"><action name="Execute" command="swaylock -c 152938"/></item>
+    <item label="Lås"><action name="Execute" command="klart lock"/></item>
     <item label="Logga ut"><action name="Exit"/></item>
     <item label="Ström …"><action name="Execute" command="klart power"/></item>
   </menu>

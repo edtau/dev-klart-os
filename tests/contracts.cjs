@@ -19,7 +19,7 @@ function verify(read) {
   for (const match of (xml + menu).matchAll(/command="([^"]+)"/g)) {
     const [name, arg] = match[1].split(' ');
     if (name === 'klart') {
-      expect(['scratch','settings','search','power'].includes(arg) && launcher.includes('"'+arg+'"'), match[1]);
+      expect(['scratch','settings','search','power','lock'].includes(arg) && launcher.includes('"'+arg+'"'), match[1]);
     } else {
       expect(packages.includes(providers[name] || name), 'Missing provider for '+name);
     }
@@ -34,7 +34,7 @@ function verify(read) {
   }
   expect(!/Minne|Temperatur|Processor/.test(menu), 'Keep diagnostics off root menu');
   expect(!launcher.includes('shell=True'), 'Never pass queries to the shell');
-  for (const opt of ['--architecture amd64','--distribution trixie','--debian-installer live','--binary-images iso-hybrid']) {
+  for (const opt of ['--architecture amd64','--distribution trixie','--debian-installer live','--binary-image iso-hybrid']) {
     expect(build.includes(opt), 'Missing '+opt);
   }
   expect(build.includes('sha256sum -c SHA256SUMS'), 'Unverified digest');
