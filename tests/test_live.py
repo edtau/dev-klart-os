@@ -61,6 +61,16 @@ class Desktop(TestCase):
                 self.assertEqual(path.stat().st_mode & 0o777, 0o600)
             self.assertEqual(list(path.parent.iterdir()), [path])
 
+    def test_failed_replace_does_not_destroy_last_saved_note(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "scratch.txt"
+            K["save_note"](path, "ÅÄÖ")
+            with patch("os.replace", side_effect=OSError("save failed")):
+                with self.assertRaises(OSError):
+                    K["save_note"](path, "new text")
+            self.assertEqual(path.read_text(encoding="utf-8"), "ÅÄÖ")
+            self.assertEqual(list(path.parent.iterdir()), [path])
+
     def test_files(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
