@@ -50,3 +50,22 @@ class SmokeTest(TestCase):
             probe(None, Path(work), 10, True)
         self.assertEqual(sent[-3:], ["sendkey meta_l-4", "sendkey meta_l-shift-f", "sendkey meta_l-shift-f"])
         self.assertFalse(frames)
+
+    def test_installed_session_skips_live_menu_and_intermediate_previews(self):
+        from unittest.mock import patch
+        import tempfile
+        probe = SMOKE["probe"]
+        sent = []
+        dark, light = bytes(12), bytes([180]*12)
+        def fake(channel, action, **args):
+            if action == "human-monitor-command":
+                sent.append(args["command-line"])
+        frames = [dark, light, dark, light, dark, light, light, dark, light]
+        with tempfile.TemporaryDirectory() as work, patch.dict(probe.__globals__, qmp=fake,
+                print_preview=lambda *_: self.fail("unexpected preview"),
+                fingerprint=lambda _: frames.pop(0)), patch("time.sleep"), \
+                patch.object(Path, "read_bytes", return_value=b""):
+            probe(None, Path(work), 10, True, live=False)
+        self.assertEqual(sent[0], "sendkey meta_l-t")
+        self.assertNotIn("sendkey ret", sent)
+        self.assertFalse(frames)

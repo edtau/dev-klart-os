@@ -68,20 +68,22 @@ def print_preview(path):
         print("END_PREVIEW", flush=True)
 
 
-def probe(channel, target, timeout, workspace=False):
+def probe(channel, target, timeout, workspace=False, *, live=True):
     def capture(name):
         shot = target / (name + ".ppm")
         qmp(channel, "screendump", filename=str(shot))
-        print_preview(shot)
+        if live:
+            print_preview(shot)
         return fingerprint(shot.read_bytes())
 
     def send(keys):
         qmp(channel, "human-monitor-command", **{"command-line": "sendkey " + keys})
 
-    time.sleep(8)
-    capture("menu")
-    send("ret")
-    time.sleep(55)
+    if live:
+        time.sleep(8)
+        capture("menu")
+        send("ret")
+        time.sleep(55)
     deadline = time.monotonic() + timeout
     while time.monotonic() < deadline:
         base = capture("desktop")
@@ -129,7 +131,7 @@ def probe(channel, target, timeout, workspace=False):
                 if delta < .22 or back > .10:
                     raise RuntimeError("Focus cycle changed the workspace")
             return
-    raise TimeoutError("Terminal or search did not open and close on the live desktop")
+    raise TimeoutError("Terminal or search did not open and close on the desktop")
 
 
 def main(mode):

@@ -2,12 +2,19 @@
 """Offline BIOS installation on a disposable disk, never part of the shipped image."""
 from pathlib import Path
 import gzip
+import json
+import runpy
+import secrets
+import shutil
+import socket
 import subprocess
 import tempfile
 import time
 
 # Only passed to a private, per-test copy of d-i's initrd inside the VM.
-# No interactive login credentials are provisioned in this throwaway VM.
+# The per-run password is used only on the local keyboard of this offline guest.
+SMOKE = runpy.run_path(str(Path(__file__).with_name("smoke")))
+
 ANSWERS = """d-i debian-installer/locale string en_US.UTF-8
 d-i keyboard-configuration/xkb-keymap select us
 d-i netcfg/enable boolean false
@@ -43,6 +50,50 @@ d-i finish-install/reboot_in_progress note
 """
 
 
+def test_answers(password):
+    # Neither the command line nor the repository contains the temporary password.
+    hashed = subprocess.check_output(["openssl", "passwd", "-6", "-stdin"],
+                                     input=password + "\n", text=True).strip()
+    if not hashed.startswith("$6$"):
+        raise ValueError("Unexpected password hash")
+    return ANSWERS.replace("user-password-crypted password !",
+                           "user-password-crypted password " + hashed)
+
+
+def type_line(channel, text):
+    for key in [*text, "ret"]:
+        SMOKE["qmp"](channel, "send-key", keys=[{"type": "qcode", "data": key}],
+                     **{"hold-time": 50})
+        time.sleep(.15)
+
+
+def desktop_login(work, password):
+    # The serial port only signals boot readiness. Log in normally on local VT1.
+    with socket.socket(socket.AF_UNIX) as sock:
+        sock.settimeout(30)
+        sock.connect(str(work / "monitor.sock"))
+        with sock.makefile("rwb") as channel:
+            if "QMP" not in json.loads(channel.readline()):
+                raise RuntimeError("Missing monitor greeting")
+            SMOKE["qmp"](channel, "qmp_capabilities")
+            time.sleep(6)
+            SMOKE["qmp"](channel, "send-key", keys=[
+                {"type": "qcode", "data": key} for key in ("ctrl", "alt", "f1")])
+            time.sleep(2)
+            type_line(channel, "testuser")
+            time.sleep(3)
+            type_line(channel, password)
+            time.sleep(18)
+            # Keep all intermediate frames private. Publish only verified desktop views.
+            SMOKE["probe"](channel, work, 90, workspace=True, live=False)
+            target = Path("evidence/installed")
+            target.mkdir(parents=True, exist_ok=True)
+            for view in ("workspace", "focus", "workspace-restored"):
+                shutil.copyfile(work / (view + ".ppm"), target / (view + ".ppm"))
+            SMOKE["print_preview"](target / "workspace-restored.ppm")
+            print("PASS installed VT1 login, terminal, search, workspace, focus and restore")
+
+
 def vm_args(iso=None):
     args = ["qemu-system-x86_64", "-machine", "pc,accel=kvm:tcg",
             "-m", "3584", "-smp", "2", "-display", "none", "-nic", "none",
@@ -53,10 +104,12 @@ def vm_args(iso=None):
                  "-append", "auto=true priority=critical DEBIAN_FRONTEND=text "
                  "locale=en_US.UTF-8 keymap=us netcfg/enable=false "
                  "console=ttyS0,115200n8 --- console=ttyS0,115200n8"]
+    else:
+        args += ["-vga", "std", "-qmp", "unix:monitor.sock,server=on,wait=off"]
     return args
 
 
-def run_guest(work, iso=None, timeout=600):
+def run_guest(work, iso=None, timeout=600, *, password=None):
     log = work / "serial.log"
     log.unlink(missing_ok=True)
     proc = subprocess.Popen(vm_args(iso), cwd=work)
@@ -68,7 +121,9 @@ def run_guest(work, iso=None, timeout=600):
             if log.is_file():
                 output = log.read_bytes()
             if iso is None and b"login:" in output:
-                print("Disk-only boot reached the login prompt.")
+                print("Disk-only boot reached the login prompt.", flush=True)
+                if password:
+                    desktop_login(work, password)
                 return
             if proc.poll() is not None:
                 if iso is not None and proc.returncode == 0 and b"KLART_TARGET_OK" in output:
@@ -102,7 +157,8 @@ def main():
         for name in ("vmlinuz", "initrd.gz"):
             run("xorriso", "-osirrox", "on", "-indev", str(iso),
                 "-extract", folder + "/" + name, name)
-        (work / "preseed.cfg").write_text(ANSWERS)
+        password = secrets.token_hex(12)
+        (work / "preseed.cfg").write_text(test_answers(password))
         cpio = run("cpio", "-o", "-H", "newc", input=b"preseed.cfg\n",
                    stdout=subprocess.PIPE).stdout
         original = (work / "initrd.gz").read_bytes()
@@ -110,7 +166,7 @@ def main():
         run("qemu-img", "create", "-f", "qcow2", "disk.qcow2", "32G")
         run_guest(work, iso)
         run("qemu-img", "check", "-f", "qcow2", "disk.qcow2")
-        run_guest(work, timeout=180)
+        run_guest(work, timeout=180, password=password)
 
 
 if __name__ == "__main__":

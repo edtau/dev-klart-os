@@ -23,3 +23,41 @@ class InstallerTest(TestCase):
         self.assertIn("/dev/vda", D["ANSWERS"])
         self.assertNotIn("partman-auto", (ROOT / "scripts/build").read_text())
         self.assertFalse(list((ROOT / "live").rglob("*preseed*")))
+
+    def test_password_only_in_offline_guest_as_hash(self):
+        import secrets
+        value = secrets.token_hex(12)
+        answers = D["test_answers"](value)
+        self.assertNotIn(value, answers)
+        self.assertIn("user-password-crypted password $6$", answers)
+        self.assertIn("user-password-crypted password !", D["ANSWERS"])
+        self.assertIn("netcfg/enable boolean false", answers)
+        self.assertNotIn("-qmp", D["vm_args"]("test.iso"))
+        args = D["vm_args"]()
+        self.assertEqual(args[args.index("-nic") + 1], "none")
+        self.assertEqual(args[args.index("-qmp") + 1], "unix:monitor.sock,server=on,wait=off")
+
+    def test_send_local_keys_and_return(self):
+        from unittest.mock import patch
+        with patch.dict(D["SMOKE"], qmp=lambda *a, **kw: calls.append(kw["keys"])), patch("time.sleep"):
+            calls = []
+            D["type_line"](None, "ab0")
+        self.assertEqual(calls, [[{"type": "qcode", "data": k}] for k in ("a", "b", "0", "ret")])
+
+    def test_only_new_disk_prompt_triggers_desktop_probe(self):
+        import tempfile
+        from unittest.mock import patch, Mock
+        guest = D["run_guest"]
+        with tempfile.TemporaryDirectory() as work:
+            folder = Path(work)
+            log = folder / "serial.log"
+            log.write_bytes(b"old login:")
+            def write_prompt(_):
+                self.assertFalse(log.exists())
+                log.write_bytes(b"test login:")
+            login = Mock()
+            with patch.dict(guest.__globals__, desktop_login=login), \
+                    patch("time.sleep", side_effect=write_prompt), patch("subprocess.Popen") as proc:
+                guest(folder, timeout=1, password="synthetic")
+                login.assert_called_once_with(folder, "synthetic")
+                self.assertNotIn("synthetic", str(proc.call_args))
