@@ -83,7 +83,7 @@ def desktop_login(work, password):
             type_line(channel, "testuser")
             time.sleep(3)
             type_line(channel, password)
-            time.sleep(18)
+            time.sleep(32)
             # Keep all intermediate frames private. Publish only verified desktop views.
             SMOKE["probe"](channel, work, 90, workspace=True, live=False)
             target = Path("evidence/installed")

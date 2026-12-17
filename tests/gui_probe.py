@@ -51,6 +51,19 @@ def check():
     assert home.back.get_label() == "←" and "Bakåt" in home.back.get_accessible().get_name()
     assert home.links[HOME].get_child().get_text() == "Hem"
     frame("explorer")
+    def check_spacing():
+        search = home.search.get_allocation()
+        more = home.more.get_allocation()
+        gap = more.x - (search.x + search.width)
+        assert 0 <= gap <= 6, f"Unexpected space after search field: {gap}"
+    check_spacing()
+    win.resize(640, 560)
+    wait(lambda: 570 <= home.get_allocated_width() <= 645, "half-width window")
+    frame("half")
+    check_spacing()
+    win.resize(876, 573)
+    wait(lambda: home.get_allocated_width() > 800, "restore width")
+    print("PASS search and menu spacing at desktop and half width")
     win.duplicate()
     work = win.current()
     ready(work)

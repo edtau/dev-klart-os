@@ -140,8 +140,7 @@ class Folder(Gtk.Box):
         self.search.get_accessible().set_name("Sök i mappen")
         self.search.connect("search-changed", lambda *_: self.render())
         self.search.connect("stop-search", lambda *_: self.clear_search())
-        self.new_folder = add(bar, button("Ny mapp", self.mkdir))
-        add(bar, button("Mer", self.menu))
+        self.more = add(bar, button("Mer", self.menu))
         body = add(self, box(), True)
         side = box(True, cls="side")
         self.sidebar = add(body, scroll(side))
@@ -184,7 +183,6 @@ class Folder(Gtk.Box):
     def resize_controls(self, _, area):
         self.sidebar.set_visible(area.width >= 570)
         self.datecol.set_visible(area.width >= 495)
-        self.new_folder.set_visible(area.width >= 650)
         self.search.set_visible(area.width >= 440 or self.search.has_focus() or bool(self.search.get_text()))
 
     def dispose_page(self, *_):
