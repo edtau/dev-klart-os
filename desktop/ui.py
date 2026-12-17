@@ -457,7 +457,8 @@ class Settings(Gtk.Box):
                     add(preview, Gtk.Image.new_from_pixbuf(pixbuf))
                 except GLib.Error:
                     pass
-            add(preview, button(None, "Välj bild …", self.choose))
+            choose = add(preview, button(None, "Välj bild …", self.choose))
+            choose.set_valign(Gtk.Align.CENTER)
             self.row("Ursprunglig bakgrund", button(None, "Återställ", lambda: self.background("")))
             self.toggle("Enfärgad bakgrund", "flat")
             section("Utseende")
@@ -561,8 +562,9 @@ class Explorer(Gtk.ApplicationWindow):
         self.set_icon_name("system-file-manager")
         self.tabs = Gtk.Notebook(scrollable=True, show_border=False)
         self.add(self.tabs)
-        self.tabs.set_action_widget(button("list-add-symbolic", "Ny flik · Ctrl+T", self.duplicate),
-                                    Gtk.PackType.END)
+        plus = button("list-add-symbolic", "Ny flik · Ctrl+T", self.duplicate)
+        self.tabs.set_action_widget(plus, Gtk.PackType.END)
+        plus.show_all()
         self.tabs.connect("switch-page", self.switched)
         self.connect("key-press-event", self.key)
         self.connect("focus-in-event", lambda *_: app.remember(self))
@@ -590,8 +592,10 @@ class Explorer(Gtk.ApplicationWindow):
             page, title, icon = programs(self), "Program", "view-app-grid-symbolic"
         page.kind, page.title = kind, title
         tab = box(space=7)
+        tab.set_size_request(145, -1)
         add(tab, image(icon))
         page.caption = add(tab, label(title, limit=17), True)
+        page.caption.set_width_chars(10)
         add(tab, button("window-close-symbolic", "Stäng flik", lambda: self.close_page(page)))
         tab.show_all()
         page.show_all()
@@ -731,11 +735,11 @@ class Desktop:
             title = w.get_name() or "Fönster"
             b = add(column, Gtk.Button())
             line = box(space=9)
-            icon = w.get_gicon()
+            icon = (Gio.ThemedIcon.new("folder") if "Utforskaren" in title else w.get_gicon())
             add(line, Gtk.Image.new_from_gicon(icon, Gtk.IconSize.LARGE_TOOLBAR) if icon else image("window-restore-symbolic"))
             if P["titles"]:
-                text = add(line, label(title, limit=21), True)
-                text.set_width_chars(17)
+                text = add(line, label(title, limit=28), True)
+                text.set_width_chars(22)
                 b.set_tooltip_text(title)
             b.add(line)
             b.connect("clicked", lambda _, window=w: self.restore(window))

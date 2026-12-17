@@ -36,3 +36,8 @@ gir1.2-gtk-3.0
 libgl1-mesa-dri
 mesa-vulkan-drivers
 procps
+gir1.2-gtklayershell-0.1
+gir1.2-libxfce4windowing-0.0
+adwaita-icon-theme
+wdisplays
+gvfs

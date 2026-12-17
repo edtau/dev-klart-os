@@ -2,7 +2,9 @@
 <openbox_menu>
   <menu id="root-menu" label="KLART OS">
     <item label="Sök …"><action name="Execute" command="klart search"/></item>
-    <item label="Utforskaren"><action name="Execute" command="thunar"/></item>
+    <item label="Utforskaren"><action name="Execute" command="klart files"/></item>
+    <item label="Program"><action name="Execute" command="klart apps"/></item>
+    <item label="Två mappar och terminal"><action name="Execute" command="klart layout"/></item>
     <item label="Terminal"><action name="Execute" command="foot"/></item>
     <item label="Anteckningar"><action name="Execute" command="mousepad"/></item>
     <item label="Snabbanteckning"><action name="Execute" command="klart scratch"/></item>

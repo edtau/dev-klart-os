@@ -118,6 +118,8 @@ def scratch():
 
 
 def main(action):
+    if action in ("desktop", "files", "settings", "apps", "focus", "layout"):
+        return subprocess.call(["/usr/bin/python3", "-B", "/usr/share/klart/ui.py", action])
     if action == "lock":
         if Path("/run/live/medium").is_dir():
             choose(["Låsning är avstängd i livesystemet"], "KLART")
@@ -130,7 +132,9 @@ def main(action):
     if action == "search":
         from gi.repository import Gio
         entries["Snabbanteckning"] = ("klart", "scratch")
-        entries["Utforskaren"] = ("thunar",)
+        entries["Utforskaren"] = ("klart", "files")
+        entries["Inställningar"] = ("klart", "settings")
+        entries["Arbetslayout"] = ("klart", "layout")
         entries["Terminal"] = ("foot",)
         entries["Anteckningar"] = ("mousepad",)
         for app in Gio.AppInfo.get_all():

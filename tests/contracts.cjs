@@ -19,14 +19,19 @@ function verify(read) {
   for (const match of (xml + menu).matchAll(/command="([^"]+)"/g)) {
     const [name, arg] = match[1].split(' ');
     if (name === 'klart') {
-      expect(['scratch','settings','search','power','lock'].includes(arg) && launcher.includes('"'+arg+'"'), match[1]);
+      expect(['scratch','settings','search','power','lock','files','layout','focus','apps'].includes(arg) && launcher.includes('"'+arg+'"'), match[1]);
     } else {
       expect(packages.includes(providers[name] || name), 'Missing provider for '+name);
     }
   }
+  for (const pkg of ['gir1.2-gtklayershell-0.1','gir1.2-libxfce4windowing-0.0','wdisplays','gvfs']) {
+    expect(packages.includes(pkg), 'Missing GTK dependency ' + pkg);
+  }
+  expect(xml.includes('command="klart files"') && menu.includes('command="klart files"'), 'Native explorer');
+  expect(read(desktop+'autostart').includes('klart desktop &'), 'Desktop startup');
   const keys = [...xml.matchAll(/keybind key="([^"]+)"/g)].map(m=>m[1]);
   expect(keys.length >= 15 && new Set(keys).size === keys.length, 'Key conflicts');
-  for (const key of ['W-space','W-t','W-e','W-n','W-s','W-i','W-Left','W-Right','A-Tab','A-F4']) {
+  for (const key of ['W-space','W-t','W-e','W-n','W-s','W-i','W-m','W-S-f','W-4','W-Left','W-Right','A-Tab','A-F4']) {
     expect(keys.includes(key), 'Missing key '+key);
   }
   for (const m of xml.matchAll(/region="([^"]+)"/g)) {

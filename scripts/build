@@ -6,7 +6,7 @@ export DEBIAN_FRONTEND=noninteractive LC_ALL=C.UTF-8
 apt-get update
 apt-get install -y live-build debootstrap ca-certificates debian-archive-keyring \
   squashfs-tools xorriso isolinux syslinux-common grub-efi-amd64-bin \
-  grub-pc-bin mtools dosfstools rsync
+  grub-pc-bin mtools dosfstools rsync python3
 mkdir /work
 cd /work
 lb config --mode debian --distribution trixie --architecture amd64 \
@@ -21,6 +21,11 @@ lb config --mode debian --distribution trixie --architecture amd64 \
   --mirror-debian-installer https://deb.debian.org/debian/ \
   --debootstrap-options "--include=ca-certificates"
 cp -a /src/live/config/. config/
+# The desktop is owned by dpkg on both live and installed systems.
+mkdir -p config/packages.chroot
+python3 /src/scripts/desktop-deb --out /work/pkg
+cp /work/pkg/klart-desktop_*.deb config/packages.chroot/
+rm config/includes.chroot/usr/local/bin/klart
 lb build
 iso=live-image-amd64.hybrid.iso
 bash /src/scripts/check-iso "$iso" /out/packages.status

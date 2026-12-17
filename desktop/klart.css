@@ -1,4 +1,4 @@
-* { font-family: "Inter", "Noto Sans", sans-serif; font-size: 13px; -GtkWidget-focus-padding: 0; }
+* { font-family: "Inter", "Noto Sans", sans-serif; font-size: 13px; }
 window, .paper, viewport, scrolledwindow, treeview, list, row, notebook, stack, textview text {
   background: @paper; color: @ink; border: 0;
 }

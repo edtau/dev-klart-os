@@ -18,7 +18,7 @@ class DesktopPackage(TestCase):
             stage = out / "check"
             subprocess.run(["dpkg-deb", "-R", deb, stage], check=True)
             paths = {str(f.relative_to(stage)) for f in stage.rglob("*") if f.is_file()}
-            self.assertEqual(paths, {*D["CONF"], "DEBIAN/conffiles", "DEBIAN/control", "usr/bin/klart"})
+            self.assertEqual(paths, {*D["CONF"], *("usr/share/klart/" + name for name in D["ASSETS"]), "DEBIAN/conffiles", "DEBIAN/control", "usr/bin/klart"})
             self.assertEqual(set((stage / "DEBIAN/conffiles").read_text().splitlines()),
                              {"/" + name for name in D["CONF"]})
             self.assertIn(f"Version: {version}\n", (stage / "DEBIAN/control").read_text())

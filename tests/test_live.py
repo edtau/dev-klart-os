@@ -32,7 +32,8 @@ class Desktop(TestCase):
     def test_regions(self):
         regions = ET.parse(LAB / "rc.xml").findall("regions/region")
         self.assertEqual([(r.get("x"), r.get("width")) for r in regions],
-                         [("0%", "70%"), ("70%", "30%")])
+                         [("0%", "70%"), ("70%", "30%"),
+                          ("0%", "50%"), ("50%", "50%"), ("15%", "70%")])
 
     def test_build_target(self):
         script = (ROOT / "scripts/build").read_text()

@@ -5,11 +5,14 @@
     <keybind key="W-space"><action name="Execute" command="klart search"/></keybind>
     <keybind key="W-t"><action name="Execute" command="foot"/></keybind>
     <keybind key="W-n"><action name="Execute" command="mousepad"/></keybind>
-    <keybind key="W-e"><action name="Execute" command="thunar"/></keybind>
+    <keybind key="W-e"><action name="Execute" command="klart files"/></keybind>
     <keybind key="W-s"><action name="Execute" command="klart scratch"/></keybind>
     <keybind key="W-i"><action name="Execute" command="klart settings"/></keybind>
     <keybind key="W-l"><action name="Execute" command="klart lock"/></keybind>
     <keybind key="W-f"><action name="ToggleFullscreen"/></keybind>
+    <keybind key="W-m"><action name="Iconify"/></keybind>
+    <keybind key="W-S-f"><action name="Execute" command="klart focus"/></keybind>
+    <keybind key="W-4"><action name="Execute" command="klart layout"/></keybind>
     <keybind key="W-Left"><action name="SnapToEdge" direction="left"/></keybind>
     <keybind key="W-Right"><action name="SnapToEdge" direction="right"/></keybind>
     <keybind key="W-Up"><action name="Maximize"/></keybind>
@@ -24,6 +27,14 @@
   <regions>
     <region name="wide" x="0%" y="0%" width="70%" height="100%"/>
     <region name="narrow" x="70%" y="0%" width="30%" height="100%"/>
+    <region name="first" x="0%" y="0%" width="50%" height="64%"/>
+    <region name="second" x="50%" y="0%" width="50%" height="64%"/>
+    <region name="console" x="15%" y="64%" width="70%" height="36%"/>
   </regions>
+  <windowRules>
+    <windowRule title="Utforskaren · Vänster"><action name="SnapToRegion" region="first"/></windowRule>
+    <windowRule title="Utforskaren · Höger"><action name="SnapToRegion" region="second"/></windowRule>
+    <windowRule identifier="klart-layout"><action name="SnapToRegion" region="console"/></windowRule>
+  </windowRules>
   <mouse><default/></mouse>
 </labwc_config>

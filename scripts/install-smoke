@@ -38,7 +38,7 @@ d-i pkgsel/upgrade select none
 popularity-contest popularity-contest/participate boolean false
 d-i grub-installer/only_debian boolean true
 d-i grub-installer/bootdev string /dev/vda
-d-i preseed/late_command string test -x /target/usr/bin/labwc && test -x /target/usr/local/bin/klart && test -e /target/etc/xdg/labwc/rc.xml && grep -q '^testuser:' /target/etc/passwd && echo KLART_TARGET_OK >/dev/ttyS0
+d-i preseed/late_command string test -x /target/usr/bin/labwc && test -x /target/usr/bin/klart && test -e /target/usr/share/klart/ui.py && test -e /target/etc/xdg/labwc/rc.xml && grep -q '^testuser:' /target/etc/passwd && echo KLART_TARGET_OK >/dev/ttyS0
 d-i finish-install/reboot_in_progress note
 """
 
