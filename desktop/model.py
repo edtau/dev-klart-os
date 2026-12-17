@@ -71,7 +71,7 @@ def child(folder, name):
 
 
 def read_folder(folder, hidden):
-    """Run off the GTK loop. Symlinks get their own icon, with no target accessed."""
+    """Run off the GTK loop. Identify symlinks, with no target accessed."""
     result = []
     with os.scandir(folder) as entries:
         for entry in entries:
@@ -95,3 +95,9 @@ def visible(rows, query):
 def focus_targets(windows):
     return [w for w in windows if not w.is_active() and not w.is_minimized()
             and not w.is_skip_tasklist()]
+
+
+def shelf_title(name, index, show_titles):
+    """Keep title-free buttons distinct without disclosing window names to ATK."""
+    title = " ".join((name or "").split()) if show_titles else ""
+    return title or f"Fönster {index + 1}"

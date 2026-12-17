@@ -96,3 +96,12 @@ En bock för källkod betyder att filen finns i förvaret. Ett godkänt startpro
 - [x] [Testa webbläsarknappar mot rätt ISO](https://github.com/edtau/dev-klart-os/actions/runs/50080444122) och bekräfta att arbetslayouten återkommer.
 - [x] Installera till tom virtuell BIOS-disk och starta utan ISO till inloggningsprompt.
 - [ ] Verifiera installerad grafisk session, fysisk hårdvara, UEFI-installation och uppgraderingar på disk.
+
+## 10. KLART OS 0.3 · Text och fönster
+
+- [x] Kontrollera i enhetstester att programikoner saknas i fönsterramen och att dolda titlar blir numrerade knappar.
+- [ ] Prova filtyper, flikar, inställningar, programstart via Enter och återställning utan synlig titel i Labwc.
+- [ ] Granska ljus och mörk skala samt två filfönster och terminal i halvbredd.
+- [ ] Verifiera Debianpaket och uppgradering i testmiljö.
+- [ ] Starta den nya ISO:n med BIOS och UEFI, kör webbläsarprovet och installera på tom virtuell disk.
+- [ ] Prova hög DPI, lång text, tangentbordsfokus och flera skärmar på fysisk dator.

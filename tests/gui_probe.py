@@ -3,7 +3,7 @@ import subprocess
 import sys
 import time
 from pathlib import Path
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "desktop"))
 import ui
@@ -43,6 +43,14 @@ def check():
     win = app.window("files")
     home = win.current()
     ready(home)
+    assert all(isinstance(cell, Gtk.CellRendererText)
+               for col in home.tree.get_columns() for cell in col.get_cells())
+    entries = {row[0]: (row[1], row[2]) for row in home.store}
+    assert entries["Projekt"] == (600, "Mapp")
+    assert entries["Läs mig.txt"][0] == 400
+    assert home.back.get_label() == "←" and "Bakåt" in home.back.get_accessible().get_name()
+    assert home.links[HOME].get_child().get_text() == "Hem"
+    frame("explorer")
     win.duplicate()
     work = win.current()
     ready(work)
@@ -90,7 +98,21 @@ def check():
     dark.set_active(False)
     wait(lambda: not ui.P["dark"], "reset")
     frame("light")
-    win.page("apps")
+    editor = Mock()
+    editor.get_display_name.return_value = "Anteckningar"
+    terminal = Mock()
+    terminal.get_display_name.return_value = "Terminal"
+    with patch.object(ui.Gio.AppInfo, "get_all", return_value=[terminal, editor]):
+        apps = win.page("apps")
+    apps.search.set_text("ingen träff")
+    apps.search.emit("activate")
+    apps.search.set_text("term")
+    apps.search.emit("activate")
+    terminal.launch.assert_called_once_with([], None)
+    editor.launch.assert_not_called()
+    apps.search.set_text("")
+    assert apps.search.has_focus() or win.get_focus() == apps.search
+    frame("programs")
     assert win.tabs.get_n_pages() == 4
     win.close_page(win.current())
     assert win.tabs.get_n_pages() == 3
@@ -101,9 +123,19 @@ def check():
     wait(lambda: desk.shelf.get_visible() and desk.items.get_children(), "minimize")
     first = desk.items.get_children()[0].get_children()[0]
     assert not first.get_has_tooltip() and "Utforskaren" in first.get_accessible().get_name()
-    first.clicked()
+    assert isinstance(first.get_child(), Gtk.Label)
+    frame("shelf")
+    assert app.change(titles=False)
+    def private():
+        return desk.items.get_children()[0].get_children()[0]
+    wait(lambda: private().get_accessible().get_name() == "Fönster 1", "hide titles")
+    assert private().get_child().get_text() == "Fönster 1"
+    frame("private")
+    private().clicked()
     wait(lambda: not desk.shelf.get_visible(), "click shelf to restore")
     wait(lambda: any(w.is_active() for w in desk.screen.get_windows()), "focus restored")
+    assert app.change(titles=True)
+    print("PASS text-only file rows, sidebar, tab controls and private shelf labels")
     print("PASS shelf minimized and restored through GTK button")
     win.destroy()
     assert not errors, errors

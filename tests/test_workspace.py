@@ -111,3 +111,20 @@ class Workspace(unittest.TestCase):
         self.assertEqual(set(deb["DEPENDS"].split(", ")) - set(pkgs), set())
         for name in deb["ASSETS"]:
             self.assertIn("usr/share/klart/" + name, (ROOT / "scripts/check-iso").read_text())
+
+    def test_shelf_names_keep_privacy_and_work_without_icons(self):
+        title = M["shelf_title"]
+        self.assertEqual(title("Plan\n  A", 0, True), "Plan A")
+        self.assertEqual(title("Hemlig titel", 1, False), "Fönster 2")
+        self.assertEqual(title(None, 0, True), "Fönster 1")
+        self.assertEqual(title("   ", 2, True), "Fönster 3")
+
+    def test_text_chrome_keeps_window_controls(self):
+        import xml.etree.ElementTree as ET
+        tree = ET.parse(ROOT / "live/config/includes.chroot/etc/xdg/labwc/rc.xml")
+        self.assertEqual(tree.findtext("theme/titlebar/layout"), ":iconify,max,close")
+        self.assertEqual([x.get("content") for x in tree.findall("windowSwitcher/fields/field")],
+                         ["desktop_entry_name", "title"])
+        ui = (ROOT / "desktop/ui.py").read_text()
+        for source in ("CellRendererPixbuf", "new_from_gicon", "new_from_icon_name", "set_icon_name"):
+            self.assertNotIn(source, ui)

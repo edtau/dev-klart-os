@@ -13,7 +13,7 @@ import gi
 gi.require_version("Gtk", "3.0")
 gi.require_version("Gdk", "3.0")
 from gi.repository import Gtk, Gdk, Gio, GLib, GdkPixbuf, Pango
-from model import Preferences, History, child, read_folder, visible, focus_targets
+from model import Preferences, History, child, read_folder, visible, focus_targets, shelf_title
 
 HERE = Path(__file__).resolve().parent
 HOME = Path.home()
@@ -21,15 +21,15 @@ POOL = ThreadPoolExecutor(max_workers=4, thread_name_prefix="klart")
 PREFS = Preferences(Path(GLib.get_user_config_dir()) / "klart/preferences.json")
 P = PREFS.values
 CSS = Gtk.CssProvider()
-LIGHT = "#fcfdfd #172933 #c6d1d6 #475f6e #ecf1f3 #e1e9ed #cde6ef #00618a #79919c #0079a7"
-DARK = "#182735 #edf5f9 #3a4d5c #abc0d0 #213442 #2b4051 #254e65 #8bd2ef #8298ab #6bc7ed"
+LIGHT = "#ffffff #202a30 #dce1e3 #52616b #f6f8f8 #edf0f1 #dfeaed #274e5b #627179 #376472"
+DARK = "#1c2226 #ecf0f1 #384349 #b3c0c6 #222b30 #182025 #344a52 #b9dbe4 #a6b3b8 #97c5d1"
 
 
 def style():
     colors = zip("paper ink line muted panel tabs sel accent dim mark".split(),
                  (DARK if P["dark"] else LIGHT).split())
     data = "".join(f"@define-color {key} {value};\n" for key, value in colors)
-    CSS.load_from_data((data + "@define-color nav #114867;\n" + (HERE / "klart.css").read_text()).encode())
+    CSS.load_from_data((data + "@define-color nav #304e58;\n" + (HERE / "klart.css").read_text()).encode())
     Gtk.Settings.get_default().set_property("gtk-enable-animations", P["motion"])
 
 
@@ -58,23 +58,17 @@ def label(text, cls=None, limit=None):
     return mark(item, cls) if cls else item
 
 
-def image(icon):
-    return Gtk.Image.new_from_icon_name(icon, Gtk.IconSize.MENU)
-
-
-def button(icon, title, action, text=False):
+def button(title, action, *, glyph=None, side=False):
     b = Gtk.Button()
-    if icon:
-        row = box(space=9)
-        add(row, image(icon))
-        if text:
-            add(row, label(title), True)
-        b.add(row)
-        mark(b, "flat")
+    if side:
+        b.add(label(title))
     else:
-        b.set_label(title)
+        b.set_label(glyph or title)
     b.get_accessible().set_name(title)
-    b.set_tooltip_text(title)
+    if glyph:
+        mark(b, "flat")
+        mark(b, "glyph")
+        b.set_tooltip_text(title)
     b.connect("clicked", lambda *_: action())
     return b
 
@@ -120,15 +114,12 @@ def wallpaper():
 
 
 def places():
-    yield ("Hem", "user-home-symbolic", HOME)
-    for name, icon, key in (("Dokument", "text-x-generic", "DOCUMENTS"),
-                            ("Bilder", "folder-pictures-symbolic", "PICTURES"),
-                            ("Hämtade filer", "folder-download-symbolic", "DOWNLOAD"),
-                            ("Musik", "folder-music-symbolic", "MUSIC"),
-                            ("Video", "folder-videos-symbolic", "VIDEOS")):
+    yield "Hem", HOME
+    for name, key in (("Dokument", "DOCUMENTS"), ("Bilder", "PICTURES"),
+                      ("Hämtade filer", "DOWNLOAD"), ("Musik", "MUSIC"), ("Video", "VIDEOS")):
         path = GLib.get_user_special_dir(getattr(GLib.UserDirectory, "DIRECTORY_" + key))
         if path and Path(path) != HOME and Path(path).is_dir():
-            yield (name, icon, Path(path))
+            yield name, Path(path)
 
 
 class Folder(Gtk.Box):
@@ -139,41 +130,41 @@ class Folder(Gtk.Box):
         self.alive = True
         self.connect("destroy", self.dispose_page)
         bar = add(self, box(space=3, cls="bar"))
-        self.back = add(bar, button("go-previous-symbolic", "Bakåt · Alt+←", lambda: self.step(-1)))
-        self.forward = add(bar, button("go-next-symbolic", "Framåt · Alt+→", lambda: self.step(1)))
-        add(bar, button("go-up-symbolic", "Upp · Alt+↑", lambda: self.load(self.history.path.parent)))
+        self.back = add(bar, button("Bakåt · Alt+←", lambda: self.step(-1), glyph="←"))
+        self.forward = add(bar, button("Framåt · Alt+→", lambda: self.step(1), glyph="→"))
+        add(bar, button("Upp · Alt+↑", lambda: self.load(self.history.path.parent), glyph="↑"))
         self.address = add(bar, Gtk.Entry(width_chars=6), True)
+        self.address.get_accessible().set_name("Sökväg")
         self.address.connect("activate", lambda e: self.load(self.history.path / Path(e.get_text()).expanduser()))
-        add(bar, button("view-refresh-symbolic", "Uppdatera · F5", self.reload))
-        self.search = add(bar, Gtk.SearchEntry(placeholder_text="Sök här", width_chars=9))
+        self.search = add(bar, Gtk.SearchEntry(placeholder_text="Sök här", width_chars=11))
+        self.search.get_accessible().set_name("Sök i mappen")
         self.search.connect("search-changed", lambda *_: self.render())
         self.search.connect("stop-search", lambda *_: self.clear_search())
-        add(bar, button("folder-new-symbolic", "Ny mapp · Ctrl+Skift+N", self.mkdir))
-        add(bar, button("open-menu-symbolic", "Fler åtgärder", self.menu))
+        self.new_folder = add(bar, button("Ny mapp", self.mkdir))
+        add(bar, button("Mer", self.menu))
         body = add(self, box(), True)
         side = box(True, cls="side")
         self.sidebar = add(body, scroll(side))
         self.sidebar.set_min_content_width(152)
         self.links = {}
-        for title, icon, folder in places():
-            self.links[folder] = add(side, button(icon, title, lambda p=folder: self.load(p), True))
+        for title, folder in places():
+            self.links[folder] = add(side, button(title, lambda p=folder: self.load(p), side=True))
         add(side, Gtk.Separator())
-        add(side, button("view-app-grid-symbolic", "Program", lambda: win.page("apps"), True))
-        add(side, button("user-trash-symbolic", "Papperskorg", lambda: launch(win, "thunar", "trash:///"), True))
-        add(side, button("preferences-system-symbolic", "Inställningar", win.settings, True))
-        self.store = Gtk.ListStore(str, str, str, str, str, str)
+        add(side, button("Program", lambda: win.page("apps"), side=True))
+        add(side, button("Papperskorg", lambda: launch(win, "thunar", "trash:///"), side=True))
+        add(side, button("Inställningar", win.settings, side=True))
+        # Display name, weight, description, date, original filename.
+        self.store = Gtk.ListStore(str, int, str, str, str)
         tree = self.tree = Gtk.TreeView(model=self.store, enable_search=False)
         name = Gtk.TreeViewColumn("Namn")
-        icon = Gtk.CellRendererPixbuf()
-        name.pack_start(icon, False)
-        name.add_attribute(icon, "icon-name", 0)
         renderer = Gtk.CellRendererText(ellipsize=Pango.EllipsizeMode.MIDDLE)
         name.pack_start(renderer, True)
-        name.add_attribute(renderer, "text", 1)
+        name.add_attribute(renderer, "text", 0)
+        name.add_attribute(renderer, "weight", 1)
         name.set_expand(True)
         name.set_min_width(90)
         tree.append_column(name)
-        self.sizecol = Gtk.TreeViewColumn("Storlek", Gtk.CellRendererText(xalign=1), text=2)
+        self.sizecol = Gtk.TreeViewColumn("Typ / storlek", Gtk.CellRendererText(xalign=1), text=2)
         tree.append_column(self.sizecol)
         self.datecol = Gtk.TreeViewColumn("Ändrad", Gtk.CellRendererText(), text=3)
         tree.append_column(self.datecol)
@@ -192,9 +183,9 @@ class Folder(Gtk.Box):
 
     def resize_controls(self, _, area):
         self.sidebar.set_visible(area.width >= 570)
-        self.datecol.set_visible(area.width >= 430)
-        self.sizecol.set_visible(area.width >= 360)
-        self.search.set_visible(area.width >= 410 or self.search.has_focus())
+        self.datecol.set_visible(area.width >= 495)
+        self.new_folder.set_visible(area.width >= 650)
+        self.search.set_visible(area.width >= 440 or self.search.has_focus() or bool(self.search.get_text()))
 
     def dispose_page(self, *_):
         self.alive = False
@@ -287,10 +278,10 @@ class Folder(Gtk.Box):
             text = os.fsencode(name).decode(errors="replace")
             if text != name:
                 continue
-            icon = {"folder":"folder", "link":"emblem-symbolic-link"}.get(kind, "text-x-generic")
+            detail = {"folder": "Mapp", "link": "Länk"}.get(kind)
+            weight = 600 if kind == "folder" else 400
             modified = datetime.fromtimestamp(stamp).strftime("%Y-%m-%d  %H:%M")
-            idx = self.store.append([icon, text, GLib.format_size(size) if kind == "file" else "–",
-                                     modified, name, kind])
+            idx = self.store.append([text, weight, detail or GLib.format_size(size), modified, name])
             if selected and selected.name == name:
                 self.tree.get_selection().select_iter(idx)
         n = len(self.store)
@@ -299,6 +290,11 @@ class Folder(Gtk.Box):
     def selected(self):
         model, idx = self.tree.get_selection().get_selected()
         return self.history.path / model[idx][4] if idx else None
+
+    def find(self):
+        self.search.show()
+        self.search.grab_focus()
+        self.search.select_region(0, -1)
 
     def clear_search(self):
         self.search.set_text("")
@@ -342,7 +338,15 @@ class Folder(Gtk.Box):
             item("Flytta till papperskorgen", lambda: self.trash(target))
         if self.win.app.copied:
             item("Klistra in   Ctrl+V", self.paste)
-        item("Ny mapp", self.mkdir)
+        item("Ny mapp   Ctrl+Skift+N", self.mkdir)
+        item("Uppdatera   F5", self.reload)
+        if not self.search.get_visible():
+            item("Sök här   Ctrl+F", self.find)
+        if not self.sidebar.get_visible():
+            for title, folder in places():
+                item(title, lambda p=folder: self.load(p))
+            item("Program", lambda: self.win.page("apps"))
+            item("Papperskorg", lambda: launch(self.win, "thunar", "trash:///"))
         item("Dölj dolda filer" if P["hidden"] else "Visa dolda filer", lambda: self.win.app.change(hidden=not P["hidden"]))
         item("Öppna terminal här", lambda: launch(self.win, "foot", "--working-directory=" + str(self.history.path)))
         item("Fler filåtgärder i Thunar", lambda: launch(self.win, "thunar", str(self.history.path)))
@@ -408,17 +412,15 @@ class Settings(Gtk.Box):
     def __init__(self, win):
         super().__init__(orientation=Gtk.Orientation.VERTICAL)
         self.win = win
-        bar = add(self, box(space=8, cls="bar"))
-        add(bar, button("go-previous-symbolic", "Till filer", win.files, True))
-        add(bar, label("Inställningar", "accent"))
         body = add(self, box(), True)
-        side = add(body, box(True, cls="side"))
+        side = box(True, cls="side")
+        sidebar = add(body, scroll(side))
+        sidebar.set_min_content_width(152)
+        add(side, button("Till filer", win.files, side=True))
+        add(side, Gtk.Separator())
         self.links = {}
-        for title, icon in (("Skrivbord", "preferences-desktop-wallpaper-symbolic"),
-                            ("Fönster", "view-restore-symbolic"), ("Filer", "folder-symbolic"),
-                            ("Bildskärm", "video-display-symbolic"), ("Ljud", "audio-volume-high-symbolic"),
-                            ("Nätverk", "network-wireless-symbolic"), ("System", "computer-symbolic")):
-            self.links[title] = add(side, button(icon, title, lambda name=title: self.select(name), True))
+        for title in ("Skrivbord", "Fönster", "Filer", "Bildskärm", "Ljud", "Nätverk", "System"):
+            self.links[title] = add(side, button(title, lambda name=title: self.select(name), side=True))
         self.content = box(True, space=7)
         self.content.set_border_width(18)
         self.sw = add(body, scroll(self.content, Gtk.PolicyType.AUTOMATIC), True)
@@ -448,7 +450,7 @@ class Settings(Gtk.Box):
         def section(name):
             add(self.content, label(name, "section"))
         def app(name, command, *args):
-            self.row(name, button(None, "Öppna", lambda: launch(self.win, command, *args)))
+            self.row(name, button("Öppna", lambda: launch(self.win, command, *args)))
         if title == "Skrivbord":
             preview = add(self.content, box(space=8, cls="preview"))
             if not P["flat"]:
@@ -457,19 +459,19 @@ class Settings(Gtk.Box):
                     add(preview, Gtk.Image.new_from_pixbuf(pixbuf))
                 except GLib.Error:
                     pass
-            choose = add(preview, button(None, "Välj bild …", self.choose))
+            choose = add(preview, button("Välj bild …", self.choose))
             choose.set_valign(Gtk.Align.CENTER)
-            self.row("Ursprunglig bakgrund", button(None, "Återställ", lambda: self.background("")))
+            self.row("Ursprunglig bakgrund", button("Återställ", lambda: self.background("")))
             self.toggle("Enfärgad bakgrund", "flat")
             section("Utseende")
             self.toggle("Mörkt läge i KLART", "dark")
             self.toggle("Animationer i KLART", "motion")
             section("Minimerade fönster")
-            self.toggle("Visa titel bredvid ikonen", "titles")
+            self.toggle("Visa fönstertitlar", "titles")
             self.toggle("Placera till höger", "right")
         elif title == "Fönster":
             section("Ordna arbetsytan")
-            self.row("Två mappar och en terminal", button(None, "Ordna", self.win.app.layout))
+            self.row("Två mappar och en terminal", button("Ordna", self.win.app.layout))
             for name, keys in (("Arbetslayout", "Super + 4"), ("Fokusera / återställ", "Super + Skift + F"),
                                ("Halv skärm", "Super + ← / →"), ("70 procent", "Super + 3"),
                                ("30 procent", "Super + Skift + 3"), ("Minimera", "Super + M"),
@@ -493,7 +495,7 @@ class Settings(Gtk.Box):
             app("Wi-Fi och anslutningar", "foot", "nmtui")
             app("Sparade nätverk", "nm-connection-editor")
         else:
-            self.row("KLART OS", label("0.2 · Alfa"))
+            self.row("KLART OS", label("0.3 · Alfa"))
             self.row("Grundsystem", label(GLib.get_os_info("PRETTY_NAME") or "Linux"))
             self.row("Ledigt i hemkatalogen", label(GLib.format_size(shutil.disk_usage(HOME).free)))
             app("Diagnostik på begäran", "foot", "top")
@@ -538,12 +540,12 @@ def programs(win):
         row.app = app
         line = box(space=12)
         line.set_border_width(8)
-        if app.get_icon():
-            add(line, Gtk.Image.new_from_gicon(app.get_icon(), Gtk.IconSize.LARGE_TOOLBAR))
         add(line, label(app.get_display_name(), limit=42))
         row.add(line)
         items.add(row)
-    items.set_filter_func(lambda row: search.get_text().casefold() in row.app.get_display_name().casefold())
+    def matches(row):
+        return search.get_text().strip().casefold() in row.app.get_display_name().casefold()
+    items.set_filter_func(matches)
     search.connect("search-changed", lambda *_: items.invalidate_filter())
     def start(_, row):
         try:
@@ -551,6 +553,12 @@ def programs(win):
         except GLib.Error as err:
             message(win, str(err))
     items.connect("row-activated", start)
+    def first_match(_):
+        row = next((r for r in items.get_children() if matches(r)), None)
+        if row:
+            start(items, row)
+    search.connect("activate", first_match)
+    page.search = search
     return page
 
 
@@ -559,10 +567,9 @@ class Explorer(Gtk.ApplicationWindow):
         super().__init__(application=app, title="Utforskaren" + role)
         self.app, self.role = app, role
         self.set_default_size(876, 573)
-        self.set_icon_name("system-file-manager")
         self.tabs = Gtk.Notebook(scrollable=True, show_border=False)
         self.add(self.tabs)
-        plus = button("list-add-symbolic", "Ny flik · Ctrl+T", self.duplicate)
+        plus = button("Ny flik · Ctrl+T", self.duplicate, glyph="+")
         self.tabs.set_action_widget(plus, Gtk.PackType.END)
         plus.show_all()
         self.tabs.connect("switch-page", self.switched)
@@ -583,20 +590,21 @@ class Explorer(Gtk.ApplicationWindow):
             for page in self.tabs.get_children():
                 if page.kind == kind:
                     self.tabs.set_current_page(self.tabs.page_num(page))
+                    if kind == "apps":
+                        page.search.grab_focus()
                     return page
         if kind == "files":
-            page, title, icon = Folder(self, path), "Hem", "folder-symbolic"
+            page, title = Folder(self, path), "Hem"
         elif kind == "settings":
-            page, title, icon = Settings(self), "Inställningar", "preferences-system-symbolic"
+            page, title = Settings(self), "Inställningar"
         else:
-            page, title, icon = programs(self), "Program", "view-app-grid-symbolic"
+            page, title = programs(self), "Program"
         page.kind, page.title = kind, title
         tab = box(space=7)
         tab.set_size_request(145, -1)
-        add(tab, image(icon))
         page.caption = add(tab, label(title, limit=17), True)
         page.caption.set_width_chars(10)
-        add(tab, button("window-close-symbolic", "Stäng flik", lambda: self.close_page(page)))
+        add(tab, button("Stäng flik", lambda: self.close_page(page), glyph="×"))
         tab.show_all()
         page.show_all()
         self.tabs.append_page(page, tab)
@@ -604,6 +612,8 @@ class Explorer(Gtk.ApplicationWindow):
         self.tabs.set_current_page(self.tabs.page_num(page))
         if isinstance(page, Folder):
             page.tree.grab_focus()
+        elif kind == "apps":
+            page.search.grab_focus()
         return page
 
     def caption(self, page, title):
@@ -648,8 +658,7 @@ class Explorer(Gtk.ApplicationWindow):
                 page.address.grab_focus()
                 page.address.select_region(0, -1)
             elif k == Gdk.KEY_f:
-                page.search.show()
-                page.search.grab_focus()
+                page.find()
             elif k == Gdk.KEY_h: self.app.change(hidden=not P["hidden"])
             elif isinstance(self.get_focus(), Gtk.Entry): return False
             elif k == Gdk.KEY_c: page.copy(page.selected())
@@ -732,20 +741,13 @@ class Desktop:
         for index, w in enumerate(windows):
             if index % limit == 0:
                 column = add(self.items, box(True, 9))
-            title = w.get_name() or "Fönster"
+            title = shelf_title(w.get_name(), index, P["titles"])
             b = add(column, Gtk.Button())
-            line = box(space=9)
-            icon = (Gio.ThemedIcon.new("folder") if "Utforskaren" in title else w.get_gicon())
-            add(line, Gtk.Image.new_from_gicon(icon, Gtk.IconSize.LARGE_TOOLBAR) if icon else image("window-restore-symbolic"))
-            if P["titles"]:
-                text = add(line, label(title, limit=28), True)
-                text.set_width_chars(22)
-                # A layer-shell tooltip can outlive its parent when restoring
-                # with the pointer on the shelf. Keep the name in ATK only.
-                b.get_accessible().set_name(title)
-            else:
-                b.get_accessible().set_name("Återställ fönster")
-            b.add(line)
+            text = label(title, limit=28)
+            text.set_width_chars(22 if P["titles"] else 12)
+            b.add(text)
+            # Avoid layer-shell tooltips surviving their surface on restore.
+            b.get_accessible().set_name(title)
             b.connect("clicked", lambda _, window=w: self.restore(window))
         self.shelf.show_all()
         self.shelf.resize(1, 1)
