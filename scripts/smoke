@@ -35,7 +35,7 @@ def arguments(iso, mode, monitor):
     if mode not in ("bios", "uefi"):
         raise ValueError(mode)
     args = ["qemu-system-x86_64", "-m", "3584", "-smp", "2",
-            "-machine", "q35,accel=kvm:tcg", "-vga", "virtio",
+            "-machine", "q35,accel=kvm:tcg", "-vga", "std",
             "-nic", "none", "-display", "none", "-no-reboot",
             "-qmp", "unix:" + str(monitor) + ",server=on,wait=off",
             "-boot", "d", "-cdrom", str(iso)]
@@ -75,12 +75,20 @@ def probe(channel, target, timeout):
         qmp(channel, "screendump", filename=str(shot))
         ratio = coverage(shot.read_bytes())
         frames += 1
-        if frames in (2, 6, 14, 25, 40):
+        if frames in (2, 12, 19, 30, 40):
             print_preview(shot)
         if frames == 2 and ratio < .90:
             # Select the highlighted default Live entry in GRUB or ISOLINUX.
             qmp(channel, "human-monitor-command", **{"command-line": "sendkey ret"})
         print(stage, round(ratio, 3), flush=True)
+        if stage == "desktop" and frames in (17, 26) and .01 < ratio < .90:
+            # Exercise the session and force a repaint if only part of the virtual screen changed.
+            qmp(channel, "human-monitor-command", **{"command-line": "sendkey meta_l-t"})
+            time.sleep(3)
+            qmp(channel, "screendump", filename=str(shot))
+            print_preview(shot)
+            qmp(channel, "human-monitor-command", **{"command-line": "sendkey alt-f4"})
+            continue
         if stage == "desktop":
             stable = stable+1 if ratio >= .90 else 0
             if stable >= 2:

@@ -19,6 +19,7 @@ class SmokeTest(TestCase):
             args = SMOKE["arguments"]("test.iso", mode, "test.sock")
             self.assertEqual(args[args.index("-nic")+1], "none")
             self.assertNotIn("qcow2", str(args))
+            self.assertEqual(args[args.index("-vga")+1], "std")
             self.assertEqual("OVMF" in str(args), mode == "uefi")
 
     def test_qmp_events(self):

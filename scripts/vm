@@ -18,7 +18,7 @@ def commands(mode, root):
     if disk.parent.is_symlink() or disk.is_symlink():
         raise ValueError("VM paths must not be symbolic links")
     qemu = ["qemu-system-x86_64", "-m", "4096", "-smp", "2",
-            "-machine", "accel=kvm:tcg", "-vga", "virtio", "-nic", "none",
+            "-machine", "accel=kvm:tcg", "-vga", "std", "-nic", "none",
             "-no-reboot"]
     steps = []
     if mode == "install":
