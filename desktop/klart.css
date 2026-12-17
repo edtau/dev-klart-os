@@ -1,0 +1,51 @@
+* { font-family: "Inter", "Noto Sans", sans-serif; font-size: 13px; -GtkWidget-focus-padding: 0; }
+window, .paper, viewport, scrolledwindow, treeview, list, row, notebook, stack, textview text {
+  background: @paper; color: @ink; border: 0;
+}
+button, entry, headerbar, notebook, treeview, scrolledwindow, menu, .bar {
+  border-radius: 0; box-shadow: none; text-shadow: none; -gtk-icon-shadow: none;
+}
+button, entry {
+  padding: 5px 8px; min-height: 21px; min-width: 17px;
+  background: @paper; border: 1px solid @line; color: @ink;
+}
+button.flat, .side button { border: 1px solid transparent; background: transparent; }
+button:hover, button.flat:hover, .side button:hover, row:hover { background: @sel; }
+button:active, button:checked, row:selected, treeview:selected { background: @sel; color: @ink; }
+button:disabled, entry:disabled { color: @dim; opacity: 0.6; }
+button:focus, entry:focus { border-color: @mark; }
+entry selection, textview text selection { background: @nav; color:white; }
+notebook > header { background: @tabs; border: 0; padding: 4px 4px 0; }
+notebook > header > tabs > tab {
+  color: @muted; padding: 0 7px; margin: 0; min-height: 33px;
+  box-shadow: none; border: 0; border-top: 3px solid transparent; border-right: 1px solid @line;
+}
+notebook > header > tabs > tab:checked { background: @panel; color: @ink; border-top-color: @mark; }
+notebook tab button { min-width: 12px; min-height: 14px; padding: 2px; }
+.bar, .side, .status, .preview { background: @panel; color: @ink; }
+.bar { padding: 7px 8px; border-bottom: 1px solid @line; }
+.side { border-right: 1px solid @line; padding: 9px 0; }
+.side button { padding: 5px 14px 5px 11px; border-left: 3px solid transparent; }
+.side button.current { background: @sel; border-left-color: @mark; }
+.side image, .accent { color: @accent; }
+.status { padding: 5px 12px; border-top: 1px solid @line; }
+.status label, .small { color: @muted; font-size: 12px; }
+treeview { -GtkTreeView-vertical-separator: 10; -GtkTreeView-horizontal-separator: 9; }
+.compact treeview { -GtkTreeView-vertical-separator: 3; }
+treeview header button { background: @paper; color: @muted; border-width: 0 0 1px; }
+treeview:hover { background-color: @panel; }
+treeview:selected { background-color: @sel; color: @ink; }
+.title { font-weight: bold; font-size: 21px; }
+.section { font-weight: bold; font-size: 13px; color: @accent; margin-top: 9px; }
+.setting { padding: 8px 0; border-bottom: 1px solid @line; }
+.preview { padding: 9px; border: 1px solid @line; }
+switch { border-radius: 0; background: @line; border: none; padding: 3px; }
+switch:checked { background: @nav; }
+switch slider { border: 0; border-radius: 0; background: white; min-width: 16px; min-height: 16px; }
+separator { background: @line; min-height: 1px; }
+menu { background: @paper; border: 1px solid @line; color: @ink; }
+menuitem { padding: 7px 12px; color: @ink; }
+menuitem:hover { background: @sel; }
+.shelf { background-color: transparent; }
+.shelf button { background: @panel; border: 1px solid @line; border-left: 3px solid @mark; padding: 8px; }
+.shelf button:hover { background: @sel; }

@@ -29,8 +29,24 @@ jobs:
           export XDG_RUNTIME_DIR=/tmp/seat HOME=/tmp/desk XDG_SESSION_TYPE=wayland
           export WLR_BACKENDS=headless WLR_RENDERER=pixman WLR_LIBINPUT_NO_DEVICES=1
           export GDK_BACKEND=wayland NO_AT_BRIDGE=1
+          export KLART_SOURCE="$PWD"
           dbus-run-session -- timeout 110 labwc -C "$PWD/live/config/includes.chroot/etc/xdg/labwc" -s "bash $PWD/tests/gui.sh"
           test -f evidence/done
+      - name: Save review images
+        if: always()
+        run: |
+          cd evidence
+          python3 - <<'PY'
+          from PIL import Image
+          import glob, base64, io, textwrap
+          for name in glob.glob("*.png"):
+              frame = Image.open(name).convert("RGB")
+              frame.thumbnail((1050, 770))
+              data = io.BytesIO()
+              frame.save(data, format="JPEG", quality=78)
+              for line in textwrap.wrap(base64.b64encode(data.getvalue()).decode(), width=2048, break_on_hyphens=False):
+                  print("SHOT_" + name, line)
+          PY
       - uses: actions/upload-artifact@v4
         if: always()
         with:
