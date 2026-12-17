@@ -1,0 +1,92 @@
+from pathlib import Path
+from unittest import TestCase
+from unittest.mock import patch
+from types import SimpleNamespace
+import runpy
+import tempfile
+import xml.etree.ElementTree as ET
+
+ROOT = Path(__file__).resolve().parents[1]
+LIVE = ROOT / "live/config"
+INC = LIVE / "includes.chroot"
+LAB = INC / "etc/xdg/labwc"
+K = runpy.run_path(str(INC / "usr/local/bin/klart"))
+
+
+class Desktop(TestCase):
+    def test_keys(self):
+        bindings = ET.parse(LAB / "rc.xml").findall("keyboard/keybind")
+        keys = [b.get("key") for b in bindings]
+        self.assertEqual(len(keys), len(set(keys)))
+        for key in ["W-space", "W-e", "W-t", "W-n", "W-s", "A-Tab", "A-F4"]:
+            self.assertIn(key, keys)
+        self.assertTrue(all(b.find("action") is not None for b in bindings))
+
+    def test_menu(self):
+        root = ET.parse(LAB / "menu.xml").find("./menu[@id='root-menu']")
+        labels = [i.get("label") for i in root.findall("item")]
+        self.assertEqual(labels[0], "Sök …")
+        for text in ("Processor", "Minne", "Temperatur", "Diagnostik"):
+            self.assertNotIn(text, " ".join(labels))
+
+    def test_regions(self):
+        regions = ET.parse(LAB / "rc.xml").findall("regions/region")
+        self.assertEqual([(r.get("x"), r.get("width")) for r in regions],
+                         [("0%", "70%"), ("70%", "30%")])
+
+    def test_build_target(self):
+        script = (ROOT / "scripts/build").read_text()
+        for option in ("--distribution trixie", "--architecture amd64",
+                       "--binary-images iso-hybrid", "--debian-installer live"):
+            self.assertIn(option, script)
+        self.assertFalse((LIVE / "binary_debian-installer/preseed.cfg").exists())
+
+    def test_dependencies(self):
+        packages = set((LIVE / "package-lists/klart.list.chroot").read_text().split())
+        self.assertTrue({"labwc", "foot", "live-config-systemd", "fuzzel",
+                         "mousepad", "python3-gi", "thunar"} <= packages)
+
+    def test_no_automatic_root_session(self):
+        profile = (INC / "etc/profile.d/klart.sh").read_text()
+        self.assertIn('$(id -u)" != 0', profile)
+        self.assertIn("/dev/tty1", profile)
+
+    def test_note_roundtrip(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "notes/note.txt"
+            for value in ("första", "Åäö\nNy rad", ""):
+                K["save_note"](path, value)
+                self.assertEqual(path.read_text(), value)
+                self.assertEqual(path.stat().st_mode & 0o777, 0o600)
+            self.assertEqual(list(path.parent.iterdir()), [path])
+
+    def test_files(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / ".hidden").mkdir()
+            (root / ".hidden/private").touch()
+            (root / "en fil; $(test)").touch()
+            (root / "bad\nname").touch()
+            (root / "länk").symlink_to(root / ".hidden/private")
+            items = dict(K["file_entries"](root))
+            self.assertEqual(items, {"Fil · en fil; $(test)": ("xdg-open", str(root / "en fil; $(test)"))})
+            self.assertFalse(list(K["file_entries"](root, 1)))
+
+    def test_selection(self):
+        for output, code, expected in [("Sök\n", 0, "Sök"), ("Sök\n", 1, None),
+                                       ("rm -rf x", 0, None), ("", 1, None)]:
+            def fake(*args, **kwargs):
+                return SimpleNamespace(returncode=code, stdout=output)
+            self.assertEqual(K["choose"](["Sök"], "Titel", fake), expected)
+
+    def test_power_needs_confirmation(self):
+        main = K["main"]
+        with patch("subprocess.call") as call:
+            for reply in ("Avbryt", None, "Stäng av"):
+                answers = iter(["Stäng av", reply])
+                with patch.dict(main.__globals__, choose=lambda *args: next(answers)):
+                    main("power")
+            call.assert_called_once_with(("systemctl", "poweroff"))
+
+    def test_invalid_action(self):
+        self.assertEqual(K["main"]("unknown"), 2)

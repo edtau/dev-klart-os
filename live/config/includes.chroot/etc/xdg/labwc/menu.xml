@@ -1,0 +1,18 @@
+<?xml version="1.0"?>
+<openbox_menu>
+  <menu id="root-menu" label="KLART OS">
+    <item label="Sök …"><action name="Execute" command="klart search"/></item>
+    <item label="Utforskaren"><action name="Execute" command="thunar"/></item>
+    <item label="Terminal"><action name="Execute" command="foot"/></item>
+    <item label="Anteckningar"><action name="Execute" command="mousepad"/></item>
+    <item label="Snabbanteckning"><action name="Execute" command="klart scratch"/></item>
+    <item label="Inställningar"><action name="Execute" command="klart settings"/></item>
+    <separator/>
+    <item label="Nätverk"><action name="Execute" command="nm-connection-editor"/></item>
+    <item label="Ljud"><action name="Execute" command="pavucontrol"/></item>
+    <separator/>
+    <item label="Lås"><action name="Execute" command="swaylock -c 152938"/></item>
+    <item label="Logga ut"><action name="Exit"/></item>
+    <item label="Ström …"><action name="Execute" command="klart power"/></item>
+  </menu>
+</openbox_menu>

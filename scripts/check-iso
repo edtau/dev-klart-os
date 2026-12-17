@@ -1,0 +1,20 @@
+#!/bin/bash
+set -euo pipefail
+iso=${1:?Pass ISO path}
+test -s "$iso"
+boot=$(xorriso -indev "$iso" -report_el_torito plain 2>/dev/null)
+grep -q 'BIOS' <<< "$boot"
+grep -q 'UEFI' <<< "$boot"
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+xorriso -indev "$iso" -find / -type f -print > "$tmp/files"
+for path in '/live/vmlinuz' '/live/initrd' '/install/vmlinuz' '/install/initrd.gz'; do
+  grep -Fq "$path" "$tmp/files" || { echo "Missing $path"; exit 1; }
+done
+xorriso -osirrox on -indev "$iso" -extract /live/filesystem.squashfs "$tmp/root.sfs"
+unsquashfs -cat "$tmp/root.sfs" usr/lib/os-release > "$tmp/os"
+grep -qx 'VERSION_CODENAME=trixie' "$tmp/os"
+unsquashfs -l "$tmp/root.sfs" > "$tmp/list"
+for path in usr/bin/labwc usr/bin/foot usr/local/bin/klart etc/xdg/labwc/rc.xml etc/profile.d/klart.sh; do
+  grep -Fxq "squashfs-root/$path" "$tmp/list"
+done

@@ -1,0 +1,154 @@
+#!/usr/bin/python3
+"""KLART launch actions. Only explicit menu entries can launch a program."""
+from pathlib import Path
+import os
+import subprocess
+import sys
+import tempfile
+
+SETTINGS = {
+    "Inställningar · Nätverk": ("nm-connection-editor",),
+    "Inställningar · Wi-Fi": ("foot", "nmtui"),
+    "Inställningar · Ljud": ("pavucontrol",),
+    "Inställningar · Diagnostik": ("foot", "top"),
+}
+POWER = {"Viloläge": ("systemctl", "suspend"), "Starta om": ("systemctl", "reboot"),
+         "Stäng av": ("systemctl", "poweroff")}
+
+
+def choose(entries, title, run=subprocess.run):
+    result = run(["fuzzel", "--dmenu", "--prompt", title + "  "],
+                 input="\n".join(entries) + "\n", text=True, capture_output=True)
+    label = result.stdout.rstrip("\n")
+    return label if result.returncode == 0 and label in entries else None
+
+
+def file_entries(home, limit=2000):
+    """Bound work on each invocation. No hidden folders or symlinks."""
+    examined = 0
+    for root, dirs, names in os.walk(home, followlinks=False):
+        parent = Path(root)
+        depth = len(parent.relative_to(home).parts)
+        dirs[:] = sorted(d for d in dirs if not d.startswith(".")
+                        and not (parent / d).is_symlink() and depth < 3)
+        examined += 1
+        for name in sorted(names):
+            if examined >= limit:
+                return
+            examined += 1
+            path = parent / name
+            if name.startswith(".") or path.is_symlink() or not path.is_file():
+                continue
+            label = str(path.relative_to(home))
+            if label.isprintable():
+                yield "Fil · " + label, ("xdg-open", str(path))
+        if examined >= limit:
+            return
+
+
+def save_note(path, value):
+    path.parent.mkdir(parents=True, mode=0o700, exist_ok=True)
+    fd, tmp = tempfile.mkstemp(dir=path.parent)
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as out:
+            out.write(value)
+        os.replace(tmp, path)
+    finally:
+        Path(tmp).unlink(missing_ok=True)
+
+
+def scratch():
+    import gi
+    gi.require_version("Gtk", "3.0")
+    from gi.repository import Gtk, Gdk, Gio, GLib
+    app = Gtk.Application(application_id="se.klart.Scratch",
+                          flags=Gio.ApplicationFlags.FLAGS_NONE)
+    path = Path.home() / ".local/share/klart/scratch.txt"
+
+    def activate(application):
+        active = application.get_active_window()
+        if active:
+            active.present()
+            return
+        window = Gtk.ApplicationWindow(application=application, title="Snabbanteckning")
+        window.set_default_size(540, 330)
+        scroll = Gtk.ScrolledWindow()
+        view = Gtk.TextView(wrap_mode=Gtk.WrapMode.WORD_CHAR, margin=12)
+        scroll.add(view)
+        window.add(scroll)
+        buf = view.get_buffer()
+        if path.exists():
+            buf.set_text(path.read_text(encoding="utf-8"))
+        pending = [0]
+
+        def flush():
+            pending[0] = 0
+            try:
+                save_note(path, buf.get_text(*buf.get_bounds(), True))
+                window.set_title("Snabbanteckning")
+            except OSError:
+                window.set_title("Kunde inte spara – kopiera texten innan du stänger")
+            return False
+
+        def changed(_):
+            if pending[0]:
+                GLib.source_remove(pending[0])
+            pending[0] = GLib.timeout_add(350, flush)
+
+        def close(*_):
+            if pending[0]:
+                GLib.source_remove(pending[0])
+            flush()
+            return window.get_title().startswith("Kunde inte")
+
+        def key(_, event):
+            if event.keyval == Gdk.KEY_Escape:
+                window.close()
+                return True
+            return False
+
+        buf.connect("changed", changed)
+        window.connect("delete-event", close)
+        window.connect("key-press-event", key)
+        window.show_all()
+        view.grab_focus()
+
+    app.connect("activate", activate)
+    return app.run(["klart-scratch"])
+
+
+def main(action):
+    if action == "scratch":
+        return scratch()
+    entries = SETTINGS.copy()
+    apps = {}
+    if action == "search":
+        from gi.repository import Gio
+        entries["Snabbanteckning"] = ("klart", "scratch")
+        entries["Utforskaren"] = ("thunar",)
+        entries["Terminal"] = ("foot",)
+        entries["Anteckningar"] = ("mousepad",)
+        for app in Gio.AppInfo.get_all():
+            title = app.get_display_name()
+            if app.should_show() and title.isprintable():
+                apps.setdefault("Program · " + title, app)
+        entries.update(sorted(apps.items()))
+        entries.update(file_entries(Path.home()))
+    elif action == "power":
+        entries = POWER
+    elif action != "settings":
+        return 2
+    label = choose(entries, {"settings": "Inställningar", "search": "Sök",
+                             "power": "Ström"}[action])
+    if not label:
+        return 0
+    if label in apps:
+        apps[label].launch([], None)
+        return 0
+    if action == "power" and choose(["Avbryt", label], "Bekräfta") != label:
+        return 0
+    return subprocess.call(entries[label])
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1] if len(sys.argv) == 2 else "search"))

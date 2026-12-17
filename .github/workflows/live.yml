@@ -1,6 +1,10 @@
 name: Debian Live
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['live/**', 'scripts/**', 'tests/**', 'Makefile', '.github/workflows/live.yml']
+  pull_request:
 permissions:
   contents: read
 jobs:

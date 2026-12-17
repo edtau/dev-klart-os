@@ -1,0 +1,5 @@
+#!/bin/sh
+dbus-update-activation-environment --systemd WAYLAND_DISPLAY XDG_CURRENT_DESKTOP XDG_SESSION_TYPE
+swaybg -c '#29485b' &
+xdg-user-dirs-update
+/usr/lib/x86_64-linux-gnu/libexec/polkit-kde-authentication-agent-1 &
