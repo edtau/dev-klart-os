@@ -4,11 +4,13 @@ Ett lokalt Linuxskrivbord för koncentrerat arbete. **Debian 13 (trixie) · amd6
 
 [Whitepaper](docs/WHITEPAPER.md) · [PDF, 12 sidor](docs/KLART_OS_Whitepaper.pdf) · [Checklista](CHECKLIST.md) · [Provprotokoll](docs/TESTPROTOKOLL.md) · [Byggloggar](https://github.com/edtau/dev-klart-os/actions/workflows/live.yml)
 
-## KLART OS 0.5 · Alfa 3
+## KLART OS 0.5 · Alfa 4
 
 **[Hämta ISO från GitHub Releases](https://github.com/edtau/dev-klart-os/releases)** · [Installationstester](https://github.com/edtau/dev-klart-os/actions/workflows/smoke.yml) · [Paketinventering](https://github.com/edtau/dev-klart-os/actions/workflows/inventory.yml) · [Återställning](https://github.com/edtau/dev-klart-os/actions/workflows/recovery-vm.yml)
 
 Logga in på GitHub och öppna körningen för den senaste ändringen på `main`. När den är grön finns förhandsversionen under **Releases**. Hämta båda ISO-delarna och `SHA256SUMS`. Sammanfattningen visar nedladdningslänk, Git-revision och ISO-filens SHA-256. Om bygget pågår, vänta på samma revision. [Bygge 16](docs/prov/16/README.md) är en separat, verifierad referens för 0.5.
+
+**Nytt i Alfa 4** är fönstret **Spel**, byggt på spelstartaren [emu](https://github.com/edtau/emu). Det visar spelen i `~/Spel` per system, söker medan du skriver, minns favoriter och senast spelat och kan hämta fritt distribuerade spel från Aminet och GitHub. Sortera spelen i undermapparna `amiga`, `c64`, `nes`, `snes`, `gb`, `gba`, `megadrive`, `atari2600` och `dos`. Tryck **Super + Mellanslag** och skriv **Spel**. I en terminal startar `emu` samma bibliotek i textläge.
 
 **Nytt i Alfa 3** är retrospel. Amiga, Commodore 64, NES, SNES, Game Boy, Game Boy Advance, Mega Drive, Atari 2600 och DOS startas med fria emulatorer. Lägg spelfilen var som helst i hemkatalogen, tryck **Super + Mellanslag** och skriv namnet eller systemet, till exempel *amiga*. Dubbelklick i en filhanterare fungerar också. Mappen **Spel** i hemkatalogen förklarar filtyperna. KLART OS följer inte med ROM-filer eller spel. Amiga startar med den fria AROS-ROM:en. Commodore 64 kräver egna ROM-filer i `~/.local/share/vice/C64`.
 
@@ -47,7 +49,7 @@ Har du redan en Codespace, spara arbetet och stäng gästen. Kör `git pull --ff
 | Sök | Fuzzel, GIO och händelsestyrt filnamnsindex med valbara mappar | Svarstid på fysisk dator och flera skärmar |
 | Filer och text | Egen GTK-utforskare, inställningar i flikar, Thunar som komplement, Foot, Mousepad, snabbanteckning | Stora överföringar och svarstid på fysisk dator |
 | Program | Writer, Calc, Ristretto, mpv, svenska menyer och GTK-tema | Hög DPI och kontrast i mörkt läge |
-| Retrospel | FS-UAE, VICE, DOSBox-X, RetroArch med fyra kärnor, BlastEm, Stella och `klart-spela` | Handkontroller och skalning på fysisk dator |
+| Retrospel | FS-UAE, VICE, DOSBox-X, RetroArch med fyra kärnor, BlastEm, Stella, `klart-spela` och spelfönstret emu | Handkontroller och skalning på fysisk dator |
 | Fokus | Återställbar fönstergrupp, Super + 4, helskärm, halvor, 70/30 | Prov med externa skärmar |
 | Kvalitet | Revisionskontroll, paketgranskning och automatiska start-, installations- och återställningsprov | Längre användning på fysisk dator |
 

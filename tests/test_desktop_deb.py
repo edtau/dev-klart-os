@@ -18,13 +18,17 @@ class DesktopPackage(TestCase):
             stage = out / "check"
             subprocess.run(["dpkg-deb", "-R", deb, stage], check=True)
             paths = {str(f.relative_to(stage)) for f in stage.rglob("*") if f.is_file()}
-            self.assertEqual(paths, {*D["CONF"], *D["THEMES"], *D["EXTRA"], *("usr/share/klart/" + name for name in D["ASSETS"]), "DEBIAN/conffiles", "DEBIAN/control", "usr/bin/klart"})
+            vendor = {"usr/share/klart/vendor/emu/emu/" + str(p.relative_to(ROOT / "vendor/emu/emu"))
+                      for p in (ROOT / "vendor/emu/emu").rglob("*.py")} | {"usr/share/klart/vendor/emu/config.example.toml"}
+            self.assertIn("usr/share/klart/vendor/emu/emu/ui/gtk.py", vendor)
+            self.assertEqual(paths, {*D["CONF"], *D["THEMES"], *D["EXTRA"], *("usr/share/klart/" + name for name in D["ASSETS"]), "DEBIAN/conffiles", "DEBIAN/control", "usr/bin/klart", *vendor})
             self.assertEqual(set((stage / "DEBIAN/conffiles").read_text().splitlines()),
                              {"/" + name for name in D["CONF"]})
             self.assertIn(f"Version: {version}\n", (stage / "DEBIAN/control").read_text())
             self.assertEqual((stage / "usr/bin/klart").read_bytes(),
                              (D["BASE"] / "usr/local/bin/klart").read_bytes())
-            for f in ("usr/bin/klart", "etc/xdg/labwc/autostart", "usr/sbin/klart-update", "usr/bin/klart-hardware"):
+            for f in ("usr/bin/klart", "etc/xdg/labwc/autostart", "usr/sbin/klart-update", "usr/bin/klart-hardware",
+                      "usr/bin/klart-spela", "usr/bin/emu"):
                 self.assertEqual((stage / f).stat().st_mode & 0o777, 0o755)
 
     def test_reject_invalid_version(self):

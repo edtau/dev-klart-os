@@ -9,3 +9,5 @@ libretro-gambatte
 libretro-mgba
 blastem
 stella
+# Spelfönstret emu: terminalgränssnittet. GTK4 och libadwaita följer med klart-desktop.
+python3-textual

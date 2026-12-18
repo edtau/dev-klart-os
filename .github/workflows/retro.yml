@@ -2,8 +2,8 @@ name: Retro games
 on:
   workflow_dispatch:
   push:
-    branches: [main]
-    paths: ['desktop/retro.py', 'packaging/klart-spela*', 'packaging/klart-retro.xml', 'packaging/klart-amiga.desktop',
+    branches: [main, emu-spel]
+    paths: ['desktop/retro.py', 'vendor/emu/**', 'packaging/emu', 'tests/emu_session.sh', 'packaging/klart-spela*', 'packaging/klart-retro.xml', 'packaging/klart-amiga.desktop',
             'packaging/labwc-mimeapps.list', 'live/config/package-lists/**', 'tests/retro_probe.py', '.github/workflows/retro.yml']
 permissions:
   contents: read
@@ -22,13 +22,21 @@ jobs:
           apt-get update -qq
           packages=$(grep -v '^#' live/config/package-lists/retro.list.chroot)
           DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends $packages \
-            python3 python3-gi gir1.2-glib-2.0 shared-mime-info desktop-file-utils xdg-utils xdg-user-dirs > /tmp/apt.log
+            python3 python3-gi gir1.2-glib-2.0 gir1.2-gtk-4.0 gir1.2-adw-1 python3-pytest \
+            labwc grim wlrctl dbus-daemon fonts-dejavu-core adwaita-icon-theme \
+            shared-mime-info desktop-file-utils xdg-utils xdg-user-dirs > /tmp/apt.log
           dpkg-query -W $packages
           for p in $packages; do dpkg -L "$p" | grep -E '^/usr/(bin|games)/[^/]+$' | sed "s|^|$p |"; done
-      - name: Install klart-spela like the package does
+      - name: Run emu's own tests against the vendored copy
+        run: cd vendor/emu && python3 -B -m pytest -q -p no:cacheprovider
+      - name: Install klart-spela and emu like the package does
         run: |
-          ln -s "$PWD/desktop" /usr/share/klart
-          install -m755 packaging/klart-spela /usr/bin/klart-spela
+          mkdir -p /usr/share/klart
+          for f in desktop/*; do ln -s "$PWD/$f" /usr/share/klart/; done
+          ln -s "$PWD/vendor" /usr/share/klart/vendor
+          install -m755 packaging/klart-spela packaging/emu /usr/bin/
+          install -m644 packaging/klart-spel.desktop /usr/share/applications/
+          desktop-file-validate /usr/share/applications/klart-spel.desktop
           install -m644 packaging/klart-spela.desktop packaging/klart-amiga.desktop packaging/labwc-mimeapps.list /usr/share/applications/
           install -m644 packaging/klart-retro.xml /usr/share/mime/packages/
           update-mime-database /usr/share/mime
@@ -42,3 +50,32 @@ jobs:
           runuser -u spelare -- env PATH=/usr/bin:/bin HOME=/home/spelare XDG_CURRENT_DESKTOP=labwc SDL_VIDEODRIVER=offscreen \
             SDL_AUDIODRIVER=dummy timeout 300 python3 -B tests/retro_probe.py
           test -f /home/spelare/retro-ok
+      - name: emu finds the games and emulators in ~/Spel
+        run: |
+          cp /home/spelare/spel-*/slinga.nes /home/spelare/ 2>/dev/null || true
+          runuser -u spelare -- env PATH=/usr/bin:/bin:/usr/games HOME=/home/spelare PYTHONDONTWRITEBYTECODE=1 sh -ec '
+            emu emulators | tee /tmp/emulators.txt
+            for name in FS-UAE "VICE (C64)" RetroArch BlastEm Stella DOSBox-X; do grep -Fq "$name" /tmp/emulators.txt; done
+            test -f ~/.config/emu/config.toml
+            for d in amiga c64 nes snes gb gba megadrive atari2600 dos; do test -d ~/Spel/$d; done
+            cp ~/slinga.nes ~/Spel/nes/Slinga.nes
+            mkdir -p ~/Spel/dos/Prov && printf "exit\r\n" > ~/Spel/dos/Prov/RUN.BAT
+            emu scan
+            emu list | tee /tmp/list.txt
+            grep -q Slinga /tmp/list.txt
+            emu play -n slinga | tee /tmp/play.txt
+            grep -q nestopia_libretro.so /tmp/play.txt
+            echo "PASS emu reads ~/Spel and starts NES games through RetroArch"'
+      - name: emu window opens in headless Labwc
+        run: |
+          mkdir -p /tmp/seat /tmp/evidence /tmp/labtest
+          chown spelare:spelare /tmp/seat /tmp/evidence
+          chmod 700 /tmp/seat
+          cp live/config/includes.chroot/etc/xdg/labwc/* /tmp/labtest/
+          : > /tmp/labtest/autostart
+          runuser -u spelare -- env HOME=/home/spelare XDG_RUNTIME_DIR=/tmp/seat EVIDENCE=/tmp/evidence \
+            WLR_BACKENDS=headless WLR_RENDERER=pixman WLR_LIBINPUT_NO_DEVICES=1 GDK_BACKEND=wayland \
+            NO_AT_BRIDGE=1 LANG=C.UTF-8 PYTHONDONTWRITEBYTECODE=1 \
+            dbus-run-session -- timeout 60 labwc -C /tmp/labtest -s "bash $PWD/tests/emu_session.sh"
+          test -f /tmp/evidence/window-ok
+          base64 -w 2048 /tmp/evidence/emu.png | sed 's/^/SHOT_emu /'

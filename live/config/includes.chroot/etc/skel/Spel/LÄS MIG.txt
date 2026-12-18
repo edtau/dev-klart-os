@@ -5,6 +5,13 @@ Lägg spelfiler i den här mappen eller var som helst i hemkatalogen.
 Tryck Super + Mellanslag och skriv spelets namn eller systemet,
 till exempel "amiga" eller "nes". Du kan också dubbelklicka på filen.
 
+Fönstret Spel (Super + Mellanslag, skriv "Spel") visar allt i den här
+mappen. Första gången skapas undermappar per system: amiga, c64, nes,
+snes, gb, gba, megadrive, atari2600 och dos. Ett DOS-spel är en egen
+mapp under dos. Flerdiskspel som "Spel (Disk 1 of 3).adf" blir ett spel.
+Fönstret kan också hämta fritt distribuerade spel från Aminet och GitHub.
+Inställningar: ~/.config/emu/config.toml
+
 System och filer
   Amiga             .adf .adz .dms .ipf     FS-UAE
   Commodore 64      .d64 .g64 .t64 .prg     VICE

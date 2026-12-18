@@ -169,3 +169,58 @@ class Packaging(TestCase):
         readme = (ROOT / "live/config/includes.chroot/etc/skel/Spel/LÄS MIG.txt").read_text()
         for system in {s.name for s in retro.SYSTEMS}:
             self.assertIn(system, readme)
+
+
+class Library(TestCase):
+    """emu is the game window. KLART points it at ~/Spel once and never overwrites the user's config."""
+
+    def test_first_run_writes_config_and_system_folders_once(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            home = Path(tmp)
+            self.assertTrue(retro.first_run(home, {}))
+            config = home / ".config/emu/config.toml"
+            sys.path.insert(0, str(ROOT / "vendor/emu"))
+            from emu.core.config import Config
+            loaded = Config.load(config, env={"HOME": str(home)})
+            self.assertEqual(loaded.library, (Path("~/Spel").expanduser(),))
+            for name in retro.LIBRARY:
+                self.assertTrue((home / "Spel" / name).is_dir(), name)
+            config.write_text('library = ["~/Games/roms"]\n')
+            self.assertFalse(retro.first_run(home, {}))
+            self.assertEqual(config.read_text(), 'library = ["~/Games/roms"]\n')
+            self.assertTrue(retro.first_run(home, {"XDG_CONFIG_HOME": str(home / "annan")}))
+            self.assertTrue((home / "annan/emu/config.toml").is_file())
+
+    def test_library_folders_are_emu_systems_that_klart_can_play(self):
+        sys.path.insert(0, str(ROOT / "vendor/emu"))
+        from emu.core import systems
+        from emu.core.detect import EmulatorDetector
+        for name in retro.LIBRARY:
+            self.assertIsNotNone(systems.find(name), name)
+        with tempfile.TemporaryDirectory() as tmp:
+            cores = Path(tmp)
+            for system in retro.SYSTEMS:
+                if system.core:
+                    (cores / f"{system.core}_libretro.so").touch()
+            programs = {s.program for s in retro.SYSTEMS}
+            found = EmulatorDetector(which=lambda exe: f"/usr/bin/{exe}" if exe in programs else None,
+                                     flatpak_apps=set, core_dirs=[cores]).detect()
+        covered = {sid for e in found for sid in (e.cores or e.spec.systems)}
+        self.assertLessEqual(set(retro.LIBRARY), covered)
+
+    def test_libadwaita_follows_klart_light_or_dark(self):
+        self.assertEqual(retro.emu_environment({"dark": True}, {}), {"ADW_DEBUG_COLOR_SCHEME": "prefer-dark"})
+        self.assertEqual(retro.emu_environment({"dark": False}, {}), {"ADW_DEBUG_COLOR_SCHEME": "prefer-light"})
+        self.assertEqual(retro.emu_environment({"dark": True}, {"ADW_DEBUG_COLOR_SCHEME": "default"}), {})
+
+    def test_vendored_copy_is_pinned_and_clean(self):
+        vendor = ROOT / "vendor/emu"
+        import re
+        self.assertRegex((vendor / "VENDOR.md").read_text(), r"Commit: `[0-9a-f]{40}`")
+        self.assertEqual([p for p in vendor.rglob("__pycache__")], [])
+        deb = (ROOT / "scripts/desktop-deb").read_text()
+        self.assertIn('"usr/bin/emu"', deb)
+        self.assertIn("gir1.2-adw-1", deb)
+        self.assertIn('"$(CURDIR)/vendor:/src/vendor:ro"', (ROOT / "Makefile").read_text())
+        desktop = (ROOT / "packaging/klart-spel.desktop").read_text()
+        self.assertTrue(re.search(r"^Exec=emu gtk$", desktop, re.M))

@@ -128,3 +128,37 @@ def main(argv, run=os.execvp, tell=print, show=print):
         return 0
     run(find(cmd[0]) or cmd[0], cmd)
     return 0
+
+
+# ---------------------------------------------------------------- emu, the game library window
+# Folder names follow emu's system ids, so the window sorts games without any setup.
+LIBRARY = ("amiga", "c64", "nes", "snes", "gb", "gba", "megadrive", "atari2600", "dos")
+EMU_CONFIG = """# Skapad av KLART OS. Ändra fritt; KLART skriver aldrig över filen.
+# Fler inställningar: /usr/share/klart/vendor/emu/config.example.toml
+library = ["~/Spel"]
+download_dir = "~/Spel"
+"""
+
+
+def emu_config(home, env):
+    base = env.get("XDG_CONFIG_HOME", "")
+    return (Path(base) if base.startswith("/") else home / ".config") / "emu/config.toml"
+
+
+def first_run(home, env=os.environ):
+    """Point emu at ~/Spel once. An existing config is the user's and stays untouched."""
+    config = emu_config(home, env)
+    if config.exists():
+        return False
+    config.parent.mkdir(parents=True, exist_ok=True)
+    config.write_text(EMU_CONFIG, encoding="utf-8")
+    for name in LIBRARY:
+        (home / "Spel" / name).mkdir(parents=True, exist_ok=True)
+    return True
+
+
+def emu_environment(prefs, env=os.environ):
+    """libadwaita ignores GTK themes. Follow KLART's light or dark choice unless the user set one."""
+    if "ADW_DEBUG_COLOR_SCHEME" in env:
+        return {}
+    return {"ADW_DEBUG_COLOR_SCHEME": "prefer-dark" if prefs.get("dark") else "prefer-light"}

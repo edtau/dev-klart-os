@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Spel
+Comment=Spelbibliotek för Amiga, Commodore 64, NES, DOS och mer
+Keywords=emu;retro;emulator;amiga;c64;nes;snes;dos;
+Exec=emu gtk
+Icon=applications-games
+Terminal=false
+Categories=Game;Emulator;
+StartupWMClass=se.edtau.Emu

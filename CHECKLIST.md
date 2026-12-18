@@ -163,3 +163,12 @@ En bock för källkod betyder att filen finns i förvaret. Ett godkänt startpro
 - [ ] Prova handkontroll, ljud och helskärm i varje emulator på referensdatorn.
 - [ ] Prova en Amiga-diskett med AROS och med egen Kickstart. Kontrollera att FS-UAE hittar `~/Dokument/FS-UAE/Kickstarts`.
 - [ ] Ge installerade system tillgång till contrib, så att VICE får säkerhetsuppdateringar.
+
+## 15. KLART OS 0.5 Alfa 4 · Spelfönstret emu
+
+- [x] Ta in emu som låst kopia i `vendor/emu`, eftersom förrådet är privat. Kör emu:s egna tester mot kopian i CI.
+- [x] Lägg till BlastEm och Debians kärna `bsnes_mercury_balanced` i emu.
+- [x] Starta `emu gtk` som **Spel**. Peka biblioteket på `~/Spel` vid första start utan att skriva över en egen konfiguration. Följ KLART:s ljusa eller mörka läge.
+- [x] Öppna fönstret i headless Labwc och starta ett NES-spel ur biblioteket i CI.
+- [ ] Prova sökning, favoriter, flerdiskspel och hämtning från Aminet på referensdatorn.
+- [ ] Bedöm om spelfönstret ska få KLART:s eget utseende i stället för libadwaita.

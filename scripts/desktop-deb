@@ -20,13 +20,13 @@ EXTRA = ("usr/sbin/klart-update", "usr/bin/klart-hardware",
          "usr/lib/systemd/system/klart-update.timer", "usr/lib/systemd/system/klart-update.service",
          "usr/share/applications/labwc-mimeapps.list", "usr/bin/klart-spela",
          "usr/share/applications/klart-spela.desktop", "usr/share/applications/klart-amiga.desktop",
-         "usr/share/mime/packages/klart-retro.xml")
+         "usr/share/mime/packages/klart-retro.xml", "usr/bin/emu", "usr/share/applications/klart-spel.desktop")
 DEPENDS = ("hunspell-sv, firefox-esr-l10n-sv-se, ristretto, mpv, bluez, blueman, libspa-0.2-bluetooth, "
            "cups, cups-filters, system-config-printer, dpkg-repack, gpg, "
            "libreoffice-writer, libreoffice-calc, libreoffice-l10n-sv, libreoffice-gtk3, libreoffice-style-sifr, "
            "gir1.2-gtklayershell-0.1, gir1.2-libxfce4windowing-0.0, adwaita-icon-theme, wdisplays, gvfs, "
            "firefox-esr, labwc, foot, fuzzel, swaybg, swaylock, thunar, mousepad, python3, python3-gi, "
-           "gir1.2-gtk-3.0, xdg-utils, xdg-user-dirs, network-manager, network-manager-gnome, "
+           "gir1.2-gtk-3.0, gir1.2-gtk-4.0, gir1.2-adw-1, xdg-utils, xdg-user-dirs, network-manager, network-manager-gnome, "
            "pavucontrol, polkit-kde-agent-1, procps, dbus-user-session, libpam-systemd, xkb-data")
 
 
@@ -50,6 +50,15 @@ def build(version, out):
         for name in ASSETS:
             shutil.copyfile(ROOT / "desktop" / name, data / name)
             (data / name).chmod(0o644)
+        # emu, the game library window. Python sources only.
+        vendor = root / "usr/share/klart/vendor/emu"
+        for source in sorted((ROOT / "vendor/emu/emu").rglob("*.py")):
+            dest = vendor / "emu" / source.relative_to(ROOT / "vendor/emu/emu")
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(source, dest)
+            dest.chmod(0o644)
+        shutil.copyfile(ROOT / "vendor/emu/config.example.toml", vendor / "config.example.toml")
+        (vendor / "config.example.toml").chmod(0o644)
         for target, source in THEMES.items():
             dest = root / target
             dest.parent.mkdir(parents=True, exist_ok=True)

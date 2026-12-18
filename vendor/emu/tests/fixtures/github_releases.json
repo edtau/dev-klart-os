@@ -1,0 +1,10 @@
+[
+ {"tag_name": "v2.0-beta", "draft": true, "assets": [
+   {"name": "tobu-beta.gb", "size": 100, "browser_download_url": "https://github.com/SimonLarsen/tobutobugirl/releases/download/v2.0-beta/tobu-beta.gb"}]},
+ {"tag_name": "v1.1", "draft": false, "assets": [
+   {"name": "tobutobugirl.gb", "size": 262144, "browser_download_url": "https://github.com/SimonLarsen/tobutobugirl/releases/download/v1.1/tobutobugirl.gb"},
+   {"name": "tobutobugirl-src.zip", "size": 999, "browser_download_url": "https://github.com/SimonLarsen/tobutobugirl/releases/download/v1.1/tobutobugirl-src.zip"},
+   {"name": "manual.pdf", "size": 5000, "browser_download_url": "https://github.com/SimonLarsen/tobutobugirl/releases/download/v1.1/manual.pdf"}]},
+ {"tag_name": "v1.0", "draft": false, "assets": [
+   {"name": "tobutobugirl-1.0.gb", "size": 262144, "browser_download_url": "https://example.invalid/old.gb"}]}
+]

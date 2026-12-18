@@ -1,0 +1,85 @@
+{
+ "total_count": 126,
+ "items": [
+  {
+   "full_name": "dwaq/Homebrew-Gameboy-Cartridge",
+   "html_url": "https://github.com/dwaq/Homebrew-Gameboy-Cartridge",
+   "description": "Eagle library, schematic, and board files for a Homebrew Gameboy Cartridge PCB.",
+   "stargazers_count": 139,
+   "topics": [],
+   "license": null,
+   "default_branch": "master"
+  },
+  {
+   "full_name": "SimonLarsen/tobutobugirl",
+   "html_url": "https://github.com/SimonLarsen/tobutobugirl",
+   "description": "An arcade platformer homebrew game for the Game Boy",
+   "stargazers_count": 306,
+   "topics": [
+    "game-boy",
+    "gameboy",
+    "gbdk",
+    "homebrew"
+   ],
+   "license": {
+    "spdx_id": "MIT",
+    "name": "MIT License"
+   },
+   "default_branch": "master"
+  },
+  {
+   "full_name": "SimonLarsen/tobutobugirl-dx",
+   "html_url": "https://github.com/SimonLarsen/tobutobugirl-dx",
+   "description": "An arcade platformer homebrew game for the Game Boy, Game Boy Color and Super Game Boy",
+   "stargazers_count": 104,
+   "topics": [
+    "game-boy",
+    "game-boy-color",
+    "gameboy",
+    "gbdk",
+    "homebrew",
+    "sdcc"
+   ],
+   "license": {
+    "spdx_id": "MIT",
+    "name": "MIT License"
+   },
+   "default_branch": "master"
+  },
+  {
+   "full_name": "SimonLarsen/mmlgb",
+   "html_url": "https://github.com/SimonLarsen/mmlgb",
+   "description": "MML to Game Boy parser and driver",
+   "stargazers_count": 43,
+   "topics": [
+    "gameboy",
+    "homebrew",
+    "mml"
+   ],
+   "license": {
+    "spdx_id": "MIT",
+    "name": "MIT License"
+   },
+   "default_branch": "master"
+  },
+  {
+   "full_name": "SuperDisk/hUGETracker",
+   "html_url": "https://github.com/SuperDisk/hUGETracker",
+   "description": "The music composition suite for the Nintendo Game Boy",
+   "stargazers_count": 378,
+   "topics": [
+    "freepascal",
+    "gameboy",
+    "gameboy-emulator",
+    "homebrew",
+    "lazarus",
+    "module",
+    "music",
+    "sound",
+    "tracker"
+   ],
+   "license": null,
+   "default_branch": "hUGETracker"
+  }
+ ]
+}

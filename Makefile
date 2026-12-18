@@ -15,7 +15,7 @@ iso: test
 	test -z "$$(ls -A dist)" || { echo "Move previous output out of dist/ first"; exit 1; }
 	docker run --rm --privileged --platform linux/amd64 \
 	  -v "$(CURDIR)/live:/src/live:ro" -v "$(CURDIR)/scripts:/src/scripts:ro" \
-	  -v "$(CURDIR)/applications:/src/applications:ro" -v "$(CURDIR)/desktop:/src/desktop:ro" -v "$(CURDIR)/packaging:/src/packaging:ro" \
+	  -v "$(CURDIR)/applications:/src/applications:ro" -v "$(CURDIR)/desktop:/src/desktop:ro" -v "$(CURDIR)/packaging:/src/packaging:ro" -v "$(CURDIR)/vendor:/src/vendor:ro" \
 	  -v "$(CURDIR)/dist:/out" -e REVISION="$$(git rev-parse HEAD)" \
 	  debian:trixie bash /src/scripts/build
 

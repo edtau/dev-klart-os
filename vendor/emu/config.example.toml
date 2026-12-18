@@ -1,0 +1,37 @@
+# Kopiera till ~/.config/emu/config.toml
+
+# Mappar som skannas. Undermappar namnges efter system: amiga, nes, snes, c64, dos …
+library = ["~/Games/roms"]
+
+# Hit hamnar nedladdningar (i rätt systemmapp).
+download_dir = "~/Games/roms"
+
+# GitHub-token höjer gränsen för API-anrop (eller sätt GITHUB_TOKEN).
+# github_token = "ghp_..."
+
+# Föredragen emulator per system.
+[preferred]
+amiga = "amiberry"
+nes = "mesen"
+psx = "duckstation"
+
+# Kickstart-ROM per Amiga-modell. Utan dessa används den fria AROS-ROM:en.
+# Lagliga Kickstarts finns t.ex. i Amiga Forever.
+[kickstarts]
+# A500 = "~/Games/kickstarts/kick13.rom"
+# A1200 = "~/Games/kickstarts/kick31.rom"
+
+# Skriv över kommandot för en emulator.
+# [emulators.amiberry]
+# command = ["/opt/amiberry/amiberry"]
+
+# Egna argument (platshållare: {rom} {rom_dir} {rom_stem} {disk0}.. {core} {model} {kickstart}).
+# [emulators.fs-uae]
+# args = ["--fullscreen=1", "--amiga_model={model}", "--floppy_drive_0={disk0}"]
+
+# Lägg till en helt ny emulator.
+# [emulators.minemu]
+# name = "Min emulator"
+# systems = ["nes", "snes"]
+# command = ["minemu"]
+# args = ["--fullscreen", "{rom}"]

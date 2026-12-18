@@ -2,7 +2,7 @@
 
 ## KLART OS 0.5 Alfa 1
 
-[Hämta aktuell testavbildning](../README.md) för en ny virtuell maskin. En ny ISO uppdaterar inte en befintlig installation. Se **Inställningar → System → Uppdateringsstatus** och kontrollera installerad version med `dpkg-query -W klart-desktop`. Under 0.5 Alfa 1 är paketversionen `0.5.0~alpha1`, under Alfa 2 `0.5.0~alpha2` och under Alfa 3 `0.5.0~alpha3`.
+[Hämta aktuell testavbildning](../README.md) för en ny virtuell maskin. En ny ISO uppdaterar inte en befintlig installation. Se **Inställningar → System → Uppdateringsstatus** och kontrollera installerad version med `dpkg-query -W klart-desktop`. Under 0.5 Alfa 1 är paketversionen `0.5.0~alpha1`, under Alfa 2 `0.5.0~alpha2` , under Alfa 3 `0.5.0~alpha3` och under Alfa 4 `0.5.0~alpha4`.
 
 [Återställningsprovet för bygge 16](https://github.com/edtau/dev-klart-os/actions/runs/50274940307) använde en signerad testuppdatering i en isolerad gäst. Provet omfattade avbruten installation, återställning och grafisk omstart. Det ger ingen publik uppdateringskanal. Anvisningarna nedan gäller äldre versioner.
 
