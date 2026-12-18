@@ -3,7 +3,6 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['applications/**', 'desktop/**', 'scripts/desktop-deb', 'packaging/**', 'live/**', 'scripts/build', 'scripts/check-iso']
   pull_request:
 concurrency:
   group: live-${{ github.ref }}
@@ -31,6 +30,10 @@ jobs:
       - uses: actions/checkout@v4
       - name: Build and verify ISO on Debian 13
         run: make iso
+      - name: Verify build revision matches checkout
+        run: |
+          grep -Fx "git=$GITHUB_SHA" dist/build.txt
+          (cd dist && sha256sum -c SHA256SUMS)
       - uses: actions/upload-artifact@v4
         with:
           name: klart-os-trixie-amd64-${{ github.run_number }}
