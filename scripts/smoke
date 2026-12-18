@@ -142,6 +142,16 @@ def probe(channel, target, timeout, workspace=False, *, live=True):
     raise TimeoutError("Terminal or search did not open and close on the desktop")
 
 
+def listing_pixels(ppm):
+    # The first row can gain a focus highlight when switching tabs. Tab labels
+    # also change after navigation. Compare subsequent rows of the list.
+    magic, dims, maximum, data = ppm.split(b"\n", 3)
+    w, h = map(int, dims.split())
+    if magic != b"P6" or maximum != b"255" or min(w, h) <= 0 or len(data) != 3*w*h:
+        raise ValueError("Unexpected QEMU screenshot format")
+    return b"".join(data[(y*w+w//10)*3:(y+1)*w*3] for y in range(h//4,h*9//10))
+
+
 def keyboard_probe(channel, target):
     """Use QEMU keyboard events in the Swedish live session, with no host input."""
     def send(keys, delay=1):
@@ -153,7 +163,7 @@ def keyboard_probe(channel, target):
         qmp(channel, "screendump", filename=str(shot))
         print("TAB", name, flush=True)
         print_preview(shot)
-        return fingerprint(shot.read_bytes())
+        return listing_pixels(shot.read_bytes())
 
     send("meta_l-e", 4)
     send("meta_l-f", 2)

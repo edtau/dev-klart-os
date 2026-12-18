@@ -30,7 +30,7 @@ jobs:
       - run: make test
   boot:
     if: >-
-      (github.event_name == 'push' && contains(github.event.head_commit.message, '[test-iso]')) ||
+      (github.event_name == 'push' && (contains(github.event.head_commit.message, '[test-iso]') || contains(github.event.head_commit.message, '[test-bios]'))) ||
       github.event_name == 'workflow_dispatch' ||
       (github.event.workflow_run.conclusion == 'success' &&
        github.event.workflow_run.event != 'pull_request' &&
@@ -40,7 +40,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        firmware: [bios, uefi, install, install-uefi]
+        firmware: ${{ fromJSON(github.event_name == 'push' && contains(github.event.head_commit.message, '[test-bios]') && '["bios"]' || '["bios","uefi","install","install-uefi"]') }}
     steps:
       - uses: actions/checkout@v4
         with:

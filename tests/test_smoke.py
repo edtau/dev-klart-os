@@ -141,7 +141,7 @@ class SmokeTest(TestCase):
         one, two = bytes(240), bytes([180]*240)
         for expected, frames in [(True, [one,two,one,two]), (False,[one]*4), (False,[one,two,one,one])]:
             with tempfile.TemporaryDirectory() as work, patch.dict(probe.__globals__, qmp=fake,
-                    print_preview=lambda *_: None, fingerprint=lambda _: frames.pop(0)), \
+                    print_preview=lambda *_: None, listing_pixels=lambda _: frames.pop(0)), \
                     patch("time.sleep"), patch.object(Path, "read_bytes", return_value=b""):
                 if expected:
                     probe(None,Path(work))
@@ -150,3 +150,13 @@ class SmokeTest(TestCase):
                         probe(None,Path(work))
                 self.assertEqual(sent[-6:], ["sendkey ctrl-l","sendkey dot","sendkey dot",
                                              "sendkey ret","sendkey ctrl-tab","sendkey ctrl-shift-tab"])
+
+    def test_file_list_diff_ignores_tab_and_focus_but_detects_missing_rows(self):
+        region = SMOKE["listing_pixels"]
+        header = b"P6\n100 100\n255\n"
+        demo = bytearray([255] * 30000)
+        empty = region(header + demo)
+        demo[:24*300] = bytes(24*300)
+        self.assertEqual(region(header + demo),empty)
+        demo[36*300:40*300] = bytes(4*300)
+        self.assertGreater(SMOKE["difference"](empty,region(header + demo)), .005)
