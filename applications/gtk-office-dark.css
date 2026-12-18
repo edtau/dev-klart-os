@@ -1,15 +1,13 @@
-@import url("gtk-dark.css");
-/* Sifr has dark strokes. Give the document tools a light surface. */
-toolbar, toolbar.background, toolbar.horizontal, toolbar.vertical, toolbar > toolitem,
-toolbar button:not(:disabled), .toolbar, .toolbar button:not(:disabled) {
-  background-color: #e5eaec;
-  color: #202a30;
-  border-color: #dce1e3;
+@import url("gtk.css");
+/* VCL also draws Sifr outside GTK toolbars (Calc formula and status rows).
+   Use a light control surface throughout, with a dark menu and frame. */
+@define-color panel #e5eaec;
+@define-color line #b6c4ca;
+menubar, headerbar, menubar > menuitem {
+  background: #222b30;
+  color: #ecf0f1;
 }
-toolbar button:hover, toolbar button:checked { background-color: #c5d8de; }
-statusbar, statusbar.background, toolbar entry, toolbar combobox button {
-  background: #e5eaec;
-  color: #202a30;
-  text-shadow: none;
-  border-color: #b6c4ca;
+menubar > menuitem:hover, menubar > menuitem:active {
+  background: #344a52;
+  color: #ecf0f1;
 }

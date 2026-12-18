@@ -18,7 +18,7 @@ THEMES = {f"usr/share/themes/KLART/gtk-3.0/{name}": name
 THEMES["usr/lib/libreoffice/share/registry/klart.xcd"] = "klart.xcd"
 DEPENDS = ("libreoffice-writer, libreoffice-calc, libreoffice-l10n-sv, libreoffice-gtk3, libreoffice-style-sifr, "
            "gir1.2-gtklayershell-0.1, gir1.2-libxfce4windowing-0.0, adwaita-icon-theme, wdisplays, gvfs, "
-           "labwc, foot, fuzzel, swaybg, swaylock, thunar, mousepad, python3, python3-gi, "
+           "firefox-esr, labwc, foot, fuzzel, swaybg, swaylock, thunar, mousepad, python3, python3-gi, "
            "gir1.2-gtk-3.0, xdg-utils, xdg-user-dirs, network-manager, network-manager-gnome, "
            "pavucontrol, polkit-kde-agent-1, procps, dbus-user-session, libpam-systemd, xkb-data")
 

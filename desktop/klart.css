@@ -55,3 +55,11 @@ menuitem:hover { background: @sel; }
 .shelf { background-color: transparent; }
 .shelf button { background: @panel; border: 1px solid @line; border-left: 2px solid @mark; padding: 10px 14px; }
 .shelf button:hover { background: @sel; }
+/* Retain a visible keyboard position with both palettes. */
+entry.editing { border-bottom-color: @mark; }
+switch:focus, treeview:focus, list row:focus, .shelf button:focus {
+  outline: 1px solid @mark; outline-offset: -2px;
+}
+tooltip, tooltip.background { background: @ink; color: @paper; border-radius: 0; }
+tooltip label { color: @paper; }
+combobox button { border-radius: 0; background: @paper; color: @ink; }

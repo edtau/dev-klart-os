@@ -13,7 +13,7 @@ import gi
 gi.require_version("Gtk", "3.0")
 gi.require_version("Gdk", "3.0")
 from gi.repository import Gtk, Gdk, Gio, GLib, GdkPixbuf, Pango
-from model import Preferences, History, child, read_folder, focus_targets, shelf_title, app_environment, memory_snapshot
+from model import Preferences, History, child, read_folder, focus_targets, shelf_title, app_environment, memory_snapshot, address_target
 
 HERE = Path(__file__).resolve().parent
 HOME = Path.home()
@@ -145,11 +145,14 @@ class Folder(Gtk.Box):
         add(bar, button("Upp · Alt+↑", lambda: self.load(self.history.path.parent), glyph="↑"))
         self.address = add(bar, Gtk.Entry(width_chars=6), True)
         self.address.get_accessible().set_name("Sökväg")
-        self.address.connect("activate", lambda e: self.load(self.history.path / Path(e.get_text()).expanduser()))
+        self.address.connect("activate", self.submit_address)
+        self.address.connect("changed", lambda e: mark(e, "editing", e.get_text() != str(self.history.path)))
         self.search = add(bar, Gtk.SearchEntry(placeholder_text="Sök här", width_chars=11))
         self.search.get_accessible().set_name("Sök i mappen")
         self.search.connect("search-changed", lambda *_: self.refilter())
         self.search.connect("stop-search", lambda *_: self.clear_search())
+        self.search.connect("activate", self.open_match)
+        self.search.connect("key-press-event", self.search_key)
         self.more = add(bar, button("Mer", self.menu))
         body = add(self, box(), True)
         side = box(True, cls="side")
@@ -195,8 +198,9 @@ class Folder(Gtk.Box):
 
     def resize_controls(self, _, area):
         self.sidebar.set_visible(area.width >= 570)
-        self.datecol.set_visible(area.width >= 495)
+        self.datecol.set_visible(area.width >= 540 and not 570 <= area.width < 630)
         self.search.set_visible(area.width >= 440 or self.search.has_focus() or bool(self.search.get_text()))
+        self.address.set_visible(area.width >= 440 or not self.search.get_visible())
 
     def dispose_page(self, *_):
         self.alive = False
@@ -223,11 +227,24 @@ class Folder(Gtk.Box):
         if 0 <= h.index + step < len(h.paths):
             self.load(h.paths[h.index + step], step)
 
-    def reload(self):
-        if self.alive:
-            self.load(self.history.path)
+    def submit_address(self, entry):
+        try:
+            self.load(address_target(self.history.path, entry.get_text()))
+        except ValueError as err:
+            self.count.set_text(str(err))
 
-    def load(self, path, step=0):
+    def reset_address(self):
+        self.address.set_text(str(self.history.path))
+        self.address.set_position(-1)
+        self.tree.grab_focus()
+        self.update_count()
+
+    def reload(self):
+        if self.alive and not self.navigating:
+            self.load(self.history.path, refresh=True)
+
+    def load(self, path, step=0, refresh=False):
+        self.navigating = not refresh
         self.serial += 1
         token = self.serial
         self.count.set_text("Läser …")
@@ -240,16 +257,23 @@ class Folder(Gtk.Box):
         def loaded(result):
             if not self.alive or token != self.serial:
                 return
+            self.navigating = False
             folder, rows = result
             self.cancel_monitor()
             if folder != self.history.path:
                 self.search.set_text("")
+                if self.get_allocated_width() < 440:
+                    self.search.hide()
+                    self.address.show()
                 self.tree.get_selection().unselect_all()
             self.history.go(folder, step)
             self.back.set_sensitive(self.history.index > 0)
             self.forward.set_sensitive(self.history.index + 1 < len(self.history.paths))
-            self.address.set_text(str(folder))
-            self.address.set_position(-1)
+            if not refresh:
+                self.address.set_text(str(folder))
+                self.address.set_position(-1)
+                if self.address.has_focus() or self.search.has_focus():
+                    self.tree.grab_focus()
             self.address.set_tooltip_text(str(folder))
             self.win.caption(self, "Hem" if folder == HOME else folder.name or "/")
             for target, btn in self.links.items():
@@ -264,8 +288,10 @@ class Folder(Gtk.Box):
 
         def failed(err):
             if self.alive and token == self.serial:
+                self.navigating = False
                 self.count.set_text("Kunde inte läsa mappen")
-                self.address.set_text(str(self.history.path))
+                if not refresh:
+                    self.address.set_text(str(self.history.path))
                 message(self.win, str(err))
         run_async(fetch, loaded, failed)
 
@@ -315,20 +341,45 @@ class Folder(Gtk.Box):
 
     def update_count(self):
         n = len(self.store)
-        self.count.set_text(f"{n} objekt" if n else ("Inga träffar" if self.rows else "Tom mapp"))
+        if self.needle:
+            text = f"{n} av {len(self.listing)} objekt" if n else "Inga träffar"
+        else:
+            text = f"{n} objekt" if n else "Tom mapp"
+        self.count.set_text(text)
 
     def selected(self):
         model, idx = self.tree.get_selection().get_selected()
         return self.history.path / model[idx][4] if idx else None
 
+    def open_match(self, *_):
+        # Enter can arrive before GtkSearchEntry's delayed search-changed.
+        self.refilter()
+        if self.needle and len(self.store):
+            self.open_path(self.store[0][4])
+
+    def search_key(self, entry, event):
+        if event.keyval != Gdk.KEY_Down:
+            return False
+        self.refilter()
+        if len(self.store):
+            self.tree.grab_focus()
+            self.tree.set_cursor(Gtk.TreePath.new_first())
+        return True
+
     def find(self):
+        if self.get_allocated_width() < 440:
+            self.address.hide()
         self.search.show()
         self.search.grab_focus()
         self.search.select_region(0, -1)
 
     def clear_search(self):
         self.search.set_text("")
+        self.refilter()
         self.tree.grab_focus()
+        if self.get_allocated_width() < 440:
+            self.search.hide()
+            self.address.show()
 
     def open_path(self, name):
         path = self.history.path / name
@@ -444,24 +495,42 @@ class Settings(Gtk.Box):
     def __init__(self, win):
         super().__init__(orientation=Gtk.Orientation.VERTICAL)
         self.win = win
+        self.quick = add(self, box(space=6, cls="bar"))
+        add(self.quick, button("Till filer", win.files))
+        self.sections = add(self.quick, Gtk.ComboBoxText(), True)
+        self.sections.get_accessible().set_name("Inställningskategori")
         body = add(self, box(), True)
         side = box(True, cls="side")
-        sidebar = add(body, scroll(side))
+        sidebar = self.sidebar = add(body, scroll(side))
         sidebar.set_min_content_width(152)
         add(side, button("Till filer", win.files, side=True))
         add(side, Gtk.Separator())
         self.links = {}
         for title in ("Skrivbord", "Fönster", "Filer", "Program", "Bildskärm", "Ljud", "Nätverk", "System"):
+            self.sections.append(title, title)
             self.links[title] = add(side, button(title, lambda name=title: self.select(name), side=True))
+        self.sections.connect("changed", self.pick)
+        self.connect("size-allocate", self.layout_controls)
         self.content = box(True, space=7)
         self.content.set_border_width(18)
         self.sw = add(body, scroll(self.content, Gtk.PolicyType.AUTOMATIC), True)
         self.select("Skrivbord")
 
+    def layout_controls(self, _, area):
+        narrow = area.width < 540
+        self.sidebar.set_visible(not narrow)
+        self.quick.set_visible(narrow)
+
+    def pick(self, combo):
+        name = combo.get_active_id()
+        if name and name != self.current:
+            self.select(name)
+
     def row(self, title, widget):
         row = add(self.content, box(space=10, cls="setting"))
         text = add(row, label(title), True)
         text.set_line_wrap(True)
+        text.set_line_wrap_mode(Pango.WrapMode.WORD_CHAR)
         text.set_max_width_chars(34)
         widget.set_valign(Gtk.Align.CENTER)
         add(row, widget)
@@ -474,6 +543,7 @@ class Settings(Gtk.Box):
 
     def select(self, title):
         self.current = title
+        self.sections.set_active_id(title)
         for key, btn in self.links.items():
             mark(btn, "current", key == title)
         for w in self.content.get_children():
@@ -482,7 +552,9 @@ class Settings(Gtk.Box):
         def section(name):
             add(self.content, label(name, "section"))
         def app(name, command, *args):
-            self.row(name, button("Öppna", lambda: launch(self.win, command, *args)))
+            action = button("Öppna", lambda: launch(self.win, command, *args))
+            action.get_accessible().set_name("Öppna " + name)
+            self.row(name, action)
         if title == "Skrivbord":
             preview = add(self.content, box(space=8, cls="preview"))
             if not P["flat"]:
@@ -525,7 +597,8 @@ class Settings(Gtk.Box):
             app("LibreOffice Calc", "libreoffice", "--calc")
             app("Anteckningar", "mousepad")
             app("Snabbanteckning", "klart", "scratch")
-            section("Filer")
+            section("Webb och filer")
+            app("Firefox ESR", "firefox-esr")
             app("Thunar", "thunar", str(HOME))
         elif title == "Bildskärm":
             display = self.get_display()
@@ -540,7 +613,7 @@ class Settings(Gtk.Box):
             app("Wi-Fi och anslutningar", "foot", "nmtui")
             app("Sparade nätverk", "nm-connection-editor")
         else:
-            self.row("KLART OS", label("0.4 · Alfa"))
+            self.row("KLART OS", label("0.4 · Alfa 2"))
             self.row("Grundsystem", label(GLib.get_os_info("PRETTY_NAME") or "Linux"))
             self.row("Ledigt i hemkatalogen", label(GLib.format_size(shutil.disk_usage(HOME).free)))
             self.row("KLART-processens minne", button("Mät", self.measure))
@@ -589,7 +662,14 @@ def programs(win):
     bar = add(page, box(cls="bar"))
     search = add(bar, Gtk.SearchEntry(placeholder_text="Sök program"), True)
     items = Gtk.ListBox()
+    search.get_accessible().set_name("Sök program")
+    page.empty = label("Inga program hittades", "small")
+    page.empty.set_halign(Gtk.Align.CENTER)
+    page.empty.set_margin_top(24)
+    page.empty.show()
+    items.set_placeholder(page.empty)
     add(page, scroll(items), True)
+    page.items = items
     apps = sorted((a for a in Gio.AppInfo.get_all() if a.should_show()),
                   key=lambda a: a.get_display_name().casefold())
     for app in apps:
@@ -604,6 +684,7 @@ def programs(win):
         return search.get_text().strip().casefold() in row.app.get_display_name().casefold()
     items.set_filter_func(matches)
     search.connect("search-changed", lambda *_: items.invalidate_filter())
+    search.connect("stop-search", lambda *_: search.set_text(""))
     def start(_, row):
         try:
             row.app.launch([], launch_context(row.app))
@@ -676,6 +757,7 @@ class Explorer(Gtk.ApplicationWindow):
     def caption(self, page, title):
         page.title = title
         page.caption.set_text(title)
+        page.caption.set_tooltip_text(title)
         if page == self.current():
             self.switched(None, page, 0)
 
@@ -704,14 +786,21 @@ class Explorer(Gtk.ApplicationWindow):
         state = event.state & Gtk.accelerator_get_default_mod_mask()
         ctrl, alt, shift = Gdk.ModifierType.CONTROL_MASK, Gdk.ModifierType.MOD1_MASK, Gdk.ModifierType.SHIFT_MASK
         k = Gdk.keyval_to_lower(event.keyval)
-        if state == ctrl:
+        if state == (ctrl | shift) and k in (Gdk.KEY_Tab, Gdk.KEY_ISO_Left_Tab):
+            self.tabs.set_current_page((self.tabs.get_current_page()-1) % self.tabs.get_n_pages())
+        elif state == ctrl:
             if k == Gdk.KEY_t: self.duplicate()
             elif k == Gdk.KEY_n: self.app.window("files")
             elif k == Gdk.KEY_w: self.close_page(page)
             elif k == Gdk.KEY_comma: self.settings()
             elif k == Gdk.KEY_Tab: self.tabs.set_current_page((self.tabs.get_current_page()+1) % self.tabs.get_n_pages())
+            elif page.kind == "apps" and k == Gdk.KEY_f:
+                page.search.grab_focus()
+                page.search.select_region(0, -1)
             elif not isinstance(page, Folder): return False
             elif k == Gdk.KEY_l:
+                if not page.address.get_visible():
+                    page.clear_search()
                 page.address.grab_focus()
                 page.address.select_region(0, -1)
             elif k == Gdk.KEY_f:
@@ -727,11 +816,15 @@ class Explorer(Gtk.ApplicationWindow):
             elif state == alt and k == Gdk.KEY_Up: page.load(page.history.path.parent)
             elif state == (ctrl | shift) and k == Gdk.KEY_n: page.mkdir()
             elif state: return False
-            elif k == Gdk.KEY_Escape: page.clear_search()
+            elif k == Gdk.KEY_Escape:
+                if self.get_focus() == page.address:
+                    page.reset_address()
+                else:
+                    page.clear_search()
             elif k == Gdk.KEY_F5: page.reload()
             elif isinstance(self.get_focus(), Gtk.Entry): return False
-            elif k == Gdk.KEY_Delete: page.trash(page.selected())
-            elif k == Gdk.KEY_F2: page.rename(page.selected())
+            elif k == Gdk.KEY_Delete and self.get_focus() == page.tree: page.trash(page.selected())
+            elif k == Gdk.KEY_F2 and self.get_focus() == page.tree: page.rename(page.selected())
             else: return False
         else: return False
         return True

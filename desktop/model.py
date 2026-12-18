@@ -133,3 +133,13 @@ def memory_snapshot(path=Path("/proc/self/status")):
     except (OSError, ValueError):
         return {}
     return values
+
+
+def address_target(current, value):
+    """Treat the entry as a path, never a command. Spaces are part of names."""
+    if not value:
+        raise ValueError("Ange en sökväg.")
+    try:
+        return current / Path(value).expanduser()
+    except RuntimeError as err:
+        raise ValueError("Hemkatalogen kunde inte hittas.") from err

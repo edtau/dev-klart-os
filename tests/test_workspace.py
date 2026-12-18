@@ -161,3 +161,12 @@ class Workspace(unittest.TestCase):
                 call.assert_called_with(["libreoffice", "--" + mode])
             self.assertEqual(launch("writer; exit"), 2)
             self.assertEqual(call.call_count, 2)
+
+    def test_address_keeps_literal_names_and_resolves_home(self):
+        target = M["address_target"]
+        self.assertEqual(target(self.root, "~/Dokument"), Path.home() / "Dokument")
+        self.assertEqual(target(self.root, "/tmp/test"), Path("/tmp/test"))
+        self.assertEqual(target(self.root, " fil; $test "), self.root / " fil; $test ")
+        for text in ("", "~klart-nonexistent-account-0987654/test"):
+            with self.assertRaises(ValueError):
+                target(self.root, text)

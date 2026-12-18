@@ -7,7 +7,7 @@ from unittest.mock import Mock, patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "desktop"))
 import ui
-from ui import GLib, Gtk, HOME
+from ui import GLib, Gtk, HOME, Gdk
 
 assert HOME == Path("/home/klart") and ui.os.getuid() != 0 and ui.os.environ.get("WLR_BACKENDS") == "headless"
 app = ui.Session()
@@ -64,6 +64,29 @@ def check():
     win.resize(876, 573)
     wait(lambda: home.get_allocated_width() > 800, "restore width")
     print("PASS search and menu spacing at desktop and half width")
+    home.address.grab_focus()
+    home.address.set_text("Projekt/ej färdig")
+    old_monitor = home.monitor
+    home.reload()
+    wait(lambda: home.monitor != old_monitor, "refresh")
+    assert home.address.get_text() == "Projekt/ej färdig"
+    home.reset_address()
+    assert home.address.get_text() == str(HOME)
+    home.address.set_text("~klart-nonexistent-account-0987654/test")
+    home.address.emit("activate")
+    assert "Hemkatalogen" in home.count.get_text()
+    home.reset_address()
+    home.find()
+    home.search.set_text("projekt")
+    with patch.object(home, "open_path") as opened:
+        home.search.emit("activate")
+        opened.assert_called_once_with("Projekt")
+    assert home.count.get_text().startswith("1 av ")
+    assert home.search_key(home.search, Mock(keyval=Gdk.KEY_Down))
+    assert home.selected() == HOME / "Projekt"
+    home.clear_search()
+    assert len(home.store) == len(home.listing)
+    print("PASS address edit, invalid home, immediate Enter, Down and reset")
     win.duplicate()
     work = win.current()
     ready(work)
@@ -116,6 +139,33 @@ def check():
     frame("system")
     settings.select("Program")
     frame("app-settings")
+    win.resize(380, 610)
+    wait(lambda: settings.quick.get_mapped() and not settings.sidebar.get_visible()
+         and settings.get_allocated_width() <= 400, "compact settings")
+    for section in settings.links:
+        settings.sections.set_active_id(section)
+        assert settings.current == section
+    settings.sections.set_active_id("Program")
+    frame("narrow-settings")
+    assert settings.sw.get_hadjustment().get_upper() <= settings.sw.get_allocated_width() + 1
+    theme_switch = next(w for row in settings.content.get_children() if isinstance(row, Gtk.Box)
+                        for w in row.get_children() if isinstance(w, Gtk.Switch))
+    for value in (False, True):
+        theme_switch.set_active(value)
+        wait(lambda: ui.P["app_theme"] == value, "change program theme")
+        assert ui.Preferences(ui.PREFS.path).values["app_theme"] == value
+    win.tabs.set_current_page(1)
+    wait(lambda: work.get_allocated_width() <= 400, "compact folder")
+    work.find()
+    work.search.set_text("ändr")
+    wait(lambda: len(work.store)==1 and not work.address.get_visible(), "compact search")
+    frame("narrow-search")
+    work.clear_search()
+    assert work.address.get_visible()
+    win.settings()
+    win.resize(876,573)
+    wait(lambda: settings.sidebar.get_mapped() and not settings.quick.get_visible(), "full settings")
+    print("PASS compact categories, saved theme toggle and narrow file search")
     settings.select("Skrivbord")
     controls = [w for row in settings.content.get_children() if isinstance(row, Gtk.Box)
                 for w in row.get_children() if isinstance(w, Gtk.Switch)]
@@ -135,6 +185,9 @@ def check():
         apps = win.page("apps")
     apps.search.set_text("ingen träff")
     apps.search.emit("activate")
+    wait(lambda: apps.empty.get_mapped(), "missing no-match message")
+    apps.search.emit("stop-search")
+    wait(lambda: not apps.empty.get_mapped() and apps.search.get_text() == "", "reset programs")
     apps.search.set_text("term")
     apps.search.emit("activate")
     terminal.launch.assert_called_once_with([], None)
