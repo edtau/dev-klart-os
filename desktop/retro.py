@@ -111,7 +111,8 @@ def command(path, home=Path.home(), which=None, shared=Path("/usr/share/vice")):
     return system.command(path.resolve())
 
 
-def main(argv, run=os.execvp, tell=print):
+def main(argv, run=os.execvp, tell=print, show=print):
+    """tell explains a problem to the user. show prints the --dry-run command."""
     dry = argv[:1] == ["--dry-run"]
     args = argv[1:] if dry else argv
     if len(args) != 1:
@@ -123,7 +124,7 @@ def main(argv, run=os.execvp, tell=print):
         tell(str(err))
         return 1
     if dry:
-        tell(" ".join(cmd))
+        show(" ".join(cmd))
         return 0
     run(find(cmd[0]) or cmd[0], cmd)
     return 0

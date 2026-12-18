@@ -102,7 +102,7 @@ class Commands(TestCase):
         nes.write_bytes(b"x")
         with patch("shutil.which", EVERYTHING), patch.object(retro, "command",
                                                             lambda p: retro.System.command(retro.BY_EXTENSION["nes"], p)):
-            self.assertEqual(retro.main(["--dry-run", str(nes)], tell=said.append), 0)
+            self.assertEqual(retro.main(["--dry-run", str(nes)], tell=said.append, show=said.append), 0)
             self.assertEqual(retro.main([str(nes)], run=lambda *a: started.append(a), tell=said.append), 0)
         self.assertIn("retroarch -L", said[0])
         self.assertEqual(started[0][0], "/usr/bin/retroarch")
