@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['desktop/**', 'live/config/includes.chroot/**', 'tests/extras.sh', '.github/workflows/extras.yml', 'live/config/package-lists/**']
+    paths: ['desktop/**', 'live/config/includes.chroot/**', 'tests/extras.sh', 'tests/print_loopback.py', '.github/workflows/extras.yml', 'live/config/package-lists/**']
 permissions:
   contents: read
 jobs:
@@ -43,6 +43,7 @@ jobs:
           /usr/sbin/cupsd
           lpstat -r | grep 'scheduler is running'
           echo "PASS CUPS configuration and local print scheduler"
+          timeout 50 python3 tests/print_loopback.py
           export LANG=C.UTF-8
           runuser -p -u klart -- dbus-run-session -- timeout 100 labwc -C /tmp/labtest -s "bash $PWD/tests/extras.sh"
           test -f evidence/probe-ok
