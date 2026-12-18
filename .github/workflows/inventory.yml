@@ -43,17 +43,21 @@ jobs:
           sudo apt-get update -qq
           sudo apt-get install -y --no-install-recommends xorriso squashfs-tools
           xorriso -osirrox on -indev dist/klart-os-trixie-amd64.iso -extract /live/filesystem.squashfs fs.squashfs
-          unsquashfs -no-xattrs -d root fs.squashfs var/lib/dpkg/status usr/share/applications usr/lib/libreoffice/share/xdg usr/bin usr/sbin usr/local/bin usr/local/sbin usr/games usr/lib/x86_64-linux-gnu/libexec usr/libexec
+          unsquashfs -no-xattrs -d root fs.squashfs var/lib/dpkg/status usr/share/applications usr/lib/libreoffice/share/xdg usr/lib/libreoffice/program/soffice usr/lib/firefox-esr/firefox-esr usr/bin usr/sbin usr/local/bin usr/local/sbin usr/games usr/lib/x86_64-linux-gnu/libexec usr/libexec
           cmp root/var/lib/dpkg/status dist/packages.status
           python3 scripts/inventory root inventory
           cp dist/SHA256SUMS dist/build.txt inventory/
           for table in inventory/*.tsv; do
             gzip -nc "$table" | base64 -w 2048 | sed "s/^/TABLE-$(basename "$table") /"
           done
-          for command in labwc foot fuzzel firefox-esr thunar mousepad libreoffice swriter scalc nm-connection-editor nmtui pavucontrol wdisplays swaybg swaylock klart; do
+          for command in labwc foot fuzzel firefox-esr thunar mousepad libreoffice nm-connection-editor nmtui pavucontrol wdisplays swaybg swaylock klart; do
             test -x "root/usr/bin/$command" || test -L "root/usr/bin/$command" || { echo "Missing $command"; exit 1; }
           done
-          find root/usr -name '*polkit*agent*' -print
+          test -x root/usr/lib/x86_64-linux-gnu/libexec/polkit-kde-authentication-agent-1
+          test -x root/usr/lib/firefox-esr/firefox-esr
+          test -x root/usr/lib/libreoffice/program/soffice
+          grep -F "libreoffice --writer" inventory/program.tsv
+          grep -F "libreoffice --calc" inventory/program.tsv
       - uses: actions/upload-artifact@v4
         with:
           name: inventory-${{ github.run_number }}
