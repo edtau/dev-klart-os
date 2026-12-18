@@ -81,7 +81,7 @@ def exercise():
     sp.run(["wlrctl","pointer","click","left"], check=True)
     time.sleep(.5)
     shot().save("evidence/after-click.png")
-    send("-M","ctrl","-k","l","-m","ctrl")
+    send("-M","ctrl","-s","100","-k","l","-s","100","-m","ctrl")
     send("/tmp")
     shot().save("evidence/typed.png")
     send("-k","Return")
