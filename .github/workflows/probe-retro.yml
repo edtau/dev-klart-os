@@ -10,7 +10,7 @@ jobs:
     container: debian:trixie
     steps:
       - run: |
-          set -u
+          set +e -u
           sed -i 's/^Components: main$/Components: main contrib/' /etc/apt/sources.list.d/debian.sources
           apt-get update -qq
           before=$(df --output=used / | tail -1)
@@ -19,8 +19,9 @@ jobs:
           grep -E "^(Get|Setting up)" /tmp/apt.log | grep -ciE "qt|kf5" ; grep -oE "Setting up [^ ]+" /tmp/apt.log | sort | head -400 | tr '\n' ' ' | head -c 6000; echo
           echo "== vice desktop files"; dpkg -L vice | grep '\.desktop$'
           echo "== README.ROMs"; sed -n 1,60p /usr/share/doc/vice/README.ROMs
-          echo "== vice sysfile"; x64sc -help 2>&1 | grep -iE "autostart|cartcrt|sound|warp|limitcycles|exitscreenshot|console|-default" | head -20
-          echo "== fs-uae"; fs-uae --version 2>&1 | head -3; strings /usr/bin/fs-uae | grep -i -m5 aros; ls /usr/share/fs-uae 2>/dev/null | head
+          echo "== vice sysfile"; x64sc -help 2>&1 | tee /tmp/vh | grep -iE "autostart|cartcrt|sound|warp|limitcycles|exitscreenshot|console|-default" | head -20
+          head -5 /tmp/vh; ls ~/.local/share/vice /usr/share/vice 2>&1 | head
+          echo "== fs-uae"; fs-uae --version 2>&1 | head -3; grep -a -o -i -m3 "aros[a-z0-9 .-]\{0,30\}" /usr/bin/fs-uae | head -3; ls /usr/share/fs-uae 2>/dev/null | head
           echo "== hatari"; dpkg -L hatari | grep -iE 'tos|bin/' | head; hatari --help 2>&1 | grep -iE "headless|run-vbls|disk-a|fast-forward|sound|tos" | head
           echo "== stella"; dpkg -L stella | grep -E 'bin/|desktop'
           echo "== blastem"; dpkg -L blastem | grep -E 'bin/|desktop'
