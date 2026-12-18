@@ -1,0 +1,68 @@
+#!/bin/bash
+# This test deliberately breaks a package. Only run inside a fresh, disposable container.
+set -euo pipefail
+test "${KLART_TEST_DISPOSABLE:-}" = 1 && test -f /.dockerenv && test "$PWD" = /tmp || exit 1
+export LC_ALL=C
+apt-get update -qq
+apt-get install -y --no-install-recommends apt-utils gnupg dpkg-repack /src/build/previous/*.deb
+previous=$(dpkg-query -W -f='${Version}' klart-desktop)
+test "$previous" = '0.4.0~alpha3'
+version=$(cat /src/packaging/VERSION)
+check_version() {
+    test "$(dpkg-query -W -f='${Version}' klart-desktop)" = "$1"
+    test "$(dpkg-query -W -f='${db:Status-Status}' klart-desktop)" = installed
+    grep -q 'lokalt val' /etc/xdg/labwc/autostart
+    cmp /home/lab/.local/share/klart/scratch.txt /tmp/expected
+}
+echo '# lokalt val' >> /etc/xdg/labwc/autostart
+mkdir -p /home/lab/.local/share/klart
+printf 'ÅÄÖ\n' > /tmp/expected
+cp /tmp/expected /home/lab/.local/share/klart/scratch.txt
+export GNUPGHOME=$(mktemp -d)
+trap 'gpgconf --kill all || true; rm -rf "$GNUPGHOME"' EXIT
+gpg --batch --pinentry-mode loopback --passphrase '' --quick-generate-key 'KLART CI <ci@example.invalid>' ed25519 sign 1d
+fingerprint=$(gpg --with-colons --list-keys | awk -F: '$1=="fpr"{print $10; exit}')
+update() { python3 -I /src/packaging/klart-update "$@"; }
+publish() { bash /src/scripts/publish-apt "$1" "$2" "$fingerprint"; }
+publish "$(echo /src/build/packages/*.deb)" /tmp/feed
+if update configure file:///tmp/feed /tmp/feed/klart.gpg 0000000000000000000000000000000000000000; then exit 1; fi
+test ! -f /etc/klart/updates.sources
+update configure file:///tmp/feed /tmp/feed/klart.gpg "$fingerprint"
+cp feed/InRelease original-release
+sed -i 's/Origin: KLART/Origin: Invalid/' feed/InRelease
+if update apply; then exit 1; fi
+check_version "$previous"
+echo "PASS wrong key and modified release rejected"
+mv original-release feed/InRelease
+cp feed/klart-desktop.deb original-deb
+printf 'corrupt' >> feed/klart-desktop.deb
+if update apply; then exit 1; fi
+check_version "$previous"
+echo "PASS corrupt package rejected before upgrade"
+mv original-deb feed/klart-desktop.deb
+update apply
+check_version "$version"
+test -x /usr/sbin/klart-update
+test -x /usr/bin/klart-hardware
+/usr/bin/klart-hardware --json
+/usr/sbin/klart-update status
+/usr/sbin/klart-update apply
+check_version "$version"
+echo "PASS signed upgrade $previous to $version and no-op on repeat"
+/usr/sbin/klart-update rollback
+check_version "$previous"
+test -f /var/lib/klart-update/paused
+if update apply; then exit 1; fi
+echo 'PASS explicit rollback, pause and retained note and configuration'
+update resume
+dpkg-deb -R /src/build/packages/*.deb /tmp/broken
+printf '#!/bin/sh\nexit 1\n' > /tmp/broken/DEBIAN/postinst
+chmod 755 /tmp/broken/DEBIAN/postinst
+dpkg-deb --build --root-owner-group /tmp/broken /tmp/broken.deb
+publish /tmp/broken.deb /tmp/other
+update configure file:///tmp/other /tmp/other/klart.gpg "$fingerprint"
+if update apply; then exit 1; fi
+test -f /var/lib/klart-update/paused
+check_version "$previous"
+test -z "$(dpkg --audit)"
+echo "PASS automatic rollback after failed postinst, clean package state and retained data"

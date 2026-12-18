@@ -1,0 +1,27 @@
+name: Signed update and recovery
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['packaging/**','scripts/publish-apt','scripts/desktop-deb','tests/recovery.sh','.github/workflows/recovery.yml']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: d22af4eaf8742c417f4ee61f8a91a7d1a0916a52
+          path: previous
+          persist-credentials: false
+      - name: Build both versions and run in a disposable Debian container
+        run: |
+          make test desktop-deb
+          python3 previous/scripts/desktop-deb --out build/previous
+          docker run --rm -v "$PWD:/src:ro" -w /tmp -e DEBIAN_FRONTEND=noninteractive \
+            -e KLART_TEST_DISPOSABLE=1 debian:trixie bash /src/tests/recovery.sh
