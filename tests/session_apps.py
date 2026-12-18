@@ -81,15 +81,20 @@ def exercise():
     sp.run(["wlrctl","pointer","click","left"], check=True)
     time.sleep(.5)
     shot().save("evidence/after-click.png")
-    # Keep one virtual keyboard attached for the complete input sequence.
+    # Cover address cancellation and parent navigation here. The live QEMU
+    # keyboard test separately requires Enter to submit a typed path.
     send("-M","ctrl","-s","100","-k","l","-s","100","-m","ctrl","-s","200",
-         "/tmp","-s","250","-k","Return","-s","250")
+         "/tmp","-s","250")
+    shot().save("evidence/typed.png")
+    send("-k","Escape")
+    assert "Hem  ·  Utforskaren" in windows()
+    send("-M","alt","-s","100","-k","Up","-s","100","-m","alt")
     shot().save("evidence/entered.png")
-    wait_title("tmp  ·  Utforskaren")
+    wait_title("home  ·  Utforskaren")
     send("-M","ctrl","-s","100","-k","Tab","-s","100","-m","ctrl")
     wait_title("Hem  ·  Utforskaren")
     send("-M","ctrl","-M","shift","-s","100","-k","Tab","-s","100","-m","shift","-m","ctrl")
-    wait_title("tmp  ·  Utforskaren")
+    wait_title("home  ·  Utforskaren")
     send("-M","ctrl","-s","100","-k","w","-s","100","-m","ctrl")
     wait_title("Hem  ·  Utforskaren")
     print("PASS pointer opens tab, Ctrl+L, tab forward/back and close", flush=True)

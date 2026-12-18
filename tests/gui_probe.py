@@ -90,7 +90,8 @@ def check():
     win.duplicate()
     work = win.current()
     ready(work)
-    work.load(HOME / "Projekt")
+    work.address.set_text("Projekt")
+    work.address.emit("activate")
     wait(lambda: work.history.path.name == "Projekt", "open")
     assert home.history.path == HOME
     source = HOME / "Läs mig.txt"
