@@ -1,0 +1,50 @@
+name: Desktop applications
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['desktop/**', 'live/config/includes.chroot/**', 'tests/session_apps.py', '.github/workflows/apps.yml']
+permissions:
+  contents: read
+jobs:
+  session:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    container: debian:trixie
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install native Wayland test dependencies
+        run: |
+          apt-get update -qq
+          DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+            labwc foot fuzzel swaybg dbus-daemon dbus-x11 python3-gi gir1.2-gtk-3.0 \
+            gir1.2-gtklayershell-0.1 gir1.2-libxfce4windowing-0.0 adwaita-icon-theme \
+            fonts-dejavu-core wtype wlrctl grim python3-pil xdg-user-dirs firefox-esr mousepad thunar
+      - name: Run Labwc without a physical display
+        run: |
+          useradd -m -s /bin/bash klart
+          mkdir -p /tmp/seat evidence
+          chown klart:klart /tmp/seat evidence
+          chmod 700 /tmp/seat
+          export XDG_RUNTIME_DIR=/tmp/seat HOME=/home/klart XDG_SESSION_TYPE=wayland
+          export WLR_BACKENDS=headless WLR_RENDERER=pixman WLR_LIBINPUT_NO_DEVICES=1
+          export GDK_BACKEND=wayland NO_AT_BRIDGE=1
+          export KLART_SOURCE="$PWD"
+          mkdir -p /tmp/labtest
+          cp live/config/includes.chroot/etc/xdg/labwc/* /tmp/labtest/
+          : > /tmp/labtest/autostart
+          ln -s "$PWD/desktop" /usr/share/klart
+          install -d /usr/share/themes/KLART/gtk-3.0
+          install -m644 applications/*.css /usr/share/themes/KLART/gtk-3.0/
+          install -m755 live/config/includes.chroot/usr/local/bin/klart /usr/bin/klart
+          export MOZ_ENABLE_WAYLAND=1 LANG=C.UTF-8
+          runuser -p -u klart -- dbus-run-session -- timeout 160 labwc -C /tmp/labtest -s "python3 -Bu $PWD/tests/session_apps.py"
+          test -f evidence/probe-ok
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: apps-evidence
+          path: evidence/
+          retention-days: 7
