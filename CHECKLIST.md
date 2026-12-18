@@ -52,7 +52,8 @@ En bock för källkod betyder att filen finns i förvaret. Ett godkänt startpro
 
 ## 5. Fortsatt utveckling
 
-- [ ] Sök lokalt utan att vänta på långsamma kataloger. Lägg till exkludering och indexkontroll.
+- [x] Sök lokalt utan att vänta på långsamma kataloger. Lägg till exkludering och indexkontroll. Filnamnsindex med valbara mappar, händelsestyrd uppdatering och borttagning när sökningen stängs av.
+- [ ] Mät Super + Mellanslag med index enligt kapitel 8 på referensdatorn. Jämför med 0.5 Alfa 1.
 - [x] Prova reversibelt fokusläge och Super + 4 med två mappar och en terminal.
 - [ ] Prova miniatyrer med integritetsskydd och frigöring vid låsning.
 - [ ] Lägg till diagnostik, dynamiska snabbval och kontroll över notiser.

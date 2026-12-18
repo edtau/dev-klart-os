@@ -12,7 +12,7 @@ ROOT = Path(__file__).resolve().parents[1]
 BASE = ROOT / "live/config/includes.chroot"
 CONF = ("etc/profile.d/klart.sh", "etc/xdg/labwc/autostart",
         "etc/xdg/labwc/themerc-override", "etc/xdg/labwc/menu.xml", "etc/xdg/labwc/rc.xml")
-ASSETS = ("ui.py", "model.py", "klart.css", "gryning.png")
+ASSETS = ("ui.py", "model.py", "findex.py", "klart.css", "gryning.png")
 THEMES = {f"usr/share/themes/KLART/gtk-3.0/{name}": name
           for name in ("gtk.css", "gtk-dark.css", "gtk-office-dark.css", "chrome.css")}
 THEMES["usr/lib/libreoffice/share/registry/klart.xcd"] = "klart.xcd"

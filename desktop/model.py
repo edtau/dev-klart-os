@@ -5,26 +5,41 @@ from pathlib import Path
 import tempfile
 
 DEFAULTS = dict(dark=False, app_theme=True, hidden=False, compact=False, titles=True,
-                right=False, wallpaper="", flat=False, motion=False)
+                right=False, wallpaper="", flat=False, motion=False,
+                index_files=True, index_folders=[])
+FOLDERS = 32
+
+
+def valid(key, value):
+    default = DEFAULTS[key]
+    if type(value) is not type(default):
+        return False
+    if isinstance(value, str):
+        return "\0" not in value
+    if isinstance(value, list):
+        return len(value) <= FOLDERS and all(
+            isinstance(v, str) and v.startswith("/") and "\0" not in v and v.isprintable()
+            for v in value)
+    return True
 
 
 class Preferences:
     def __init__(self, path):
         self.path = path
-        self.values = DEFAULTS.copy()
+        self.values = {k: list(v) if isinstance(v, list) else v for k, v in DEFAULTS.items()}
         try:
             raw = json.loads(path.read_text(encoding="utf-8"))
         except (OSError, ValueError):
             return
         if isinstance(raw, dict):
-            for key, default in DEFAULTS.items():
+            for key in DEFAULTS:
                 value = raw.get(key)
-                if type(value) is type(default) and (not isinstance(value, str) or "\0" not in value):
+                if valid(key, value):
                     self.values[key] = value
 
     def change(self, **updates):
         for key, value in updates.items():
-            if key not in DEFAULTS or type(value) is not type(DEFAULTS[key]):
+            if key not in DEFAULTS or not valid(key, value):
                 raise ValueError(key)
         new = {**self.values, **updates}
         self.path.parent.mkdir(parents=True, mode=0o700, exist_ok=True)

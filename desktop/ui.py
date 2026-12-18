@@ -13,7 +13,8 @@ import gi
 gi.require_version("Gtk", "3.0")
 gi.require_version("Gdk", "3.0")
 from gi.repository import Gtk, Gdk, Gio, GLib, GdkPixbuf, Pango
-from model import Preferences, History, child, read_folder, focus_targets, shelf_title, app_environment, memory_snapshot, address_target, transfer
+import findex
+from model import FOLDERS, Preferences, History, child, read_folder, focus_targets, shelf_title, app_environment, memory_snapshot, address_target, transfer
 
 HERE = Path(__file__).resolve().parent
 HOME = Path.home()
@@ -624,6 +625,25 @@ class Settings(Gtk.Box):
             self.toggle("Kompakta rader", "compact")
             self.row("Hemkatalog", label(str(HOME), "small", 22))
             app("Papperskorg", "thunar", "trash:///")
+            section("Sök med Super + Mellanslag")
+            self.toggle("Sök efter filnamn", "index_files")
+            folders = P["index_folders"]
+            for folder in folders:
+                drop = button("Ta bort", lambda f=folder: self.drop_folder(f))
+                drop.get_accessible().set_name("Ta bort " + folder)
+                self.row(folder, drop)
+            if not folders:
+                self.row("Hela hemkatalogen", label("Standard", "small"))
+            self.row("Fler mappar" if folders else "Bara vissa mappar",
+                     button("Lägg till …" if folders else "Välj …", self.add_folder))
+            self.index_label = label("", "small")
+            self.row("Filindex", button("Uppdatera nu", self.reindex))
+            add(self.content, self.index_label)
+            note = add(self.content, label("Bara filnamn sparas, aldrig innehåll. Dolda mappar, länkar, "
+                                          "node_modules och __pycache__ hoppas över.", "small"))
+            note.set_line_wrap(True)
+            note.set_max_width_chars(46)
+            self.index_status()
         elif title == "Program":
             self.toggle("Använd KLART-temat i program", "app_theme")
             note = add(self.content, label("Starta om programmet efter ett temabyte. "
@@ -657,7 +677,7 @@ class Settings(Gtk.Box):
             app("Bluetooth-enheter", "blueman-manager")
             app("Skrivare", "system-config-printer")
         else:
-            self.row("KLART OS", label("0.5 · Alfa 1"))
+            self.row("KLART OS", label("0.5 · Alfa 2"))
             self.row("Grundsystem", label(GLib.get_os_info("PRETTY_NAME") or "Linux"))
             self.row("Ledigt i hemkatalogen", label(GLib.format_size(shutil.disk_usage(HOME).free)))
             self.row("KLART-processens minne", button("Mät", self.measure))
@@ -671,6 +691,49 @@ class Settings(Gtk.Box):
             app("Ström", "klart", "power")
         self.content.show_all()
         self.sw.get_vadjustment().set_value(0)
+
+    def index_status(self):
+        if self.current != "Filer" or self.index_label.get_parent() is None:
+            return False
+        watcher = self.win.app.indexer
+        if not P["index_files"]:
+            text = "Filsökning är avstängd. Inget index sparas."
+        elif watcher is None:
+            text = "Indexet uppdateras medan skrivbordet körs."
+        elif watcher.error is not None:
+            text = "Indexet kunde inte uppdateras: " + str(watcher.error)
+        elif watcher.count is None:
+            text = "Indexet byggs …"
+        else:
+            text = f"{watcher.count:,} filnamn i indexet".replace(",", " ")
+            if watcher.count >= findex.LIMIT:
+                text += ". Gränsen är nådd. Välj färre mappar."
+        self.index_label.set_text(text)
+        return bool(watcher and watcher.running)
+
+    def reindex(self):
+        if self.win.app.indexer and P["index_files"]:
+            self.win.app.indexer.rebuild()
+            self.index_status()
+            GLib.timeout_add(400, self.index_status)
+
+    def add_folder(self):
+        if len(P["index_folders"]) >= FOLDERS:
+            message(self.win, f"Högst {FOLDERS} mappar kan väljas.")
+            return
+        picker = Gtk.FileChooserDialog(title="Välj mapp för filsökning", transient_for=self.win,
+                                       action=Gtk.FileChooserAction.SELECT_FOLDER, modal=True)
+        picker.add_buttons("Avbryt", Gtk.ResponseType.CANCEL, "Välj", Gtk.ResponseType.OK)
+        picker.set_current_folder(str(HOME))
+        folder = picker.get_filename() if picker.run() == Gtk.ResponseType.OK else None
+        picker.destroy()
+        if folder and folder.isprintable() and folder not in P["index_folders"]:
+            if self.win.app.change(index_folders=[*P["index_folders"], folder]):
+                self.select("Filer")
+
+    def drop_folder(self, folder):
+        if self.win.app.change(index_folders=[f for f in P["index_folders"] if f != folder]):
+            self.select("Filer")
 
     def measure(self):
         sample = memory_snapshot()
@@ -970,7 +1033,7 @@ class Desktop:
 class Session(Gtk.Application):
     def __init__(self):
         super().__init__(application_id="se.klart.Workspace", flags=Gio.ApplicationFlags.HANDLES_COMMAND_LINE)
-        self.last = self.copied = self.desktop = self.bg = None
+        self.last = self.copied = self.desktop = self.bg = self.indexer = None
         self.transferring = False
 
     def do_startup(self):
@@ -987,7 +1050,34 @@ class Session(Gtk.Application):
             previous.terminate()
             previous.wait()
 
+    def start_index(self):
+        names = {Gio.FileMonitorEvent.CREATED, Gio.FileMonitorEvent.DELETED, Gio.FileMonitorEvent.RENAMED,
+                 Gio.FileMonitorEvent.MOVED_IN, Gio.FileMonitorEvent.MOVED_OUT}
+
+        def monitor(path, callback):
+            try:
+                watch = Gio.File.new_for_path(str(path)).monitor_directory(Gio.FileMonitorFlags.WATCH_MOVES, None)
+            except GLib.Error:
+                return Gio.Cancellable()
+            watch.connect("changed", lambda _w, _f, _o, event: event in names and callback())
+            return watch
+
+        self.indexer = findex.Watcher(findex.index_path(HOME), monitor, GLib.timeout_add,
+                                      GLib.source_remove, lambda work, done: run_async(work, done, done))
+        self.index()
+
+    def index(self):
+        if self.indexer:
+            self.indexer.configure(P["index_files"], findex.roots(P["index_folders"], HOME))
+        elif not P["index_files"]:
+            try:
+                findex.remove(findex.index_path(HOME))
+            except OSError as err:
+                message(self.last, str(err))
+
     def do_shutdown(self):
+        if self.indexer:
+            self.indexer.cancel()
         if self.bg and self.bg.poll() is None:
             self.bg.terminate()
         Gtk.Application.do_shutdown(self)
@@ -999,6 +1089,8 @@ class Session(Gtk.Application):
             message(self.last, str(err))
             return False
         style()
+        if "index_files" in updates or "index_folders" in updates:
+            self.index()
         if self.desktop:
             if "flat" in updates or "wallpaper" in updates:
                 self.set_background()
@@ -1040,6 +1132,7 @@ class Session(Gtk.Application):
             if not self.desktop:
                 self.set_background()
                 self.desktop = Desktop()
+                self.start_index()
                 self.hold()
         elif mode == "layout":
             self.layout()

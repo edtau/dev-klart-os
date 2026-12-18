@@ -11,6 +11,7 @@ swaybg -i "$KLART_SOURCE/desktop/gryning.png" -m fill &
 backdrop=$!
 python3 -B tests/gui_bench.py previous 0.3
 python3 -B tests/gui_bench.py . 0.5
+python3 -B tests/search_bench.py
 python3 -B tests/gui_probe.py > evidence/probe.log 2>&1 || { cat evidence/probe.log; exit 1; }
 cat evidence/probe.log
 if grep -E 'Traceback|CRITICAL|Error:' evidence/probe.log; then exit 1; fi

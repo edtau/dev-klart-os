@@ -49,6 +49,17 @@ def file_entries(home, limit=2000):
             return
 
 
+def file_choices(home, values, env=os.environ):
+    """Names from the local index. A small bounded walk is used only before the first index."""
+    if not values.get("index_files", True):
+        return {}
+    import findex
+    files = findex.read(findex.index_path(home, env))
+    if files is None:
+        return dict(file_entries(home))
+    return {title: ("xdg-open", name) for title, name in findex.labels(files, home).items()}
+
+
 def save_note(path, value):
     path.parent.mkdir(parents=True, mode=0o700, exist_ok=True)
     fd, tmp = tempfile.mkstemp(dir=path.parent)
@@ -120,11 +131,15 @@ def scratch():
     return app.run(["klart-scratch"])
 
 
-def program_style(command):
-    from model import Preferences, app_environment
+def preferences():
+    from model import Preferences
     from gi.repository import GLib
-    prefs = Preferences(Path(GLib.get_user_config_dir()) / "klart/preferences.json")
-    os.environ.update(app_environment(command, prefs.values))
+    return Preferences(Path(GLib.get_user_config_dir()) / "klart/preferences.json").values
+
+
+def program_style(command):
+    from model import app_environment
+    os.environ.update(app_environment(command, preferences()))
 
 
 def main(action):
@@ -163,7 +178,7 @@ def main(action):
             if app.should_show() and title.isprintable():
                 apps.setdefault("Program · " + title, app)
         entries.update(sorted(apps.items()))
-        entries.update(file_entries(Path.home()))
+        entries.update(file_choices(Path.home(), preferences()))
     elif action == "power":
         entries = POWER
     elif action != "settings":
@@ -178,7 +193,11 @@ def main(action):
         return 0
     if action == "power" and choose(["Avbryt", label], "Bekräfta") != label:
         return 0
-    return subprocess.call(entries[label])
+    command = entries[label]
+    if command[0] == "xdg-open" and not Path(command[1]).is_file():
+        choose(["Filen finns inte längre"], "Sök")
+        return 0
+    return subprocess.call(command)
 
 
 if __name__ == "__main__":
