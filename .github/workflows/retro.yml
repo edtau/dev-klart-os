@@ -2,7 +2,7 @@ name: Retro games
 on:
   workflow_dispatch:
   push:
-    branches: [main, spel]
+    branches: [main]
     paths: ['desktop/retro.py', 'packaging/klart-spela*', 'packaging/klart-retro.xml', 'packaging/klart-amiga.desktop',
             'packaging/labwc-mimeapps.list', 'live/config/package-lists/**', 'tests/retro_probe.py', '.github/workflows/retro.yml']
 permissions:
