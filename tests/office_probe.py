@@ -7,6 +7,7 @@ import tempfile
 import time
 import uno
 from com.sun.star.beans import PropertyValue
+from com.sun.star.lang import Locale
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "desktop"))
 from model import DEFAULTS, app_environment
@@ -51,6 +52,12 @@ def probe(root, mode):
             doc = desk.loadComponentFromURL("private:factory/" + app, "_blank", 0, ())
             if ext == "odt":
                 doc.Text.String = "KLART OS   Åäö"
+                locale = Locale("sv", "SE", "")
+                checker = service("linguistic2.LinguServiceManager").getSpellChecker()
+                assert checker.hasLocale(locale)
+                assert checker.isValid("svenska", locale, ())
+                assert not checker.isValid("qzxqzxqz", locale, ())
+                print("PASS LibreOffice Swedish spellcheck", mode, flush=True)
                 cursor = doc.Text.createTextCursor()
                 cursor.gotoEnd(True)
                 cursor.CharColor = 0x794221
