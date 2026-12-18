@@ -25,7 +25,7 @@ En bock för källkod betyder att filen finns i förvaret. Ett godkänt startpro
 
 ## 3. Start och installation
 
-[Provresultat för bygge 7](docs/prov/7/README.md)
+[Bygge 12](docs/prov/12/README.md) · [Bygge 7](docs/prov/7/README.md)
 
 - [x] Installera automatiskt i BIOS-gäst och nå inloggningsprompt efter omstart utan ISO.
 - [x] Verifiera terminal och sökruta med Super + T och Super + Space i BIOS och UEFI med standard-VGA.
@@ -37,7 +37,7 @@ En bock för källkod betyder att filen finns i förvaret. Ett godkänt startpro
 - [ ] Testa startmenyns installationsval med tom virtuell disk i båda lägen.
 - [ ] Säkerställ att partitionering kräver val av användaren.
 - [ ] Starta om utan ISO. Bekräfta att installationen använder det skapade kontot och att ingen liveinloggning finns kvar.
-- [ ] Spara en fil. Starta om en andra gång. Läs filen.
+- [x] Spara en fil. Starta om en andra gång. Läs filen och jämför kontrollsumman.
 - [ ] Kontrollera låsning, upplåsning, nätverk och uppdateringar efter installation.
 
 ## 4. Fokus, filer och vardagsarbete
@@ -46,7 +46,7 @@ En bock för källkod betyder att filen finns i förvaret. Ett godkänt startpro
 - [ ] Kontrollera att sökningen avbryts med Escape och att specialtecken i filnamn inte tolkas som kommandon.
 - [ ] Prova 50/50 och 70/30, anslut extern skärm och återgå till en skärm.
 - [ ] Skriv ÅÄÖ i en snabbanteckning, stäng direkt och kontrollera texten efter omstart på disk.
-- [ ] Simulera skrivfel i en isolerad hemkatalog. Fönstret får inte tappa osparad text.
+- [x] Simulera skrivfel i en isolerad hemkatalog. Fönstret får inte tappa osparad text.
 - [ ] Prova ljud, Wi-Fi, viloläge, batterilarm och återgång på vald laptop.
 - [ ] Dokumentera P50, P95 och tomgång enligt whitepapret.
 
@@ -86,7 +86,7 @@ En bock för källkod betyder att filen finns i förvaret. Ett godkänt startpro
 - [x] Prova två filfönster och en terminal, följt av fokus och återställning, i Labwc.
 - [x] Installera och uppgradera 0.2-paketet i en separat Debian-container.
 - [ ] Följ [gränssnittets checklista](docs/GRANSSNITT.md) för hårdvara, jämförelse med Thunar och programteman.
-- [ ] Prova LibreOffice med dokument och beräkningsblad efter att utseendet för KLART har fastställts.
+- [x] Prova LibreOffice Writer och Calc med svenska testdata och båda färglägena i 0.4.
 
 ## 9. Startprov med bygge 9
 
@@ -109,3 +109,20 @@ En bock för källkod betyder att filen finns i förvaret. Ett godkänt startpro
 - [x] Prova fördröjd och utebliven sökvy samt långsam växling till och från fokus i testkoden.
 - [x] [Installera bygge 11, starta från disk, logga in på tty1 och öppna skrivbordet](docs/prov/11/README.md). Kontrollera sökning, terminal, två filfönster, fokus och återställning.
 - [ ] Prova uppgradering från 0.2 med lokalt ändrad konfiguration och grafisk omstart.
+
+## 11. KLART OS 0.4 · Program, sökning och installation
+
+[Samlat provresultat för bygge 12](docs/prov/12/README.md)
+
+- [x] Kör Writer och Calc med Sifr i ljust och mörkt läge. Läs tillbaka dokumenttext, färg, formel och beräknat värde. Öppna exporterade PDF-filer med pdfinfo.
+- [x] Prova temaval i enhetstester. Visa programsidan och mät processens minne på begäran i Labwc.
+- [x] Jämför filtrering i samma katalog med 2 000 namn på samma maskin. Kontrollera träffantal i båda versionerna.
+- [x] Uppgradera Debianpaketet från koden i bygge 11. Bevara autostart, anteckning och användarens inställningar.
+- [ ] Kontrollera svensk teckeninmatning och grafisk omstart efter en uppgradering på disk. Prova återställning.
+- [ ] Prova LibreOffice på hög DPI och kontrollera små symboler i mörkt läge, PDF-layout och utskrifter.
+- [ ] Kontrollera ljusstyrka, nätverk, ljud, viloläge, externa skärmar och firmware på en fysisk testmaskin.
+- [x] Kontrollera ISO-innehåll, SHA-256, webbläsarprov i två bredder och live med både BIOS och UEFI.
+- [x] Installera automatiskt på separata tomma virtuella diskar med BIOS och UEFI. Verifiera EFI-startprogrammet i UEFI-provet.
+- [x] Logga in på tty1 efter start utan ISO. Prova sökning, terminal, arbetslayout, fokus och återställning.
+- [x] Skriv en snabbanteckning med Super + S. Stäng av, starta från disk igen och kontrollera filens exakta innehåll med SHA-256 i båda fallen.
+- [ ] Prova det manuella installationsvalet i startmenyn och kontrollera att användaren får bekräfta partitionering innan disken ändras.

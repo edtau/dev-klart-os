@@ -1,5 +1,26 @@
 # Uppdatera installerat KLART OS
 
+## Från 0.3 till 0.4 på en virtuell testdisk
+
+[Debianpaket 0.4 med kontrollsumma](https://github.com/edtau/dev-klart-os/actions/runs/50160318207/artifacts/17163389450) · [Uppgraderingsprov](https://github.com/edtau/dev-klart-os/actions/runs/50160318207)
+
+Ta en kopia av den avstängda testmaskinen före provet. Starta den installerade gästen och kontrollera att `dpkg-query -W klart-desktop` visar `0.3.0~alpha2`. Den ska köra Debian 13 för amd64 med åtkomst till Debians paketkällor. Writer, Calc och språkfiler tillkommer som beroenden. I Codespaces saknar gästen nätverk. Använd då [liveprovet](MOLNTEST.md).
+
+Packa upp zip-filen i en tom katalog i testgästen. Kontrollera källan och kör ett kommando i taget där. Avbryt om kontrollsumman avviker, om APT rapporterar fel eller om program oväntat ska tas bort.
+
+```sh
+sha256sum -c klart-desktop_0.4.0~alpha1_amd64.deb.sha256
+sudo apt update
+sudo apt install ./klart-desktop_0.4.0~alpha1_amd64.deb
+dpkg-query -W klart-desktop
+```
+
+- [ ] Bekräfta version `0.4.0~alpha1`. Spara arbetet och starta om testgästen.
+- [ ] Logga in. Öppna den tidigare snabbanteckningen med **Super + S**. Kontrollera dina fönstertitlar och färgval.
+- [ ] Öppna Writer och Calc från **Inställningar → Program**. Prova att spara och öppna egna testfiler. Om något saknas, dokumentera felet och återgå till kopian av den avstängda maskinen.
+
+CI byggde det gamla paketet från källkoden till bygge 11 och uppgraderade till den nya koden i en ren Debian-container. Det kontrollerade en ändrad autostartfil, en anteckning med ÅÄÖ och egna inställningar för mörkt läge och fönstertitlar. En full uppgradering med grafisk omstart och återställning på disk återstår. En nyinstallation från ISO provas separat.
+
 ## KLART OS 0.3
 
 [Debianpaket 0.3 med kontrollsumma](https://github.com/edtau/dev-klart-os/actions/runs/50124027919/artifacts/17149102654) · [Paketprov](https://github.com/edtau/dev-klart-os/actions/runs/50124027919)
@@ -25,7 +46,7 @@ Testet körs i en ren Debian 13-container med samma skrivbordskod i två paketve
 
 ## 1. Vad uppdateras?
 
-| Del | Metod | Läget i testkandidat 7 |
+| Del | Metod | Begränsning |
 |---|---|---|
 | Live-system | `make cloud-refresh` följt av `make cloud-start` | Den virtuella disken lämnas orörd. |
 | Debian 13 och vanliga program | APT från Debian | Kräver fungerande paketkällor och nät i det installerade systemet. |
@@ -79,4 +100,4 @@ Sista raden ska visa `/usr/bin/klart`. Logga ut och in igen. Testa sök, snabban
 
 Hämta det granskade paketet från [Desktop update](https://github.com/edtau/dev-klart-os/actions/workflows/desktop.yml). Använd samma kontroll och `sudo apt install ./filnamn.deb` med den nya filens exakta namn. Den lokala startfilen behöver bara hanteras en gång. Granska eventuella frågor om ändrade konfigurationsfiler. Upprepa omstartsprovet. Ingen ny ISO krävs för en vanlig paketuppgradering.
 
-För utveckling, höj `packaging/VERSION` när skrivbordets innehåll ändras. Kör `make test desktop-deb`. Filerna skrivs till `build/packages/`. Testversionen med suffixet `+test1` hör bara till CI. Innan bredare distribution återstår att verifiera omstart efter uppgradering, signera distributionen och prova återställning.
+För utveckling, höj `packaging/VERSION` när skrivbordets innehåll ändras. Kör `make test desktop-deb`. Filerna skrivs till `build/packages/`. Innan bredare distribution återstår att verifiera omstart efter uppgradering, signera distributionen och prova återställning.

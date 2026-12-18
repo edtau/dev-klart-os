@@ -4,17 +4,19 @@ Ett lokalt Linuxskrivbord för koncentrerat arbete. **Debian 13 (trixie) · amd6
 
 [Whitepaper](docs/WHITEPAPER.md) · [PDF, 12 sidor](docs/KLART_OS_Whitepaper.pdf) · [Checklista](CHECKLIST.md) · [Provprotokoll](docs/TESTPROTOKOLL.md) · [Byggloggar och artefakter](https://github.com/edtau/dev-klart-os/actions/workflows/live.yml)
 
-## KLART OS 0.3 · Alfa · Bygge 11
+## KLART OS 0.4 · Alfa · Bygge 12
 
-**[Hämta bygge 11 som zip](https://github.com/edtau/dev-klart-os/actions/runs/50124027736/artifacts/17151056079)** · [Kontrollsumma för ISO](docs/prov/11/SHA256SUMS) · [Provresultat](docs/prov/11/README.md)
+**[Hämta bygge 12 som zip](https://github.com/edtau/dev-klart-os/actions/runs/50160327573/artifacts/17165633654)** · [Kontrollsumma för ISO](docs/prov/12/SHA256SUMS) · [Provresultat och bilder](docs/prov/12/README.md)
 
-Privat testversion för amd64, cirka 1,95 GB. Logga in på GitHub för att hämta filen före 31 december 2026 kl. 19.33 svensk tid. Prova **Live system (amd64)** i en virtuell maskin med standard-VGA. Använd en separat tom virtuell disk för **Start installer**.
+Privat testversion för amd64, cirka 2,20 GB. Logga in på GitHub för att hämta filen före 31 december 2026 kl. 22.32 svensk tid. Prova **Live system (amd64)** i en virtuell maskin med standard-VGA. Använd en separat tom virtuell disk för **Start installer**.
 
-I 0.3 visas filnamn, platser och program som text. Minimerade fönster får en knapp med titel eller nummer. De få symbolerna i KLART följer textfärgen. Externa program kan fortfarande ha egna ikoner.
+**Nytt i 0.4** är Writer och Calc med svenska menyer, enfärgade symboler och valbart KLART-tema. Tryck **Super + Mellanslag** och skriv **Writer** eller **Calc**. Under **Inställningar → Program** finns temavalet. Starta om programmet efter ett byte. **System → Mät** visar minnesanvändningen för KLART-processen när du ber om det.
+
+Utforskaren filtrerar befintliga rader när du skriver. [Provet med 2 000 filnamn](docs/prov/12/README.md) visar skillnaden mot [0.3](docs/prov/11/README.md).
 
 [Gränssnitt, skärmbilder och genvägar](docs/GRANSSNITT.md) · [Wayland-prov](https://github.com/edtau/dev-klart-os/actions/workflows/gui.yml) · [Debianpaket](https://github.com/edtau/dev-klart-os/actions/workflows/desktop.yml)
 
-![Två utforskare och en terminal](docs/prov/11/layout.jpg)
+![Två utforskare och en terminal](docs/prov/12/layout.jpg)
 
 **Super + 4** öppnar arbetslayouten. **Super + I** öppnar inställningar i en flik. **Super + Skift + F** döljer övriga fönster och hämtar tillbaka dem med samma tangentkombination.
 
@@ -32,10 +34,11 @@ Har du redan en Codespace, spara arbetet och stäng gästen. Kör `git pull --ff
 
 | Område | Nuvarande kod | Fortsatt utveckling |
 |---|---|---|
-| Bas | Debian live-build, Debian Installer i live-läge, svensk liveprofil | Verifiering på BIOS, UEFI och fysisk dator |
+| Bas | Debian live-build, Debian Installer i live-läge, svensk liveprofil | Manuell installation och fysisk dator |
 | Skrivbord | Labwc, valbar bakgrund, textknappar för minimerade fönster | Flera skärmar och hög DPI |
 | Sök | Fuzzel, GIO och begränsad lokal filsökning | Asynkront filindex och mätning av svarstid |
-| Filer och text | Egen GTK-utforskare, inställningar i flikar, Thunar som komplement, Foot, Mousepad, snabbanteckning | Flera markerade filer och prestandaprov |
+| Filer och text | Egen GTK-utforskare, inställningar i flikar, Thunar som komplement, Foot, Mousepad, snabbanteckning | Flera markerade filer och svarstid på fysisk dator |
+| Program | Writer, Calc, svenska menyer och GTK-tema | Hög DPI och kontrast i mörkt läge |
 | Fokus | Återställbar fönstergrupp, Super + 4, helskärm, halvor, 70/30 | Prov med externa skärmar |
 | Kvalitet | Testkod, statiska kontroller, ISO-granskning och QEMU-kommandon | Längre användning på fysisk dator |
 

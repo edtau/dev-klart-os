@@ -1,12 +1,12 @@
-# KLART OS 0.3 · Utforskaren och skrivbordet
+# KLART OS 0.4 · Utforskaren och skrivbordet
 
 Utgå från två fönster med olika mappar. Lägg inställningarna bredvid en mapp som en flik. Terminalen, textredigeraren och webbläsaren är egna fönster som du kan flytta fritt.
 
-![Två filfönster över en flyttbar terminal](prov/11/layout.jpg)
+![Två filfönster över en flyttbar terminal](prov/12/layout.jpg)
 
 KLART visar filnamn, sidofält, flikar, program och minimerade fönster utan programikoner. Pilar, sök och flikknappar följer textfärgen. Fönsterramarna i Labwc behåller minimera, maximera och stäng. **Alt + Tab** visar en textlista utan förhandsvisning.
 
-Bilderna är från [ett vanligt testkonto på Debian 13 och Labwc](https://github.com/edtau/dev-klart-os/actions/runs/50124027796). Knappraden i webbläsarlabbet ligger utanför skrivbordet. Externa program och systemets filväljare kan ha egna ikoner.
+[Arbetslayouten och programinställningarna](https://github.com/edtau/dev-klart-os/actions/runs/50160318716) visas i 0.4. Bilderna av skrivbordsval, fokus och dolda titlar kommer från [0.3](https://github.com/edtau/dev-klart-os/actions/runs/50124027796). Knappraden i webbläsarlabbet ligger utanför skrivbordet. Externa program och systemets filväljare kan ha egna ikoner.
 
 ## 1. Hitta filer
 
@@ -40,9 +40,10 @@ Kopieringen är intern för KLART och avser en fil åt gången. Ett befintligt m
 - **Skrivbord** har val för bakgrund, enfärgat läge, ljus eller mörk färgskala, animationer och minimerade fönster.
 - **Fönster** innehåller arbetslayouten och tangentguiden.
 - **Filer** styr radavstånd och dolda filer.
+- **Program** låter dig öppna Writer, Calc, Anteckningar, Snabbanteckning och Thunar med valt tema.
 - **Bildskärm** visar anslutna skärmars logiska mått och öppnar wdisplays.
 - **Ljud** öppnar Pavucontrol. **Nätverk** använder NetworkManager med nmtui och anslutningsredigeraren.
-- **System** visar version och ledigt utrymme. Diagnostik startar endast på begäran.
+- **System** visar version och ledigt utrymme. Klicka på **Mät** för att läsa av hur mycket minne KLART-processen använder just nu och som mest sedan start. Varje klick ger en ny mätning. Andra processer som Writer och Calc ingår inte. [Se ett exempel](prov/12/system.jpg).
 
 Inställningarna sparas i `~/.config/klart/preferences.json` eller under `$XDG_CONFIG_HOME`. Bakgrunden är en sökväg till en lokal PNG- eller JPEG-fil. Behåll filen på plats. Välj **Återställ** för att gå tillbaka till sjöbilden. Ändringar i live-läge är tillfälliga.
 
@@ -60,15 +61,30 @@ Inställningarna sparas i `~/.config/klart/preferences.json` eller under `$XDG_C
 
 ![Minimerat fönster med dold titel](prov/11/private.jpg)
 
-## 4. Vad återstår?
+## 4. Skriva och räkna
+
+![Program i Inställningar](prov/12/app-settings.jpg)
+
+Tryck **Super + Mellanslag** och skriv **Writer** eller **Calc**. Välj **Skriv dokument · Writer** eller **Kalkylblad · Calc**. Du kan också starta programmen under **Super + I → Program**.
+
+**Använd KLART-temat i program** är på från början. Valet gäller utvalda GTK 3-program som startas från KLART. Välj ljust eller mörkt under **Skrivbord**. Spara arbetet och stäng alla LibreOffice-fönster innan du öppnar nästa dokument för att se ändringen. Ett program som redan körs kan återanvända sitt tidigare tema.
+
+LibreOffice har det enfärgade ikontemat Sifr som standard. Du kan ändra det i LibreOffice oberoende av GTK-temat. En befintlig användarprofil kan ha egna val. I mörkt läge är verktygsfälten ljusa för att de mörka symbolerna ska synas. Färgprover för text och markering visar den valda färgen. Prova ljust läge om små symboler vid formelraden eller i statusfältet är svåra att se.
+
+[Writer ljust](prov/12/swriter-light.jpg) · [Writer mörkt](prov/12/swriter-dark.jpg) · [Calc ljust](prov/12/scalc-light.jpg) · [Calc mörkt](prov/12/scalc-dark.jpg)
+
+## 5. Vad återstår?
 
 - [ ] Kontrollera fokus och placering vid byte mellan laptopskärm och extern skärm. Kontrollera låsning med privata fönstertitlar.
 - [ ] Prova stora kataloger, trasiga lagringsmedier, externa diskar, flerfilshantering och filnamn som inte är giltig UTF-8. Den första listvyn hoppar över sådana namn.
 - [ ] Jämför tidsåtgång och minnesanvändning med Thunar. Kontrollera att inmatning fortsätter fungera under större filoperationer.
 - [ ] Prova långa fönstertitlar och tangentbordsnavigering med flera språk och hög skärmskalning.
-- [ ] Efter att OS-gränssnittet stabiliserats, anpassa externa program. Börja med LibreOffice Writer och Calc. Matcha ikoner, menyer, fokusmarkeringar, kontrast, verktygsfält och filväljare. Kontrollera ljus och mörk skala, hög DPI samt tangentbord. Lämna dokumentens egna färger, typsnitt, utskriftsformat och PDF-export orörda.
+- [x] Prova Writer och Calc i båda lägen. Öppna sparade ODT- och ODS-filer, kontrollera text, textfärg, formel och beräknat värde och exportera till PDF.
+- [ ] Förbättra kontrasten vid formelrad och statusfält. Prova hög DPI, filväljare, tangentbordsfokus, utskrift, befintliga användarprofiler och fler dokumenttyper.
 
-## 5. Verifiering
+## 6. Verifiering
+
+[Protokoll för 0.4](prov/12/README.md) · [LibreOffice-prov](https://github.com/edtau/dev-klart-os/actions/runs/50160318287)
 
 Kör `make test` för modeller, XML, paketering och byggkontrakt. [Wayland desktop](https://github.com/edtau/dev-klart-os/actions/workflows/gui.yml) kör GTK i en isolerad Debianmiljö med Labwc och testdata. [Desktop update](https://github.com/edtau/dev-klart-os/actions/workflows/desktop.yml) installerar och uppgraderar paketet i en separat container. [QEMU Live](https://github.com/edtau/dev-klart-os/actions/workflows/smoke.yml) provar avbildningen efter bygget.
 

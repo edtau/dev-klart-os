@@ -1,6 +1,6 @@
 # Provprotokoll för KLART OS
 
-[Se resultaten för bygge 7](prov/7/README.md).
+[Bygge 12](prov/12/README.md) · [Bygge 11](prov/11/README.md) · [Bygge 7](prov/7/README.md)
 
 Kopiera mallen till en fil med versionsnummer och provdatum. Ange **godkänt**, **underkänt** eller **ej kört** för varje rad. Fyll inte i godkänt enbart för att motsvarande inställning finns i koden.
 
@@ -83,6 +83,13 @@ På en Linuxdator med QEMU och OVMF kan du köra `python3 scripts/smoke bios` oc
 
 ## 6. Installationstest i isolerad gäst
 
-`python3 scripts/install-smoke` använder QEMU, qemu-img, cpio och xorriso. Testet extraherar installationskärnan och initrd från den kontrollerade ISO-filen. En extra svarsfil läggs till i en tillfällig kopia av initrd. Den används enbart i en virtuell BIOS-maskin utan nätkort med en ny, tom virtuell disk på 32 GiB. Installeraren får partitionera just den virtuella disken automatiskt. Inga svarsfiler läggs in i distributionsavbilden. Testkontot har inget användbart lösenord.
+Kör `python3 scripts/install-smoke` för BIOS och `python3 scripts/install-smoke --uefi` för UEFI. Använd en separat Linuxmiljö med QEMU, qemu-img, OpenSSL, cpio, xorriso, OVMF och Python 3. Pillow behövs för förhandsvisningen. [Arbetsflödet](../.github/workflows/smoke.yml) visar alla steg.
 
-Provet kräver att labwc, startprogrammet, konfigurationen och testkontot finns på målet. Därefter körs en separat start utan ISO, installationskärna eller extra initrd. Testet letar efter en inloggningsprompt på seriell konsol. Detta är inte ett manuellt test av installationsmenyn, den grafiska inloggningen eller ett bevis för att alla datorer stöds. Den tillfälliga gästen tas bort efter provet.
+Provet verifierar kontrollsumman och extraherar installationskärnan och initrd från ISO:n. En tillfällig kopia av initrd får automatiska svar för installation på den enda anslutna disken, en ny virtuell disk på 32 GiB. Gästens nät är avstängt. Varje prov får ett eget tillfälligt lösenord till testkontot. ISO:n innehåller ingen sådan svarsfil. UEFI-provet använder en egen kopia av firmwarevariablerna och kontrollerar att GRUB finns på EFI-partitionen.
+
+1. Bekräfta att installationen har skrivbord, startprogram, konfiguration och testkonto. Kontrollera diskfilen med qemu-img.
+2. Starta från disk utan ISO och logga in på tty1 med virtuellt tangentbord. Öppna terminal, sök och arbetslayout. Växla fokus två gånger och granska bilden.
+3. Öppna Super + S, skriv en provrad och stäng med Escape. Begär avstängning via ACPI och kontrollera diskfilen igen.
+4. Starta från samma disk en andra gång. Logga in på seriell konsol i den isolerade gästen och verifiera SHA-256 för exakt innehåll i snabbanteckningen. Tillfälliga diskar och inloggningsuppgifter tas bort efter provet.
+
+Testet använder en särskild installationsstart. Prova även startmenyn, manuella val vid partitionering, svensk inmatning, låsning och grafisk återöppning av anteckningen. Secure Boot och fysisk hårdvara kräver egna prov.
