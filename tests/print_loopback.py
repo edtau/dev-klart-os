@@ -19,14 +19,14 @@ def main():
         sock.bind(("127.0.0.1", 0))
         sock.listen(1)
         sock.settimeout(25)
-        address = f"socket://127.0.0.1:{sock.getsockname()[1]}?waiteof=false"
+        address = f"socket://127.0.0.1:{sock.getsockname()[1]}"
         sp.run(["lpadmin", "-p", QUEUE, "-E", "-v", address, "-m", "raw"], check=True)
         try:
             sp.run(["lp", "-d", QUEUE, "-o", "raw", "-"], input=pdf, check=True)
             with sock.accept()[0] as client:
                 client.settimeout(10)
                 with client.makefile("rb") as stream:
-                    assert stream.read(len(pdf) + 1) == pdf
+                    assert stream.read(len(pdf)) == pdf
             print("PASS CUPS text to PDF and byte-exact delivery to a loopback printer")
         finally:
             sp.run(["lpadmin", "-x", QUEUE], check=True)

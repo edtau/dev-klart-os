@@ -43,6 +43,7 @@ jobs:
           /usr/sbin/cupsd
           lpstat -r | grep 'scheduler is running'
           echo "PASS CUPS configuration and local print scheduler"
+          ls -l /usr/lib/cups/backend/
           timeout 50 python3 tests/print_loopback.py
           export LANG=C.UTF-8
           runuser -p -u klart -- dbus-run-session -- timeout 100 labwc -C /tmp/labtest -s "bash $PWD/tests/extras.sh"
