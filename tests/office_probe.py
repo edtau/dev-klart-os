@@ -8,6 +8,7 @@ import time
 import uno
 from com.sun.star.beans import PropertyValue
 from com.sun.star.lang import Locale
+from com.sun.star.script import CannotConvertException
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "desktop"))
 from model import DEFAULTS, app_environment
@@ -55,8 +56,14 @@ def probe(root, mode):
                 locale = Locale("sv", "SE", "")
                 checker = service("linguistic2.LinguServiceManager").getSpellChecker()
                 assert checker.hasLocale(locale)
-                assert checker.isValid("svenska", locale, ())
-                assert not checker.isValid("qzxqzxqz", locale, ())
+                # UNO also exposes XSpellChecker1.isValid, which takes a language ID.
+                def valid(word):
+                    try:
+                        return checker.isValid(word, locale, ())
+                    except CannotConvertException:
+                        return checker.isValid(word, 0x041D, ())  # sv-SE
+                assert valid("svenska")
+                assert not valid("qzxqzxqz")
                 print("PASS LibreOffice Swedish spellcheck", mode, flush=True)
                 cursor = doc.Text.createTextCursor()
                 cursor.gotoEnd(True)
