@@ -47,3 +47,15 @@ libreoffice-gtk3
 libreoffice-l10n-sv
 libreoffice-style-sifr
 fonts-liberation
+hunspell-sv
+firefox-esr-l10n-sv-se
+ristretto
+mpv
+bluez
+blueman
+libspa-0.2-bluetooth
+cups
+cups-filters
+system-config-printer
+dpkg-repack
+gpg

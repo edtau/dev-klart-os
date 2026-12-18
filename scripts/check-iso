@@ -17,12 +17,15 @@ grep -qx 'VERSION_CODENAME=trixie' "$tmp/os"
 unsquashfs -l "$tmp/root.sfs" > "$tmp/list"
 for path in usr/bin/libreoffice usr/lib/libreoffice/share/registry/klart.xcd \
   usr/share/themes/KLART/gtk-3.0/{gtk.css,gtk-dark.css,gtk-office-dark.css,chrome.css} \
+  usr/bin/klart-hardware usr/sbin/klart-update usr/lib/systemd/system/klart-update.{timer,service} \
+  usr/bin/{ristretto,mpv,bluetoothctl,blueman-manager,system-config-printer,lpstat} \
+  usr/share/applications/{labwc-mimeapps.list,org.xfce.ristretto.desktop,mpv.desktop} \
   usr/bin/labwc usr/bin/foot usr/bin/klart usr/share/klart/ui.py usr/share/klart/model.py usr/share/klart/klart.css usr/share/klart/gryning.png etc/xdg/labwc/rc.xml etc/profile.d/klart.sh; do
   grep -Fxq "squashfs-root/$path" "$tmp/list"
 done
 if [[ -n ${2:-} ]]; then
   unsquashfs -cat "$tmp/root.sfs" var/lib/dpkg/status > "$2"
-  for package in klart-desktop libreoffice-writer libreoffice-calc libreoffice-gtk3 libreoffice-l10n-sv libreoffice-style-sifr; do
+  for package in klart-desktop hunspell-sv firefox-esr-l10n-sv-se bluez blueman libspa-0.2-bluetooth cups cups-filters system-config-printer mpv ristretto dpkg-repack libreoffice-writer libreoffice-calc libreoffice-gtk3 libreoffice-l10n-sv libreoffice-style-sifr; do
     grep -Fxq "Package: $package" "$2"
   done
 fi

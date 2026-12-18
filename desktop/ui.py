@@ -13,7 +13,7 @@ import gi
 gi.require_version("Gtk", "3.0")
 gi.require_version("Gdk", "3.0")
 from gi.repository import Gtk, Gdk, Gio, GLib, GdkPixbuf, Pango
-from model import Preferences, History, child, read_folder, focus_targets, shelf_title, app_environment, memory_snapshot, address_target
+from model import Preferences, History, child, read_folder, focus_targets, shelf_title, app_environment, memory_snapshot, address_target, transfer
 
 HERE = Path(__file__).resolve().parent
 HOME = Path.home()
@@ -194,6 +194,8 @@ class Folder(Gtk.Box):
         self.status = add(self, box(space=12, cls="status"))
         self.count = add(self.status, label("", limit=55), True)
         add(self.status, label("Ctrl+T  Ny flik", "small"))
+        tree.get_selection().set_mode(Gtk.SelectionMode.MULTIPLE)
+        tree.get_selection().connect("changed", lambda *_: self.update_count())
         self.connect("size-allocate", self.resize_controls)
         self.load(path)
 
@@ -306,7 +308,7 @@ class Folder(Gtk.Box):
     def render(self):
         if not self.alive:
             return
-        selected = self.selected()
+        selected = {p.name for p in self.selection()}
         self.needle = self.search.get_text().strip().casefold()
         self.listing.clear()
         rows = list(self.rows)
@@ -325,7 +327,7 @@ class Folder(Gtk.Box):
             modified = datetime.fromtimestamp(stamp).strftime("%Y-%m-%d  %H:%M")
             idx = self.listing.append([text, weight, detail or GLib.format_size(size),
                                        modified, name, name.casefold()])
-            if selected and selected.name == name:
+            if name in selected:
                 valid, filtered = self.store.convert_child_iter_to_iter(idx)
                 if valid:
                     self.tree.get_selection().select_iter(filtered)
@@ -349,11 +351,18 @@ class Folder(Gtk.Box):
             text = f"{n} av {len(self.listing)} objekt" if n else "Inga träffar"
         else:
             text = f"{n} objekt" if n else "Tom mapp"
+        selected = self.tree.get_selection().count_selected_rows()
+        if selected:
+            text += f"  ·  {selected} markerade" if selected > 1 else "  ·  1 markerat"
         self.count.set_text(text)
 
+    def selection(self):
+        model, rows = self.tree.get_selection().get_selected_rows()
+        return tuple(self.history.path / model[idx][4] for idx in rows)
+
     def selected(self):
-        model, idx = self.tree.get_selection().get_selected()
-        return self.history.path / model[idx][4] if idx else None
+        items = self.selection()
+        return items[0] if len(items) == 1 else None
 
     def open_match(self, *_):
         # Enter can arrive before GtkSearchEntry's delayed search-changed.
@@ -402,14 +411,16 @@ class Folder(Gtk.Box):
             return False
         hit = self.tree.get_path_at_pos(int(event.x), int(event.y))
         if hit:
-            self.tree.set_cursor(hit[0])
+            if not self.tree.get_selection().path_is_selected(hit[0]):
+                self.tree.set_cursor(hit[0])
         else:
             self.tree.get_selection().unselect_all()
         self.menu(event)
         return True
 
     def menu(self, event=None):
-        target = self.selected()
+        targets = self.selection()
+        target = targets[0] if len(targets) == 1 else None
         menu = Gtk.Menu()
         menu.attach_to_widget(self.tree, None)
         def item(title, action):
@@ -421,8 +432,11 @@ class Folder(Gtk.Box):
             if target.is_dir():
                 item("Öppna i ny flik", lambda: self.win.page("files", target))
             item("Byt namn   F2", lambda: self.rename(target))
-            item("Kopiera   Ctrl+C", lambda: self.copy(target))
-            item("Flytta till papperskorgen", lambda: self.trash(target))
+        if targets:
+            item("Kopiera   Ctrl+C", lambda: self.copy(targets))
+            item("Klipp ut   Ctrl+X", lambda: self.copy(targets, move=True))
+            item("Flytta till papperskorgen", lambda: self.trash(targets))
+        item("Markera alla   Ctrl+A", self.tree.get_selection().select_all)
         if self.win.app.copied:
             item("Klistra in   Ctrl+V", self.paste)
         item("Ny mapp   Ctrl+Skift+N", self.mkdir)
@@ -474,25 +488,43 @@ class Folder(Gtk.Box):
             self.operation(lambda: Gio.File.new_for_path(str(target)).set_display_name(
                 child(target.parent, name).name, None))
 
-    def trash(self, target):
-        if target and message(self.win, f"Flytta ”{target.name}” till papperskorgen?", True):
-            self.operation(lambda: Gio.File.new_for_path(str(target)).trash(None))
+    def trash(self, targets):
+        if not targets:
+            return
+        items = (targets,) if isinstance(targets, Path) else tuple(targets)
+        title = f"”{items[0].name}”" if len(items) == 1 else f"{len(items)} markerade objekt"
+        def send():
+            for n, target in enumerate(items):
+                try:
+                    Gio.File.new_for_path(str(target)).trash(None)
+                except GLib.Error as err:
+                    raise OSError(f"{n} av {len(items)} flyttade. {err}") from err
+        if message(self.win, f"Flytta {title} till papperskorgen?", True):
+            self.operation(send)
 
-    def copy(self, target):
-        if target:
-            if target.is_dir():
-                message(self.win, "Använd Fler filåtgärder i Thunar för kopiering av hela mappar.")
-                return
-            self.win.app.copied = target
-            self.count.set_text("Kopiera med Ctrl+V i målmappen")
+    def copy(self, targets, move=False):
+        if targets:
+            items = (targets,) if isinstance(targets, Path) else tuple(targets)
+            self.win.app.copied = (items, move)
+            action = "Flytta" if move else "Kopiera"
+            self.count.set_text(f"{action} {len(items)} objekt med Ctrl+V i målmappen")
 
     def paste(self):
-        src, folder = self.win.app.copied, self.history.path
-        if src:
-            def work():
-                dest = Gio.File.new_for_path(str(child(folder, src.name)))
-                Gio.File.new_for_path(str(src)).copy(dest, Gio.FileCopyFlags.NOFOLLOW_SYMLINKS, None, None)
-            self.operation(work)
+        app = self.win.app
+        clip, folder = app.copied, self.history.path
+        if not clip or app.transferring:
+            return
+        items, move = clip
+        app.transferring = True
+        self.count.set_text(f"Överför {len(items)} objekt …")
+        def finish(error=None):
+            app.transferring = False
+            if move and app.copied is clip:
+                app.copied = None
+            self.reload()
+            if error is not None:
+                message(self.win if self.alive else None, str(error))
+        run_async(lambda: transfer(items, folder, move), lambda _: finish(), finish)
 
 
 class Settings(Gtk.Box):
@@ -606,6 +638,9 @@ class Settings(Gtk.Box):
             section("Webb och filer")
             app("Firefox ESR", "firefox-esr")
             app("Thunar", "thunar", str(HOME))
+            section("Bilder och video")
+            app("Bilder · Ristretto", "ristretto")
+            app("Video · mpv", "mpv", "--player-operation-mode=pseudo-gui", "--idle=yes")
         elif title == "Bildskärm":
             display = self.get_display()
             for n in range(display.get_n_monitors()):
@@ -615,11 +650,14 @@ class Settings(Gtk.Box):
             app("Placering och upplösning", "wdisplays")
         elif title == "Ljud":
             app("Volym, in- och utgångar", "pavucontrol")
+            app("Bluetooth-enheter", "blueman-manager")
         elif title == "Nätverk":
             app("Wi-Fi och anslutningar", "foot", "nmtui")
             app("Sparade nätverk", "nm-connection-editor")
+            app("Bluetooth-enheter", "blueman-manager")
+            app("Skrivare", "system-config-printer")
         else:
-            self.row("KLART OS", label("0.4 · Alfa 3"))
+            self.row("KLART OS", label("0.5 · Alfa 1"))
             self.row("Grundsystem", label(GLib.get_os_info("PRETTY_NAME") or "Linux"))
             self.row("Ledigt i hemkatalogen", label(GLib.format_size(shutil.disk_usage(HOME).free)))
             self.row("KLART-processens minne", button("Mät", self.measure))
@@ -627,6 +665,8 @@ class Settings(Gtk.Box):
             self.measurement.set_line_wrap(True)
             self.measurement.set_max_width_chars(44)
             app("Diagnostik på begäran", "foot", "top")
+            app("Hårdvarukontroll", "foot", "--hold", "klart-hardware")
+            app("Uppdateringsstatus", "foot", "--hold", "/usr/sbin/klart-update", "status")
             app("Lås sessionen", "klart", "lock")
             app("Ström", "klart", "power")
         self.content.show_all()
@@ -813,7 +853,8 @@ class Explorer(Gtk.ApplicationWindow):
                 page.find()
             elif k == Gdk.KEY_h: self.app.change(hidden=not P["hidden"])
             elif isinstance(self.get_focus(), Gtk.Entry): return False
-            elif k == Gdk.KEY_c: page.copy(page.selected())
+            elif k == Gdk.KEY_a: page.tree.get_selection().select_all()
+            elif k in (Gdk.KEY_c, Gdk.KEY_x): page.copy(page.selection(), move=k == Gdk.KEY_x)
             elif k == Gdk.KEY_v: page.paste()
             else: return False
         elif isinstance(page, Folder):
@@ -829,7 +870,7 @@ class Explorer(Gtk.ApplicationWindow):
                     page.clear_search()
             elif k == Gdk.KEY_F5: page.reload()
             elif isinstance(self.get_focus(), Gtk.Entry): return False
-            elif k == Gdk.KEY_Delete and self.get_focus() == page.tree: page.trash(page.selected())
+            elif k == Gdk.KEY_Delete and self.get_focus() == page.tree: page.trash(page.selection())
             elif k == Gdk.KEY_F2 and self.get_focus() == page.tree: page.rename(page.selected())
             else: return False
         else: return False
@@ -930,6 +971,7 @@ class Session(Gtk.Application):
     def __init__(self):
         super().__init__(application_id="se.klart.Workspace", flags=Gio.ApplicationFlags.HANDLES_COMMAND_LINE)
         self.last = self.copied = self.desktop = self.bg = None
+        self.transferring = False
 
     def do_startup(self):
         Gtk.Application.do_startup(self)

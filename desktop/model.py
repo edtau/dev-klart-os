@@ -110,7 +110,7 @@ def app_environment(command, prefs):
     app = Path(command).name
     office = app in ("libreoffice", "soffice", "swriter", "scalc")
     if not office and app not in ("mousepad", "thunar", "Thunar", "scratch", "pavucontrol",
-                                  "nm-connection-editor", "wdisplays"):
+                                  "nm-connection-editor", "wdisplays", "ristretto", "blueman-manager", "system-config-printer"):
         return {}
     env = {"GTK_THEME": "KLART:dark" if prefs["dark"] else "KLART"}
     if office:
@@ -143,3 +143,58 @@ def address_target(current, value):
         return current / Path(value).expanduser()
     except RuntimeError as err:
         raise ValueError("Hemkatalogen kunde inte hittas.") from err
+
+
+def rename_new(source, dest):
+    """Atomic no-replace on Linux, including for directories and dangling links."""
+    import ctypes
+    libc = ctypes.CDLL(None, use_errno=True)
+    rename = libc.renameat2
+    rename.argtypes = [ctypes.c_int, ctypes.c_char_p, ctypes.c_int, ctypes.c_char_p, ctypes.c_uint]
+    rename.restype = ctypes.c_int
+    if rename(-100, os.fsencode(source), -100, os.fsencode(dest), 1):
+        err = ctypes.get_errno()
+        raise OSError(err, os.strerror(err), str(dest))
+
+
+def transfer(sources, directory, move=False):
+    """Check all names before changing anything. Publish each item only when complete."""
+    import shutil
+    import stat
+    directory = directory.resolve(strict=True)
+    device = directory.stat().st_dev
+    plan = {}
+    for src in sources:
+        meta = src.lstat()
+        if not (stat.S_ISDIR(meta.st_mode) or stat.S_ISLNK(meta.st_mode) or stat.S_ISREG(meta.st_mode)):
+            raise ValueError(f"Kan inte överföra specialfilen {src.name}")
+        if stat.S_ISDIR(meta.st_mode) and directory.is_relative_to(src.resolve(strict=True)):
+            raise ValueError("En mapp kan inte placeras i sig själv.")
+        dest = child(directory, src.name)
+        if dest in plan:
+            raise FileExistsError("Flera objekt har samma namn.")
+        if move and device != meta.st_dev:
+            raise ValueError("Använd Thunar för att flytta mellan filsystem.")
+        plan[dest] = (src, meta)
+    completed = []
+    try:
+        for dest, (src, meta) in plan.items():
+            current = src.lstat()
+            if not os.path.samestat(current, meta):
+                raise OSError(f"{src.name} har ändrats. Markera på nytt.")
+            if move:
+                rename_new(src, dest)
+            else:
+                with tempfile.TemporaryDirectory(prefix=".klart-", dir=directory) as work:
+                    candidate = Path(work) / "copy"
+                    if stat.S_ISDIR(meta.st_mode):
+                        shutil.copytree(src, candidate, symlinks=True)
+                    else:
+                        shutil.copy2(src, candidate, follow_symlinks=False)
+                    rename_new(candidate, dest)
+            completed.append(dest)
+    except OSError as err:
+        if completed:
+            raise OSError(f"{len(completed)} av {len(plan)} slutförda. {err}") from err
+        raise
+    return completed

@@ -153,6 +153,33 @@ def check():
     assert trash.read_text() == "återställ"
     assert (HOME / ".local/share/Trash/info" / (sample.name + ".trashinfo")).is_file()
     print("PASS monitor, hidden, compact, symlink, long name, cancel and real trash")
+    # Select a real file and a directory together, copy across tabs, then move.
+    source_dir = folder / "Underlag"
+    (source_dir / ".dold").write_text("ÅÄÖ")
+    selection = work.tree.get_selection()
+    selection.unselect_all()
+    for i, row in enumerate(work.store):
+        if row[0] in ("Underlag", "Ändrad.txt"):
+            selection.select_path(i)
+    assert len(work.selection()) == 2 and work.selected() is None
+    work.sort(0)
+    assert set(work.selection()) == {changed, source_dir}
+    work.copy(work.selection())
+    home.paste()
+    wait(lambda: not app.transferring, "batch copy")
+    assert (HOME / "Underlag/.dold").read_text() == "ÅÄÖ"
+    assert (HOME / "Ändrad.txt").read_text() == "Behåll"
+    assert changed.exists()
+    destination = win.page("files", HOME / "Bilder")
+    ready(destination)
+    home.copy((HOME / "Underlag", HOME / "Ändrad.txt"), move=True)
+    destination.paste()
+    wait(lambda: not app.transferring, "cut and paste")
+    assert app.copied is None and not (HOME / "Underlag").exists()
+    assert (HOME / "Bilder/Underlag/.dold").read_text() == "ÅÄÖ"
+    assert (HOME / "Bilder/Ändrad.txt").read_text() == "Behåll"
+    win.close_page(destination)
+    print("PASS multiple selection, sort, copy directory with hidden data, cut and paste")
     win.settings()
     settings = win.current()
     win.settings()

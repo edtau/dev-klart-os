@@ -1,0 +1,18 @@
+#!/bin/bash
+# Prepare a flat, signed APT directory offline. No upload or key generation.
+set -euo pipefail
+export LC_ALL=C
+test "$#" = 3 || { echo "Usage: publish-apt DEB EMPTY-OUTPUT-DIR GPG-FINGERPRINT"; exit 2; }
+test "$(dpkg-deb -f "$1" Package)" = klart-desktop
+test "$(dpkg-deb -f "$1" Architecture)" = amd64
+[[ "$3" =~ ^[0-9A-F]{40}$ ]]
+mkdir -- "$2"
+cp -- "$1" "$2/klart-desktop.deb"
+cd "$2"
+apt-ftparchive packages . > Packages
+gzip -nc Packages > Packages.gz
+apt-ftparchive -o APT::FTPArchive::Release::Origin=KLART -o APT::FTPArchive::Release::Label=KLART \
+  -o APT::FTPArchive::Release::Architectures=amd64 \
+  -o APT::FTPArchive::Release::Valid-Until="$(date -Ru -d '+10 days')" release . > Release
+gpg --batch --local-user "$3" --clearsign --output InRelease Release
+gpg --export-options export-minimal --export "$3" > klart.gpg

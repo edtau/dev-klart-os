@@ -16,7 +16,12 @@ ASSETS = ("ui.py", "model.py", "klart.css", "gryning.png")
 THEMES = {f"usr/share/themes/KLART/gtk-3.0/{name}": name
           for name in ("gtk.css", "gtk-dark.css", "gtk-office-dark.css", "chrome.css")}
 THEMES["usr/lib/libreoffice/share/registry/klart.xcd"] = "klart.xcd"
-DEPENDS = ("libreoffice-writer, libreoffice-calc, libreoffice-l10n-sv, libreoffice-gtk3, libreoffice-style-sifr, "
+EXTRA = ("usr/sbin/klart-update", "usr/bin/klart-hardware",
+         "usr/lib/systemd/system/klart-update.timer", "usr/lib/systemd/system/klart-update.service",
+         "usr/share/applications/labwc-mimeapps.list")
+DEPENDS = ("hunspell-sv, firefox-esr-l10n-sv-se, ristretto, mpv, bluez, blueman, libspa-0.2-bluetooth, "
+           "cups, cups-filters, system-config-printer, dpkg-repack, gpg, "
+           "libreoffice-writer, libreoffice-calc, libreoffice-l10n-sv, libreoffice-gtk3, libreoffice-style-sifr, "
            "gir1.2-gtklayershell-0.1, gir1.2-libxfce4windowing-0.0, adwaita-icon-theme, wdisplays, gvfs, "
            "firefox-esr, labwc, foot, fuzzel, swaybg, swaylock, thunar, mousepad, python3, python3-gi, "
            "gir1.2-gtk-3.0, xdg-utils, xdg-user-dirs, network-manager, network-manager-gnome, "
@@ -48,6 +53,11 @@ def build(version, out):
             dest.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(ROOT / "applications" / source, dest)
             dest.chmod(0o644)
+        for target in EXTRA:
+            dest = root / target
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(ROOT / "packaging" / dest.name, dest)
+            dest.chmod(0o755 if dest.parent.name in ("bin","sbin") else 0o644)
         meta = root / "DEBIAN"
         meta.mkdir()
         (meta / "conffiles").write_text("".join("/" + p + "\n" for p in CONF))

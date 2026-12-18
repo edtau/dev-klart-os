@@ -10,6 +10,9 @@ SETTINGS = {
     "Inställningar · Nätverk": ("nm-connection-editor",),
     "Inställningar · Wi-Fi": ("foot", "nmtui"),
     "Inställningar · Ljud": ("pavucontrol",),
+    "Inställningar · Bluetooth": ("blueman-manager",),
+    "Inställningar · Skrivare": ("system-config-printer",),
+    "Inställningar · Hårdvara": ("foot", "--hold", "klart-hardware"),
     "Inställningar · Diagnostik": ("foot", "top"),
 }
 POWER = {"Vänteläge": ("systemctl", "suspend"), "Starta om": ("systemctl", "reboot"),
@@ -149,6 +152,8 @@ def main(action):
         entries["Utforskaren"] = ("klart", "files")
         entries["Inställningar"] = ("klart", "settings")
         entries["Arbetslayout"] = ("klart", "layout")
+        entries["Bildvisare · Ristretto"] = ("ristretto",)
+        entries["Videospelare · mpv"] = ("mpv", "--player-operation-mode=pseudo-gui", "--idle=yes")
         entries["Terminal"] = ("foot",)
         entries["Anteckningar"] = ("klart", "notes")
         entries["Skriv dokument · Writer"] = ("klart", "writer")

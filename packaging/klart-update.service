@@ -1,0 +1,12 @@
+[Unit]
+Description=KLART desktop signed package update
+After=network-online.target
+Wants=network-online.target
+ConditionPathExists=/etc/klart/updates.sources
+ConditionPathExists=!/run/live/medium
+ConditionPathExists=!/var/lib/klart-update/paused
+
+[Service]
+Type=oneshot
+ExecStart=/usr/sbin/klart-update apply
+TimeoutStartSec=30min

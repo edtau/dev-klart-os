@@ -14,6 +14,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
+          - build: 14
+            revision: d22af4eaf8742c417f4ee61f8a91a7d1a0916a52
+            version: 0.4.0~alpha3
           - build: 11
             revision: 27bca4f39cd7eb5044e16f86d00d69be122cb355
             version: 0.3.0~alpha2
@@ -64,7 +67,7 @@ jobs:
             test "$original" = "$EXPECTED"
             echo "PASS: $original -> $updated"'
       - uses: actions/upload-artifact@v4
-        if: matrix.build == 12
+        if: matrix.build == 14
         with:
           name: klart-desktop-amd64
           path: build/packages/

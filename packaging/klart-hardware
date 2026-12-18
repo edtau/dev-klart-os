@@ -1,0 +1,42 @@
+#!/usr/bin/python3
+"""Read system class counts on request. No serials, MACs, filenames or network probes."""
+import json
+from pathlib import Path
+import sys
+
+
+def report(root=Path("/sys")):
+    def count(where, pattern="*"):
+        return len(list((root / where).glob(pattern)))
+    result = {
+        "Grafikkort": count("class/drm", "card[0-9]"),
+        "Ljudkort": count("class/sound", "card[0-9]*"),
+        "Nätverksgränssnitt utom loopback": sum(p.name != "lo" for p in (root / "class/net").glob("*")),
+        "Trådlösa nätverkskort": count("class/ieee80211"),
+        "Bluetooth-styrenheter": count("class/bluetooth", "hci[0-9]*"),
+        "Batterier": count("class/power_supply","BAT*"),
+        "Bakgrundsbelysning": count("class/backlight"),
+    }
+    connected = 0
+    for status in (root / "class/drm").glob("card*-*/status"):
+        try:
+            connected += status.read_text().strip() == "connected"
+        except OSError:
+            continue
+    result["Anslutna skärmar"] = connected
+    try:
+        result["Tillgängliga strömlägen"] = (root / "power/state").read_text().strip()
+    except OSError:
+        result["Tillgängliga strömlägen"] = "Okänt"
+    return result
+
+
+if __name__ == "__main__":
+    data = report()
+    if sys.argv[1:] == ["--json"]:
+        print(json.dumps(data, ensure_ascii=False))
+    else:
+        print("KLART OS    Hårdvara som Linux har hittat\n")
+        for key, value in data.items():
+            print(f"{key:<38} {value}")
+        print("\nAntal enheter visar vad kärnan ser. Prova funktionerna separat.")
