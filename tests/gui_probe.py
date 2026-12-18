@@ -125,6 +125,33 @@ def check():
     wait(lambda: work.history.path == HOME, "back")
     work.step(1)
     wait(lambda: work.history.path.name == "Projekt", "forward")
+    # Monitor a directory update, filter hidden names, inspect link labels and
+    # keep the user's data recoverable when trashing a synthetic file.
+    folder = HOME / "Projekt"
+    hidden = folder / ".dold"
+    hidden.write_text("test")
+    link = folder / "länk"
+    link.symlink_to(changed)
+    wait(lambda: len(work.store) == 3, "monitor")
+    assert any(r[0] == "länk" and r[2] == "Länk" for r in work.store)
+    assert app.change(hidden=True, compact=True)
+    wait(lambda: len(work.store) == 4, "show hidden")
+    assert win.get_style_context().has_class("compact")
+    assert app.change(hidden=False, compact=False)
+    wait(lambda: len(work.store) == 3, "hide hidden")
+    sample = folder / ("Å" * 75 + " <&>.txt")
+    sample.write_text("återställ")
+    wait(lambda: any(r[0] == sample.name for r in work.store), "long literal filename")
+    with patch.object(ui, "message", return_value=False):
+        work.trash(sample)
+    assert sample.read_text() == "återställ"
+    with patch.object(ui, "message", return_value=True):
+        work.trash(sample)
+    trash = HOME / ".local/share/Trash/files" / sample.name
+    wait(lambda: trash.exists() and not sample.exists(), "move to trash")
+    assert trash.read_text() == "återställ"
+    assert (HOME / ".local/share/Trash/info" / (sample.name + ".trashinfo")).is_file()
+    print("PASS monitor, hidden, compact, symlink, long name, cancel and real trash")
     win.settings()
     settings = win.current()
     win.settings()
@@ -140,14 +167,15 @@ def check():
     settings.select("Program")
     frame("app-settings")
     win.resize(380, 610)
-    frame("check-width")
-    for child in (win, win.tabs, home, home.address, home.search, home.tree, home.sidebar, settings, settings.sidebar, settings.quick, settings.sw):
-        print("GEOM", type(child).__name__, child.get_allocated_width(), child.get_preferred_width(), child.get_mapped())
     wait(lambda: settings.quick.get_mapped() and not settings.sidebar.get_visible()
          and settings.get_allocated_width() <= 400, "compact settings")
     for section in settings.links:
         settings.sections.set_active_id(section)
         assert settings.current == section
+        end = time.monotonic() + .10
+        wait(lambda: time.monotonic() > end, "update section")
+        assert settings.sw.get_hadjustment().get_upper() <= settings.sw.get_allocated_width() + 1, section
+    print("PASS all settings sections with no horizontal scrolling", settings.get_allocated_width())
     settings.sections.set_active_id("Program")
     frame("narrow-settings")
     assert settings.sw.get_hadjustment().get_upper() <= settings.sw.get_allocated_width() + 1
