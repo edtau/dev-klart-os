@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['desktop/**', 'live/config/includes.chroot/**', 'tests/extras.sh', 'tests/print_loopback.py', '.github/workflows/extras.yml', 'live/config/package-lists/**']
+    paths: ['desktop/**', 'live/config/includes.chroot/**', 'tests/extras.sh', 'tests/print_loopback.py', 'tests/device_probe.py', '.github/workflows/extras.yml', 'live/config/package-lists/**']
 permissions:
   contents: read
 jobs:
@@ -21,7 +21,7 @@ jobs:
           DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
             labwc foot fuzzel swaybg dbus-daemon dbus-x11 python3-gi gir1.2-gtk-3.0 \
             gir1.2-gtklayershell-0.1 gir1.2-libxfce4windowing-0.0 adwaita-icon-theme \
-            fonts-dejavu-core wtype wlrctl grim python3-pil xdg-user-dirs hunspell hunspell-sv ffmpeg mpv ristretto bluez blueman libspa-0.2-bluetooth cups cups-filters system-config-printer dpkg-repack firefox-esr-l10n-sv-se
+            fonts-dejavu-core wtype wlrctl grim python3-pil xdg-user-dirs python3-dbusmock hunspell hunspell-sv ffmpeg mpv ristretto bluez blueman libspa-0.2-bluetooth cups cups-filters system-config-printer dpkg-repack firefox-esr-l10n-sv-se
       - name: Run Labwc without a physical display
         run: |
           useradd -m -s /bin/bash klart
@@ -46,5 +46,8 @@ jobs:
           ls -l /usr/lib/cups/backend/
           timeout 50 python3 tests/print_loopback.py
           export LANG=C.UTF-8
+          install -D -m644 packaging/labwc-mimeapps.list /usr/share/applications/labwc-mimeapps.list
+          export XDG_CURRENT_DESKTOP=labwc
+          runuser -p -u klart -- timeout 35 python3 tests/device_probe.py
           runuser -p -u klart -- dbus-run-session -- timeout 100 labwc -C /tmp/labtest -s "bash $PWD/tests/extras.sh"
           test -f evidence/probe-ok

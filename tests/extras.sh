@@ -12,6 +12,13 @@ printf 'sjö\nsvenska\nqzxqzxqz\n' | hunspell -d sv_SE -l > /tmp/words
 cat /tmp/words
 test "$(cat /tmp/words)" = "qzxqzxqz"
 echo "PASS Swedish dictionary and negative control"
+python3 - <<'PY'
+from gi.repository import Gio
+for mime, desktop in (("image/png", "org.xfce.ristretto.desktop"), ("video/mp4","mpv.desktop")):
+    handler = Gio.AppInfo.get_default_for_type(mime, False)
+    assert handler and handler.get_id() == desktop, (mime, handler)
+    print("PASS", mime, "opens with", desktop)
+PY
 cp desktop/gryning.png "$HOME/prov.png"
 ristretto "$HOME/prov.png" &
 for i in {1..30}; do
