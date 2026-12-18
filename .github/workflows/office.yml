@@ -63,6 +63,8 @@ jobs:
                   print("SHOT_" + name, line)
           PY
       - uses: actions/upload-artifact@v4
+        # Evidence is also printed in the log. A full artifact quota must not hide a passing test.
+        continue-on-error: true
         if: always()
         with:
           name: office-evidence
