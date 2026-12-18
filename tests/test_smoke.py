@@ -129,3 +129,24 @@ class SmokeTest(TestCase):
             probe(None, Path(work), 10, workspace=True, live=False)
         self.assertEqual(sent, [4, 2])
         self.assertFalse(frames)
+
+    def test_guest_keyboard_requires_different_folders_and_correct_restore(self):
+        from unittest.mock import patch
+        import tempfile
+        probe = SMOKE["keyboard_probe"]
+        sent = []
+        def fake(channel, action, **args):
+            if action == "human-monitor-command":
+                sent.append(args["command-line"])
+        one, two = bytes(240), bytes([180]*240)
+        for expected, frames in [(True, [one,two,one,two]), (False,[one]*4), (False,[one,two,one,one])]:
+            with tempfile.TemporaryDirectory() as work, patch.dict(probe.__globals__, qmp=fake,
+                    print_preview=lambda *_: None, fingerprint=lambda _: frames.pop(0)), \
+                    patch("time.sleep"), patch.object(Path, "read_bytes", return_value=b""):
+                if expected:
+                    probe(None,Path(work))
+                else:
+                    with self.assertRaises(AssertionError):
+                        probe(None,Path(work))
+                self.assertEqual(sent[-6:], ["sendkey ctrl-l","sendkey dot","sendkey dot",
+                                             "sendkey ret","sendkey ctrl-tab","sendkey ctrl-shift-tab"])

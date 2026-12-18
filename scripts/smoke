@@ -142,6 +142,40 @@ def probe(channel, target, timeout, workspace=False, *, live=True):
     raise TimeoutError("Terminal or search did not open and close on the desktop")
 
 
+def keyboard_probe(channel, target):
+    """Use QEMU keyboard events in the Swedish live session, with no host input."""
+    def send(keys, delay=1):
+        qmp(channel, "human-monitor-command", **{"command-line": "sendkey " + keys})
+        time.sleep(delay)
+
+    def capture(name):
+        shot = target / ("tab-" + name + ".ppm")
+        qmp(channel, "screendump", filename=str(shot))
+        print("TAB", name, flush=True)
+        print_preview(shot)
+        return fingerprint(shot.read_bytes())
+
+    send("meta_l-e", 4)
+    send("meta_l-f", 2)
+    send("ctrl-t", 2)
+    initial = capture("start")
+    send("ctrl-l")
+    send("dot")
+    send("dot")
+    send("ret", 4)
+    parent = capture("parent")
+    send("ctrl-tab", 2)
+    home = capture("home")
+    send("ctrl-shift-tab", 2)
+    returned = capture("returned")
+    contrast = difference(parent, home)
+    print("TAB comparison", contrast, difference(initial, home), difference(parent, returned))
+    if (contrast < .005 or difference(initial, home) >= contrast * .8 or
+            difference(parent, returned) >= contrast * .5):
+        raise AssertionError("Could not verify navigation and return to parent tab")
+    print("PASS guest keyboard Ctrl+T, Ctrl+L, Enter, Ctrl+Tab, Ctrl+Shift+Tab")
+
+
 def main(mode):
     import tempfile
     iso = Path("dist/klart-os-trixie-amd64.iso").resolve(strict=True)
@@ -171,6 +205,8 @@ def main(mode):
                     manifest = iso.parent / "packages.status"
                     desktop = manifest.is_file() and "Package: klart-desktop\n" in manifest.read_text()
                     probe(stream, target, 75, desktop)
+                    if mode == 'bios' and desktop:
+                        keyboard_probe(stream, target)
         finally:
             proc.terminate()
             try:
