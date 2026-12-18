@@ -68,6 +68,13 @@ def probe(root, mode):
                 toolbar = snap.convert("L").crop((8, 72, 360, 103))
                 stats = ImageStat.Stat(toolbar)
                 assert stats.mean[0] > 145 and stats.stddev[0] > 18, (stats.mean, stats.stddev)
+                if app == "scalc":
+                    # The 1280x720 Labwc job uses the default Calc layout.
+                    # Sifr's dark fx/sum strokes need a contrasting formula strip.
+                    strip = snap.convert("L").crop((175, 151, 218, 180))
+                    stats = ImageStat.Stat(strip)
+                    assert stats.mean[0] > 145 and stats.stddev[0] > 18, (stats.mean, stats.stddev)
+                    print("PASS", mode, "Calc formula strip contrast")
             doc.close(True)
             saved = desk.loadComponentFromURL(file, "_blank", 0, (prop("Hidden", True),))
             if ext == "odt":

@@ -189,7 +189,8 @@ class Folder(Gtk.Box):
             col.connect("clicked", lambda _, n=field: self.sort(n))
         tree.connect("row-activated", lambda _, pos, col: self.open_path(self.store[pos][4]))
         tree.connect("button-press-event", self.mouse)
-        add(body, scroll(tree), True)
+        # The full-width date column must not set the minimum width of every tab.
+        add(body, scroll(tree, Gtk.PolicyType.AUTOMATIC), True)
         self.status = add(self, box(space=12, cls="status"))
         self.count = add(self.status, label("", limit=55), True)
         add(self.status, label("Ctrl+T  Ny flik", "small"))
@@ -197,10 +198,13 @@ class Folder(Gtk.Box):
         self.load(path)
 
     def resize_controls(self, _, area):
+        previous = (self.sidebar.get_visible(), self.search.get_visible(), self.address.get_visible())
         self.sidebar.set_visible(area.width >= 570)
-        self.datecol.set_visible(area.width >= 540 and not 570 <= area.width < 630)
+        self.datecol.set_visible(area.width >= 630 or 510 <= area.width < 570)
         self.search.set_visible(area.width >= 440 or self.search.has_focus() or bool(self.search.get_text()))
         self.address.set_visible(area.width >= 440 or not self.search.get_visible())
+        if previous != (self.sidebar.get_visible(), self.search.get_visible(), self.address.get_visible()):
+            GLib.idle_add(self.queue_resize)
 
     def dispose_page(self, *_):
         self.alive = False
@@ -518,8 +522,10 @@ class Settings(Gtk.Box):
 
     def layout_controls(self, _, area):
         narrow = area.width < 540
-        self.sidebar.set_visible(not narrow)
-        self.quick.set_visible(narrow)
+        if self.sidebar.get_visible() == narrow or self.quick.get_visible() != narrow:
+            self.sidebar.set_visible(not narrow)
+            self.quick.set_visible(narrow)
+            GLib.idle_add(self.queue_resize)
 
     def pick(self, combo):
         name = combo.get_active_id()
@@ -613,7 +619,7 @@ class Settings(Gtk.Box):
             app("Wi-Fi och anslutningar", "foot", "nmtui")
             app("Sparade nätverk", "nm-connection-editor")
         else:
-            self.row("KLART OS", label("0.4 · Alfa 2"))
+            self.row("KLART OS", label("0.4 · Alfa 3"))
             self.row("Grundsystem", label(GLib.get_os_info("PRETTY_NAME") or "Linux"))
             self.row("Ledigt i hemkatalogen", label(GLib.format_size(shutil.disk_usage(HOME).free)))
             self.row("KLART-processens minne", button("Mät", self.measure))
@@ -668,7 +674,7 @@ def programs(win):
     page.empty.set_margin_top(24)
     page.empty.show()
     items.set_placeholder(page.empty)
-    add(page, scroll(items), True)
+    add(page, scroll(items, Gtk.PolicyType.AUTOMATIC), True)
     page.items = items
     apps = sorted((a for a in Gio.AppInfo.get_all() if a.should_show()),
                   key=lambda a: a.get_display_name().casefold())
