@@ -152,3 +152,14 @@ En bock för källkod betyder att filen finns i förvaret. Ett godkänt startpro
 - [x] [Bygge 16](docs/prov/16/README.md) har verifierad revision, ISO-kontrollsumma, paketlista, webbläsarprov, BIOS- och UEFI-installation samt uppdatering och återställning i en virtuell maskin.
 - [ ] För varje nytt bygge, jämför sammanfattningen i Debian Live med `main`, `build.txt` och `/etc/klart-build` i livegästen. Kontrollera efterföljande prov för samma körning.
 - [ ] Prova manuell installation på en reservdator och dokumentera drivrutiner, nätverk, utskrift, ljud, Bluetooth och viloläge.
+
+## 14. KLART OS 0.5 Alfa 3 · Retrospel
+
+- [x] Lägg till fria emulatorer för Amiga, Commodore 64, NES, SNES, Game Boy, Game Boy Advance, Mega Drive, Atari 2600 och DOS. Aktivera contrib i bygget för VICE.
+- [x] Välj emulator efter filändelse med `klart-spela`. Ge bara entydiga ändelser egna filtyper. `.md`, `.crt`, `.tap` och DOS-program öppnas endast via Öppna med.
+- [x] Visa spel som **Spel · System · fil** i Super + Mellanslag. Dölj VICE:s extra Commodore-modeller.
+- [x] Förklara saknade ROM-filer och paket i stället för att starta en tom emulator. Följ aldrig med ROM-filer eller spel.
+- [x] Kör DOSBox-X och RetroArch med Nestopia utan skärm i CI.
+- [ ] Prova handkontroll, ljud och helskärm i varje emulator på referensdatorn.
+- [ ] Prova en Amiga-diskett med AROS och med egen Kickstart. Kontrollera att FS-UAE hittar `~/Dokument/FS-UAE/Kickstarts`.
+- [ ] Ge installerade system tillgång till contrib, så att VICE får säkerhetsuppdateringar.

@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Spela med KLART
+Comment=Öppnar spelfiler i rätt emulator
+Exec=klart-spela %f
+Icon=applications-games
+Terminal=false
+NoDisplay=true
+Categories=Game;Emulator;
+MimeType=application/x-klart-amiga-disk;application/x-klart-c64-disk;application/x-klart-nes-rom;application/x-klart-snes-rom;application/x-klart-gameboy-rom;application/x-klart-gba-rom;application/x-klart-megadrive-rom;application/x-klart-atari2600-rom;

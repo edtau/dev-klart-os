@@ -1,0 +1,30 @@
+Spel i KLART OS
+===============
+
+Lägg spelfiler i den här mappen eller var som helst i hemkatalogen.
+Tryck Super + Mellanslag och skriv spelets namn eller systemet,
+till exempel "amiga" eller "nes". Du kan också dubbelklicka på filen.
+
+System och filer
+  Amiga             .adf .adz .dms .ipf     FS-UAE
+  Commodore 64      .d64 .g64 .t64 .prg     VICE
+  NES               .nes .fds               RetroArch med Nestopia
+  SNES              .sfc .smc               RetroArch med bsnes
+  Game Boy          .gb .gbc                RetroArch med Gambatte
+  Game Boy Advance  .gba                    RetroArch med mGBA
+  Mega Drive        .gen .smd .md           BlastEm
+  Atari 2600        .a26                    Stella
+  DOS               mapp, .exe .com .bat    DOSBox-X
+
+Kassettfiler (.tap), C64-moduler (.crt), DOS-program och .md-filer
+öppnas med Öppna med → Spela med KLART, eftersom ändelserna också
+betyder annat.
+
+Fast programvara (ROM)
+  Amiga startar med den fria AROS-ROM:en. Många spel kräver en riktig
+  Kickstart. Lägg den i ~/Dokument/FS-UAE/Kickstarts.
+  Commodore 64 kräver ROM-filerna kernal, basic och chargen. Lägg dem
+  i ~/.local/share/vice/C64. Diskettstationen 1541 vill ha dos1541
+  i ~/.local/share/vice/DRIVES.
+  KLART OS får inte följa med dessa filer. Använd bara ROM och spel
+  som du har rätt att använda.

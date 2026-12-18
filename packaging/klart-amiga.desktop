@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Amiga
+Comment=FS-UAE med AROS eller din egen Kickstart
+Exec=fs-uae
+Icon=applications-games
+Terminal=false
+Categories=Game;Emulator;
+TryExec=fs-uae

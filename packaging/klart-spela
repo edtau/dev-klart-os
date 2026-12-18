@@ -1,0 +1,21 @@
+#!/usr/bin/python3
+"""Start a retro game file with the emulator that KLART OS picks for it."""
+import subprocess
+import sys
+
+sys.path.insert(0, "/usr/share/klart")
+import retro  # noqa: E402
+
+
+def tell(text):
+    print(text, file=sys.stderr)
+    if sys.stdin is None or not sys.stdin.isatty():
+        try:
+            subprocess.run(["fuzzel", "--dmenu", "--prompt", "Spel: ", "--lines", "1"],
+                           input=text, text=True, timeout=120, check=False)
+        except (OSError, subprocess.TimeoutExpired):
+            pass
+
+
+if __name__ == "__main__":
+    sys.exit(retro.main(sys.argv[1:], tell=tell))

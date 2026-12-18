@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- KLART OS: only extensions that mean nothing else. Weight 60 wins over generic guesses. -->
+<mime-info xmlns="http://www.freedesktop.org/standards/shared-mime-info">
+  <mime-type type="application/x-klart-amiga-disk">
+    <comment xml:lang="sv">Amiga-diskett</comment>
+    <generic-icon name="applications-games"/>
+    <glob pattern="*.adf" weight="60"/>
+    <glob pattern="*.adz" weight="60"/>
+    <glob pattern="*.dms" weight="60"/>
+    <glob pattern="*.ipf" weight="60"/>
+  </mime-type>
+  <mime-type type="application/x-klart-c64-disk">
+    <comment xml:lang="sv">Commodore 64-program</comment>
+    <generic-icon name="applications-games"/>
+    <glob pattern="*.d64" weight="60"/>
+    <glob pattern="*.g64" weight="60"/>
+    <glob pattern="*.t64" weight="60"/>
+    <glob pattern="*.prg" weight="60"/>
+    <glob pattern="*.p00" weight="60"/>
+  </mime-type>
+  <mime-type type="application/x-klart-nes-rom">
+    <comment xml:lang="sv">NES-spel</comment>
+    <generic-icon name="applications-games"/>
+    <glob pattern="*.nes" weight="60"/>
+    <glob pattern="*.fds" weight="60"/>
+  </mime-type>
+  <mime-type type="application/x-klart-snes-rom">
+    <comment xml:lang="sv">SNES-spel</comment>
+    <generic-icon name="applications-games"/>
+    <glob pattern="*.sfc" weight="60"/>
+    <glob pattern="*.smc" weight="60"/>
+  </mime-type>
+  <mime-type type="application/x-klart-gameboy-rom">
+    <comment xml:lang="sv">Game Boy-spel</comment>
+    <generic-icon name="applications-games"/>
+    <glob pattern="*.gb" weight="60"/>
+    <glob pattern="*.gbc" weight="60"/>
+  </mime-type>
+  <mime-type type="application/x-klart-gba-rom">
+    <comment xml:lang="sv">Game Boy Advance-spel</comment>
+    <generic-icon name="applications-games"/>
+    <glob pattern="*.gba" weight="60"/>
+  </mime-type>
+  <mime-type type="application/x-klart-megadrive-rom">
+    <comment xml:lang="sv">Mega Drive-spel</comment>
+    <generic-icon name="applications-games"/>
+    <glob pattern="*.gen" weight="60"/>
+    <glob pattern="*.smd" weight="60"/>
+  </mime-type>
+  <mime-type type="application/x-klart-atari2600-rom">
+    <comment xml:lang="sv">Atari 2600-spel</comment>
+    <generic-icon name="applications-games"/>
+    <glob pattern="*.a26" weight="60"/>
+  </mime-type>
+</mime-info>

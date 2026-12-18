@@ -19,6 +19,10 @@ POWER = {"Vänteläge": ("systemctl", "suspend"), "Starta om": ("systemctl", "re
          "Stäng av": ("systemctl", "poweroff")}
 
 
+# VICE installs a launcher per Commodore model. Search keeps the C64 and VIC-20.
+HIDDEN = frozenset({"x128.desktop", "xcbm2.desktop", "xpet.desktop", "xplus4.desktop"})
+
+
 def choose(entries, title, run=subprocess.run):
     result = run(["fuzzel", "--dmenu", "--prompt", title + "  "],
                  input="\n".join(entries) + "\n", text=True, capture_output=True)
@@ -54,10 +58,18 @@ def file_choices(home, values, env=os.environ):
     if not values.get("index_files", True):
         return {}
     import findex
+    import retro
     files = findex.read(findex.index_path(home, env))
     if files is None:
         return dict(file_entries(home))
-    return {title: ("xdg-open", name) for title, name in findex.labels(files, home).items()}
+    entries = {}
+    for title, name in findex.labels(files, home).items():
+        system = retro.game(name)
+        if system:
+            entries[title.replace("Fil · ", f"Spel · {system.name} · ", 1)] = ("klart-spela", name)
+        else:
+            entries[title] = ("xdg-open", name)
+    return entries
 
 
 def save_note(path, value):
@@ -175,7 +187,7 @@ def main(action):
         entries["Kalkylblad · Calc"] = ("klart", "calc")
         for app in Gio.AppInfo.get_all():
             title = app.get_display_name()
-            if app.should_show() and title.isprintable():
+            if app.should_show() and title.isprintable() and app.get_id() not in HIDDEN:
                 apps.setdefault("Program · " + title, app)
         entries.update(sorted(apps.items()))
         entries.update(file_choices(Path.home(), preferences()))
@@ -194,7 +206,7 @@ def main(action):
     if action == "power" and choose(["Avbryt", label], "Bekräfta") != label:
         return 0
     command = entries[label]
-    if command[0] == "xdg-open" and not Path(command[1]).is_file():
+    if command[0] in ("xdg-open", "klart-spela") and not Path(command[1]).is_file():
         choose(["Filen finns inte längre"], "Sök")
         return 0
     return subprocess.call(command)

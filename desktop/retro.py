@@ -1,0 +1,123 @@
+"""Choose an emulator for a retro game file. No GTK, so the rules can be tested anywhere.
+
+KLART OS ships free emulators only. Firmware that belongs to someone else, such as
+Commodore ROMs or an Amiga Kickstart, is never bundled. The user adds it, and this
+module says where when it is missing.
+"""
+import os
+from pathlib import Path
+import shutil
+
+CORES = Path("/usr/lib/x86_64-linux-gnu/libretro")
+
+
+class System:
+    """One emulator and the file name extensions it opens.
+
+    game=False marks an extension that also means something else (.md is Markdown,
+    .crt a certificate), so search keeps such files plain and Thunar keeps its default.
+    """
+
+    def __init__(self, name, package, program, extensions, args=(), option=None, core=None, game=True):
+        self.name, self.package, self.program = name, package, program
+        self.extensions, self.args, self.option, self.core, self.game = extensions, tuple(args), option, core, game
+
+    def library(self):
+        return CORES / f"{self.core}_libretro.so" if self.core else None
+
+    def command(self, path):
+        if self.core:
+            return [self.program, "-L", str(self.library()), str(path)]
+        if self.option:
+            return [self.program, f"{self.option}={path}"]
+        return [self.program, *self.args, str(path)]
+
+
+def Core(name, package, core, extensions):
+    return System(name, package, "retroarch", extensions, core=core)
+
+
+SYSTEMS = (
+    System("Amiga", "fs-uae", "fs-uae", ("adf", "adz", "dms", "ipf"), option="--floppy_drive_0"),
+    System("Commodore 64", "vice", "x64sc", ("d64", "g64", "t64", "prg", "p00"), ("-autostart",)),
+    System("Commodore 64", "vice", "x64sc", ("tap",), ("-autostart",), game=False),
+    System("Commodore 64", "vice", "x64sc", ("crt",), ("-cartcrt",), game=False),
+    Core("NES", "libretro-nestopia", "nestopia", ("nes", "fds")),
+    Core("SNES", "libretro-bsnes-mercury-balanced", "bsnes_mercury_balanced", ("sfc", "smc")),
+    Core("Game Boy", "libretro-gambatte", "gambatte", ("gb", "gbc")),
+    Core("Game Boy Advance", "libretro-mgba", "mgba", ("gba",)),
+    System("Mega Drive", "blastem", "blastem", ("gen", "smd")),
+    System("Mega Drive", "blastem", "blastem", ("md",), game=False),
+    System("Atari 2600", "stella", "stella", ("a26",)),
+    System("DOS", "dosbox-x", "dosbox-x", ("exe", "com", "bat"), ("-fastlaunch",), game=False),
+)
+BY_EXTENSION = {ext: system for system in SYSTEMS for ext in system.extensions}
+DOS = BY_EXTENSION["exe"]
+
+
+class Missing(Exception):
+    """A message for the user. Nothing was started."""
+
+
+def system_for(path):
+    path = Path(path)
+    if path.is_dir():
+        return DOS
+    return BY_EXTENSION.get(path.suffix[1:].lower())
+
+
+def game(path):
+    """The system to name in search, or None for files that are not clearly games."""
+    stem, _, ext = path.rpartition("/")[2].rpartition(".")
+    system = BY_EXTENSION.get(ext.lower()) if stem else None
+    return system if system and system.game else None
+
+
+def vice_roms(home, shared=Path("/usr/share/vice")):
+    return [home / ".local/share/vice/C64", shared / "C64"]
+
+
+def has_c64_roms(home, shared=Path("/usr/share/vice")):
+    for folder in vice_roms(home, shared):
+        try:
+            names = {p.name.lower() for p in folder.iterdir() if p.is_file()}
+        except OSError:
+            continue
+        if all(any(n.startswith(part) for n in names) for part in ("kernal", "basic", "chargen")):
+            return True
+    return False
+
+
+def command(path, home=Path.home(), which=shutil.which, shared=Path("/usr/share/vice")):
+    path = Path(path)
+    system = system_for(path)
+    if system is None:
+        raise Missing(f"KLART känner inte igen {path.name} som ett spel.")
+    if not path.exists():
+        raise Missing(f"{path.name} finns inte längre.")
+    if which(system.program) is None:
+        raise Missing(f"{system.name} kräver paketet {system.package}. Installera med: sudo apt install {system.package}")
+    if system.core and not system.library().is_file():
+        raise Missing(f"{system.name} kräver paketet {system.package}. Installera med: sudo apt install {system.package}")
+    if system.package == "vice" and not has_c64_roms(home, shared):
+        raise Missing("Commodore 64 behöver ROM-filerna kernal, basic och chargen. "
+                      "Lägg dem i ~/.local/share/vice/C64. KLART får inte följa med dem.")
+    return system.command(path.resolve())
+
+
+def main(argv, run=os.execvp, tell=print):
+    dry = argv[:1] == ["--dry-run"]
+    args = argv[1:] if dry else argv
+    if len(args) != 1:
+        tell("Använd: klart-spela FIL")
+        return 2
+    try:
+        cmd = command(args[0])
+    except Missing as err:
+        tell(str(err))
+        return 1
+    if dry:
+        tell(" ".join(cmd))
+        return 0
+    run(cmd[0], cmd)
+    return 0

@@ -12,7 +12,7 @@ mkdir /work
 cd /work
 lb config --mode debian --distribution trixie --architecture amd64 \
   --binary-image iso-hybrid --bootloaders "syslinux grub-efi" \
-  --archive-areas "main non-free-firmware" \
+  --archive-areas "main contrib non-free-firmware" \
   --debian-installer live --debian-installer-distribution trixie \
   --debian-installer-gui true --iso-volume KLART_OS_13 \
   --bootappend-live "boot=live components locales=sv_SE.UTF-8 keyboard-layouts=se timezone=Europe/Stockholm" \

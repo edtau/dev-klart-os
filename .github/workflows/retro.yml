@@ -1,0 +1,42 @@
+name: Retro games
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, spel]
+    paths: ['desktop/retro.py', 'packaging/klart-spela*', 'packaging/klart-retro.xml', 'packaging/klart-amiga.desktop',
+            'packaging/labwc-mimeapps.list', 'live/config/package-lists/**', 'tests/retro_probe.py', '.github/workflows/retro.yml']
+permissions:
+  contents: read
+jobs:
+  emulators:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    container: debian:trixie
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install the emulators from the ISO package list
+        run: |
+          sed -i 's/^Components: main$/Components: main contrib/' /etc/apt/sources.list.d/debian.sources
+          apt-get update -qq
+          packages=$(grep -v '^#' live/config/package-lists/retro.list.chroot)
+          DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends $packages \
+            python3 python3-gi gir1.2-glib-2.0 shared-mime-info desktop-file-utils xdg-utils xdg-user-dirs > /tmp/apt.log
+          dpkg-query -W $packages
+      - name: Install klart-spela like the package does
+        run: |
+          ln -s "$PWD/desktop" /usr/share/klart
+          install -m755 packaging/klart-spela /usr/bin/klart-spela
+          install -m644 packaging/klart-spela.desktop packaging/klart-amiga.desktop packaging/labwc-mimeapps.list /usr/share/applications/
+          install -m644 packaging/klart-retro.xml /usr/share/mime/packages/
+          update-mime-database /usr/share/mime
+          update-desktop-database /usr/share/applications
+          desktop-file-validate /usr/share/applications/klart-spela.desktop /usr/share/applications/klart-amiga.desktop
+      - name: Start emulators without a display
+        run: |
+          useradd -m -s /bin/bash spelare
+          runuser -u spelare -- env LANG=sv_SE.UTF-8 xdg-user-dirs-update --force || true
+          runuser -u spelare -- env HOME=/home/spelare XDG_CURRENT_DESKTOP=labwc SDL_VIDEODRIVER=offscreen \
+            SDL_AUDIODRIVER=dummy timeout 300 python3 -B tests/retro_probe.py
+          test -f /home/spelare/retro-ok
