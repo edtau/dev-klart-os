@@ -6,7 +6,7 @@ Ett lokalt Linuxskrivbord för koncentrerat arbete. **Debian 13 (trixie) · amd6
 
 ## KLART OS 0.4 · Alfa · Bygge 12
 
-**[Hämta bygge 12 som zip](https://github.com/edtau/dev-klart-os/actions/runs/50160327573/artifacts/17165633654)** · [Kontrollsumma för ISO](docs/prov/12/SHA256SUMS) · [Provresultat och bilder](docs/prov/12/README.md)
+**[Hämta bygge 12 som zip](https://github.com/edtau/dev-klart-os/actions/runs/50160327573/artifacts/17165633654)** · [Kontrollsumma för ISO](docs/prov/12/SHA256SUMS) · [Provresultat och bilder](docs/prov/12/README.md) · [Program och paket](docs/prov/12/PROGRAM.md)
 
 Privat testversion för amd64, cirka 2,20 GB. Logga in på GitHub för att hämta filen före 31 december 2026 kl. 22.32 svensk tid. Prova **Live system (amd64)** i en virtuell maskin med standard-VGA. Använd en separat tom virtuell disk för **Start installer**.
 

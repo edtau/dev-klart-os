@@ -1,0 +1,27 @@
+Startfil	Namn	Startkommando	Villkor
+firefox-esr.desktop	Firefox ESR	/usr/lib/firefox-esr/firefox-esr %u	
+foot-server.desktop	Foot Server	foot --server	
+foot.desktop	Foot	foot	
+footclient.desktop	Foot Client	footclient	
+gcr-prompter.desktop	Åtkomstbegäran	/usr/libexec/gcr-prompter	NoDisplay=true
+gcr-viewer.desktop	Visa fil	/usr/bin/gcr-viewer	NoDisplay=true
+libreoffice-calc.desktop	LibreOffice Calc	libreoffice --calc %U	
+libreoffice-math.desktop	LibreOffice Math	libreoffice --math %U	NotShowIn=GNOME;
+libreoffice-startcenter.desktop	LibreOffice	libreoffice %U	
+libreoffice-writer.desktop	LibreOffice Writer	libreoffice --writer %U	
+libreoffice-xsltfilter.desktop	LibreOffice XSLT based filters	libreoffice %U	NoDisplay=true
+network.cycles.wdisplays.desktop	Displays	wdisplays	
+nm-applet.desktop	Miniprogram för nätverkshantering	nm-applet	NoDisplay=true NotShowIn=KDE;GNOME;
+nm-connection-editor.desktop	Avancerad nätverkskonfiguration	nm-connection-editor	
+notification-daemon.desktop	Aviseringsdemon	/usr/lib/notification-daemon/notification-daemon	NoDisplay=true
+org.freedesktop.Xwayland.desktop	Xwayland	/usr/bin/Xwayland -decorate -displayfd 1	NoDisplay=true
+org.kde.polkit-kde-authentication-agent-1.desktop	Policykit behörighetsmodul	/usr/lib/x86_64-linux-gnu/libexec/polkit-kde-authentication-agent-1	NoDisplay=true OnlyShowIn=KDE;
+org.pulseaudio.pavucontrol.desktop	Volymkontroll	pavucontrol	
+org.xfce.mousepad-settings.desktop	Textredigerarinställningar	mousepad --preferences	NotShowIn=GNOME;
+org.xfce.mousepad.desktop	Mousepad	mousepad %U	
+python3.13.desktop	Python (v3.13)	/usr/bin/python3.13	NoDisplay=true
+thunar-bulk-rename.desktop	Massomdöpning	thunar --bulk-rename %F	
+thunar-settings.desktop	Thunar inställningar	thunar-settings	
+thunar-volman-settings.desktop	Flyttbara enheter och media	thunar-volman-settings	
+thunar.desktop	Filhanteraren Thunar	thunar %U	
+vim.desktop	Vim	vim %F	TryExec=vim

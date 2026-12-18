@@ -1,5 +1,7 @@
 # KLART OS 0.4 · Bygge 12 · 17 december 2026
 
+[Program och paket i liveavbildningen](PROGRAM.md)
+
 [Hämta ISO i zip-format](https://github.com/edtau/dev-klart-os/actions/runs/50160327573/artifacts/17165633654) · [SHA256SUMS](SHA256SUMS) · [Källkod för ISO](https://github.com/edtau/dev-klart-os/commit/f8373f8e0ed5055e95d7c7cad1e1b768ff76dfb1) · [Föregående prov](../11/README.md)
 
 Debian 13 trixie, amd64, Wayland och Labwc med `klart-desktop 0.4.0~alpha1`. Packa upp i en tom katalog och kör `sha256sum -c SHA256SUMS`. Kontrollera även att summan för `klart-os-trixie-amd64.iso` matchar filen i förvaret.
