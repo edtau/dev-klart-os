@@ -4,19 +4,21 @@ Ett lokalt Linuxskrivbord för koncentrerat arbete. **Debian 13 (trixie) · amd6
 
 [Whitepaper](docs/WHITEPAPER.md) · [PDF, 12 sidor](docs/KLART_OS_Whitepaper.pdf) · [Checklista](CHECKLIST.md) · [Provprotokoll](docs/TESTPROTOKOLL.md) · [Byggloggar och artefakter](https://github.com/edtau/dev-klart-os/actions/workflows/live.yml)
 
-## KLART OS 0.4 · Alfa · Bygge 12
+## KLART OS 0.4 · Alfa 3 · Bygge 14
 
-**[Hämta bygge 12 som zip](https://github.com/edtau/dev-klart-os/actions/runs/50160327573/artifacts/17165633654)** · [Kontrollsumma för ISO](docs/prov/12/SHA256SUMS) · [Provresultat och bilder](docs/prov/12/README.md) · [Program och paket](docs/prov/12/PROGRAM.md)
+**[Hämta bygge 14 som zip](https://github.com/edtau/dev-klart-os/actions/runs/50234699948/artifacts/17199737351)** · [Kontrollsumma för ISO](docs/prov/14/SHA256SUMS) · [Provresultat och bilder](docs/prov/14/README.md) · [Program och paket](docs/prov/14/PROGRAM.md)
 
-Privat testversion för amd64, cirka 2,20 GB. Logga in på GitHub för att hämta filen före 31 december 2026 kl. 22.32 svensk tid. Prova **Live system (amd64)** i en virtuell maskin med standard-VGA. Använd en separat tom virtuell disk för **Start installer**.
+Privat testversion för amd64, cirka 2,20 GB. Logga in på GitHub för att hämta filen före 1 januari 2027 kl. 07.03 svensk tid. Prova **Live system (amd64)** i en virtuell maskin med standard-VGA. Använd en separat tom virtuell disk för **Start installer**.
+
+**Nytt i bygge 14** är inställningar för smala fönster, starkare kontrast vid Calcs formelrad och snabbare väg från sökfält till första filen. **Ctrl + F** filtrerar filerna, **Enter** öppnar första träffen och **↓** markerar den. [Jämför med bygge 12](docs/prov/12/README.md).
 
 **Nytt i 0.4** är Writer och Calc med svenska menyer, enfärgade symboler och valbart KLART-tema. Tryck **Super + Mellanslag** och skriv **Writer** eller **Calc**. Under **Inställningar → Program** finns temavalet. Starta om programmet efter ett byte. **System → Mät** visar minnesanvändningen för KLART-processen när du ber om det.
 
-Utforskaren filtrerar befintliga rader när du skriver. [Provet med 2 000 filnamn](docs/prov/12/README.md) visar skillnaden mot [0.3](docs/prov/11/README.md).
+Utforskaren filtrerar befintliga rader när du skriver. [Provet med 2 000 filnamn](docs/prov/14/README.md) visar skillnaden mot [0.3](docs/prov/11/README.md).
 
 [Gränssnitt, skärmbilder och genvägar](docs/GRANSSNITT.md) · [Wayland-prov](https://github.com/edtau/dev-klart-os/actions/workflows/gui.yml) · [Debianpaket](https://github.com/edtau/dev-klart-os/actions/workflows/desktop.yml)
 
-![Två utforskare och en terminal](docs/prov/12/layout.jpg)
+![Två utforskare och en terminal](docs/prov/14/layout.jpg)
 
 **Super + 4** öppnar arbetslayouten. **Super + I** öppnar inställningar i en flik. **Super + Skift + F** döljer övriga fönster och hämtar tillbaka dem med samma tangentkombination.
 

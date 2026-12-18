@@ -1,25 +1,25 @@
 # Uppdatera installerat KLART OS
 
-## Från 0.3 till 0.4 på en virtuell testdisk
+## Från bygge 11 eller 12 till 0.4 Alfa 3
 
-[Debianpaket 0.4 med kontrollsumma](https://github.com/edtau/dev-klart-os/actions/runs/50160318207/artifacts/17163389450) · [Uppgraderingsprov](https://github.com/edtau/dev-klart-os/actions/runs/50160318207)
+[Debianpaket 0.4 med kontrollsumma](https://github.com/edtau/dev-klart-os/actions/runs/50236077616/artifacts/17199497615) · [Uppgraderingsprov](https://github.com/edtau/dev-klart-os/actions/runs/50236077616)
 
-Ta en kopia av den avstängda testmaskinen före provet. Starta den installerade gästen och kontrollera att `dpkg-query -W klart-desktop` visar `0.3.0~alpha2`. Den ska köra Debian 13 för amd64 med åtkomst till Debians paketkällor. Writer, Calc och språkfiler tillkommer som beroenden. I Codespaces saknar gästen nätverk. Använd då [liveprovet](MOLNTEST.md).
+Ta en kopia av den avstängda testmaskinen före provet. Starta den installerade gästen och kontrollera att `dpkg-query -W klart-desktop` visar `0.3.0~alpha2` eller `0.4.0~alpha1`. Testmaskinen ska köra Debian 13 för amd64 med åtkomst till Debians paketkällor. Vid uppgradering från bygge 11 tillkommer Writer, Calc och språkfiler. I Codespaces saknar gästen nätverk. Använd då [liveprovet](MOLNTEST.md).
 
 Packa upp zip-filen i en tom katalog i testgästen. Kontrollera källan och kör ett kommando i taget där. Avbryt om kontrollsumman avviker, om APT rapporterar fel eller om program oväntat ska tas bort.
 
 ```sh
-sha256sum -c klart-desktop_0.4.0~alpha1_amd64.deb.sha256
+sha256sum -c klart-desktop_0.4.0~alpha3_amd64.deb.sha256
 sudo apt update
-sudo apt install ./klart-desktop_0.4.0~alpha1_amd64.deb
+sudo apt install ./klart-desktop_0.4.0~alpha3_amd64.deb
 dpkg-query -W klart-desktop
 ```
 
-- [ ] Bekräfta version `0.4.0~alpha1`. Spara arbetet och starta om testgästen.
+- [ ] Bekräfta version `0.4.0~alpha3`. Spara arbetet och starta om testgästen.
 - [ ] Logga in. Öppna den tidigare snabbanteckningen med **Super + S**. Kontrollera dina fönstertitlar och färgval.
 - [ ] Öppna Writer och Calc från **Inställningar → Program**. Prova att spara och öppna egna testfiler. Om något saknas, dokumentera felet och återgå till kopian av den avstängda maskinen.
 
-CI byggde det gamla paketet från källkoden till bygge 11 och uppgraderade till den nya koden i en ren Debian-container. Det kontrollerade en ändrad autostartfil, en anteckning med ÅÄÖ och egna inställningar för mörkt läge och fönstertitlar. En full uppgradering med grafisk omstart och återställning på disk återstår. En nyinstallation från ISO provas separat.
+Provet byggde de gamla paketen från källkoden till bygge 11 respektive 12 och uppgraderade dem i varsin ren Debian-container. I båda fallen kontrollerades en ändrad autostartfil, en anteckning med ÅÄÖ och egna inställningar för mörkt läge och fönstertitlar. En full uppgradering med grafisk omstart och återställning på disk återstår. En nyinstallation från ISO provas separat.
 
 ## KLART OS 0.3
 

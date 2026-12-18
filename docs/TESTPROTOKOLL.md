@@ -1,6 +1,6 @@
 # Provprotokoll för KLART OS
 
-[Bygge 12](prov/12/README.md) · [Bygge 11](prov/11/README.md) · [Bygge 7](prov/7/README.md)
+[Bygge 14](prov/14/README.md) · [Bygge 12](prov/12/README.md) · [Bygge 11](prov/11/README.md) · [Bygge 7](prov/7/README.md)
 
 Kopiera mallen till en fil med versionsnummer och provdatum. Ange **godkänt**, **underkänt** eller **ej kört** för varje rad. Fyll inte i godkänt enbart för att motsvarande inställning finns i koden.
 
@@ -93,3 +93,13 @@ Provet verifierar kontrollsumman och extraherar installationskärnan och initrd 
 4. Starta från samma disk en andra gång. Logga in på seriell konsol i den isolerade gästen och verifiera SHA-256 för exakt innehåll i snabbanteckningen. Tillfälliga diskar och inloggningsuppgifter tas bort efter provet.
 
 Testet använder en särskild installationsstart. Prova även startmenyn, manuella val vid partitionering, svensk inmatning, låsning och grafisk återöppning av anteckningen. Secure Boot och fysisk hårdvara kräver egna prov.
+
+## 7. Program och tangentbord
+
+[Inventeringen](../.github/workflows/inventory.yml) läser paketstatus, programstarter och kommandon från SquashFS efter att kontrollsumman är verifierad. Jämför tabellerna mellan två prov. Kontrollera även att program som har egna startkommandon går att använda.
+
+I den svenska livegästen med BIOS öppnar provet ett nytt filfönster, växlar till helskärm och öppnar ytterligare en flik. Ctrl + L, två punkter och Enter ska öppna den överordnade mappen. Ctrl + Tab följt av Ctrl + Skift + Tab ska återvända till samma vy. Granska även bilderna i evidence/bios. Vid jämförelse mellan lägena ska flikens innehåll vara olika.
+
+[Separat programprov](../.github/workflows/apps.yml) startar Labwc på en virtuell skärm och använder muspekare och kortkommandon för att kontrollera flikar, delning, sökning, redigerare och webbläsare med en lokal testsida.
+
+Vid fel i enbart BIOS-provet kan en ändring som redan startar QEMU Live på main använda `[test-bios]` i commit-meddelandet. Detta kör om BIOS med senaste lyckade huvudgrensbygge. Kontrollera alltid artefaktnamn, revision och kontrollsumma. `[test-iso]` kör hela matrisen. När en ny ISO blir klar körs samtliga fyra prov automatiskt.

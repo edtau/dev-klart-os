@@ -126,3 +126,22 @@ En bock för källkod betyder att filen finns i förvaret. Ett godkänt startpro
 - [x] Logga in på tty1 efter start utan ISO. Prova sökning, terminal, arbetslayout, fokus och återställning.
 - [x] Skriv en snabbanteckning med Super + S. Stäng av, starta från disk igen och kontrollera filens exakta innehåll med SHA-256 i båda fallen.
 - [ ] Prova det manuella installationsvalet i startmenyn och kontrollera att användaren får bekräfta partitionering innan disken ändras.
+
+## 12. KLART OS 0.4 Alfa 3 · Bygge 14
+
+[Provresultat och bedömning](docs/prov/14/README.md) · [Inventering](docs/prov/14/PROGRAM.md)
+
+- [x] Läs de installerade paketen ur den färdiga liveavbildningen och jämför med statusfilen i byggarkivet. Kontrollera startfiler, kommandon och centrala programs sökvägar.
+- [x] Testa alla åtta inställningskategorier vid 380 pixlar utan sidledes rullning. Växla mellan kompakt och bred vy.
+- [x] Testa inmatning vid mappuppdatering, ogiltig hemkatalog, snabb sökning, tom programlista, namnkonflikt, lång svensk text, dolda filer, länkar och filbevakning.
+- [x] Avbryt en flytt till papperskorgen och bekräfta sedan en flytt. Läs fil och återställningsinformation ur testkontots papperskorg.
+- [x] Öppna flik med mus, växla åt båda håll med tangentbord, kontrollera 50/50 och 70/30 med bildmätning och återgå från helskärm.
+- [x] Starta Firefox ESR med en lokal testsida. Prova Mousepad, Thunar och terminalen. Kontrollera symbolerna vid Calcs formelrad och PDF-export från Calc och Writer i båda lägen.
+- [x] Uppgradera till Alfa 3 från både bygge 11 och bygge 12 i separata Debianmiljöer.
+- [x] Prova webbläsarkontroller i Chrome, två fönsterbredder, arbetslayout, återställning och avstängning med bygge 14.
+- [x] Prova BIOS- och UEFI-start samt nyinstallation, inloggning och beständig snabbanteckning vid andra starten utan ISO.
+- [x] [Verifiera Ctrl + L och Enter i den svenska livegästen](https://github.com/edtau/dev-klart-os/actions/runs/50237722751/job/154942623094). Variera flikarnas markering i testet för bildjämförelse.
+- [ ] Utred skillnaden mellan returtangenten i den fristående wtype-sessionen och i QEMU. Prova på fysisk dator.
+- [ ] Prova samma ISO i en fysisk testdator, inklusive drivrutiner, ljud, Wi-Fi, viloläge, batteri och skärmskalning.
+- [ ] Kontrollera svensk stavning, skrivarstöd, Bluetooth och behov av egna bild- och videovisare.
+- [ ] Prova uppgradering, grafisk omstart och återställning på en installerad testdisk.

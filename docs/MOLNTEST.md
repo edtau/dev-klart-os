@@ -22,9 +22,9 @@ Stäng av **Visa fönstertitlar** under **Inställningar → Skrivbord**. Minime
 
 Välj **Inställningar → Program** och öppna Writer. Skriv en rad med ÅÄÖ och spara till en tillfällig fil i hemkatalogen. Stäng Writer, byt färgläge och öppna filen igen. Prova sedan Calc med `21` i A1 och `=A1*2` i B1. Resultatet ska bli 42. Använd bara testdata i live-läget.
 
-![Bygge 12 i Chrome efter återställning av arbetslayouten](prov/12/moln.png)
+![Bygge 14 i Chrome efter återställning av arbetslayouten](prov/14/moln.png)
 
-[Bilden från Chrome-provet](https://github.com/edtau/dev-klart-os/actions/runs/50162741926) visar den faktiska livesessionen efter växling till och från fokusläget. Knappraden längst ned hör till molnverktyget.
+[Bilden från Chrome-provet](https://github.com/edtau/dev-klart-os/actions/runs/50236960547) visar den faktiska livesessionen efter växling till och från fokusläget. Knappraden längst ned hör till molnverktyget.
 
 Har du en befintlig Codespace med det gamla skrivbordet? Spara och stäng gästen, kontrollera att du arbetar på main och kör följande i Codespaces-terminalen.
 
@@ -84,7 +84,7 @@ För system på disk finns en [separat uppdateringsguide](UPPDATERING.md).
 
 ## 5. Om något fastnar
 
-- **Behörighetsfel**. Kontrollera att rätt konto används med `gh auth status`. Dela aldrig åtkomsttoken. Som reserv kan du hämta [bygge 12](prov/12/README.md) medan det finns kvar, packa upp och lägga ISO och SHA256SUMS i `dist/`. Kontrollera mot [publicerad summa](prov/12/SHA256SUMS). Ett lokalt bygge i den katalogen har företräde.
+- **Behörighetsfel**. Kontrollera att rätt konto används med `gh auth status`. Dela aldrig åtkomsttoken. Som reserv kan du hämta [bygge 14](prov/14/README.md) medan det finns kvar, packa upp och lägga ISO och SHA256SUMS i `dist/`. Kontrollera mot [publicerad summa](prov/14/SHA256SUMS). Ett lokalt bygge i den katalogen har företräde.
 - **Ingen ISO tillgänglig**. Kör [Debian Live](https://github.com/edtau/dev-klart-os/actions/workflows/live.yml) med **Run workflow** på main. Vänta på grönt bygge. Prova igen.
 - **Frånkopplad**. Kör `make cloud-status`, öppna den privata porten i en egen flik och välj **Återanslut**. Vid fel, läs `build/cloud/console.log`. Om porten saknas, vidarebefordra 6080 som privat port i Ports.
 - **Starten är långsam**. Vänta några minuter med mjukvaruemulering. Om skrivbordet sedan är tomt, prova **Terminal**. KLART OS har en avskalad bakgrund.
