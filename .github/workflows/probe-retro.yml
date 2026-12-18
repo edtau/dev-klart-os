@@ -11,26 +11,33 @@ jobs:
     steps:
       - run: |
           set -u
-          echo 'deb http://deb.debian.org/debian trixie main contrib non-free' > /etc/apt/sources.list.d/all.list
+          sed -i 's/^Components: main$/Components: main contrib/' /etc/apt/sources.list.d/debian.sources
           apt-get update -qq
-          for p in fs-uae fs-uae-launcher fs-uae-arcade amiberry e-uae hatari stella vice dosbox dosbox-x dosbox-staging \
-                   nestopia fceux mednafen mednaffe mgba-qt mgba-sdl snes9x higan bsnes retroarch libretro-core-info \
-                   libretro-nestopia libretro-mgba libretro-snes9x libretro-genesisplusgx libretro-beetle-psx \
-                   libretro-beetle-pce-fast libretro-gambatte libretro-desmume libretro-mupen64plus libretro-bsnes-mercury-balanced \
-                   libretro-beetle-vb libretro-beetle-wswan libretro-fceumm libretro-vice libretro-dosbox-pure libretro-puae \
-                   mame scummvm openmsx atari800 fuse-emulator-gtk fuse-emulator-sdl mupen64plus-qt dolphin-emu ppsspp \
-                   desmume gearboy blastem dgen xroar linapple jzintv simh opentyrian beneath-a-steel-sky flight-of-the-amazon-queen \
-                   lure-of-the-temptress drascula; do
-            line=$(apt-cache policy "$p" | awk '/Candidate/{c=$2} END{print c}')
-            sec=$(apt-cache show "$p" 2>/dev/null | awk -F': ' '/^Section/{print $2; exit}')
-            size=$(apt-cache show "$p" 2>/dev/null | awk -F': ' '/^Installed-Size/{print $2; exit}')
-            echo "PKG $p cand=${line:-none} section=${sec:-?} kB=${size:-?}"
-          done
-          apt-get install -y -qq --no-install-recommends vice fs-uae dosbox-x retroarch libretro-nestopia >/dev/null 2>&1 || echo INSTALL_FAILED
-          echo "== vice roms"; find /usr/share/vice /usr/lib/vice -maxdepth 2 -iname '*kernal*' -o -maxdepth 2 -iname '*basic*' 2>/dev/null | head
-          echo "== vice bins"; dpkg -L vice 2>/dev/null | grep -E '^/usr/bin/' | head -30
-          echo "== vice readme"; ls /usr/share/doc/vice/ 2>/dev/null; zcat /usr/share/doc/vice/README.Debian.gz 2>/dev/null | head -30; cat /usr/share/doc/vice/README.Debian 2>/dev/null | head -30
-          echo "== fs-uae"; dpkg -L fs-uae | grep -iE 'bin/|aros|rom' | head
-          echo "== dosbox-x"; dpkg -L dosbox-x | grep -E 'bin/|\.desktop' | head
-          echo "== retroarch"; dpkg -L retroarch | grep -E 'bin/|\.desktop|retroarch.cfg' | head; dpkg -L libretro-nestopia | head
-          for p in vice fs-uae dosbox-x retroarch; do echo "== $p desktop"; dpkg -L $p | grep '\.desktop$' | xargs -r grep -hE '^(Name|Exec|Categories)=' ; done
+          before=$(df --output=used / | tail -1)
+          DEBIAN_FRONTEND=noninteractive apt-get install -y -qq vice fs-uae hatari stella dosbox-x retroarch libretro-nestopia libretro-bsnes-mercury-balanced libretro-gambatte libretro-mgba blastem python3 >/tmp/apt.log 2>&1 || { tail -30 /tmp/apt.log; echo INSTALL_FAILED; }
+          after=$(df --output=used / | tail -1); echo "DISK_KB $((after-before))"
+          grep -E "^(Get|Setting up)" /tmp/apt.log | grep -ciE "qt|kf5" ; grep -oE "Setting up [^ ]+" /tmp/apt.log | sort | head -400 | tr '\n' ' ' | head -c 6000; echo
+          echo "== vice desktop files"; dpkg -L vice | grep '\.desktop$'
+          echo "== README.ROMs"; sed -n 1,60p /usr/share/doc/vice/README.ROMs
+          echo "== vice sysfile"; x64sc -help 2>&1 | grep -iE "autostart|cartcrt|sound|warp|limitcycles|exitscreenshot|console|-default" | head -20
+          echo "== fs-uae"; fs-uae --version 2>&1 | head -3; strings /usr/bin/fs-uae | grep -i -m5 aros; ls /usr/share/fs-uae 2>/dev/null | head
+          echo "== hatari"; dpkg -L hatari | grep -iE 'tos|bin/' | head; hatari --help 2>&1 | grep -iE "headless|run-vbls|disk-a|fast-forward|sound|tos" | head
+          echo "== stella"; dpkg -L stella | grep -E 'bin/|desktop'
+          echo "== blastem"; dpkg -L blastem | grep -E 'bin/|desktop'
+          echo "== retroarch"; retroarch --version 2>&1 | head -3; retroarch --help 2>&1 | grep -iE "max-frames|appendconfig|verbose|-L" | head
+          ls /usr/lib/x86_64-linux-gnu/libretro/
+          echo "== dosbox-x"; dosbox-x --help 2>&1 | grep -iE "exit|fastlaunch|nogui|silent|nomenu" | head
+          echo "== desktop entries"; for f in $(dpkg -L vice fs-uae hatari stella dosbox-x retroarch blastem | grep '\.desktop$'); do echo "-- $f"; grep -E '^(Name|Exec|MimeType|NoDisplay|Categories)=' $f; done
+          echo "== DOS run"
+          mkdir -p /tmp/dos && printf 'echo HEJ> C:\\UT.TXT\r\nexit\r\n' > /tmp/dos/RUN.BAT
+          cd /tmp/dos
+          SDL_VIDEODRIVER=offscreen SDL_AUDIODRIVER=dummy timeout 40 dosbox-x -fastlaunch -nogui -nomenu -silent /tmp/dos/RUN.BAT > /tmp/dosbox.log 2>&1; echo "rc=$?"; tail -5 /tmp/dosbox.log; ls -la /tmp/dos
+          echo "== NES run"
+          python3 - <<'PY'
+          prg = bytearray([0xEA]) * 16384
+          prg[0:3] = bytes([0x4C, 0x00, 0xC0])
+          prg[0x3FFA:0x4000] = bytes([0x00, 0xC0, 0x00, 0xC0, 0x00, 0xC0])
+          open("/tmp/loop.nes", "wb").write(b"NES\x1a\x01\x01\x00\x00" + bytes(8) + prg + bytes(8192))
+          PY
+          printf 'video_driver = "null"\naudio_driver = "null"\ninput_driver = "null"\njoypad_driver = "null"\nmenu_driver = "null"\n' > /tmp/ra.cfg
+          timeout 40 retroarch --appendconfig=/tmp/ra.cfg -L /usr/lib/x86_64-linux-gnu/libretro/nestopia_libretro.so --max-frames=120 --verbose /tmp/loop.nes > /tmp/ra.log 2>&1; echo "rc=$?"; grep -iE "content|core|error|frames|loaded" /tmp/ra.log | head -20
