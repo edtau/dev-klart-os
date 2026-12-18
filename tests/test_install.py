@@ -116,3 +116,23 @@ class InstallerTest(TestCase):
         with patch("select.select", return_value=([], [], [])):
             with self.assertRaises(TimeoutError):
                 D["read_note"](Mock(), "testonly")
+
+    def test_guest_recovery_protocol(self):
+        from unittest.mock import patch, Mock
+        guest = D["recover_guest"]
+        proc = Mock(returncode=0)
+        expect = Mock()
+        with patch.dict(guest.__globals__, expect_console=expect):
+            guest(proc, "temporary")
+        commands = [c.args[0] for c in proc.stdin.write.call_args_list]
+        self.assertIn(b"mount -o ro /dev/sr0 /mnt", commands[0])
+        self.assertNotIn(b"temporary", commands[0])
+        self.assertEqual(commands[1:], [b"temporary\n"])
+        self.assertEqual([c.args[1] for c in expect.call_args_list],
+                         [b"KLART_testuser_PROMPT", b"VM_STAGE hardware",
+                          b"VM_STAGE upgrade", b"VM_STAGE rollback"])
+        proc.reset_mock()
+        expect.side_effect = TimeoutError
+        with patch.dict(guest.__globals__, expect_console=expect), self.assertRaises(TimeoutError):
+            guest(proc, "temporary")
+        self.assertEqual(proc.stdin.write.call_count, 1)

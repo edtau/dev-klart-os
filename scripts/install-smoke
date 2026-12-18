@@ -5,6 +5,7 @@ import argparse
 import gzip
 import hashlib
 import os
+import re
 import select
 import json
 import runpy
@@ -103,6 +104,9 @@ def expect_console(stream, token, timeout):
             raise RuntimeError("Second boot console closed early")
         # Never include the serial data in a failure report.
         tail = (tail + chunk)[-8192:]
+        failure = re.search(rb"VM_FAIL_([0-9]{1,4})[\r\n]", tail)
+        if failure:
+            raise RuntimeError(f"Recovery script failed at line {int(failure[1])}")
         if token in tail:
             return
 
@@ -119,17 +123,35 @@ def read_note(proc, password):
     expect_console(proc.stdout, digest + b"  ", 20)
 
 
-def verify_second_boot(work, password, uefi):
+def recover_guest(proc, password):
+    # Confirm that sudo really prompted before entering the disposable VM password.
+    proc.stdin.write(b"sudo -S -p 'KLART_%p_PROMPT' bash -c 'mount -o ro /dev/sr0 /mnt && bash /mnt/run.sh'\n")
+    expect_console(proc.stdout, b"KLART_testuser_PROMPT", 30)
+    proc.stdin.write((password + "\n").encode())
+    for stage in ("hardware", "upgrade", "rollback"):
+        expect_console(proc.stdout, ("VM_STAGE " + stage).encode(), 160)
+        print("PASS offline VM", stage, flush=True)
+    proc.communicate(timeout=100)
+    if proc.returncode != 0:
+        raise RuntimeError("Recovery guest did not shut down cleanly")
+
+
+def verify_second_boot(work, password, uefi, recovery=False):
     args = vm_args(uefi=uefi)
     # Use a private pipe, no display, no access to the host console or network.
     index = args.index("-qmp")
     del args[index:index + 2]
     args[args.index("-serial") + 1] = "stdio"
+    if recovery:
+        args += ["-cdrom", str(Path("build/recovery.iso").resolve(strict=True)), "-boot", "c"]
     with subprocess.Popen(args, cwd=work, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                           bufsize=0) as proc:
         try:
             read_note(proc, password)
-            print("PASS second disk-only boot, user login and exact scratch note checksum")
+            if recovery:
+                recover_guest(proc, password)
+            else:
+                print("PASS second disk-only boot, user login and exact scratch note checksum")
         finally:
             proc.terminate()
             try:
@@ -220,7 +242,7 @@ def run_guest(work, iso=None, timeout=600, *, password=None, uefi=False):
                 proc.wait()
 
 
-def main(uefi=False):
+def main(uefi=False, recovery=False):
     iso = Path("dist/klart-os-trixie-amd64.iso").resolve(strict=True)
     subprocess.run(["sha256sum", "--check", "SHA256SUMS"], cwd=iso.parent, check=True)
     with tempfile.TemporaryDirectory() as temp:
@@ -249,11 +271,16 @@ def main(uefi=False):
         run("qemu-img", "check", "-f", "qcow2", "disk.qcow2")
         run_guest(work, timeout=180, password=password, uefi=uefi)
         run("qemu-img", "check", "-f", "qcow2", "disk.qcow2")
-        verify_second_boot(work, password, uefi)
+        verify_second_boot(work, password, uefi, recovery)
+        if recovery:
+            run_guest(work, timeout=180, password=password, uefi=uefi)
+            print("PASS graphical disk reboot after signed update and interrupted install recovery")
         print("PASS", "UEFI" if uefi else "BIOS", "install and disk-only desktop")
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--uefi", action="store_true")
-    main(parser.parse_args().uefi)
+    parser.add_argument("--recovery", action="store_true")
+    args = parser.parse_args()
+    main(args.uefi, args.recovery)

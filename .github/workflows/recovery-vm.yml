@@ -1,0 +1,48 @@
+name: Installed desktop recovery
+on:
+  workflow_run:
+    workflows: ["Debian Live"]
+    branches: [main]
+    types: [completed]
+  push:
+    branches: [main]
+    paths: ['tests/guest-recovery.sh','tests/recovery-media.sh','.github/workflows/recovery-vm.yml']
+permissions:
+  actions: read
+  contents: read
+jobs:
+  disk:
+    if: >-
+      (github.event_name == 'push' && contains(github.event.head_commit.message, '[test-recovery]')) ||
+      (github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.event != 'pull_request' &&
+       github.event.workflow_run.head_repository.full_name == github.repository)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: make test
+      - name: Locate most recent main image
+        if: github.event_name == 'push'
+        id: latest
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh run list --workflow live.yml --branch main --event push --status success --limit 1 \
+            --json databaseId,number | jq -er '.[0] | select(.databaseId and .number) | "run=\(.databaseId)\nnumber=\(.number)"' >> "$GITHUB_OUTPUT"
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: ${{ steps.latest.outputs.run || github.event.workflow_run.id }}
+          name: klart-os-trixie-amd64-${{ steps.latest.outputs.number || github.event.workflow_run.run_number }}
+          path: dist
+      - name: Install from the verified ISO and rehearse a signed update on an offline guest
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends qemu-system-x86 acl python3-pil cpio xorriso qemu-utils apt-utils gnupg
+          if test -c /dev/kvm; then sudo setfacl -m "u:$(id -un):rw" /dev/kvm; fi
+          mkdir -p build
+          bash tests/recovery-media.sh
+          python3 scripts/install-smoke --recovery
