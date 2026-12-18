@@ -22,6 +22,11 @@ STATE = Path("/var/lib/klart-update")
 CACHE = Path("/var/cache/klart-update")
 PAUSED = STATE / "paused"
 BACKUP = STATE / "previous.deb"
+# The untouched package of the installed version. Restoring it keeps local edits of
+# configuration files marked as local, so later updates keep them too. A package
+# rebuilt with dpkg-repack carries the edits as defaults and is only a fallback.
+INSTALLED = STATE / "installed.deb"
+PRISTINE = STATE / "previous.pristine"
 PACKAGE = "klart-desktop"
 # GitHub Release channel. The token file is optional: without it the release must be public.
 GITHUB = Path("/etc/klart/github.json")
@@ -207,7 +212,21 @@ def check():
         ast.parse(Path(name).read_text())
 
 
+def keep(deb, dest):
+    with tempfile.TemporaryDirectory(dir=STATE) as folder:
+        copy = Path(folder) / dest.name
+        shutil.copyfile(deb, copy)
+        copy.chmod(0o600)
+        copy.replace(dest)
+
+
 def snapshot():
+    if (INSTALLED.is_file() and read("dpkg-deb","-f",INSTALLED,"Package") == PACKAGE
+            and read("dpkg-deb","-f",INSTALLED,"Version") == installed()):
+        keep(INSTALLED, BACKUP)
+        PRISTINE.touch()
+        return
+    PRISTINE.unlink(missing_ok=True)
     with tempfile.TemporaryDirectory(dir=STATE) as folder:
         run("dpkg-repack", PACKAGE, cwd=folder)
         backup, = Path(folder).glob("*.deb")
@@ -223,6 +242,10 @@ def restore():
     PAUSED.touch()
     run("dpkg","--force-confold","--install",BACKUP)
     check()
+    if PRISTINE.exists():
+        keep(BACKUP, INSTALLED)
+    else:
+        INSTALLED.unlink(missing_ok=True)
     print("Återställd", installed(), "Automatisk uppdatering är pausad.")
 
 
@@ -267,6 +290,7 @@ def apply():
         except Exception:
             restore()
             raise
+        keep(deb, INSTALLED)
         PAUSED.unlink()
         print("Uppdaterad till", candidate)
 

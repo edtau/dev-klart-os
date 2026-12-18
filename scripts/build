@@ -27,6 +27,8 @@ mkdir -p config/packages.chroot
 python3 /src/scripts/desktop-deb --out /work/pkg
 cp /work/pkg/klart-desktop_*.deb config/packages.chroot/
 rm config/includes.chroot/usr/local/bin/klart
+# klart-update restores this untouched package if the first update fails.
+install -D -m600 /work/pkg/klart-desktop_*.deb config/includes.chroot/var/lib/klart-update/installed.deb
 printf 'git=%s\n' "$REVISION" > config/includes.chroot/etc/klart-build
 lb build
 iso=live-image-amd64.hybrid.iso

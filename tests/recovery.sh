@@ -7,6 +7,8 @@ apt-get update -qq
 apt-get install -y --no-install-recommends apt-utils gnupg dpkg-repack /src/build/previous/*.deb
 previous=$(dpkg-query -W -f='${Version}' klart-desktop)
 test "$previous" = '0.4.0~alpha3'
+# As on a system installed from the ISO: the untouched package of the installed version.
+install -D -m600 /src/build/previous/*.deb /var/lib/klart-update/installed.deb
 version=$(cat /src/packaging/VERSION)
 check_version() {
     test "$(dpkg-query -W -f='${Version}' klart-desktop)" = "$1"
@@ -108,3 +110,12 @@ update resume
 if update apply; then exit 1; fi
 check_version "$previous"
 echo "PASS tampered release from GitHub refused"
+cp /tmp/feed/InRelease /tmp/github/feed/InRelease
+update resume
+rm /var/lib/klart-update/installed.deb
+update apply
+check_version "$version"
+test ! -e /var/lib/klart-update/previous.pristine
+test "$(dpkg-deb -f /var/lib/klart-update/previous.deb Version)" = "$previous"
+cmp /var/lib/klart-update/installed.deb /tmp/github/feed/klart-desktop.deb
+echo "PASS rebuilt backup when no untouched package exists, untouched package kept after upgrade"
