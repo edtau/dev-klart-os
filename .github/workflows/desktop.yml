@@ -10,23 +10,33 @@ jobs:
   package:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - build: 11
+            revision: 27bca4f39cd7eb5044e16f86d00d69be122cb355
+            version: 0.3.0~alpha2
+          - build: 12
+            revision: f8373f8e0ed5055e95d7c7cad1e1b768ff76dfb1
+            version: 0.4.0~alpha1
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
       - run: make test desktop-deb
-      - name: Check out build 11 desktop sources
+      - name: Check out build ${{ matrix.build }} desktop sources
         uses: actions/checkout@v4
         with:
-          ref: 27bca4f39cd7eb5044e16f86d00d69be122cb355
+          ref: ${{ matrix.revision }}
           path: previous
           persist-credentials: false
-      - name: Package actual 0.3 desktop
+      - name: Package the previous desktop
         run: python3 previous/scripts/desktop-deb --out build/previous
       - name: Install and upgrade on isolated Debian 13
         run: |
           docker run --rm -v "$PWD/build:/test:ro" -v "$PWD/live/config/includes.chroot:/new:ro" \
-            -e DEBIAN_FRONTEND=noninteractive debian:trixie bash -euc '
+            -e EXPECTED="${{ matrix.version }}" -e DEBIAN_FRONTEND=noninteractive debian:trixie bash -euc '
             cd /test/previous
             sha256sum -c *.sha256
             apt-get update -qq
@@ -51,9 +61,10 @@ jobs:
             test -r /usr/lib/libreoffice/share/registry/klart.xcd
             test -x /usr/bin/libreoffice
             test -f /usr/share/themes/KLART/gtk-3.0/gtk.css
-            test "$original" = "0.3.0~alpha2"
+            test "$original" = "$EXPECTED"
             echo "PASS: $original -> $updated"'
       - uses: actions/upload-artifact@v4
+        if: matrix.build == 12
         with:
           name: klart-desktop-amd64
           path: build/packages/
