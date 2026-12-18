@@ -30,6 +30,10 @@ rm config/includes.chroot/usr/local/bin/klart
 printf 'git=%s\n' "$REVISION" > config/includes.chroot/etc/klart-build
 lb build
 iso=live-image-amd64.hybrid.iso
+# The chroot and binary trees are inside the ISO now. Free their space before
+# check-iso unpacks the squashfs again, or a hosted runner can fill its disk.
+rm -rf chroot binary cache
+df -h /work /tmp
 bash /src/scripts/check-iso "$iso" /out/packages.status
 name=klart-os-trixie-amd64
 cp "$iso" "/out/$name.iso"
