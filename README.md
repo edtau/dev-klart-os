@@ -4,15 +4,17 @@ Ett lokalt Linuxskrivbord för koncentrerat arbete. **Debian 13 (trixie) · amd6
 
 [Whitepaper](docs/WHITEPAPER.md) · [PDF, 12 sidor](docs/KLART_OS_Whitepaper.pdf) · [Checklista](CHECKLIST.md) · [Provprotokoll](docs/TESTPROTOKOLL.md) · [Byggloggar och artefakter](https://github.com/edtau/dev-klart-os/actions/workflows/live.yml)
 
-## KLART OS 0.4 · Alfa 3 · Bygge 14
+## KLART OS 0.5 · Alfa 1
 
-**[Hämta bygge 14 som zip](https://github.com/edtau/dev-klart-os/actions/runs/50234699948/artifacts/17199737351)** · [Kontrollsumma för ISO](docs/prov/14/SHA256SUMS) · [Provresultat och bilder](docs/prov/14/README.md) · [Program och paket](docs/prov/14/PROGRAM.md)
+**[Hämta aktuell ISO från Debian Live](https://github.com/edtau/dev-klart-os/actions/workflows/live.yml?query=branch%3Amain)** · [Installationstester](https://github.com/edtau/dev-klart-os/actions/workflows/smoke.yml) · [Paketinventering](https://github.com/edtau/dev-klart-os/actions/workflows/inventory.yml) · [Återställning](https://github.com/edtau/dev-klart-os/actions/workflows/recovery-vm.yml)
 
-Privat testversion för amd64, cirka 2,20 GB. Logga in på GitHub för att hämta filen före 1 januari 2027 kl. 07.03 svensk tid. Prova **Live system (amd64)** i en virtuell maskin med standard-VGA. Använd en separat tom virtuell disk för **Start installer**.
+Logga in på GitHub och öppna körningen för den senaste ändringen på `main`. När den är grön finns zip-filen under **Artifacts** i 14 dagar. Sammanfattningen visar nedladdningslänk, Git-revision och ISO-filens SHA-256 från och med införandet av `/etc/klart-build`. Om bygget pågår, vänta på samma revision. [Bygge 16](docs/prov/16/README.md) är en separat, verifierad referens för 0.5.
 
-**Nytt i bygge 14** är inställningar för smala fönster, starkare kontrast vid Calcs formelrad och snabbare väg från sökfält till första filen. **Ctrl + F** filtrerar filerna, **Enter** öppnar första träffen och **↓** markerar den. [Jämför med bygge 12](docs/prov/12/README.md).
+**Nytt i 0.5** är markering och överföring av flera filer och mappar, svensk stavningskontroll, Ristretto, mpv och inställningar för Bluetooth och skrivare. Under **System** finns hårdvarukontroll och uppdateringsstatus. Prova **Live system (amd64)** i en virtuell maskin med standard-VGA. Använd en separat tom virtuell disk för **Start installer**.
 
-**Nytt i 0.4** är Writer och Calc med svenska menyer, enfärgade symboler och valbart KLART-tema. Tryck **Super + Mellanslag** och skriv **Writer** eller **Calc**. Under **Inställningar → Program** finns temavalet. Starta om programmet efter ett byte. **System → Mät** visar minnesanvändningen för KLART-processen när du ber om det.
+[Bygge 14](docs/prov/14/README.md) införde inställningar för smala fönster, starkare kontrast vid Calcs formelrad och snabbare väg från sökfält till första filen. **Ctrl + F** filtrerar filerna, **Enter** öppnar första träffen och **↓** markerar den. [Jämför med bygge 12](docs/prov/12/README.md).
+
+I 0.4 tillkom Writer och Calc med svenska menyer, enfärgade symboler och valbart KLART-tema. Tryck **Super + Mellanslag** och skriv **Writer** eller **Calc**. Under **Inställningar → Program** finns temavalet. Starta om programmet efter ett byte. **System → Mät** visar minnesanvändningen för KLART-processen när du ber om det.
 
 Utforskaren filtrerar befintliga rader när du skriver. [Provet med 2 000 filnamn](docs/prov/14/README.md) visar skillnaden mot [0.3](docs/prov/11/README.md).
 
@@ -28,7 +30,7 @@ Utforskaren filtrerar befintliga rader när du skriver. [Provet med 2 000 filnam
 
 Välj **Create codespace**, kör `make cloud-start` i terminalen och öppna privat port **6080** i en egen flik. Välj **Live system (amd64)**. Testa två utforskare och en terminal med knappraden. Live har ingen hårddisk och gästens nät är avstängt. När du är klar, kör `make cloud-stop` och stoppa sedan miljön på [GitHub](https://github.com/codespaces).
 
-Har du redan en Codespace, spara arbetet och stäng gästen. Kör `git pull --ff-only`, `make cloud-refresh` och `make cloud-start`. [Bygge 8 drogs tillbaka](docs/prov/8/README.md) efter ett fel vid återställning av fokusläget. [Bygge 7](docs/prov/7/README.md) använder fortfarande Thunar som standard.
+Har du redan en Codespace, spara arbetet och stäng gästen. Kör `git pull --ff-only` och `make cloud-start`. Starten kontrollerar att den sparade ISO:n matchar aktuell `main`. [Bygge 8 drogs tillbaka](docs/prov/8/README.md) efter ett fel vid återställning av fokusläget. [Bygge 7](docs/prov/7/README.md) använder fortfarande Thunar som standard.
 
 > Utvecklingsversion. Ingen ISO är godkänd för installation på en arbetsdator. Testa först på en tom virtuell disk. Ett grönt bygge säger inget om huruvida installationen och omstarten har lyckats.
 
@@ -39,10 +41,10 @@ Har du redan en Codespace, spara arbetet och stäng gästen. Kör `git pull --ff
 | Bas | Debian live-build, Debian Installer i live-läge, svensk liveprofil | Manuell installation och fysisk dator |
 | Skrivbord | Labwc, valbar bakgrund, textknappar för minimerade fönster | Flera skärmar och hög DPI |
 | Sök | Fuzzel, GIO och begränsad lokal filsökning | Asynkront filindex och mätning av svarstid |
-| Filer och text | Egen GTK-utforskare, inställningar i flikar, Thunar som komplement, Foot, Mousepad, snabbanteckning | Flera markerade filer och svarstid på fysisk dator |
-| Program | Writer, Calc, svenska menyer och GTK-tema | Hög DPI och kontrast i mörkt läge |
+| Filer och text | Egen GTK-utforskare, inställningar i flikar, Thunar som komplement, Foot, Mousepad, snabbanteckning | Stora överföringar och svarstid på fysisk dator |
+| Program | Writer, Calc, Ristretto, mpv, svenska menyer och GTK-tema | Hög DPI och kontrast i mörkt läge |
 | Fokus | Återställbar fönstergrupp, Super + 4, helskärm, halvor, 70/30 | Prov med externa skärmar |
-| Kvalitet | Testkod, statiska kontroller, ISO-granskning och QEMU-kommandon | Längre användning på fysisk dator |
+| Kvalitet | Revisionskontroll, paketgranskning och automatiska start-, installations- och återställningsprov | Längre användning på fysisk dator |
 
 Källkod och byggrecept ligger här. Debians egna paket hämtas från Debian under bygget. De stora binärfilerna ingår inte i Git-historiken. Programmen använder Debian main och firmware kan komma från non-free-firmware. Versionsvalet följer säkerhetsuppdateringar inom trixie. Ingen garanti om byteidentiska nybyggen ges.
 
@@ -54,6 +56,7 @@ Packa upp artefakten i en tom katalog `dist/`. Kontrollera att `SHA256SUMS` avse
 
 ```sh
 (cd dist && sha256sum --check SHA256SUMS)
+grep -Fx "git=$(git rev-parse HEAD)" dist/build.txt
 ```
 
 Kontrollsumman upptäcker skadade nedladdningar. Den utgör inget separat bevis för avsändaren.

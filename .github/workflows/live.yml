@@ -35,9 +35,23 @@ jobs:
           grep -Fx "git=$GITHUB_SHA" dist/build.txt
           (cd dist && sha256sum -c SHA256SUMS)
       - uses: actions/upload-artifact@v4
+        id: image
         with:
           name: klart-os-trixie-amd64-${{ github.run_number }}
           path: dist/
           if-no-files-found: error
           retention-days: 14
           compression-level: 0
+      - name: Link verified image and checksum
+        env:
+          IMAGE_URL: ${{ steps.image.outputs.artifact-url }}
+        run: |
+          {
+            echo "## KLART OS $(cat packaging/VERSION) · Bygge $GITHUB_RUN_NUMBER"
+            echo "[Hämta ISO i zip-format]($IMAGE_URL)"
+            echo
+            echo '~~~text'
+            cat dist/build.txt dist/SHA256SUMS
+            echo '~~~'
+            echo "Kontrollera att Git-revisionen stämmer med main. Installationsproven körs separat efter bygget."
+          } >> "$GITHUB_STEP_SUMMARY"

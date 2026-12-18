@@ -5,9 +5,7 @@ on:
     workflows: ["Debian Live"]
     branches: [main]
     types: [completed]
-  push:
-    branches: [main]
-    paths: ['.devcontainer/**', 'cloud/**', 'scripts/cloud', 'scripts/viewer.py', '.github/workflows/cloud.yml']
+  # Every main push already builds Debian Live. Test its image once it exists.
 permissions:
   contents: read
   actions: read

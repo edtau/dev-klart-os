@@ -87,8 +87,8 @@ class BrowserLab(TestCase):
         entries = [dict(databaseId=i, number=i, event=e, headSha="abc")
                    for i, e in enumerate(["pull_request", "push", "workflow_dispatch"])]
         entries.insert(0, dict(databaseId=50071632066, event="push", number=8))
-        responses = [json.dumps(entries), json.dumps({"artifacts":[]}),
-                     json.dumps({"artifacts":[{"name":"klart-os-trixie-amd64-2","expired":False}]})]
+        responses = ["abc", json.dumps(entries), json.dumps({"artifacts":[]}),
+                     json.dumps({"artifacts":[{"name":"klart-os-trixie-amd64-2","expired":False}]}), "abc", "abc"]
 
         def download(cmd, check):
             self.assertEqual(cmd[3], "2")
@@ -105,6 +105,34 @@ class BrowserLab(TestCase):
             self.assertEqual(get(), self.root / "image" / C["ISO"])
             self.assertEqual(get(), self.root / "image" / C["ISO"])
             self.assertEqual(fetch.call_count, 1)
+
+    def test_stale_cache_is_preserved_but_never_started(self):
+        image = self.root / "image"
+        image.mkdir()
+        (image / "build.txt").write_text("git=old")
+        (image / C["ISO"]).write_bytes(b"test")
+        (image / "SHA256SUMS").write_bytes(self.checksum.read_bytes())
+        get = C["get_artifact"]
+        rows = [dict(databaseId=1, number=1, event="push", headSha="old")]
+        with patch.dict(get.__globals__, ROOT=self.root, STATE=self.root), \
+                patch("subprocess.check_output", side_effect=["new", json.dumps(rows)]):
+            with self.assertRaisesRegex(ValueError, "aktuell main"):
+                get()
+        self.assertEqual((image / C["ISO"]).read_bytes(), b"test")
+
+    def test_codespaces_rejects_stale_local_override(self):
+        (self.root / "dist").mkdir()
+        (self.root / "dist" / C["ISO"]).touch()
+        get = C["get_artifact"]
+        with patch.dict(get.__globals__, ROOT=self.root), \
+                patch.dict("os.environ", CODESPACE_NAME="lab"), \
+                patch("subprocess.check_output", return_value="new"):
+            with self.assertRaisesRegex(ValueError, "dist/"):
+                get()
+
+    def test_conflicting_build_ids(self):
+        (self.root / "build.txt").write_text("git=one\ngit=two\n")
+        self.assertFalse(C["matches"](self.root, "one"))
 
     def test_no_overwrite(self):
         self.disk.touch()

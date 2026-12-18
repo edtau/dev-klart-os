@@ -14,6 +14,10 @@ done
 xorriso -osirrox on -indev "$iso" -extract /live/filesystem.squashfs "$tmp/root.sfs"
 unsquashfs -cat "$tmp/root.sfs" usr/lib/os-release > "$tmp/os"
 grep -qx 'VERSION_CODENAME=trixie' "$tmp/os"
+if [[ -n ${REVISION:-} ]]; then
+  unsquashfs -cat "$tmp/root.sfs" etc/klart-build > "$tmp/build"
+  printf 'git=%s\n' "$REVISION" | cmp - "$tmp/build"
+fi
 unsquashfs -l "$tmp/root.sfs" > "$tmp/list"
 for path in usr/bin/libreoffice usr/lib/libreoffice/share/registry/klart.xcd \
   usr/share/themes/KLART/gtk-3.0/{gtk.css,gtk-dark.css,gtk-office-dark.css,chrome.css} \

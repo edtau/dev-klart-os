@@ -1,4 +1,4 @@
-# KLART OS 0.4 · Utforskaren och skrivbordet
+# KLART OS 0.5 · Utforskaren och skrivbordet
 
 Utgå från två fönster med olika mappar. Lägg inställningarna bredvid en mapp som en flik. Terminalen, textredigeraren och webbläsaren är egna fönster som du kan flytta fritt.
 
@@ -20,7 +20,8 @@ Tryck **Super + E** för ett nytt fönster. Öppna en mapp med Enter eller dubbe
 | Sök i aktuell mapp | Ctrl + F, Enter för första träffen, ↓ för att välja eller Esc för att rensa |
 | Bakåt, framåt, upp en nivå | Alt + ←, Alt + →, Alt + ↑ |
 | Skapa mapp eller byt namn | Ctrl + Skift + N eller F2 |
-| Kopiera en fil mellan KLART-fönster | Ctrl + C och Ctrl + V |
+| Markera alla objekt i fillistan | Ctrl + A |
+| Kopiera eller flytta filer och mappar | Ctrl + C eller Ctrl + X, sedan Ctrl + V |
 | Flytta till papperskorgen efter bekräftelse | Delete |
 | Visa eller dölj dolda filer | Ctrl + H |
 | Uppdatera listan | F5 |
@@ -29,7 +30,7 @@ Mappar har fetstil och texten **Mapp**. Symboliska länkar har texten **Länk**.
 
 Klicka på kolumnnamn för att sortera. Högerklicka för att öppna en terminal i aktuell mapp. **Program** öppnar en sökbar lista. Skriv ett namn och tryck Enter för att starta den första träffen. **Fler filåtgärder i Thunar** hanterar bland annat kopiering av katalogträd. Papperskorgen öppnas också i Thunar.
 
-Kopieringen är intern för KLART och avser en fil åt gången. Ett befintligt mål ger ett fel. Ett misslyckat försök att använda papperskorgen övergår aldrig till permanent radering. Sökningen i en mapp filtrerar filnamnen i den mappen. Använd **Super + Mellanslag** för systemets globala sökning.
+Använd Ctrl eller Skift när du klickar för att välja flera objekt. Kopiering och flytt fungerar mellan KLART-fönster. Ett befintligt mål ger ett fel. Ett misslyckat försök att använda papperskorgen övergår aldrig till permanent radering. Sökningen i en mapp filtrerar filnamnen i den mappen. Använd **Super + Mellanslag** för systemets globala sökning.
 
 ## 2. Anpassa arbetsytan
 
@@ -40,10 +41,10 @@ Kopieringen är intern för KLART och avser en fil åt gången. Ett befintligt m
 - **Skrivbord** har val för bakgrund, enfärgat läge, ljus eller mörk färgskala, animationer och minimerade fönster.
 - **Fönster** innehåller arbetslayouten och tangentguiden.
 - **Filer** styr radavstånd och dolda filer.
-- **Program** låter dig öppna Writer, Calc, Anteckningar, Snabbanteckning och Thunar med valt tema. Du kan också starta Firefox ESR, som använder sitt eget tema.
+- **Program** låter dig öppna Writer, Calc, Anteckningar, Snabbanteckning och Thunar med valt tema. Här finns även Firefox ESR, Ristretto för bilder och mpv för video.
 - **Bildskärm** visar anslutna skärmars logiska mått och öppnar wdisplays.
-- **Ljud** öppnar Pavucontrol. **Nätverk** använder NetworkManager med nmtui och anslutningsredigeraren.
-- **System** visar version och ledigt utrymme. Klicka på **Mät** för att läsa av hur mycket minne KLART-processen använder just nu och som mest sedan start. Varje klick ger en ny mätning. Andra processer som Writer och Calc ingår inte. [Se ett exempel](prov/14/system.jpg).
+- **Ljud** öppnar Pavucontrol och Bluetooth. **Nätverk** använder NetworkManager med nmtui och anslutningsredigeraren. Här finns även Bluetooth och skrivare.
+- **System** visar version och ledigt utrymme. Klicka på **Mät** för att läsa av hur mycket minne KLART-processen använder just nu och som mest sedan start. Varje klick ger en ny mätning. Andra processer som Writer och Calc ingår inte. Här finns även **Hårdvarukontroll** och **Uppdateringsstatus**.
 
 Inställningarna sparas i `~/.config/klart/preferences.json` eller under `$XDG_CONFIG_HOME`. Bakgrunden är en sökväg till en lokal PNG- eller JPEG-fil. Behåll filen på plats. Välj **Återställ** för att gå tillbaka till sjöbilden. Ändringar i live-läge är tillfälliga.
 

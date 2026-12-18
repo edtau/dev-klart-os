@@ -1,5 +1,11 @@
 # Uppdatera installerat KLART OS
 
+## KLART OS 0.5 Alfa 1
+
+[Hämta aktuell testavbildning](../README.md) för en ny virtuell maskin. En ny ISO uppdaterar inte en befintlig installation. Se **Inställningar → System → Uppdateringsstatus** och kontrollera installerad version med `dpkg-query -W klart-desktop`. Under 0.5 Alfa 1 är paketversionen `0.5.0~alpha1`.
+
+[Återställningsprovet för bygge 16](https://github.com/edtau/dev-klart-os/actions/runs/50274940307) använde en signerad testuppdatering i en isolerad gäst. Provet omfattade avbruten installation, återställning och grafisk omstart. Det ger ingen publik uppdateringskanal. Anvisningarna nedan gäller äldre versioner.
+
 ## Från bygge 11 eller 12 till 0.4 Alfa 3
 
 [Debianpaket 0.4 med kontrollsumma](https://github.com/edtau/dev-klart-os/actions/runs/50236077616/artifacts/17199497615) · [Uppgraderingsprov](https://github.com/edtau/dev-klart-os/actions/runs/50236077616)

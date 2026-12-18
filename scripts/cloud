@@ -52,15 +52,32 @@ def verify(folder):
     return iso
 
 
+def main_revision():
+    return subprocess.check_output(
+        ["gh", "api", f"repos/{REPO}/commits/main", "--jq", ".sha"], text=True
+    ).strip()
+
+
+def matches(folder, revision):
+    path = folder / "build.txt"
+    if path.is_symlink() or not path.is_file():
+        return False
+    return [s for s in path.read_text().splitlines() if s.startswith("git=")] == ["git=" + revision]
+
+
 def get_artifact():
     local = ROOT / "dist"
     if (local / ISO).exists():
+        if os.environ.get("CODESPACE_NAME") and not matches(local, main_revision()):
+            raise ValueError("ISO i dist/ avviker från main. Flytta ditt lokala bygge och försök igen.")
         print("Använder dist/ från ditt lokala bygge.")
         return verify(local)
+    revision = main_revision()
     cache = STATE / "image"
-    if cache.exists():
+    if cache.exists() and matches(cache, revision):
+        print("Sparad ISO ·", revision)
         return verify(cache)
-    print("Hämtar senaste lyckade Debian Live-bygge från main. Det kan ta några minuter.", flush=True)
+    print("Söker ISO för main ·", revision, flush=True)
     data = subprocess.check_output([
         "gh", "run", "list", "-R", REPO, "--workflow", "live.yml",
         "--branch", "main", "--status", "success", "--limit", "30",
@@ -69,7 +86,7 @@ def get_artifact():
         if row["event"] not in ("push", "workflow_dispatch"):
             continue
         run = str(row["databaseId"])
-        if run in WITHDRAWN:
+        if run in WITHDRAWN or row["headSha"] != revision:
             continue
         name = "klart-os-trixie-amd64-" + str(row["number"])
         meta = json.loads(subprocess.check_output(
@@ -81,13 +98,24 @@ def get_artifact():
             image = Path(tmp) / "image"
             subprocess.run(["gh", "run", "download", run, "-R", REPO,
                             "--name", name, "--dir", str(image)], check=True)
-            if ("git=" + row["headSha"]) not in (image / "build.txt").read_text().splitlines():
+            if not matches(image, revision):
                 raise ValueError("Byggets revision stämmer inte.")
             (image / "run").write_text(run)
             verify(image)
-            image.rename(cache)
+            if main_revision() != revision:
+                raise ValueError("Main ändrades under hämtningen. Försök igen när bygget är klart.")
+            backup = STATE / ("image-" + uuid.uuid4().hex)
+            if cache.exists():
+                cache.rename(backup)
+                print("Tidigare ISO sparad i", backup)
+            try:
+                image.rename(cache)
+            except OSError:
+                if backup.exists():
+                    backup.rename(cache)
+                raise
         return cache / ISO
-    raise ValueError("Ingen giltig ISO kvar i Actions. Kör Debian Live på main eller lägg ISO och SHA256SUMS i dist/.")
+    raise ValueError("Ingen färdig ISO för aktuell main. Kontrollera Debian Live i Actions och försök igen när bygget är klart.")
 
 
 def build_args(mode, iso, disk, vnc, control):

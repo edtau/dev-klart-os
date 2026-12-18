@@ -145,3 +145,9 @@ En bock för källkod betyder att filen finns i förvaret. Ett godkänt startpro
 - [ ] Prova samma ISO i en fysisk testdator, inklusive drivrutiner, ljud, Wi-Fi, viloläge, batteri och skärmskalning.
 - [ ] Kontrollera svensk stavning, skrivarstöd, Bluetooth och behov av egna bild- och videovisare.
 - [ ] Prova uppgradering, grafisk omstart och återställning på en installerad testdisk.
+
+## 13. KLART OS 0.5 Alfa 1
+
+- [x] [Bygge 16](docs/prov/16/README.md) har verifierad revision, ISO-kontrollsumma, paketlista, webbläsarprov, BIOS- och UEFI-installation samt uppdatering och återställning i en virtuell maskin.
+- [ ] För varje nytt bygge, jämför sammanfattningen i Debian Live med `main`, `build.txt` och `/etc/klart-build` i livegästen. Kontrollera efterföljande prov för samma körning.
+- [ ] Prova manuell installation på en reservdator och dokumentera drivrutiner, nätverk, utskrift, ljud, Bluetooth och viloläge.

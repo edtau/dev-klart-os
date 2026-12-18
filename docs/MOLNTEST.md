@@ -6,7 +6,7 @@
 
 1. Logga in med GitHub-kontot som har tillgång till projektet. Välj **Create codespace** eller återuppta din befintliga miljö. Kontrollera maskin och kostnadsgräns. Tillåt läsning av projektets Actions-byggen om GitHub frågar.
 2. Vänta tills terminalen är klar. Saknas den, välj **Terminal → New Terminal**. I en gammal miljö, spara ditt arbete och kör `git pull --ff-only` på main. Om containerreceptet har ändrats behöver du även välja **Codespaces: Rebuild Container** i kommandopaletten.
-3. Kör `make cloud-start` i Codespaces-terminalen. Första gången hämtas ungefär 2,2 GB till molnet och SHA-256 samt byggets git-revision kontrolleras. Nästa start använder det sparade bygget.
+3. Kör `make cloud-start` i Codespaces-terminalen. Första gången hämtas drygt 2 GB till molnet och SHA-256 samt byggets git-revision kontrolleras. Vid nästa start jämförs den sparade revisionen med aktuell `main` via GitHub. Vid ny revision hämtas rätt ISO automatiskt. Om den saknas, vänta på bygget. Den gamla kopian sparas.
 4. Öppna länken som skrivs ut eller välj **Ports → 6080 → Open in Browser**. Kontrollera att synligheten är **Private**. Dela aldrig porten offentligt. Sidan har ingen separat inloggning.
 5. Vid startmenyn, välj **Live system (amd64)** med Enter. Har nedräkningen gått ut kan Linux redan vara på väg att starta. Vänta tills skrivbordet visas. På telefonen kan du använda liggande läge och svepa längs knappraden.
 
@@ -16,7 +16,7 @@ Gästen har 3 GiB RAM, två virtuella processorer och standard-VGA. Utan tillgä
 
 ## 2. Ett första arbetspass
 
-I version 0.4 väljer du **Två mappar + terminal** i knappraden eller trycker **Super + 4**. Prova **Fokus** två gånger. Klicka i en mapp, välj **Ny flik** och öppna sedan **Inställningar**. Prova mörkt läge. Tryck **Minimera** och klicka på fönstret på skrivbordet. På en smal skärm kan du behöva svepa i knappraden.
+I version 0.5 väljer du **Två mappar + terminal** i knappraden eller trycker **Super + 4**. Prova **Fokus** två gånger. Klicka i en mapp, välj **Ny flik** och öppna sedan **Inställningar**. Prova mörkt läge. Tryck **Minimera** och klicka på fönstret på skrivbordet. På en smal skärm kan du behöva svepa i knappraden.
 
 Stäng av **Visa fönstertitlar** under **Inställningar → Skrivbord**. Minimera igen och kontrollera att knappen nu visar ett nummer.
 
@@ -36,11 +36,10 @@ make cloud-status
 När gästen är stoppad och `dist/` inte innehåller en egen ISO kan du hämta det nya bygget.
 
 ```sh
-make cloud-refresh
 make cloud-start
 ```
 
-Öppna privat port 6080 på nytt och ladda om webbsidan. Välj Live. Inställningar ska visas i en flik. Om du ser det gamla Thunar-fönstret på **Super + E**, kontrollera versionsnumret i `build/cloud/image/build.txt` samt eventuellt eget bygge i `dist/`. Kommandot `make cloud-boot` startar fortfarande din tidigare installation.
+Öppna privat port 6080 på nytt och ladda om webbsidan. Välj Live. Inställningar ska visas i en flik. Om du ser det gamla Thunar-fönstret på **Super + E**, kontrollera Git-revisionen i `build/cloud/image/build.txt` samt eventuellt eget bygge i `dist/`. Kommandot `make cloud-boot` startar fortfarande din tidigare installation.
 
 ### Jämförelse med version 0.1 och manuellt fönsterprov
 
@@ -78,14 +77,14 @@ Testdisken ligger i `build/cloud/installation.qcow2`. Den är lokal för din Cod
 
 1. Spara arbetet. Stäng av installerat system via menyn. För live, kör `make cloud-stop`. Bekräfta med `make cloud-status`.
 2. Öppna [GitHub Codespaces](https://github.com/codespaces) och välj **… → Stop codespace**. Att bara stänga fliken kan lämna miljön igång. Även en stoppad miljö räknas mot lagringsutrymmet.
-3. Vid nästa prov kan du hämta ändringar med `git pull --ff-only` på main. Kör `make cloud-refresh` för att hämta senaste tillgängliga och godkända ISO-bygge från main. Föregående ISO sparas under `build/cloud/image-…`. Kontrollera ledigt utrymme. Kör `make cloud-start`. En ny ISO ändrar inte innehållet på en installerad disk.
+3. Vid nästa prov kan du hämta ändringar med `git pull --ff-only` på main. Kör `make cloud-refresh` om du vill hämta ISO:n på nytt även vid samma revision. Föregående ISO sparas under `build/cloud/image-…`. Kontrollera ledigt utrymme. Kör `make cloud-start`. En ny ISO ändrar inte innehållet på en installerad disk.
 
 För system på disk finns en [separat uppdateringsguide](UPPDATERING.md).
 
 ## 5. Om något fastnar
 
-- **Behörighetsfel**. Kontrollera att rätt konto används med `gh auth status`. Dela aldrig åtkomsttoken. Som reserv kan du hämta [bygge 14](prov/14/README.md) medan det finns kvar, packa upp och lägga ISO och SHA256SUMS i `dist/`. Kontrollera mot [publicerad summa](prov/14/SHA256SUMS). Ett lokalt bygge i den katalogen har företräde.
-- **Ingen ISO tillgänglig**. Kör [Debian Live](https://github.com/edtau/dev-klart-os/actions/workflows/live.yml) med **Run workflow** på main. Vänta på grönt bygge. Prova igen.
+- **Behörighetsfel**. Kontrollera att rätt konto används med `gh auth status`. Dela aldrig åtkomsttoken. Ett lokalt bygge i `dist/` har företräde. I Codespaces måste även dess `build.txt` matcha aktuell `main`. Flytta ett äldre eget bygge till en annan katalog för att använda automatisk hämtning.
+- **Ingen ISO tillgänglig**. Kontrollera först om ett bygge pågår. Om det saknas, kör [Debian Live](https://github.com/edtau/dev-klart-os/actions/workflows/live.yml) med **Run workflow** på main. Vänta på grönt bygge. Prova igen.
 - **Frånkopplad**. Kör `make cloud-status`, öppna den privata porten i en egen flik och välj **Återanslut**. Vid fel, läs `build/cloud/console.log`. Om porten saknas, vidarebefordra 6080 som privat port i Ports.
 - **Starten är långsam**. Vänta några minuter med mjukvaruemulering. Om skrivbordet sedan är tomt, prova **Terminal**. KLART OS har en avskalad bakgrund.
 
