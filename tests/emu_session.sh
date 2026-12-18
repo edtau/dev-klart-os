@@ -16,3 +16,4 @@ else
   echo "FAIL emu window"; cat "$out/emu.log"
 fi
 kill "$pid" 2>/dev/null
+labwc --exit
