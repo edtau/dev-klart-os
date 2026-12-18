@@ -1,0 +1,63 @@
+#!/usr/bin/env python3
+"""Read the extracted live root without executing its programs."""
+import argparse
+import configparser
+from pathlib import Path
+import stat
+
+
+def packages(status):
+    for group in status.split("\n\n"):
+        fields = dict(line.split(": ", 1) for line in group.splitlines()
+                      if not line.startswith((" ", "\t")) and ": " in line)
+        if fields.get("Status", "").split()[-1:] == ["installed"]:
+            yield tuple(fields.get(k, "") for k in ("Package", "Version", "Architecture", "Section", "Installed-Size"))
+
+
+def entries(root):
+    for path in sorted((root / "usr/share/applications").rglob("*.desktop")):
+        target = path
+        if path.is_symlink() and path.readlink().is_absolute():
+            target = root / path.readlink().relative_to("/")
+        if not target.resolve(strict=True).is_relative_to(root.resolve()):
+            raise ValueError(path)
+        doc = configparser.ConfigParser(interpolation=None, strict=False, delimiters=("=",))
+        doc.read_string(target.read_text())
+        data = doc["Desktop Entry"]
+        if data.get("Type") != "Application":
+            continue
+        flags = [key for key in ("NoDisplay","Hidden","OnlyShowIn","NotShowIn","TryExec")
+                 if data.get(key,"").lower() not in ("","false","0")]
+        yield (str(path.relative_to(root / "usr/share/applications")),
+               data.get("Name[sv]", data.get("Name", "")), data.get("Exec", ""),
+               " ".join(k + "=" + data[k] for k in flags))
+
+
+def commands(root):
+    for folder in ("usr/bin","usr/sbin","usr/local/bin","usr/local/sbin","usr/games"):
+        for path in sorted((root / folder).glob("*")):
+            mode = path.lstat().st_mode
+            if stat.S_ISLNK(mode) or stat.S_ISREG(mode) and mode & 0o111:
+                yield ("/"+str(path.relative_to(root)), str(path.readlink()) if stat.S_ISLNK(mode) else "")
+
+
+def write(out, name, columns, rows):
+    rows = list(rows)
+    if not rows:
+        raise ValueError("No rows in " + name)
+    with (out / (name + ".tsv")).open("w") as stream:
+        for record in [columns, *rows]:
+            print(*(s.replace("\t"," ").replace("\n"," ") for s in record), sep="\t", file=stream)
+    print("INVENTORY", name, len(rows))
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser()
+    parser.add_argument("root", type=Path)
+    parser.add_argument("out", type=Path)
+    args = parser.parse_args()
+    args.out.mkdir(exist_ok=True)
+    write(args.out, "paket", ["Paket","Version","Arkitektur","Sektion","KiB"],
+          sorted(packages((args.root / "var/lib/dpkg/status").read_text())))
+    write(args.out, "program", ["Startfil","Namn","Startkommando","Villkor"], entries(args.root))
+    write(args.out, "kommandon", ["Sökväg","Länkmål"], commands(args.root))

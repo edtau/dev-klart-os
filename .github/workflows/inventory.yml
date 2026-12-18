@@ -1,0 +1,61 @@
+name: ISO inventory
+on:
+  workflow_run:
+    workflows: ["Debian Live"]
+    branches: [main]
+    types: [completed]
+  push:
+    branches: [main]
+    paths: ['scripts/inventory', '.github/workflows/inventory.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  inspect:
+    if: >-
+      github.event_name == 'push' ||
+      (github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.event != 'pull_request' &&
+       github.event.workflow_run.head_repository.full_name == github.repository)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Select last successful image when updating the inventory code
+        if: github.event_name == 'push'
+        id: latest
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh run list --workflow live.yml --branch main --event push --status success --limit 1 \
+            --json databaseId,number | jq -er '.[0] | select(.databaseId and .number) | "run=\(.databaseId)\nnumber=\(.number)"' >> "$GITHUB_OUTPUT"
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: ${{ steps.latest.outputs.run || github.event.workflow_run.id }}
+          name: klart-os-trixie-amd64-${{ steps.latest.outputs.number || github.event.workflow_run.run_number }}
+          path: dist
+      - name: Inspect the actual live system
+        run: |
+          (cd dist && sha256sum -c SHA256SUMS && cat SHA256SUMS build.txt)
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends xorriso squashfs-tools
+          xorriso -osirrox on -indev dist/klart-os-trixie-amd64.iso -extract /live/filesystem.squashfs fs.squashfs
+          unsquashfs -no-xattrs -d root fs.squashfs var/lib/dpkg/status usr/share/applications usr/lib/libreoffice/share/xdg usr/bin usr/sbin usr/local/bin usr/local/sbin usr/games usr/lib/x86_64-linux-gnu/libexec usr/libexec
+          cmp root/var/lib/dpkg/status dist/packages.status
+          python3 scripts/inventory root inventory
+          cp dist/SHA256SUMS dist/build.txt inventory/
+          for table in inventory/*.tsv; do
+            gzip -nc "$table" | base64 -w 2048 | sed "s/^/TABLE-$(basename "$table") /"
+          done
+          for command in labwc foot fuzzel firefox-esr thunar mousepad libreoffice swriter scalc nm-connection-editor nmtui pavucontrol wdisplays swaybg swaylock klart; do
+            test -x "root/usr/bin/$command" || test -L "root/usr/bin/$command" || { echo "Missing $command"; exit 1; }
+          done
+          find root/usr -name '*polkit*agent*' -print
+      - uses: actions/upload-artifact@v4
+        with:
+          name: inventory-${{ github.run_number }}
+          path: inventory/
+          retention-days: 14
