@@ -11,7 +11,7 @@ sys.path.insert(0, str(ROOT / "desktop"))
 import retro  # noqa: E402
 import findex  # noqa: E402
 K = runpy.run_path(str(ROOT / "live/config/includes.chroot/usr/local/bin/klart"))
-EVERYTHING = lambda name: "/usr/bin/" + name  # noqa: E731
+EVERYTHING = lambda name, path=None: "/usr/bin/" + name  # noqa: E731
 
 
 def roms(folder):
@@ -85,7 +85,9 @@ class Commands(TestCase):
 
     def test_missing_programs_and_files_are_explained(self):
         with self.assertRaisesRegex(retro.Missing, "sudo apt install fs-uae"):
-            self.run_for("a.adf", which=lambda name: None)
+            self.run_for("a.adf", which=lambda name, path=None: None)
+        games = lambda name, path=None: "/usr/games/blastem" if path == retro.GAMES else None  # noqa: E731
+        self.assertEqual(self.run_for("sonic.gen", which=games)[0], "blastem")
         (self.cores / "mgba_libretro.so").unlink()
         with self.assertRaisesRegex(retro.Missing, "libretro-mgba"):
             self.run_for("a.gba")
@@ -103,7 +105,8 @@ class Commands(TestCase):
             self.assertEqual(retro.main(["--dry-run", str(nes)], tell=said.append), 0)
             self.assertEqual(retro.main([str(nes)], run=lambda *a: started.append(a), tell=said.append), 0)
         self.assertIn("retroarch -L", said[0])
-        self.assertEqual(started[0][0], "retroarch")
+        self.assertEqual(started[0][0], "/usr/bin/retroarch")
+        self.assertEqual(started[0][1][0], "retroarch")
         self.assertEqual(retro.main([], tell=said.append), 2)
         self.assertEqual(retro.main([str(self.home / "x.odt")], run=started.append, tell=said.append), 1)
         self.assertEqual(len(started), 1)

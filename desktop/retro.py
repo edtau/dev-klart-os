@@ -9,6 +9,12 @@ from pathlib import Path
 import shutil
 
 CORES = Path("/usr/lib/x86_64-linux-gnu/libretro")
+GAMES = "/usr/games"  # Debian installs some emulators here, and not every PATH has it
+
+
+def find(program, which=None):
+    which = which or shutil.which
+    return which(program) or which(program, path=GAMES)
 
 
 class System:
@@ -88,14 +94,14 @@ def has_c64_roms(home, shared=Path("/usr/share/vice")):
     return False
 
 
-def command(path, home=Path.home(), which=shutil.which, shared=Path("/usr/share/vice")):
+def command(path, home=Path.home(), which=None, shared=Path("/usr/share/vice")):
     path = Path(path)
     system = system_for(path)
     if system is None:
         raise Missing(f"KLART känner inte igen {path.name} som ett spel.")
     if not path.exists():
         raise Missing(f"{path.name} finns inte längre.")
-    if which(system.program) is None:
+    if find(system.program, which) is None:
         raise Missing(f"{system.name} kräver paketet {system.package}. Installera med: sudo apt install {system.package}")
     if system.core and not system.library().is_file():
         raise Missing(f"{system.name} kräver paketet {system.package}. Installera med: sudo apt install {system.package}")
@@ -119,5 +125,5 @@ def main(argv, run=os.execvp, tell=print):
     if dry:
         tell(" ".join(cmd))
         return 0
-    run(cmd[0], cmd)
+    run(find(cmd[0]) or cmd[0], cmd)
     return 0

@@ -24,7 +24,7 @@ for path in usr/bin/libreoffice usr/lib/libreoffice/share/registry/klart.xcd \
   usr/bin/klart-hardware usr/sbin/klart-update usr/lib/systemd/system/klart-update.{timer,service} \
   usr/bin/{ristretto,mpv,bluetoothctl,blueman-manager,system-config-printer,lpstat} \
   usr/share/applications/{labwc-mimeapps.list,org.xfce.ristretto.desktop,mpv.desktop} \
-  usr/bin/labwc usr/bin/foot usr/bin/klart usr/share/klart/ui.py usr/share/klart/model.py usr/share/klart/findex.py usr/share/klart/retro.py usr/bin/klart-spela usr/share/mime/packages/klart-retro.xml usr/share/applications/klart-spela.desktop usr/bin/{fs-uae,x64sc,dosbox-x,retroarch,blastem,stella} usr/lib/x86_64-linux-gnu/libretro/{nestopia,bsnes_mercury_balanced,gambatte,mgba}_libretro.so usr/share/klart/klart.css usr/share/klart/gryning.png etc/xdg/labwc/rc.xml etc/profile.d/klart.sh; do
+  usr/bin/labwc usr/bin/foot usr/bin/klart usr/share/klart/ui.py usr/share/klart/model.py usr/share/klart/findex.py usr/share/klart/retro.py usr/bin/klart-spela usr/share/mime/packages/klart-retro.xml usr/share/applications/klart-spela.desktop usr/bin/{fs-uae,x64sc,dosbox-x,retroarch,stella} usr/games/blastem usr/lib/x86_64-linux-gnu/libretro/{nestopia,bsnes_mercury_balanced,gambatte,mgba}_libretro.so usr/share/klart/klart.css usr/share/klart/gryning.png etc/xdg/labwc/rc.xml etc/profile.d/klart.sh; do
   grep -Fxq "squashfs-root/$path" "$tmp/list"
 done
 if [[ -n ${2:-} ]]; then

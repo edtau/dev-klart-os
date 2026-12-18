@@ -49,7 +49,7 @@ def main():
     print("PASS file types", " ".join(f"{e}={k}" for e, k in sorted(kinds.items())))
 
     for system in {s.program: s for s in retro.SYSTEMS}.values():
-        assert subprocess.run(["which", system.program], capture_output=True).returncode == 0, system.program
+        assert retro.find(system.program), system.program
         if system.core:
             assert system.library().is_file(), system.library()
     print("PASS every emulator and RetroArch core is installed")

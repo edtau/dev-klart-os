@@ -24,6 +24,7 @@ jobs:
           DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends $packages \
             python3 python3-gi gir1.2-glib-2.0 shared-mime-info desktop-file-utils xdg-utils xdg-user-dirs > /tmp/apt.log
           dpkg-query -W $packages
+          for p in $packages; do dpkg -L "$p" | grep -E '^/usr/(bin|games)/[^/]+$' | sed "s|^|$p |"; done
       - name: Install klart-spela like the package does
         run: |
           ln -s "$PWD/desktop" /usr/share/klart
@@ -37,6 +38,6 @@ jobs:
         run: |
           useradd -m -s /bin/bash spelare
           runuser -u spelare -- env LANG=sv_SE.UTF-8 xdg-user-dirs-update --force || true
-          runuser -u spelare -- env HOME=/home/spelare XDG_CURRENT_DESKTOP=labwc SDL_VIDEODRIVER=offscreen \
+          runuser -u spelare -- env PATH=/usr/bin:/bin HOME=/home/spelare XDG_CURRENT_DESKTOP=labwc SDL_VIDEODRIVER=offscreen \
             SDL_AUDIODRIVER=dummy timeout 300 python3 -B tests/retro_probe.py
           test -f /home/spelare/retro-ok
