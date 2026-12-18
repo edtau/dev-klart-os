@@ -140,6 +140,9 @@ def check():
     settings.select("Program")
     frame("app-settings")
     win.resize(380, 610)
+    frame("check-width")
+    for child in (win, win.tabs, home, home.address, home.search, home.tree, home.sidebar, settings, settings.sidebar, settings.quick, settings.sw):
+        print("GEOM", type(child).__name__, child.get_allocated_width(), child.get_preferred_width(), child.get_mapped())
     wait(lambda: settings.quick.get_mapped() and not settings.sidebar.get_visible()
          and settings.get_allocated_width() <= 400, "compact settings")
     for section in settings.links:
