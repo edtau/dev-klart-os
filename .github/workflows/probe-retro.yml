@@ -10,35 +10,15 @@ jobs:
     container: debian:trixie
     steps:
       - run: |
-          set +e -u
+          set +e
           sed -i 's/^Components: main$/Components: main contrib/' /etc/apt/sources.list.d/debian.sources
           apt-get update -qq
-          before=$(df --output=used / | tail -1)
-          DEBIAN_FRONTEND=noninteractive apt-get install -y -qq vice fs-uae hatari stella dosbox-x retroarch libretro-nestopia libretro-bsnes-mercury-balanced libretro-gambatte libretro-mgba blastem python3 >/tmp/apt.log 2>&1 || { tail -30 /tmp/apt.log; echo INSTALL_FAILED; }
-          after=$(df --output=used / | tail -1); echo "DISK_KB $((after-before))"
-          grep -E "^(Get|Setting up)" /tmp/apt.log | grep -ciE "qt|kf5" ; grep -oE "Setting up [^ ]+" /tmp/apt.log | sort | head -400 | tr '\n' ' ' | head -c 6000; echo
-          echo "== vice desktop files"; dpkg -L vice | grep '\.desktop$'
-          echo "== README.ROMs"; sed -n 1,60p /usr/share/doc/vice/README.ROMs
-          echo "== vice sysfile"; x64sc -help 2>&1 | tee /tmp/vh | grep -iE "autostart|cartcrt|sound|warp|limitcycles|exitscreenshot|console|-default" | head -20
-          head -5 /tmp/vh; ls ~/.local/share/vice /usr/share/vice 2>&1 | head
-          echo "== fs-uae"; fs-uae --version 2>&1 | head -3; grep -a -o -i -m3 "aros[a-z0-9 .-]\{0,30\}" /usr/bin/fs-uae | head -3; ls /usr/share/fs-uae 2>/dev/null | head
-          echo "== hatari"; dpkg -L hatari | grep -iE 'tos|bin/' | head; hatari --help 2>&1 | grep -iE "headless|run-vbls|disk-a|fast-forward|sound|tos" | head
-          echo "== stella"; dpkg -L stella | grep -E 'bin/|desktop'
-          echo "== blastem"; dpkg -L blastem | grep -E 'bin/|desktop'
-          echo "== retroarch"; retroarch --version 2>&1 | head -3; retroarch --help 2>&1 | grep -iE "max-frames|appendconfig|verbose|-L" | head
-          ls /usr/lib/x86_64-linux-gnu/libretro/
-          echo "== dosbox-x"; dosbox-x --help 2>&1 | grep -iE "exit|fastlaunch|nogui|silent|nomenu" | head
-          echo "== desktop entries"; for f in $(dpkg -L vice fs-uae hatari stella dosbox-x retroarch blastem | grep '\.desktop$'); do echo "-- $f"; grep -E '^(Name|Exec|MimeType|NoDisplay|Categories)=' $f; done
-          echo "== DOS run"
-          mkdir -p /tmp/dos && printf 'echo HEJ> C:\\UT.TXT\r\nexit\r\n' > /tmp/dos/RUN.BAT
-          cd /tmp/dos
-          SDL_VIDEODRIVER=offscreen SDL_AUDIODRIVER=dummy timeout 40 dosbox-x -fastlaunch -nogui -nomenu -silent /tmp/dos/RUN.BAT > /tmp/dosbox.log 2>&1; echo "rc=$?"; tail -5 /tmp/dosbox.log; ls -la /tmp/dos
-          echo "== NES run"
-          python3 - <<'PY'
-          prg = bytearray([0xEA]) * 16384
-          prg[0:3] = bytes([0x4C, 0x00, 0xC0])
-          prg[0x3FFA:0x4000] = bytes([0x00, 0xC0, 0x00, 0xC0, 0x00, 0xC0])
-          open("/tmp/loop.nes", "wb").write(b"NES\x1a\x01\x01\x00\x00" + bytes(8) + prg + bytes(8192))
-          PY
-          printf 'video_driver = "null"\naudio_driver = "null"\ninput_driver = "null"\njoypad_driver = "null"\nmenu_driver = "null"\n' > /tmp/ra.cfg
-          timeout 40 retroarch --appendconfig=/tmp/ra.cfg -L /usr/lib/x86_64-linux-gnu/libretro/nestopia_libretro.so --max-frames=120 --verbose /tmp/loop.nes > /tmp/ra.log 2>&1; echo "rc=$?"; grep -iE "content|core|error|frames|loaded" /tmp/ra.log | head -20
+          apt-cache policy emutos | head -3
+          apt-cache show hatari | grep -E "^(Depends|Recommends|Suggests)"
+          apt-cache show vice | grep -E "^(Depends|Recommends)"
+          DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends shared-mime-info xdg-utils desktop-file-utils hatari fs-uae >/dev/null 2>&1
+          dpkg -L hatari fs-uae | grep -E "mime|tos" 
+          mkdir /tmp/s && cd /tmp/s
+          for e in adf adz dms ipf hdf d64 g64 t64 tap prg crt nes fds sfc smc gb gbc gba md gen smd a26 st msa stx exe com bat lha zip; do printf 'x' > "spel.$e"; echo "$e $(xdg-mime query filetype spel.$e)"; done
+          grep -l -iE "nes|snes|gameboy|genesis|amiga|commodore|atari|msdos|dos" /usr/share/mime/packages/*.xml
+          grep -iE 'glob pattern="\*\.(adf|d64|t64|prg|crt|nes|sfc|smc|gb|gbc|gba|md|gen|a26|st|msa|exe|com|bat)"' -B4 /usr/share/mime/packages/freedesktop.org.xml | grep -E "mime-type type|glob" | head -60
