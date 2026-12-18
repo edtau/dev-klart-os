@@ -96,7 +96,9 @@ def main():
     amiga.kill()
     amiga.wait()
     made = sorted(str(p.relative_to(HOME)) for p in HOME.glob("*/FS-UAE"))
-    print(f"INFO Amiga FS-UAE {'kept running' if alive else 'exited ' + str(amiga.returncode)}; folders {made}")
+    assert alive, f"FS-UAE exited with {amiga.returncode}"
+    assert made == ["Dokument/FS-UAE"], made
+    print("PASS Amiga disk started FS-UAE with AROS; Kickstarts go in ~/Dokument/FS-UAE/Kickstarts")
     (HOME / "retro-ok").touch()
 
 
