@@ -40,11 +40,13 @@ Använd Ctrl eller Skift när du klickar för att välja flera objekt. Kopiering
 
 - **Skrivbord** har val för bakgrund, enfärgat läge, ljus eller mörk färgskala, animationer och minimerade fönster.
 - **Fönster** innehåller arbetslayouten och tangentguiden.
-- **Filer** styr radavstånd och dolda filer.
+- **Filer** styr radavstånd, dolda filer och filsökningen för **Super + Mellanslag**. Där kan du stänga av filnamnssökningen, begränsa den till valda mappar och uppdatera indexet direkt.
 - **Program** låter dig öppna Writer, Calc, Anteckningar, Snabbanteckning och Thunar med valt tema. Här finns även Firefox ESR, Ristretto för bilder och mpv för video.
 - **Bildskärm** visar anslutna skärmars logiska mått och öppnar wdisplays.
 - **Ljud** öppnar Pavucontrol och Bluetooth. **Nätverk** använder NetworkManager med nmtui och anslutningsredigeraren. Här finns även Bluetooth och skrivare.
 - **System** visar version och ledigt utrymme. Klicka på **Mät** för att läsa av hur mycket minne KLART-processen använder just nu och som mest sedan start. Varje klick ger en ny mätning. Andra processer som Writer och Calc ingår inte. Här finns även **Hårdvarukontroll** och **Uppdateringsstatus**.
+
+**Super + Mellanslag** visar program och inställningar först och filnamn sist. Filnamnen läses från ett lokalt index som skrivbordet bygger vid start och uppdaterar när filer skapas, tas bort eller byter namn. Bara sökvägar sparas, aldrig innehåll. Dolda mappar, symboliska länkar, `node_modules` och `__pycache__` hoppar indexet över. Indexet rymmer högst 20 000 filnamn och ligger i `~/.cache/klart/filnamn.idx` med rättigheten 0600. När filsökningen stängs av tas filen bort. Innan det första indexet finns söker KLART som tidigare högst tre nivåer ned bland 2 000 poster.
 
 Inställningarna sparas i `~/.config/klart/preferences.json` eller under `$XDG_CONFIG_HOME`. Bakgrunden är en sökväg till en lokal PNG- eller JPEG-fil. Behåll filen på plats. Välj **Återställ** för att gå tillbaka till sjöbilden. Ändringar i live-läge är tillfälliga.
 

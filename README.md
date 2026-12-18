@@ -4,11 +4,13 @@ Ett lokalt Linuxskrivbord för koncentrerat arbete. **Debian 13 (trixie) · amd6
 
 [Whitepaper](docs/WHITEPAPER.md) · [PDF, 12 sidor](docs/KLART_OS_Whitepaper.pdf) · [Checklista](CHECKLIST.md) · [Provprotokoll](docs/TESTPROTOKOLL.md) · [Byggloggar](https://github.com/edtau/dev-klart-os/actions/workflows/live.yml)
 
-## KLART OS 0.5 · Alfa 1
+## KLART OS 0.5 · Alfa 2
 
 **[Hämta ISO från GitHub Releases](https://github.com/edtau/dev-klart-os/releases)** · [Installationstester](https://github.com/edtau/dev-klart-os/actions/workflows/smoke.yml) · [Paketinventering](https://github.com/edtau/dev-klart-os/actions/workflows/inventory.yml) · [Återställning](https://github.com/edtau/dev-klart-os/actions/workflows/recovery-vm.yml)
 
 Logga in på GitHub och öppna körningen för den senaste ändringen på `main`. När den är grön finns förhandsversionen under **Releases**. Hämta båda ISO-delarna och `SHA256SUMS`. Sammanfattningen visar nedladdningslänk, Git-revision och ISO-filens SHA-256. Om bygget pågår, vänta på samma revision. [Bygge 16](docs/prov/16/README.md) är en separat, verifierad referens för 0.5.
+
+**Nytt i Alfa 2** är ett lokalt filnamnsindex för **Super + Mellanslag**. Program och inställningar visas först. Filnamnen läses ur indexet i stället för att katalogerna gås igenom vid varje sökning, och indexet följer ändringar i de mappar du väljer under **Inställningar → Filer**. Inget filinnehåll indexeras.
 
 **Nytt i 0.5** är markering och överföring av flera filer och mappar, svensk stavningskontroll, Ristretto, mpv och inställningar för Bluetooth och skrivare. Under **System** finns hårdvarukontroll och uppdateringsstatus. Prova **Live system (amd64)** i en virtuell maskin med standard-VGA. Använd en separat tom virtuell disk för **Start installer**.
 
@@ -40,7 +42,7 @@ Har du redan en Codespace, spara arbetet och stäng gästen. Kör `git pull --ff
 |---|---|---|
 | Bas | Debian live-build, Debian Installer i live-läge, svensk liveprofil | Manuell installation och fysisk dator |
 | Skrivbord | Labwc, valbar bakgrund, textknappar för minimerade fönster | Flera skärmar och hög DPI |
-| Sök | Fuzzel, GIO och begränsad lokal filsökning | Asynkront filindex och mätning av svarstid |
+| Sök | Fuzzel, GIO och händelsestyrt filnamnsindex med valbara mappar | Svarstid på fysisk dator och flera skärmar |
 | Filer och text | Egen GTK-utforskare, inställningar i flikar, Thunar som komplement, Foot, Mousepad, snabbanteckning | Stora överföringar och svarstid på fysisk dator |
 | Program | Writer, Calc, Ristretto, mpv, svenska menyer och GTK-tema | Hög DPI och kontrast i mörkt läge |
 | Fokus | Återställbar fönstergrupp, Super + 4, helskärm, halvor, 70/30 | Prov med externa skärmar |
