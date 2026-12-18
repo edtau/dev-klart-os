@@ -1,0 +1,36 @@
+name: Probe retro packages
+on:
+  push:
+    branches: [probe-retro]
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-24.04
+    container: debian:trixie
+    steps:
+      - run: |
+          set -u
+          echo 'deb http://deb.debian.org/debian trixie main contrib non-free' > /etc/apt/sources.list.d/all.list
+          apt-get update -qq
+          for p in fs-uae fs-uae-launcher fs-uae-arcade amiberry e-uae hatari stella vice dosbox dosbox-x dosbox-staging \
+                   nestopia fceux mednafen mednaffe mgba-qt mgba-sdl snes9x higan bsnes retroarch libretro-core-info \
+                   libretro-nestopia libretro-mgba libretro-snes9x libretro-genesisplusgx libretro-beetle-psx \
+                   libretro-beetle-pce-fast libretro-gambatte libretro-desmume libretro-mupen64plus libretro-bsnes-mercury-balanced \
+                   libretro-beetle-vb libretro-beetle-wswan libretro-fceumm libretro-vice libretro-dosbox-pure libretro-puae \
+                   mame scummvm openmsx atari800 fuse-emulator-gtk fuse-emulator-sdl mupen64plus-qt dolphin-emu ppsspp \
+                   desmume gearboy blastem dgen xroar linapple jzintv simh opentyrian beneath-a-steel-sky flight-of-the-amazon-queen \
+                   lure-of-the-temptress drascula; do
+            line=$(apt-cache policy "$p" | awk '/Candidate/{c=$2} END{print c}')
+            sec=$(apt-cache show "$p" 2>/dev/null | awk -F': ' '/^Section/{print $2; exit}')
+            size=$(apt-cache show "$p" 2>/dev/null | awk -F': ' '/^Installed-Size/{print $2; exit}')
+            echo "PKG $p cand=${line:-none} section=${sec:-?} kB=${size:-?}"
+          done
+          apt-get install -y -qq --no-install-recommends vice fs-uae dosbox-x retroarch libretro-nestopia >/dev/null 2>&1 || echo INSTALL_FAILED
+          echo "== vice roms"; find /usr/share/vice /usr/lib/vice -maxdepth 2 -iname '*kernal*' -o -maxdepth 2 -iname '*basic*' 2>/dev/null | head
+          echo "== vice bins"; dpkg -L vice 2>/dev/null | grep -E '^/usr/bin/' | head -30
+          echo "== vice readme"; ls /usr/share/doc/vice/ 2>/dev/null; zcat /usr/share/doc/vice/README.Debian.gz 2>/dev/null | head -30; cat /usr/share/doc/vice/README.Debian 2>/dev/null | head -30
+          echo "== fs-uae"; dpkg -L fs-uae | grep -iE 'bin/|aros|rom' | head
+          echo "== dosbox-x"; dpkg -L dosbox-x | grep -E 'bin/|\.desktop' | head
+          echo "== retroarch"; dpkg -L retroarch | grep -E 'bin/|\.desktop|retroarch.cfg' | head; dpkg -L libretro-nestopia | head
+          for p in vice fs-uae dosbox-x retroarch; do echo "== $p desktop"; dpkg -L $p | grep '\.desktop$' | xargs -r grep -hE '^(Name|Exec|Categories)=' ; done
