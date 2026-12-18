@@ -3,11 +3,17 @@
 import argparse
 import ast
 import fcntl
+import getpass
+import json
 import os
 from pathlib import Path
 import re
+import shutil
 import subprocess as sp
+import sys
 import tempfile
+import urllib.error
+import urllib.request
 from urllib.parse import urlsplit
 
 SOURCE = Path("/etc/klart/updates.sources")
@@ -17,6 +23,15 @@ CACHE = Path("/var/cache/klart-update")
 PAUSED = STATE / "paused"
 BACKUP = STATE / "previous.deb"
 PACKAGE = "klart-desktop"
+# GitHub Release channel. The token file is optional: without it the release must be public.
+GITHUB = Path("/etc/klart/github.json")
+TOKEN = Path("/etc/klart/github-token")
+FEED = CACHE / "feed"
+TAG = "uppdatering"
+API = "https://api.github.com"
+ASSETS = ("InRelease", "Packages", "Packages.gz", "klart.gpg", "klart-desktop.deb")
+NEEDED = ("InRelease", "Packages", "klart.gpg", "klart-desktop.deb")
+LIMIT = 512 * 2**20
 
 
 def run(*args, **kw):
@@ -67,6 +82,124 @@ def configure(url, public_key, fingerprint):
     print("Paketkälla sparad. Tiduret aktiveras separat.")
 
 
+def github_settings(repo, api=API, tag=TAG):
+    if not re.fullmatch(r"[A-Za-z0-9-]{1,39}/[A-Za-z0-9._-]{1,100}", repo) or ".." in repo:
+        raise ValueError("Ange förrådet som ÄGARE/NAMN, till exempel edtau/dev-klart-os.")
+    parts = urlsplit(api)
+    loopback = parts.scheme == "http" and parts.hostname == "127.0.0.1"  # Only for the hermetic CI test
+    if not (re.fullmatch(r"[a-zA-Z0-9.:/-]+", api) and parts.hostname and not parts.path.strip("/")
+            and (parts.scheme == "https" or loopback)):
+        raise ValueError("GitHub-API:t måste nås över HTTPS.")
+    if not re.fullmatch(r"[A-Za-z0-9._-]{1,64}", tag):
+        raise ValueError("Ogiltig releasetagg.")
+    return {"repo": repo, "api": api.rstrip("/"), "tag": tag}
+
+
+def valid_token(token):
+    token = token.strip()
+    if not re.fullmatch(r"[A-Za-z0-9_]{20,255}", token):
+        raise ValueError("Token ser inte ut som en GitHub-token.")
+    return token
+
+
+def request(url, token, accept):
+    req = urllib.request.Request(url, headers={"Accept": accept, "User-Agent": "klart-update",
+                                               "X-GitHub-Api-Version": "2022-11-28"})
+    if token:
+        # Unredirected: GitHub sends asset downloads to another host, which must not see the token.
+        req.add_unredirected_header("Authorization", f"Bearer {token}")
+    return req
+
+
+def download(opener, req, dest, size, limit=LIMIT):
+    if size > limit:
+        raise ValueError(f"{dest.name} är för stor.")
+    with opener.open(req, timeout=120) as src, dest.open("wb") as out:
+        copied = 0
+        while chunk := src.read(1 << 16):
+            copied += len(chunk)
+            if copied > size:
+                raise ValueError(f"{dest.name} är större än GitHub angav.")
+            out.write(chunk)
+    if copied != size:
+        raise ValueError(f"{dest.name} blev ofullständig.")
+
+
+def fetch(settings, token, feed=FEED, opener=None):
+    """Copy the signed channel into a local folder. APT verifies it afterwards, so a bad copy is only refused."""
+    opener = opener or urllib.request.build_opener()
+    api, repo, tag = settings["api"], settings["repo"], settings["tag"]
+    req = request(f"{api}/repos/{repo}/releases/tags/{tag}", token, "application/vnd.github+json")
+    try:
+        with opener.open(req, timeout=60) as reply:
+            release = json.loads(reply.read(4 << 20))
+    except urllib.error.HTTPError as err:
+        if err.code in (401, 403, 404):
+            raise ValueError(f"GitHub svarade {err.code}. Kontrollera token och att releasen {tag} finns.") from None
+        raise
+    prefix = f"{api}/repos/{repo}/releases/assets/"
+    assets = {}
+    for asset in release.get("assets", []):
+        name, url, size = asset.get("name"), asset.get("url", ""), asset.get("size")
+        if name in ASSETS and url.startswith(prefix) and url[len(prefix):].isdigit() and isinstance(size, int):
+            assets[name] = (url, size)
+    missing = [name for name in NEEDED if name not in assets]
+    if missing:
+        raise ValueError("Releasen saknar " + ", ".join(missing) + ".")
+    feed.parent.mkdir(mode=0o755, parents=True, exist_ok=True)
+    work = Path(tempfile.mkdtemp(dir=feed.parent, prefix=".feed-"))
+    try:
+        work.chmod(0o755)
+        for name, (url, size) in assets.items():
+            download(opener, request(url, token, "application/octet-stream"), work / name, size)
+            (work / name).chmod(0o644)
+        old = feed.with_name(feed.name + ".old")
+        shutil.rmtree(old, ignore_errors=True)
+        if feed.exists():
+            feed.replace(old)
+        work.replace(feed)
+        shutil.rmtree(old, ignore_errors=True)
+    finally:
+        shutil.rmtree(work, ignore_errors=True)
+    return sorted(assets)
+
+
+def load_github():
+    if not GITHUB.is_file():
+        return None
+    raw = json.loads(GITHUB.read_text())
+    return github_settings(raw["repo"], raw.get("api", API), raw.get("tag", TAG))
+
+
+def token_text():
+    return valid_token(TOKEN.read_text()) if TOKEN.is_file() else None
+
+
+def set_token(remove=False):
+    if remove:
+        TOKEN.unlink(missing_ok=True)
+        print("Token borttagen. Releasen måste nu vara publik.")
+        return
+    text = getpass.getpass("GitHub-token (visas inte): ") if sys.stdin.isatty() else sys.stdin.readline()
+    token = valid_token(text)
+    TOKEN.parent.mkdir(mode=0o755, parents=True, exist_ok=True)
+    TOKEN.with_suffix(".tmp").unlink(missing_ok=True)
+    fd = os.open(TOKEN.with_suffix(".tmp"), os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    with os.fdopen(fd, "w") as out:
+        out.write(token + "\n")
+    TOKEN.with_suffix(".tmp").replace(TOKEN)
+    print("Token sparad. Bara root kan läsa den.")
+
+
+def configure_github(repo, fingerprint, api=API):
+    settings = github_settings(repo, api)
+    source_text(FEED.as_uri(), fingerprint)  # Validate before any network access
+    fetch(settings, token_text())
+    configure(FEED.as_uri(), FEED / "klart.gpg", fingerprint)
+    write(GITHUB, (json.dumps(settings, indent=1) + "\n").encode())
+    print(f"Uppdateringar hämtas från GitHub {repo}, releasen {TAG}.")
+
+
 def check():
     if read("dpkg-query","-W","-f=${Status}", PACKAGE).split()[-1] != "installed":
         raise RuntimeError("Paketet är inte färdiginstallerat.")
@@ -100,6 +233,9 @@ def apply():
         raise ValueError("Ingen signerad källa är konfigurerad.")
     check()
     CACHE.mkdir(mode=0o755, parents=True, exist_ok=True)
+    github = load_github()
+    if github:
+        fetch(github, token_text())
     options = ["-o", f"Dir::Etc::sourcelist={SOURCE}", "-o", "Dir::Etc::sourceparts=-",
                "-o", f"Dir::State::lists={CACHE}/lists", "-o", "Dir::Cache::pkgcache=",
                "-o", "Dir::Cache::srcpkgcache=", "-o", "Acquire::AllowInsecureRepositories=false",
@@ -137,13 +273,20 @@ def apply():
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("action", choices=["configure","status","apply","rollback","resume"])
+    parser.add_argument("action", choices=["configure","github","token","status","apply","rollback","resume"])
     parser.add_argument("params", nargs="*")
+    parser.add_argument("--remove", action="store_true", help="token: ta bort token när releasen blivit publik")
     args = parser.parse_args()
     os.environ.update(PATH="/usr/sbin:/usr/bin:/sbin:/bin", LC_ALL="C", DEBIAN_FRONTEND="noninteractive")
     if args.action == "status":
         print("KLART OS", installed())
         print("Signerad källa", "konfigurerad" if SOURCE.is_file() and KEY.is_file() else "saknas")
+        try:
+            github = load_github()
+        except (OSError, ValueError, KeyError):
+            github = None
+        if github:
+            print("Kanal", f"GitHub {github['repo']}", "med token" if TOKEN.is_file() else "publik")
         print("Uppdateringar pausade", "ja" if PAUSED.exists() else "nej")
         print("Tidur", "på" if sp.call(["systemctl","is-enabled","--quiet","klart-update.timer"],
                                      stderr=sp.DEVNULL) == 0 else "av")
@@ -156,7 +299,16 @@ def main():
         if args.action == "configure":
             if len(args.params) != 3:
                 parser.error("configure URL KEY FINGERPRINT")
+            GITHUB.unlink(missing_ok=True)
             configure(*args.params)
+        elif args.action == "github":
+            if len(args.params) not in (2, 3):
+                parser.error("github ÄGARE/NAMN FINGERAVTRYCK")
+            configure_github(*args.params)
+        elif args.action == "token":
+            if args.params:
+                parser.error("token [--remove]")
+            set_token(remove=args.remove)
         elif args.action == "apply":
             apply()
         elif args.action == "rollback":
@@ -169,5 +321,6 @@ def main():
 if __name__ == "__main__":
     try:
         main()
-    except (OSError, ValueError, RuntimeError, sp.CalledProcessError, StopIteration, SyntaxError) as err:
+    except (OSError, ValueError, RuntimeError, sp.CalledProcessError, StopIteration, SyntaxError,
+            KeyError, json.JSONDecodeError) as err:
         raise SystemExit(f"KLART kunde inte slutföra åtgärden. {err}")

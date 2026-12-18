@@ -1,0 +1,29 @@
+name: Update channel
+# The signed index is valid for ten days. Re-sign the current package every week,
+# so installed systems keep updating when nothing is pushed to main.
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '17 4 * * 1'
+permissions:
+  contents: write
+jobs:
+  resign:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Sign the package already in the channel again
+        env:
+          GH_TOKEN: ${{ github.token }}
+          KLART_SIGNING_KEY: ${{ secrets.KLART_SIGNING_KEY }}
+          KLART_SIGNING_FINGERPRINT: ${{ vars.KLART_SIGNING_FINGERPRINT }}
+        run: |
+          if [ -z "$KLART_SIGNING_KEY" ]; then echo "::notice::Ingen signeringsnyckel."; exit 0; fi
+          mkdir channel
+          if ! gh release download uppdatering -R "$GITHUB_REPOSITORY" -p klart-desktop.deb -D channel; then
+            echo "::notice::Kanalen är inte publicerad än. Den skapas vid nästa ISO-bygge."; exit 0
+          fi
+          bash scripts/publish-channel channel/klart-desktop.deb

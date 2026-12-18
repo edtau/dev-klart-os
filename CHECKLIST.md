@@ -172,3 +172,12 @@ En bock för källkod betyder att filen finns i förvaret. Ett godkänt startpro
 - [x] Öppna fönstret i headless Labwc och starta ett NES-spel ur biblioteket i CI.
 - [ ] Prova sökning, favoriter, flerdiskspel och hämtning från Aminet på referensdatorn.
 - [ ] Bedöm om spelfönstret ska få KLART:s eget utseende i stället för libadwaita.
+
+## 16. KLART OS 0.5 Alfa 5 · Uppdateringar via GitHub
+
+- [x] Publicera signerat `klart-desktop` i releasen **uppdatering** från samma bygge som ISO:n. Signera om varje vecka.
+- [x] Låt `klart-update` hämta releasen med token, eller utan token när förrådet är publikt. Skicka aldrig token vidare vid omdirigering.
+- [x] Låt emulatorerna följa med uppdateringar som beroenden till `klart-desktop`.
+- [x] Prova i CI: vägrad utan token, uppgradering med token, publik kanal utan token och manipulerad release.
+- [ ] Skapa signeringsnyckel och token enligt [uppdateringsguiden](docs/UPPDATERING.md). Bekräfta att releasen **uppdatering** skapas.
+- [ ] Prova kedjan på en installerad testmaskin: aktivera tiduret, vänta på nästa bygge och kontrollera versionen.

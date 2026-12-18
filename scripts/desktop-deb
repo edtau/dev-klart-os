@@ -28,6 +28,11 @@ DEPENDS = ("hunspell-sv, firefox-esr-l10n-sv-se, ristretto, mpv, bluez, blueman,
            "firefox-esr, labwc, foot, fuzzel, swaybg, swaylock, thunar, mousepad, python3, python3-gi, "
            "gir1.2-gtk-3.0, gir1.2-gtk-4.0, gir1.2-adw-1, xdg-utils, xdg-user-dirs, network-manager, network-manager-gnome, "
            "pavucontrol, polkit-kde-agent-1, procps, dbus-user-session, libpam-systemd, xkb-data")
+# Retro games come with updates too. VICE stays on the ISO only: it is in contrib,
+# which an installed system does not have.
+RETRO = ("fs-uae", "dosbox-x", "retroarch", "libretro-nestopia", "libretro-bsnes-mercury-balanced",
+         "libretro-gambatte", "libretro-mgba", "blastem", "stella", "python3-textual")
+DEPENDS = DEPENDS + ", " + ", ".join(RETRO)
 
 
 def build(version, out):

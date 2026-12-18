@@ -61,3 +61,13 @@ dpkg-repack
 gpg
 gir1.2-gtk-4.0
 gir1.2-adw-1
+fs-uae
+dosbox-x
+retroarch
+libretro-nestopia
+libretro-bsnes-mercury-balanced
+libretro-gambatte
+libretro-mgba
+blastem
+stella
+python3-textual

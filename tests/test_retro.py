@@ -157,15 +157,18 @@ class Packaging(TestCase):
     def test_iso_and_package_carry_the_retro_parts(self):
         build = (ROOT / "scripts/build").read_text()
         self.assertIn('--archive-areas "main contrib non-free-firmware"', build)
-        packages = (ROOT / "live/config/package-lists/retro.list.chroot").read_text().split()
+        packages = " ".join((ROOT / "live/config/package-lists" / name).read_text()
+                            for name in ("klart.list.chroot", "retro.list.chroot")).split()
         for package in ("fs-uae", "vice", "dosbox-x", "retroarch", "blastem", "stella",
                         *{s.package for s in retro.SYSTEMS if s.core}):
             self.assertIn(package, packages)
         deb = (ROOT / "scripts/desktop-deb").read_text()
         for part in ("retro.py", "usr/bin/klart-spela", "klart-spela.desktop", "klart-retro.xml"):
             self.assertIn(part, deb)
-        # Emulators stay optional for installed systems, which may lack contrib.
-        self.assertNotIn("vice", deb.split("DEPENDS")[1].split("def build")[0])
+        # Updates bring the emulators, except VICE: installed systems lack contrib.
+        D = runpy.run_path(str(ROOT / "scripts/desktop-deb"))
+        self.assertIn("retroarch", D["DEPENDS"].split(", "))
+        self.assertNotIn("vice", D["DEPENDS"].split(", "))
         readme = (ROOT / "live/config/includes.chroot/etc/skel/Spel/LÄS MIG.txt").read_text()
         for system in {s.name for s in retro.SYSTEMS}:
             self.assertIn(system, readme)

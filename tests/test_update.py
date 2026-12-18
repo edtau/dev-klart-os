@@ -48,3 +48,147 @@ class Updates(TestCase):
             self.assertEqual(data["Nätverksgränssnitt utom loopback"], 1)
             self.assertEqual(data["Bluetooth-styrenheter"], 1)
             self.assertNotIn("private-name", str(data))
+
+
+import http.server  # noqa: E402
+import io  # noqa: E402
+import json  # noqa: E402
+import threading  # noqa: E402
+import urllib.error  # noqa: E402
+
+FILES = {"InRelease": b"signed", "Packages": b"Package: klart-desktop\n", "Packages.gz": b"gz",
+         "klart.gpg": b"key", "klart-desktop.deb": b"deb" * 100}
+
+
+def release(api, repo="edtau/dev-klart-os", files=FILES, extra=()):
+    assets = [{"name": n, "url": f"{api}/repos/{repo}/releases/assets/{i}", "size": len(d)}
+              for i, (n, d) in enumerate(files.items(), 1)]
+    return {"assets": assets + list(extra)}
+
+
+class FakeOpener:
+    """Answers like GitHub's API. Records every request so headers can be checked."""
+
+    def __init__(self, api, body, files=FILES, status=200):
+        self.api, self.body, self.files, self.status, self.seen = api, body, files, status, []
+
+    def open(self, req, timeout):
+        self.seen.append(req)
+        if self.status != 200:
+            raise urllib.error.HTTPError(req.full_url, self.status, "nej", {}, None)
+        if req.full_url.endswith("/releases/tags/uppdatering"):
+            return io.BytesIO(json.dumps(self.body).encode())
+        index = int(req.full_url.rsplit("/", 1)[1]) - 1
+        return io.BytesIO(list(self.files.values())[index])
+
+
+class Channel(TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.feed = Path(self.tmp.name) / "cache/feed"
+        self.settings = UP["github_settings"]("edtau/dev-klart-os")
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def test_settings_and_token_are_validated(self):
+        self.assertEqual(self.settings, {"repo": "edtau/dev-klart-os", "api": "https://api.github.com", "tag": "uppdatering"})
+        for repo in ("edtau", "edtau/../x", "a/b/c", "edtau/dev klart", "-/x\n"):
+            with self.assertRaises(ValueError, msg=repo):
+                UP["github_settings"](repo)
+        for api in ("http://api.github.com", "https://evil.example/path", "file:///etc", "http://10.0.0.1:80"):
+            with self.assertRaises(ValueError, msg=api):
+                UP["github_settings"]("edtau/x", api)
+        UP["github_settings"]("edtau/x", "http://127.0.0.1:8080")
+        self.assertEqual(UP["valid_token"]("github_pat_" + "A1b" * 10 + "\n"), "github_pat_" + "A1b" * 10)
+        for bad in ("kort", "ghp_" + "x" * 30 + " rm", "ghp_" + "x" * 30 + "\nTrusted: yes"):
+            with self.assertRaises(ValueError):
+                UP["valid_token"](bad)
+
+    def test_private_fetch_sends_token_and_takes_only_channel_files(self):
+        api = self.settings["api"]
+        foreign = [{"name": "klart-desktop.deb", "url": "https://evil.example/x", "size": 1},
+                   {"name": "../../etc/passwd", "url": f"{api}/repos/edtau/dev-klart-os/releases/assets/9", "size": 1}]
+        opener = FakeOpener(api, release(api, extra=foreign))
+        names = UP["fetch"](self.settings, "ghp_" + "x" * 36, self.feed, opener)
+        self.assertEqual(names, sorted(FILES))
+        self.assertEqual({p.name: p.read_bytes() for p in self.feed.iterdir()}, FILES)
+        self.assertFalse((Path(self.tmp.name) / "etc").exists())
+        for req in opener.seen:
+            self.assertEqual(req.unredirected_hdrs.get("Authorization"), "Bearer ghp_" + "x" * 36)
+            self.assertNotIn("Authorization", req.headers)
+            self.assertTrue(req.full_url.startswith(api + "/repos/edtau/dev-klart-os/"))
+        self.assertEqual({r.get_header("Accept") for r in opener.seen[1:]}, {"application/octet-stream"})
+
+    def test_public_fetch_has_no_token(self):
+        opener = FakeOpener(self.settings["api"], release(self.settings["api"]))
+        UP["fetch"](self.settings, None, self.feed, opener)
+        self.assertTrue(all("Authorization" not in r.unredirected_hdrs for r in opener.seen))
+
+    def test_failures_keep_the_previous_feed(self):
+        api = self.settings["api"]
+        UP["fetch"](self.settings, None, self.feed, FakeOpener(api, release(api)))
+        before = {p.name: p.read_bytes() for p in self.feed.iterdir()}
+        short = dict(FILES, **{"klart-desktop.deb": b"de"})
+        with self.assertRaisesRegex(ValueError, "ofullständig"):
+            UP["fetch"](self.settings, None, self.feed, FakeOpener(api, release(api), files=short))
+        longer = dict(FILES, **{"klart-desktop.deb": b"deb" * 200})
+        with self.assertRaisesRegex(ValueError, "större"):
+            UP["fetch"](self.settings, None, self.feed, FakeOpener(api, release(api), files=longer))
+        without = {k: v for k, v in FILES.items() if k != "InRelease"}
+        with self.assertRaisesRegex(ValueError, "saknar InRelease"):
+            UP["fetch"](self.settings, None, self.feed, FakeOpener(api, release(api, files=without)))
+        with self.assertRaisesRegex(ValueError, "404"):
+            UP["fetch"](self.settings, None, self.feed, FakeOpener(api, {}, status=404))
+        self.assertEqual({p.name: p.read_bytes() for p in self.feed.iterdir()}, before)
+        self.assertEqual(sorted(p.name for p in self.feed.parent.iterdir()), ["feed"])
+
+    def test_token_never_follows_a_redirect_to_another_host(self):
+        heard = {}
+
+        class Storage(http.server.BaseHTTPRequestHandler):
+            def do_GET(self):
+                heard[self.path] = self.headers.get("Authorization")
+                self.send_response(200)
+                self.end_headers()
+                self.wfile.write(FILES[self.path.strip("/")])
+
+            def log_message(self, *a):
+                pass
+
+        storage = http.server.ThreadingHTTPServer(("127.0.0.2", 0), Storage)
+        port = storage.server_address[1]
+
+        class Api(http.server.BaseHTTPRequestHandler):
+            def do_GET(self):
+                heard["api" + self.path] = self.headers.get("Authorization")
+                if self.path.endswith("/releases/tags/uppdatering"):
+                    body = json.dumps(release(api)).encode()
+                    self.send_response(200)
+                    self.end_headers()
+                    self.wfile.write(body)
+                    return
+                name = list(FILES)[int(self.path.rsplit("/", 1)[1]) - 1]
+                self.send_response(302)
+                self.send_header("Location", f"http://127.0.0.2:{port}/{name}")
+                self.end_headers()
+
+            def log_message(self, *a):
+                pass
+
+        server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Api)
+        api = f"http://127.0.0.1:{server.server_address[1]}"
+        for s in (storage, server):
+            threading.Thread(target=s.serve_forever, daemon=True).start()
+        try:
+            settings = UP["github_settings"]("edtau/dev-klart-os", api)
+            UP["fetch"](settings, "ghp_" + "y" * 36, self.feed)
+        finally:
+            for s in (storage, server):
+                s.shutdown()
+                s.server_close()
+        self.assertEqual({p.name: p.read_bytes() for p in self.feed.iterdir()}, FILES)
+        self.assertTrue(all(v == "Bearer ghp_" + "y" * 36 for k, v in heard.items() if k.startswith("api")))
+        stored = {k: v for k, v in heard.items() if not k.startswith("api")}
+        self.assertEqual(len(stored), len(FILES))
+        self.assertEqual(set(stored.values()), {None})

@@ -66,3 +66,45 @@ test -f /var/lib/klart-update/paused
 check_version "$previous"
 test -z "$(dpkg --audit)"
 echo "PASS automatic rollback after failed postinst, clean package state and retained data"
+
+# GitHub Release channel: private with a token first, then public without one.
+update resume
+token=ghp_KlartTest0123456789abcdefghijklmnopqrstu
+mkdir /tmp/github
+cp -a /tmp/feed /tmp/github/feed
+python3 -I /src/tests/fake_github.py /tmp/github/feed 8765 "$token" &
+server=$!
+trap 'kill $server 2>/dev/null || true; gpgconf --kill all || true; rm -rf "$GNUPGHOME"' EXIT
+for _ in $(seq 50); do python3 -c 'import socket; socket.create_connection(("127.0.0.1", 8765), 1)' 2>/dev/null && break; sleep 0.2; done
+api=http://127.0.0.1:8765
+if update github edtau/dev-klart-os "$fingerprint" "$api"; then exit 1; fi
+grep -q 'file:///tmp/other' /etc/klart/updates.sources
+test ! -f /etc/klart/github.json
+echo "PASS private release refused without a token and old source kept"
+if printf 'inte en token\n' | update token; then exit 1; fi
+printf '%s\n' "$token" | update token
+test "$(stat -c '%a %U' /etc/klart/github-token)" = '600 root'
+if update github edtau/dev-klart-os 0000000000000000000000000000000000000000 "$api"; then exit 1; fi
+update github edtau/dev-klart-os "$fingerprint" "$api"
+grep -q 'URIs: file:///var/cache/klart-update/feed' /etc/klart/updates.sources
+update apply
+check_version "$version"
+test ! -e /tmp/github/LEAKED
+/usr/sbin/klart-update status | tee /tmp/status
+grep -q 'Kanal GitHub edtau/dev-klart-os med token' /tmp/status
+echo "PASS private GitHub release with token: signed upgrade $previous to $version, token not sent to storage"
+update rollback
+update resume
+touch /tmp/github/PUBLIC
+update token --remove
+test ! -e /etc/klart/github-token
+update apply
+check_version "$version"
+/usr/sbin/klart-update status | grep -q 'Kanal GitHub edtau/dev-klart-os publik'
+echo "PASS same channel as a public release without a token"
+sed -i 's/Origin: KLART/Origin: Invalid/' /tmp/github/feed/InRelease
+update rollback
+update resume
+if update apply; then exit 1; fi
+check_version "$previous"
+echo "PASS tampered release from GitHub refused"

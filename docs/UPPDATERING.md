@@ -1,8 +1,71 @@
 # Uppdatera installerat KLART OS
 
-## KLART OS 0.5 Alfa 1
+## Automatiska uppdateringar via GitHub
 
-[Hämta aktuell testavbildning](../README.md) för en ny virtuell maskin. En ny ISO uppdaterar inte en befintlig installation. Se **Inställningar → System → Uppdateringsstatus** och kontrollera installerad version med `dpkg-query -W klart-desktop`. Under 0.5 Alfa 1 är paketversionen `0.5.0~alpha1`, under Alfa 2 `0.5.0~alpha2` , under Alfa 3 `0.5.0~alpha3` och under Alfa 4 `0.5.0~alpha4`.
+Varje grönt bygge på `main` lägger det signerade paketet `klart-desktop` i releasen **uppdatering**. Samma paket finns i ISO:n. `klart-update` hämtar det en gång om dygnet, kontrollerar signaturen, sparar den gamla versionen och backar själv om installationen misslyckas. Medan förrådet är privat hämtar datorn med en token som bara kan läsa. När förrådet blir publikt tar du bort token. Inget annat ändras.
+
+Debian och vanliga program uppdateras som vanligt med `sudo apt update && sudo apt upgrade`. Emulatorerna följer med `klart-desktop`. VICE (C64) finns bara i ISO:n, eftersom det ligger i Debians contrib.
+
+### 1. Signeringsnyckel, en gång
+
+Skapa en egen nyckel bara för KLART på en dator med `gpg`. CI signerar med den. En läckt token räcker då inte för att få in ett falskt paket.
+
+```sh
+gpg --batch --pinentry-mode loopback --passphrase '' --quick-generate-key 'KLART uppdateringar' ed25519 sign 2y
+gpg --with-colons --list-keys 'KLART uppdateringar' | awk -F: '$1=="fpr"{print $10; exit}'
+gpg --armor --export-secret-keys 'KLART uppdateringar'
+```
+
+Öppna förrådet på GitHub: **Settings → Secrets and variables → Actions**.
+
+- Under **Secrets**: skapa `KLART_SIGNING_KEY` och klistra in hela blocket från den sista raden, inklusive `BEGIN` och `END`.
+- Under **Variables**: skapa `KLART_SIGNING_FINGERPRINT` med fingeravtrycket, 40 tecken.
+
+Spara en kopia av nyckeln offline. Nästa bygge på `main` skapar releasen **uppdatering**. Arbetsflödet **Update channel** signerar om den varje måndag, eftersom signaturen gäller i tio dagar.
+
+### 2. Token för datorn, en gång per dator
+
+GitHub: **Settings → Developer settings → Fine-grained tokens → Generate new token**.
+
+- **Repository access:** Only select repositories → `edtau/dev-klart-os`
+- **Permissions:** Contents → Read-only. Inget annat.
+- **Expiration:** till exempel ett år.
+
+### 3. På det installerade KLART OS
+
+Kräver ett system installerat från bygge 25 eller senare. Ett äldre system behöver först `klart-desktop` 0.5.0~alpha5 installerat för hand.
+
+```sh
+sudo klart-update token
+sudo klart-update github edtau/dev-klart-os FINGERAVTRYCK
+sudo systemctl enable --now klart-update.timer
+klart-update status
+```
+
+Det första kommandot frågar efter token utan att visa den och sparar den så att bara root kan läsa den. Det andra hämtar kanalen, kontrollerar att nyckeln har just det fingeravtrycket och sparar källan. Avbryts något ändras ingenting.
+
+| Behov | Kommando |
+|---|---|
+| Uppdatera nu | `sudo klart-update apply` |
+| Backa till förra versionen | `sudo klart-update rollback` |
+| Fortsätta efter ett fel eller en återställning | `sudo klart-update resume` |
+| Byta token | `sudo klart-update token` |
+
+Statusen syns också under **Inställningar → System → Uppdateringsstatus**.
+
+### 4. När förrådet blir publikt
+
+```sh
+sudo klart-update token --remove
+```
+
+Dra sedan tillbaka token på GitHub.
+
+## Manuell uppdatering och äldre versioner
+
+### KLART OS 0.5 Alfa 1
+
+[Hämta aktuell testavbildning](../README.md) för en ny virtuell maskin. En ny ISO uppdaterar inte en befintlig installation. Se **Inställningar → System → Uppdateringsstatus** och kontrollera installerad version med `dpkg-query -W klart-desktop`. Under 0.5 Alfa 1 är paketversionen `0.5.0~alpha1`, under Alfa 2 `0.5.0~alpha2` , under Alfa 3 `0.5.0~alpha3`, under Alfa 4 `0.5.0~alpha4` och under Alfa 5 `0.5.0~alpha5`.
 
 [Återställningsprovet för bygge 16](https://github.com/edtau/dev-klart-os/actions/runs/50274940307) använde en signerad testuppdatering i en isolerad gäst. Provet omfattade avbruten installation, återställning och grafisk omstart. Det ger ingen publik uppdateringskanal. Anvisningarna nedan gäller äldre versioner.
 

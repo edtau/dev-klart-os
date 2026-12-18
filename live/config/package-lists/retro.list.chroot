@@ -1,13 +1,3 @@
-# Retro games. Free emulators only. vice is in contrib because Commodore ROMs are not free.
-fs-uae
+# Bara i ISO:n: VICE ligger i contrib, som ett installerat system saknar.
+# Övriga emulatorer är beroenden till klart-desktop och står i klart.list.chroot.
 vice
-dosbox-x
-retroarch
-libretro-nestopia
-libretro-bsnes-mercury-balanced
-libretro-gambatte
-libretro-mgba
-blastem
-stella
-# Spelfönstret emu: terminalgränssnittet. GTK4 och libadwaita följer med klart-desktop.
-python3-textual

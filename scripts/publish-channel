@@ -1,0 +1,37 @@
+#!/bin/bash
+# Sign klart-desktop as a flat APT directory and replace the files of the fixed
+# release "uppdatering". klart-update on installed systems reads that release,
+# with a token while the repository is private and without one when it is public.
+# Needs the secret KLART_SIGNING_KEY and the variable KLART_SIGNING_FINGERPRINT.
+set -euo pipefail
+deb=${1:?Pass the klart-desktop .deb}
+tag=uppdatering
+if [[ -z ${KLART_SIGNING_KEY:-} ]]; then
+  echo "::notice::Ingen signeringsnyckel. Uppdateringskanalen publiceras inte. Se docs/UPPDATERING.md."
+  exit 0
+fi
+[[ ${KLART_SIGNING_FINGERPRINT:-} =~ ^[0-9A-F]{40}$ ]] || { echo "KLART_SIGNING_FINGERPRINT saknas eller är fel."; exit 1; }
+[[ $GITHUB_REF == refs/heads/main ]]
+test "$(dpkg-deb -f "$deb" Package)" = klart-desktop
+work=$(mktemp -d)
+export GNUPGHOME=$work/gnupg
+mkdir -m 700 "$GNUPGHOME"
+trap 'gpgconf --kill all 2>/dev/null || true; rm -rf "$work"' EXIT
+gpg --batch --quiet --import <<< "$KLART_SIGNING_KEY"
+gpg --batch --list-secret-keys "$KLART_SIGNING_FINGERPRINT" > /dev/null
+bash scripts/publish-apt "$deb" "$work/feed" "$KLART_SIGNING_FINGERPRINT"
+gpgv --keyring "$work/feed/klart.gpg" "$work/feed/InRelease"
+version=$(dpkg-deb -f "$deb" Version)
+if ! gh release view "$tag" -R "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+  gh release create "$tag" -R "$GITHUB_REPOSITORY" --prerelease --latest=false \
+    --title "KLART-uppdateringar" --notes "Signerad uppdateringskanal för klart-update."
+fi
+# Package first and signed index last, so a reader never sees an index for a missing package.
+gh release upload "$tag" -R "$GITHUB_REPOSITORY" --clobber \
+  "$work/feed/klart-desktop.deb" "$work/feed/Packages" "$work/feed/Packages.gz" "$work/feed/klart.gpg"
+gh release upload "$tag" -R "$GITHUB_REPOSITORY" --clobber "$work/feed/InRelease"
+gh release edit "$tag" -R "$GITHUB_REPOSITORY" --notes "Signerad uppdateringskanal för klart-update.
+
+klart-desktop $version · git $GITHUB_SHA · signerad $(date -u +%F) · giltig i 10 dagar, förnyas varje vecka.
+Nyckel: $KLART_SIGNING_FINGERPRINT"
+echo "Uppdateringskanalen har klart-desktop $version" | tee -a "${GITHUB_STEP_SUMMARY:-/dev/null}"

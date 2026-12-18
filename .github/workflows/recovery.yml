@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['packaging/**','scripts/publish-apt','scripts/desktop-deb','tests/recovery.sh','.github/workflows/recovery.yml']
+    paths: ['packaging/**','tests/fake_github.py','scripts/publish-apt','scripts/desktop-deb','tests/recovery.sh','.github/workflows/recovery.yml']
 permissions:
   contents: read
 jobs:

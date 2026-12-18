@@ -42,3 +42,9 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: bash scripts/publish-iso
+      - name: Publish the signed update channel
+        env:
+          GH_TOKEN: ${{ github.token }}
+          KLART_SIGNING_KEY: ${{ secrets.KLART_SIGNING_KEY }}
+          KLART_SIGNING_FINGERPRINT: ${{ vars.KLART_SIGNING_FINGERPRINT }}
+        run: bash scripts/publish-channel dist/klart-desktop_*.deb
