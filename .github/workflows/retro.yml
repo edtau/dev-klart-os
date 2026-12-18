@@ -73,7 +73,8 @@ jobs:
           for n in $names; do
             find /usr/share/icons/Adwaita /usr/share/icons/hicolor -name "$n.*" | grep -q . || missing="$missing $n"
           done
-          find /usr/share/icons/Adwaita -name '*star*' -o -name '*gam*' | sed 's|.*/||' | sort -u | tr '\n' ' '; echo
+          find /usr/share/icons -name 'input-gaming-symbolic*' -o -name 'non-starred-symbolic*' -o -name 'media-playback-start-symbolic*' -o -name 'view-more-symbolic*'
+          dpkg -l | grep -iE 'rsvg|pixbuf|adwaita' | awk '{print $2, $3}'
           test -z "$missing" || { echo "Missing icons:$missing"; exit 1; }
           echo "PASS every icon in the emu window exists in Adwaita"
       - name: emu window opens in headless Labwc
