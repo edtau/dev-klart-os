@@ -37,6 +37,7 @@ jobs:
           : > /tmp/labtest/autostart
           cp -r "$PWD/desktop" /usr/share/klart
           sed -i '/k = Gdk.keyval_to_lower(event.keyval)/a\        print("KEYCHECK", k, event.state, state, type(self.get_focus()), flush=True)' /usr/share/klart/ui.py
+          sed -i '/def submit_address(self, entry):/a\        print("SUBMIT", entry.get_text(), flush=True)' /usr/share/klart/ui.py
           install -d /usr/share/themes/KLART/gtk-3.0
           install -m644 applications/*.css /usr/share/themes/KLART/gtk-3.0/
           install -m755 live/config/includes.chroot/usr/local/bin/klart /usr/bin/klart
