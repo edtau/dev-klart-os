@@ -31,12 +31,12 @@ jobs:
         run: |
           gh run list --workflow live.yml --branch main --event push --status success --limit 1 \
             --json databaseId,number | jq -er '.[0] | select(.databaseId and .number) | "run=\(.databaseId)\nnumber=\(.number)"' >> "$GITHUB_OUTPUT"
-      - uses: actions/download-artifact@v4
-        with:
-          github-token: ${{ github.token }}
-          run-id: ${{ steps.latest.outputs.run || github.event.workflow_run.id }}
-          name: klart-os-trixie-amd64-${{ steps.latest.outputs.number || github.event.workflow_run.run_number }}
-          path: dist
+      - name: Fetch and verify the selected image
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BUILD_ID: ${{ steps.latest.outputs.run || github.event.workflow_run.id }}
+          BUILD_NUMBER: ${{ steps.latest.outputs.number || github.event.workflow_run.run_number }}
+        run: bash scripts/fetch-iso "$BUILD_ID" "$BUILD_NUMBER" dist
       - name: Inspect the actual live system
         run: |
           (cd dist && sha256sum -c SHA256SUMS && cat SHA256SUMS build.txt)
@@ -45,6 +45,9 @@ jobs:
           xorriso -osirrox on -indev dist/klart-os-trixie-amd64.iso -extract /live/filesystem.squashfs fs.squashfs
           unsquashfs -no-xattrs -d root fs.squashfs var/lib/dpkg/status usr/share/applications usr/lib/libreoffice/share/xdg usr/lib/libreoffice/program/soffice usr/lib/firefox-esr/firefox-esr usr/bin usr/sbin usr/local/bin usr/local/sbin usr/games usr/lib/x86_64-linux-gnu/libexec usr/libexec
           cmp root/var/lib/dpkg/status dist/packages.status
+          if test "${{ github.event_name }}" = workflow_run; then
+            unsquashfs -cat fs.squashfs etc/klart-build | cmp - <(head -1 dist/build.txt)
+          fi
           python3 scripts/inventory root inventory
           cp dist/SHA256SUMS dist/build.txt inventory/
           for table in inventory/*.tsv; do
@@ -59,6 +62,8 @@ jobs:
           grep -F "libreoffice --writer" inventory/program.tsv
           grep -F "libreoffice --calc" inventory/program.tsv
       - uses: actions/upload-artifact@v4
+        # Evidence only. Test failures above remain fatal.
+        continue-on-error: true
         with:
           name: inventory-${{ github.run_number }}
           path: inventory/

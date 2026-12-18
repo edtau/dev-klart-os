@@ -88,16 +88,11 @@ def get_artifact():
         run = str(row["databaseId"])
         if run in WITHDRAWN or row["headSha"] != revision:
             continue
-        name = "klart-os-trixie-amd64-" + str(row["number"])
-        meta = json.loads(subprocess.check_output(
-            ["gh", "api", f"repos/{REPO}/actions/runs/{run}/artifacts"], text=True))
-        if not any(a["name"] == name and not a["expired"] for a in meta["artifacts"]):
-            continue
         print("Bygge", row["number"], "·", row["headSha"], flush=True)
         with tempfile.TemporaryDirectory(dir=STATE) as tmp:
             image = Path(tmp) / "image"
-            subprocess.run(["gh", "run", "download", run, "-R", REPO,
-                            "--name", name, "--dir", str(image)], check=True)
+            subprocess.run(["bash", str(ROOT / "scripts/fetch-iso"), run,
+                            str(row["number"]), str(image)], check=True)
             if not matches(image, revision):
                 raise ValueError("Byggets revision stämmer inte.")
             (image / "run").write_text(run)

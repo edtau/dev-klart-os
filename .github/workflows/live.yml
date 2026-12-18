@@ -23,35 +23,22 @@ jobs:
           pdfinfo docs/KLART_OS_Whitepaper.pdf | grep -Eq '^Pages:[[:space:]]+12$'
   build:
     needs: verify
-    if: github.event_name == 'workflow_dispatch' || github.event_name == 'push'
+    if: github.ref == 'refs/heads/main' && github.event.repository.private && (github.event_name == 'workflow_dispatch' || github.event_name == 'push')
+    permissions:
+      contents: write
     runs-on: ubuntu-24.04
     timeout-minutes: 80
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - name: Build and verify ISO on Debian 13
         run: make iso
       - name: Verify build revision matches checkout
         run: |
           grep -Fx "git=$GITHUB_SHA" dist/build.txt
           (cd dist && sha256sum -c SHA256SUMS)
-      - uses: actions/upload-artifact@v4
-        id: image
-        with:
-          name: klart-os-trixie-amd64-${{ github.run_number }}
-          path: dist/
-          if-no-files-found: error
-          retention-days: 14
-          compression-level: 0
-      - name: Link verified image and checksum
+      - name: Publish verified private prerelease
         env:
-          IMAGE_URL: ${{ steps.image.outputs.artifact-url }}
-        run: |
-          {
-            echo "## KLART OS $(cat packaging/VERSION) · Bygge $GITHUB_RUN_NUMBER"
-            echo "[Hämta ISO i zip-format]($IMAGE_URL)"
-            echo
-            echo '~~~text'
-            cat dist/build.txt dist/SHA256SUMS
-            echo '~~~'
-            echo "Kontrollera att Git-revisionen stämmer med main. Installationsproven körs separat efter bygget."
-          } >> "$GITHUB_STEP_SUMMARY"
+          GH_TOKEN: ${{ github.token }}
+        run: bash scripts/publish-iso

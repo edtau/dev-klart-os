@@ -54,12 +54,12 @@ jobs:
         run: |
           gh run list --workflow live.yml --branch main --event push --status success --limit 1 \
             --json databaseId,number | jq -er '.[0] | select(.databaseId and .number) | "run=\(.databaseId)\nnumber=\(.number)"' >> "$GITHUB_OUTPUT"
-      - uses: actions/download-artifact@v4
-        with:
-          github-token: ${{ github.token }}
-          run-id: ${{ inputs.build_id || steps.latest.outputs.run || github.event.workflow_run.id }}
-          name: klart-os-trixie-amd64-${{ inputs.build_number || steps.latest.outputs.number || github.event.workflow_run.run_number }}
-          path: dist
+      - name: Fetch and verify the selected image
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BUILD_ID: ${{ inputs.build_id || steps.latest.outputs.run || github.event.workflow_run.id }}
+          BUILD_NUMBER: ${{ inputs.build_number || steps.latest.outputs.number || github.event.workflow_run.run_number }}
+        run: bash scripts/fetch-iso "$BUILD_ID" "$BUILD_NUMBER" dist
       - name: Install QEMU on ephemeral runner
         run: |
           sudo apt-get update -qq
@@ -75,6 +75,8 @@ jobs:
         if: matrix.firmware == 'install-uefi'
         run: python3 scripts/install-smoke --uefi
       - uses: actions/upload-artifact@v4
+        # Evidence only. Test failures above remain fatal.
+        continue-on-error: true
         if: always()
         with:
           name: boot-${{ matrix.firmware }}-${{ github.run_number }}

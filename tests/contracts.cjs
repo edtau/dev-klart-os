@@ -45,7 +45,12 @@ function verify(read) {
   expect(build.includes('sha256sum -c SHA256SUMS'), 'Unverified digest');
   expect(build.includes('scripts/check-iso') && ['UEFI','BIOS','squashfs','initrd','vmlinuz'].every(x=>check.includes(x)), 'Missing ISO checks');
   expect(ci.includes('needs: verify') && ci.includes('make test') && ci.includes('make iso'), 'CI dependencies');
-  expect(ci.includes('contents: read') && ci.includes('if-no-files-found: error'), 'Artifact contract');
+  const publish = read('scripts/publish-iso');
+  expect(ci.includes('contents: read') && ci.includes('github.event.repository.private') &&
+         ci.includes("github.ref == 'refs/heads/main'") && ci.includes('persist-credentials: false'), 'Private main only');
+  expect(ci.includes('bash scripts/publish-iso') && publish.includes('gh release create') &&
+         publish.includes('--prerelease') && publish.includes('--target "$GITHUB_SHA"'), 'Release contract');
+  expect(build.includes('etc/klart-build') && check.includes('etc/klart-build') && check.includes('cmp -'), 'Embedded revision');
   expect(!build.includes('partman-auto') && !build.includes('preseed.cfg'), 'No unattended partitioning');
   return assertions;
 }

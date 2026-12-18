@@ -6,7 +6,7 @@
 
 1. Logga in med GitHub-kontot som har tillgång till projektet. Välj **Create codespace** eller återuppta din befintliga miljö. Kontrollera maskin och kostnadsgräns. Tillåt läsning av projektets Actions-byggen om GitHub frågar.
 2. Vänta tills terminalen är klar. Saknas den, välj **Terminal → New Terminal**. I en gammal miljö, spara ditt arbete och kör `git pull --ff-only` på main. Om containerreceptet har ändrats behöver du även välja **Codespaces: Rebuild Container** i kommandopaletten.
-3. Kör `make cloud-start` i Codespaces-terminalen. Första gången hämtas drygt 2 GB till molnet och SHA-256 samt byggets git-revision kontrolleras. Vid nästa start jämförs den sparade revisionen med aktuell `main` via GitHub. Vid ny revision hämtas rätt ISO automatiskt. Om den saknas, vänta på bygget. Den gamla kopian sparas.
+3. Kör `make cloud-start` i Codespaces-terminalen. Första gången hämtas båda delarna från projektets privata [Releases](https://github.com/edtau/dev-klart-os/releases). De sätts ihop i molnet (ha minst 5 GB ledigt för den nya avbildningen) och SHA-256 samt byggets git-revision kontrolleras. Vid nästa start jämförs den sparade revisionen med aktuell `main` via GitHub. Vid ny revision hämtas rätt ISO automatiskt. Om den saknas, vänta på bygget. Den gamla kopian sparas.
 4. Öppna länken som skrivs ut eller välj **Ports → 6080 → Open in Browser**. Kontrollera att synligheten är **Private**. Dela aldrig porten offentligt. Sidan har ingen separat inloggning.
 5. Vid startmenyn, välj **Live system (amd64)** med Enter. Har nedräkningen gått ut kan Linux redan vara på väg att starta. Vänta tills skrivbordet visas. På telefonen kan du använda liggande läge och svepa längs knappraden.
 

@@ -1,0 +1,28 @@
+#!/bin/bash
+# Download into a new directory only. Never reuse a partially assembled file.
+set -euo pipefail
+run=${1:?run ID}
+number=${2:?build number}
+out=${3:?output directory}
+repo=edtau/dev-klart-os
+iso=klart-os-trixie-amd64.iso
+[[ $run =~ ^[0-9]+$ && $number =~ ^[1-9][0-9]*$ && $number != 8 ]]
+meta=$(gh api "repos/$repo/actions/runs/$run" --jq '[.path,.head_branch,.conclusion,.run_number,.head_sha,.event] | @tsv')
+read -r workflow branch status n sha event <<< "$meta"
+[[ $workflow == .github/workflows/live.yml && $branch == main && $status == success ]]
+[[ $number == "$n" && $sha =~ ^[0-9a-f]{40}$ && ( $event == push || $event == workflow_dispatch ) ]]
+mkdir "$out"
+if (( number < 18 )); then
+  gh run download "$run" -R "$repo" --name "klart-os-trixie-amd64-$number" --dir "$out"
+else
+  gh release download "iso-$number" -R "$repo" --dir "$out" \
+    -p "$iso.001" -p "$iso.002" -p SHA256SUMS -p build.txt -p packages.status
+  cat "$out/$iso.001" "$out/$iso.002" > "$out/$iso"
+  rm -- "$out/$iso.001" "$out/$iso.002"
+fi
+cd "$out"
+test "$(grep '^git=' build.txt)" = "git=$sha"
+test "$(wc -l < SHA256SUMS)" -eq 1
+grep -Ex '[0-9a-f]{64}  klart-os-trixie-amd64\.iso' SHA256SUMS
+sha256sum -c SHA256SUMS
+echo "Bygge $number · $sha"

@@ -68,6 +68,8 @@ jobs:
           tail -n 40 build/cloud/console.log || true
           docker rm -f lab || true
       - uses: actions/upload-artifact@v4
+        # Evidence only. Test failures above remain fatal.
+        continue-on-error: true
         if: always()
         with:
           name: browser-evidence

@@ -1,0 +1,43 @@
+#!/bin/bash
+# Called only by the private main build after ISO verification.
+set -euo pipefail
+iso=klart-os-trixie-amd64.iso
+tag="iso-$GITHUB_RUN_NUMBER"
+version=$(cat packaging/VERSION)
+dir=$(mktemp -d)
+trap 'rm -rf "$dir"' EXIT
+[[ $GITHUB_REF == refs/heads/main && $GITHUB_RUN_NUMBER =~ ^[0-9]+$ ]]
+[[ $(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha) == "$GITHUB_SHA" ]]
+for file in "dist/$iso" dist/build.txt dist/SHA256SUMS dist/packages.status; do test -s "$file"; done
+grep -Fx "git=$GITHUB_SHA" dist/build.txt
+(cd dist && sha256sum -c SHA256SUMS)
+split -n 2 --numeric-suffixes=1 -a 3 "dist/$iso" "$dir/$iso."
+test $(stat -c %s "$dir/$iso.001") -lt 2147483648
+test $(stat -c %s "$dir/$iso.002") -lt 2147483648
+cat "$dir/$iso.001" "$dir/$iso.002" | cmp - "dist/$iso"
+{
+  echo "Privat testversion för amd64. Hämta båda ISO-delarna och SHA256SUMS i en tom mapp. Källkodsarkiven innehåller ingen ISO."
+  echo
+  echo '### Linux'
+  echo '~~~sh'
+  echo "cat $iso.001 $iso.002 > $iso"
+  echo 'sha256sum -c SHA256SUMS'
+  echo '~~~'
+  echo '### Windows (PowerShell)'
+  echo '~~~powershell'
+  echo "cmd /c copy /b $iso.001+$iso.002 $iso"
+  echo "Get-FileHash ./$iso -Algorithm SHA256"
+  echo '~~~'
+  echo 'Jämför kontrollsumman med raden nedan. Prova endast i en virtuell maskin.'
+  echo '~~~text'
+  cat dist/build.txt dist/SHA256SUMS
+  echo '~~~'
+  echo "[Bygglogg]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID) · [Separata tester efter publicering]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/commit/$GITHUB_SHA/checks)"
+} > "$dir/notes"
+gh release create "$tag" -R "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+  --prerelease --latest=false --title "KLART OS $version · Bygge $GITHUB_RUN_NUMBER" \
+  --notes-file "$dir/notes" "$dir/$iso.001" "$dir/$iso.002" dist/SHA256SUMS dist/build.txt dist/packages.status
+{
+  echo "## [KLART OS $version · Hämta bygge $GITHUB_RUN_NUMBER]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/tag/$tag)"
+  cat "$dir/notes"
+} >> "$GITHUB_STEP_SUMMARY"

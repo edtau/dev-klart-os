@@ -2,13 +2,13 @@
 
 Ett lokalt Linuxskrivbord för koncentrerat arbete. **Debian 13 (trixie) · amd64 · Wayland · labwc**.
 
-[Whitepaper](docs/WHITEPAPER.md) · [PDF, 12 sidor](docs/KLART_OS_Whitepaper.pdf) · [Checklista](CHECKLIST.md) · [Provprotokoll](docs/TESTPROTOKOLL.md) · [Byggloggar och artefakter](https://github.com/edtau/dev-klart-os/actions/workflows/live.yml)
+[Whitepaper](docs/WHITEPAPER.md) · [PDF, 12 sidor](docs/KLART_OS_Whitepaper.pdf) · [Checklista](CHECKLIST.md) · [Provprotokoll](docs/TESTPROTOKOLL.md) · [Byggloggar](https://github.com/edtau/dev-klart-os/actions/workflows/live.yml)
 
 ## KLART OS 0.5 · Alfa 1
 
-**[Hämta aktuell ISO från Debian Live](https://github.com/edtau/dev-klart-os/actions/workflows/live.yml?query=branch%3Amain)** · [Installationstester](https://github.com/edtau/dev-klart-os/actions/workflows/smoke.yml) · [Paketinventering](https://github.com/edtau/dev-klart-os/actions/workflows/inventory.yml) · [Återställning](https://github.com/edtau/dev-klart-os/actions/workflows/recovery-vm.yml)
+**[Hämta ISO från GitHub Releases](https://github.com/edtau/dev-klart-os/releases)** · [Installationstester](https://github.com/edtau/dev-klart-os/actions/workflows/smoke.yml) · [Paketinventering](https://github.com/edtau/dev-klart-os/actions/workflows/inventory.yml) · [Återställning](https://github.com/edtau/dev-klart-os/actions/workflows/recovery-vm.yml)
 
-Logga in på GitHub och öppna körningen för den senaste ändringen på `main`. När den är grön finns zip-filen under **Artifacts** i 14 dagar. Sammanfattningen visar nedladdningslänk, Git-revision och ISO-filens SHA-256 från och med införandet av `/etc/klart-build`. Om bygget pågår, vänta på samma revision. [Bygge 16](docs/prov/16/README.md) är en separat, verifierad referens för 0.5.
+Logga in på GitHub och öppna körningen för den senaste ändringen på `main`. När den är grön finns förhandsversionen under **Releases**. Hämta båda ISO-delarna och `SHA256SUMS`. Sammanfattningen visar nedladdningslänk, Git-revision och ISO-filens SHA-256. Om bygget pågår, vänta på samma revision. [Bygge 16](docs/prov/16/README.md) är en separat, verifierad referens för 0.5.
 
 **Nytt i 0.5** är markering och överföring av flera filer och mappar, svensk stavningskontroll, Ristretto, mpv och inställningar för Bluetooth och skrivare. Under **System** finns hårdvarukontroll och uppdateringsstatus. Prova **Live system (amd64)** i en virtuell maskin med standard-VGA. Använd en separat tom virtuell disk för **Start installer**.
 
@@ -50,14 +50,23 @@ Källkod och byggrecept ligger här. Debians egna paket hämtas från Debian und
 
 ## 2. Hämta eller bygg en testkandidat
 
-Öppna **Actions → Debian Live**. En lyckad byggkörning ger en zip under **Artifacts** i 14 dagar. Om det saknas lyckad körning finns ännu ingen bekräftad nedladdning. Den manuella vägen är **Run workflow → main**. En granskad version ska senare läggas under [Releases](https://github.com/edtau/dev-klart-os/releases) med kontrollsumma och provprotokoll.
+Varje lyckat bygge av privata `main` får en förhandsversion med taggen `iso-<byggnummer>`. Det går även att starta **Actions → Debian Live → Run workflow → main**. Testerna av installation och återställning körs separat när nedladdningen är tillgänglig.
 
-Packa upp artefakten i en tom katalog `dist/`. Kontrollera att `SHA256SUMS` avser `klart-os-trixie-amd64.iso`. Kör från projektroten.
+**Linux**. Hämta `.iso.001`, `.iso.002`, `SHA256SUMS` och `build.txt` från samma förhandsversion till en ny, tom katalog. Kör där.
 
 ```sh
-(cd dist && sha256sum --check SHA256SUMS)
-grep -Fx "git=$(git rev-parse HEAD)" dist/build.txt
+cat klart-os-trixie-amd64.iso.001 klart-os-trixie-amd64.iso.002 > klart-os-trixie-amd64.iso
+sha256sum --check SHA256SUMS
 ```
+
+**Windows**. Öppna PowerShell i motsvarande tomma nedladdningsmapp med filerna. Jämför resultatet med SHA-256 i förhandsversionen.
+
+```powershell
+cmd /c copy /b klart-os-trixie-amd64.iso.001+klart-os-trixie-amd64.iso.002 klart-os-trixie-amd64.iso
+Get-FileHash ./klart-os-trixie-amd64.iso -Algorithm SHA256
+```
+
+**Codespaces**. `make cloud-start` hämtar och sammanfogar delarna automatiskt. Vid lokal QEMU-körning ska den färdiga ISO:n och kontrollfilen ligga i projektets `dist/`. Jämför raden `git=` i `build.txt` med `git rev-parse HEAD` från projektroten och med `cat /etc/klart-build` i livegästen.
 
 Kontrollsumman upptäcker skadade nedladdningar. Den utgör inget separat bevis för avsändaren.
 

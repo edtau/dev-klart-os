@@ -87,8 +87,8 @@ class BrowserLab(TestCase):
         entries = [dict(databaseId=i, number=i, event=e, headSha="abc")
                    for i, e in enumerate(["pull_request", "push", "workflow_dispatch"])]
         entries.insert(0, dict(databaseId=50071632066, event="push", number=8))
-        responses = ["abc", json.dumps(entries), json.dumps({"artifacts":[]}),
-                     json.dumps({"artifacts":[{"name":"klart-os-trixie-amd64-2","expired":False}]}), "abc", "abc"]
+        entries[2]["headSha"] = "old"
+        responses = ["abc", json.dumps(entries), "abc", "abc"]
 
         def download(cmd, check):
             self.assertEqual(cmd[3], "2")
