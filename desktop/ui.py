@@ -11,8 +11,9 @@ import findex
 import wallpapers
 from explorer import Explorer
 from folder import Folder
-import shelf  # noqa: F401  Tests read shelf constants through ui.shelf.
-from shelf import Shelf
+import display
+import switcher  # noqa: F401  Tests read switcher constants through ui.switcher.
+from switcher import Switcher
 from model import write_gtk_settings
 from widgets import CSS, HERE, HOME, P, PREFS, mark, message, run_async, style, wallpaper
 
@@ -28,14 +29,17 @@ class Session(Gtk.Application):
         GLib.set_application_name("KLART")
         Gtk.StyleContext.add_provider_for_screen(Gdk.Screen.get_default(), CSS, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
         style()
-        # Reachable over D-Bus as org.gtk.Actions on /se/klart/Workspace, so the launcher,
-        # Alt+Tab and the lock can reach the shelf without starting GTK themselves.
-        for name, action in (("capture", lambda: self.desktop.capture()),
-                             ("next", lambda: self.desktop.cycle(1)),
-                             ("previous", lambda: self.desktop.cycle(-1)),
-                             ("forget", lambda: self.desktop.forget())):
+        # Reachable over D-Bus as org.gtk.Actions on /se/klart/Workspace, so Labwc's key
+        # bindings, the launcher and the lock reach the switcher without starting GTK.
+        for name, action in (("capture", lambda _v: self.desktop.capture()),
+                             ("forget", lambda _v: self.desktop.forget())):
             item = Gio.SimpleAction.new(name, None)
-            item.connect("activate", lambda _a, _p, run=action: self.desktop and run())
+            item.connect("activate", lambda _a, value, run=action: self.desktop and run(value))
+            self.add_action(item)
+        for name, action in (("switch", lambda v: self.desktop.switch(1 if v.get_int32() > 0 else -1)),
+                             ("window", lambda v: self.desktop.number(v.get_int32()))):
+            item = Gio.SimpleAction.new(name, GLib.VariantType.new("i"))
+            item.connect("activate", lambda _a, value, run=action: self.desktop and run(value))
             self.add_action(item)
 
     def set_background(self):
@@ -110,6 +114,8 @@ class Session(Gtk.Application):
         style()
         if "dark" in updates or "app_theme" in updates:
             self.theme_programs()
+        if "scale" in updates:
+            self.scale_screens()
         if "index_files" in updates or "index_folders" in updates:
             self.index()
         if self.desktop:
@@ -117,7 +123,6 @@ class Session(Gtk.Application):
                 self.set_background()
             if not P["thumbs"]:
                 self.desktop.forget()
-            self.desktop.queue()
         for win in self.get_windows():
             mark(win, "compact", P["compact"])
             if "hidden" in updates:
@@ -131,6 +136,14 @@ class Session(Gtk.Application):
             write_gtk_settings(P, Path(GLib.get_user_config_dir()) / "gtk-3.0/settings.ini")
         except OSError:
             pass  # Programs keep their previous look; the desktop itself is unaffected.
+
+    def scale_screens(self, *_):
+        """Every screen at its scale, run again when a screen is connected."""
+        def work():
+            listed = subprocess.run(["wlr-randr"], capture_output=True, text=True, timeout=5)
+            for call in display.commands(display.parse_wlr_randr(listed.stdout), P["scale"]):
+                subprocess.run(call, capture_output=True, timeout=5)
+        run_async(work, lambda _done: None, lambda _err: None)
 
     def remember(self, win):
         self.last = win
@@ -153,7 +166,9 @@ class Session(Gtk.Application):
                     self.use_wallpaper(P["wallpaper"], quiet=True)  # A pick from before 0.5 Alfa 6
                 self.set_background()
                 self.theme_programs()
-                self.desktop = Shelf(self.change)
+                self.scale_screens()
+                Gdk.Display.get_default().connect("monitor-added", self.scale_screens)
+                self.desktop = Switcher()
                 self.start_index()
                 self.hold()
             return 0

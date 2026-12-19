@@ -64,8 +64,11 @@ def exercise():
     base = shot()
     super_key("e")
     wait_title("Utforskaren")
-    # Focus mode: a program's first window fills the screen.
-    region("filled", 0, 1, base)
+    # Windows keep their own size; halves are one key away.
+    super_key("Left")
+    region("half-left", 0, .5, base)
+    super_key("Right")
+    region("half-right", .5, 1, base)
     super_key("f")
     region("fullscreen", 0, 1, base)
     # With no decoration in full screen the plus button is upper right.
@@ -93,8 +96,8 @@ def exercise():
     wait_title("Hem  ·  Utforskaren")
     print("PASS pointer opens tab, Ctrl+L, tab forward/back and close", flush=True)
     super_key("f")
-    region("returned", 0, 1, base)
-    print("PASS filled screen in focus mode, full screen and back", flush=True)
+    region("returned", .5, 1, base)
+    print("PASS halves, full screen and restored width", flush=True)
     super_key("i")
     wait_title("Inställningar")
     shot().save("evidence/compact.png")

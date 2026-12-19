@@ -1,25 +1,19 @@
-"""Pictures of windows for the shelf. No GTK, so the rules can be tested anywhere.
+"""Pictures of windows for Alt + Tab. No GTK, so the rules can be tested anywhere.
 
-A picture is taken of the window in front: shortly after it comes to the front, and again
+A picture is taken of the window in use: shortly after it comes to the front, and again
 right before KLART itself switches away from it. Nothing records the screen continuously.
 Pictures live in memory only, are dropped when their window closes, and all of them are
 dropped when the session locks. Programs on the private list never get a picture.
 """
-from focus import app_id
+from windows import app_id
 
-WIDTH = 176  # Shelf picture width in pixels.
+WIDTH = 224  # Picture width in the switcher, in pixels.
 
 
-def region(geometry, shelf, right):
-    """The part of a monitor that a window in front can cover. geometry is x, y, width, height.
-
-    The shelf reserves its own column, so a maximized window fills the rest.
-    """
+def region(geometry):
+    """The screen the window is on, as x, y, width, height. Labwc 0.8 cannot copy one window."""
     x, y, width, height = geometry
-    shelf = max(0, min(shelf, width - 1))
-    if not right:
-        x += shelf
-    return x, y, width - shelf, height
+    return x, y, max(0, width), max(0, height)
 
 
 def grim_args(area, width=WIDTH):

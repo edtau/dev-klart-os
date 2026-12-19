@@ -29,16 +29,34 @@ class Desktop(TestCase):
         for text in ("Processor", "Minne", "Temperatur", "Diagnostik"):
             self.assertNotIn(text, " ".join(labels))
 
-    def test_focus_mode_is_the_only_window_mode(self):
+    def test_switching_goes_to_klart_and_windows_keep_their_size(self):
         rc = ET.parse(LAB / "rc.xml")
         self.assertEqual(rc.findall("regions/region"), [])
+        self.assertEqual(rc.findtext("placement/policy"), "automatic")
         keys = {k.get("key"): [a.get("command") or a.get("name") for a in k.findall("action")]
                 for k in rc.findall("keyboard/keybind")}
-        self.assertEqual(keys["A-Tab"], ["klart next"])
-        self.assertEqual(keys["A-S-Tab"], ["klart previous"])
+        bus = "busctl --user call se.klart.Workspace /se/klart/Workspace org.gtk.Actions Activate sava{sv} "
+        self.assertEqual(keys["A-Tab"], [bus + "switch 1 i 1 0"])
+        self.assertEqual(keys["A-S-Tab"], [bus + "switch 1 i 0 0"])
+        for n in range(1, 10):
+            self.assertEqual(keys[f"W-{n}"], [bus + f"window 1 i {n} 0"])
         self.assertEqual(keys["W-t"], ["klart terminal"])
-        for gone in ("W-4", "W-S-f", "W-3", "W-S-3", "W-Left", "W-Right"):
-            self.assertNotIn(gone, keys)
+        self.assertEqual(keys["W-Left"], ["SnapToEdge"])
+        self.assertNotIn("W-S-f", keys)
+        fonts = {f.get("place"): f.get("name") for f in rc.findall("theme/font")}
+        self.assertEqual(set(fonts.values()), {"Inter"})
+
+    def test_fonts_are_inter_and_jetbrains_mono(self):
+        conf = (LIVE / "includes.chroot/etc/fonts/conf.d/60-klart.conf").read_text()
+        ET.fromstring(conf.split("?>", 1)[1].split("]>", 0)[0].replace(
+            '<!DOCTYPE fontconfig SYSTEM "urn:fontconfig:fonts.dtd">', ""))
+        self.assertIn("<family>Inter</family>", conf)
+        self.assertIn("<family>JetBrains Mono</family>", conf)
+        self.assertIn("font=JetBrains Mono:size=11", (LIVE / "includes.chroot/etc/xdg/foot/foot.ini").read_text())
+        self.assertIn("font=Inter:size=13", (LIVE / "includes.chroot/etc/xdg/fuzzel/fuzzel.ini").read_text())
+        packages = (LIVE / "package-lists/klart.list.chroot").read_text().split()
+        for package in ("fonts-inter", "fonts-jetbrains-mono", "wlr-randr"):
+            self.assertIn(package, packages)
 
     def test_firmware_is_chosen_by_hand(self):
         build = (ROOT / "scripts/build").read_text()

@@ -67,15 +67,15 @@
   ],
   [
     "Fönster",
-    "Ett program i taget",
-    "Fokusläget är det enda läget. Programmet du arbetar med fyller skärmen. Det du lämnade ligger som en bild i kolumnen bredvid och kommer tillbaka med ett klick eller Alt + Tab.",
-    "Hur fönster byter plats",
-    "Ett nytt program kommer fram och fyller ytan bredvid kolumnen. Det som var framme läggs i kolumnen. Dialogrutor och andra fönster från samma program stannar kvar. Snabbanteckningen och behörighetsdialogen svävar ovanpå utan att byta program.",
-    "Byta och stänga",
-    "Alt + Tab tar fram det senast använda fönstret ur kolumnen och Alt + Skift + Tab det äldsta. När fönstret framme stängs kommer det senast använda tillbaka. Super + F växlar helskärm och Super + pil ned släpper fyllningen för ett enskilt fönster.",
+    "Byt snabbt, utan att något flyttas",
+    "Fönstren öppnas i sin egen storlek, där de täcker minst. Alt + Tab visar bilder av alla fönster, och Super med en siffra går direkt till ett fönster.",
+    "Alt + Tab",
+    "Ett snabbt tryck går tillbaka till förra fönstret. Håller du Alt visas en rad med bilder mitt på skärmen. Tab flyttar, och när Alt släpps byter KLART. Minimerade fönster finns med och kommer fram när de väljs.",
+    "Super + 1 till 9",
+    "Fönstren numreras i den ordning de öppnades, som ett aktivitetsfält. Numret står på bilden i Alt + Tab, och ett fönster behåller sitt nummer tills det stängs. Super + vänster- och högerpil lägger fönstret på en skärmhalva och Super + F ger helskärm.",
     "workspace",
     "Det som återstår",
-    "Två mappar sida vid sida görs i Utforskarens flikar. Flera skärmar och en extern bildskärm som kopplas bort behöver provas på riktig hårdvara."
+    "Labwc 0.8 kan inte kopiera ett enskilt fönster, så bilden visar skärmen när fönstret var framme. Flera skärmar behöver provas på riktig hårdvara."
   ],
   [
     "Skrivbord",
@@ -83,8 +83,8 @@
     "Högerklick öppnar systemmenyn. Super + Escape ger åtkomst när en app täcker hela bakgrunden.",
     "Systemmenyn",
     "Sök ligger först. Nätverk och ljud är genvägar. CPU, minne och temperatur hör till diagnostik. Första versionen öppnar top för processer och minne. Temperatur och dynamiska värden för batteri, ljus och ljud kräver ytterligare integration.",
-    "Minimering",
-    "Minimerade fönster visas som bilder i en kolumn uppifrån och ned, med titeln under. Kolumnen reserverar sin egen yta, så fönstret framme aldrig täcker den. Titlar och bilder kan stängas av var för sig.",
+    "Bilder av fönstren",
+    "Alt + Tab visar en bild av varje fönster med titel och nummer. Bilder och titlar kan stängas av var för sig.",
     "menu",
     "Skyddade fönster",
     "Bilden tas när ett fönster har kommit fram och igen precis innan KLART byter bort det. Ingenting spelar in skärmen löpande. Bilderna finns bara i arbetsminnet, raderas när fönstret stängs och alla raderas vid låsning. Skyddade program visar bara titel. KeePassXC är skyddat från början."
@@ -265,7 +265,7 @@
     "Läget i 0.5",
     "Etapp A till C provas i virtuell maskin vid varje bygge: ISO i BIOS och UEFI, installation, omstart utan ISO och tangentbordsflöde. Etapp D väntar på fysisk dator. Etapp E kräver signerad kontrollsumma och verifierad hämtning.",
     "Tillägg efter basen",
-    "Utöver grunden finns fokusläget med bilder i kolumnen, filindex, retrospel med spelfönstret emu, fyra bakgrunder och signerade uppdateringar via GitHub. Ett eget utseende för spelfönstret återstår. Allt fungerar utan AI-tjänster.",
+    "Utöver grunden finns Alt + Tab med bilder, Super + 1 till 9, automatisk skalning efter skärmens storlek, Inter och JetBrains Mono, filindex, retrospel med spelfönstret emu, fyra bakgrunder och signerade uppdateringar via GitHub. Allt fungerar utan AI-tjänster.",
     [
       [
         "Etapp",
@@ -281,7 +281,7 @@
       ],
       [
         "C · Arbetsflöde",
-        "Fokusläget, sökning och byte av fönster provas med tangentbord."
+        "Alt + Tab, Super + 1 till 9, sökning och skalning provas med tangentbord och riktig skärm."
       ],
       [
         "D · Hårdvara",

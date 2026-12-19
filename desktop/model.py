@@ -7,9 +7,10 @@ import tempfile
 
 DEFAULTS = dict(dark=False, app_theme=True, hidden=False, compact=False, titles=True,
                 right=False, wallpaper="", flat=False, motion=False,
-                index_files=True, index_folders=[], thumbs=True,
+                index_files=True, index_folders=[], thumbs=True, scale=0,
                 private_apps=["org.keepassxc.KeePassXC", "keepassxc"])
 FOLDERS = 32
+SCALES = (0, 100, 125, 150, 175, 200, 250, 300)  # Percent; 0 is automatic. Same as display.CHOICES.
 APP_ID = re.compile(r"[A-Za-z0-9._-]{1,128}")
 
 
@@ -19,6 +20,8 @@ def valid(key, value):
         return False
     if isinstance(value, str):
         return "\0" not in value
+    if key == "scale":
+        return value in SCALES
     if key == "private_apps":
         return len(value) <= FOLDERS and all(isinstance(v, str) and APP_ID.fullmatch(v) for v in value)
     if isinstance(value, list):

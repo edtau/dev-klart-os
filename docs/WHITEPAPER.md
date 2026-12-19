@@ -1,6 +1,6 @@
 # KLART OS
 
-**Whitepaper · 0.3 · 19 december 2026**  
+**Whitepaper · 0.4 · 19 december 2026**  
 Debian 13 (trixie) · amd64 · Utvecklingsversion
 
 ## 1. Ett skrivbord för koncentration
@@ -49,23 +49,23 @@ Startprogrammet visar åtgärder, inställningar och program först och filnamn 
 
 Mät svarstiden på referensdatorn enligt kapitel 8. Följ flyttbara medier och nätverksmappar utan att vänta på dem. Visa i sökrutan när indexet byggs om.
 
-## 3. Ett program i taget
+## 3. Byt snabbt, utan att något flyttas
 
-**Fokusläget är det enda läget. Programmet du arbetar med fyller skärmen. Det du lämnade ligger som en bild i kolumnen bredvid och kommer tillbaka med ett klick eller Alt + Tab.**
+**Fönstren öppnas i sin egen storlek, där de täcker minst. Alt + Tab visar bilder av alla fönster, och Super med en siffra går direkt till ett fönster.**
 
-### Hur fönster byter plats
+### Alt + Tab
 
-Ett nytt program kommer fram och fyller ytan bredvid kolumnen. Det som var framme läggs i kolumnen. Dialogrutor och andra fönster från samma program stannar kvar. Snabbanteckningen och behörighetsdialogen svävar ovanpå utan att byta program.
+Ett snabbt tryck går tillbaka till förra fönstret. Håller du Alt visas en rad med bilder mitt på skärmen. Tab flyttar, och när Alt släpps byter KLART. Minimerade fönster finns med och kommer fram när de väljs.
 
-### Byta och stänga
+### Super + 1 till 9
 
-Alt + Tab tar fram det senast använda fönstret ur kolumnen och Alt + Skift + Tab det äldsta. När fönstret framme stängs kommer det senast använda tillbaka. Super + F växlar helskärm och Super + pil ned släpper fyllningen för ett enskilt fönster.
+Fönstren numreras i den ordning de öppnades, som ett aktivitetsfält. Numret står på bilden i Alt + Tab, och ett fönster behåller sitt nummer tills det stängs. Super + vänster- och högerpil lägger fönstret på en skärmhalva och Super + F ger helskärm.
 
-*Fokusläget: ett program framme, de andra som bilder i kolumnen. Se designskissen i PDF-versionen.*
+*Alt + Tab: bilder av fönstren, med nummer för Super + 1 till 9. Se designskissen i PDF-versionen.*
 
 ### Det som återstår
 
-Två mappar sida vid sida görs i Utforskarens flikar. Flera skärmar och en extern bildskärm som kopplas bort behöver provas på riktig hårdvara.
+Labwc 0.8 kan inte kopiera ett enskilt fönster, så bilden visar skärmen när fönstret var framme. Flera skärmar behöver provas på riktig hårdvara.
 
 ## 4. Det som syns på begäran
 
@@ -75,9 +75,9 @@ Två mappar sida vid sida görs i Utforskarens flikar. Flera skärmar och en ext
 
 Sök ligger först. Nätverk och ljud är genvägar. CPU, minne och temperatur hör till diagnostik. Första versionen öppnar top för processer och minne. Temperatur och dynamiska värden för batteri, ljus och ljud kräver ytterligare integration.
 
-### Minimering
+### Bilder av fönstren
 
-Minimerade fönster visas som bilder i en kolumn uppifrån och ned, med titeln under. Kolumnen reserverar sin egen yta, så fönstret framme aldrig täcker den. Titlar och bilder kan stängas av var för sig.
+Alt + Tab visar en bild av varje fönster med titel och nummer. Bilder och titlar kan stängas av var för sig.
 
 *Systemmeny och sök med diagnostik utanför huvudmenyn. Se designskissen i PDF-versionen.*
 
@@ -211,13 +211,13 @@ Etapp A till C provas i virtuell maskin vid varje bygge: ISO i BIOS och UEFI, in
 
 ### Tillägg efter basen
 
-Utöver grunden finns fokusläget med bilder i kolumnen, filindex, retrospel med spelfönstret emu, fyra bakgrunder och signerade uppdateringar via GitHub. Ett eget utseende för spelfönstret återstår. Allt fungerar utan AI-tjänster.
+Utöver grunden finns Alt + Tab med bilder, Super + 1 till 9, automatisk skalning efter skärmens storlek, Inter och JetBrains Mono, filindex, retrospel med spelfönstret emu, fyra bakgrunder och signerade uppdateringar via GitHub. Allt fungerar utan AI-tjänster.
 
 | Etapp | Beslutspunkt |
 |---|---|
 | A · Bas | ISO byggd och provad i BIOS samt UEFI. |
 | B · Installation | Omstart utan ISO och beständig användarfil. |
-| C · Arbetsflöde | Fokusläget, sökning och byte av fönster provas med tangentbord. |
+| C · Arbetsflöde | Alt + Tab, Super + 1 till 9, sökning och skalning provas med tangentbord och riktig skärm. |
 | D · Hårdvara | Datorprofil, energi och svarstider dokumenterade. |
 | E · Utgåva | Verifierad hämtning och installationsanvisning. |
 

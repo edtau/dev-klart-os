@@ -119,16 +119,16 @@ def probe(channel, target, timeout, workspace=False, *, live=True):
         print("Search delta, restored delta", difference(closed, search), difference(closed, final))
         if difference(closed, search) >= .012 and difference(closed, final) <= .015:
             if workspace:
-                # Focus mode: the explorer fills the screen, the terminal replaces it and
-                # Alt+Tab brings it back from the shelf.
+                # Windows keep their own size: the terminal opens over the explorer, and a
+                # quick Alt+Tab through KLART's switcher brings the explorer back on top.
                 send("meta_l-e")
-                trio = wait_for_frame("workspace", final, lambda delta: delta >= .5, 5)
+                trio = wait_for_frame("workspace", final, lambda delta: delta >= .15, 5)
                 time.sleep(3)
                 trio = capture("workspace")
                 send("meta_l-t")
-                focused = wait_for_frame("focus", trio, lambda delta: delta >= .3, 5)
+                focused = wait_for_frame("focus", trio, lambda delta: delta >= .08, 5)
                 send("alt-tab")
-                restored = wait_for_frame("workspace-restored", focused, lambda delta: delta >= .3, 5)
+                restored = wait_for_frame("workspace-restored", focused, lambda delta: delta >= .08, 5)
                 print("Focus delta, return delta", difference(trio, focused), difference(focused, restored))
             return
     raise TimeoutError("Terminal or search did not open and close on the desktop")

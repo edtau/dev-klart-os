@@ -276,37 +276,57 @@ def check():
     assert win.tabs.get_n_pages() == 4
     win.close_page(win.current())
     assert win.tabs.get_n_pages() == 3
-    app.desktop = ui.Shelf(app.change)
+    app.desktop = ui.Switcher()
     desk = app.desktop
-    wait(lambda: any(w.is_active() for w in desk.screen.get_windows()), "active window")
-    # The window in front gets its picture once it has settled, before anything covers it.
+    def active_name():
+        active = desk.screen.get_active_window()
+        return active.get_name() if active else ""
+    wait(lambda: "Utforskaren" in active_name(), "active window")
+    # The window in use gets its picture once it has settled, before anything covers it.
     wait(lambda: any(desk.pictures.store.values()), "settled picture", 8)
-    win.iconify()
-    wait(lambda: desk.shelf.get_visible() and desk.items.get_children(), "minimize")
-    def first():
-        return desk.items.get_children()[0].get_children()[0]
-    def parts():
-        return first().get_child().get_children()
-    assert not first().get_has_tooltip() and "Utforskaren" in first().get_accessible().get_name()
-    assert isinstance(parts()[0], Gtk.Image) and isinstance(parts()[-1], Gtk.Label), parts()
-    assert parts()[0].get_pixbuf().get_width() <= ui.shelf.WIDTH
-    frame("shelf")
+    first_name = active_name()
+    second = app.window("settings")
+    wait(lambda: "Inställningar" in active_name() and len(desk.windows()) == 2, "second window")
+    wait(lambda: len(desk.pictures.store) == 2, "picture of the second window", 8)
+    numbered = {w.get_name(): n for w, n in desk.order.numbered(desk.windows()).items()}
+    assert numbered[first_name] == 1 and numbered[active_name()] == 2, numbered
+    # Draw the switcher without the Alt watch, to look at it.
+    desk.choices = desk.order.used(desk.windows())
+    desk.selected = 1
+    desk.draw()
+    desk.panel.show_all()
+    wait(lambda: desk.panel.get_mapped(), "switcher shown")
+    tiles = [child.get_child() for child in desk.grid.get_children()]
+    assert len(tiles) == 2 and "current" in tiles[1].get_style_context().list_classes()
+    parts = tiles[1].get_child().get_children()
+    assert isinstance(parts[0], Gtk.Image) and parts[0].get_pixbuf().get_width() <= ui.switcher.WIDTH
+    assert parts[-1].get_text() == "Super + 1", parts[-1].get_text()
+    frame("switcher")
     assert app.change(titles=False)
-    wait(lambda: first().get_accessible().get_name() == "Fönster 1", "hide titles")
-    assert parts()[-1].get_text() == "Fönster 1"
-    assert app.change(thumbs=False)
-    wait(lambda: len(parts()) == 1 and isinstance(parts()[0], Gtk.Label), "pictures off")
+    desk.draw()
+    assert desk.grid.get_children()[0].get_child().get_accessible().get_name() == "Fönster 1"
+    assert app.change(thumbs=False, titles=True)
+    desk.draw()
     assert desk.pictures.store == {}, "turning pictures off must clear memory"
+    parts = desk.grid.get_children()[0].get_child().get_child().get_children()
+    assert not isinstance(parts[0], Gtk.Image), parts
     frame("private")
-    assert app.change(thumbs=True, titles=True)
-    first().clicked()
-    wait(lambda: not desk.shelf.get_visible(), "click shelf to restore")
-    wait(lambda: any(w.is_active() for w in desk.screen.get_windows()), "focus restored")
-    wait(lambda: any(desk.pictures.store.values()), "picture again after restore", 6)
+    desk.cancel()
+    assert app.change(thumbs=True)
+    # A quick Alt + Tab: Alt is not held, so the switcher goes straight to the previous window.
+    desk.switch(1)
+    wait(lambda: not desk.panel.get_visible() and active_name() == first_name, "quick Alt + Tab", 8)
+    desk.number(2)
+    wait(lambda: "Inställningar" in active_name(), "Super + 2")
+    win.iconify()
+    desk.number(1)
+    wait(lambda: active_name() == first_name, "Super + 1 restores a minimized window")
     app.activate_action("forget", None)
     assert desk.pictures.store == {}, "lock must clear pictures"
-    print("PASS text rows, sidebar, tab controls, shelf pictures, private titles and pictures off")
-    print("PASS shelf minimized and restored through GTK button; forget clears all pictures")
+    second.destroy()
+    wait(lambda: len(desk.windows()) == 1, "second window closed")
+    print("PASS text rows, sidebar, tab controls, switcher pictures, private titles and pictures off")
+    print("PASS quick Alt + Tab, Super + 1 and 2, restore from minimized; forget clears all pictures")
     app.start_index()
     watcher, index = app.indexer, ui.findex.index_path(HOME)
     wait(lambda: watcher.count and watcher.monitors and not watcher.running, "file name index")

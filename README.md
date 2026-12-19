@@ -4,11 +4,13 @@ Ett lokalt Linuxskrivbord för koncentrerat arbete. **Debian 13 (trixie) · amd6
 
 [Whitepaper](docs/WHITEPAPER.md) · [PDF, 12 sidor](docs/KLART_OS_Whitepaper.pdf) · [Checklista](CHECKLIST.md) · [Provprotokoll](docs/TESTPROTOKOLL.md) · [Byggloggar](https://github.com/edtau/dev-klart-os/actions/workflows/live.yml)
 
-## KLART OS 0.5 · Alfa 8
+## KLART OS 0.5 · Alfa 9
 
 **[Hämta ISO från GitHub Releases](https://github.com/edtau/dev-klart-os/releases)** · [Installationstester](https://github.com/edtau/dev-klart-os/actions/workflows/smoke.yml) · [Paketinventering](https://github.com/edtau/dev-klart-os/actions/workflows/inventory.yml) · [Återställning](https://github.com/edtau/dev-klart-os/actions/workflows/recovery-vm.yml)
 
 Logga in på GitHub och öppna körningen för den senaste ändringen på `main`. När den är grön finns förhandsversionen under **Releases**. Hämta båda ISO-delarna och `SHA256SUMS`. Sammanfattningen visar nedladdningslänk, Git-revision och ISO-filens SHA-256. Om bygget pågår, vänta på samma revision. [Bygge 16](docs/prov/16/README.md) är en separat, verifierad referens för 0.5.
+
+**Nytt i Alfa 9** är ny fönsterhantering efter prov på riktig dator. Fönstren öppnas i sin egen storlek. **Alt + Tab** visar bilder av alla fönster, och **Super + 1–9** går direkt till ett fönster i den ordning de öppnades. Skalan räknas ut från skärmens storlek, och Inter och JetBrains Mono ersätter standardtypsnitten. LibreOffice Impress finns med, och KLART-temat gäller alla GTK 3-program.
 
 **Nytt i Alfa 8** är LibreOffice Impress, KLART-temat i alla GTK 3-program och fokusläget som enda fönsterläge. Programmet du arbetar med fyller skärmen, och de du lämnade ligger som bilder i en kolumn bredvid. **Alt + Tab** tar fram det senaste. Bilderna finns bara i arbetsminnet och raderas vid låsning. ISO:n är mindre: firmware väljs för bärbara och stationära datorer, Mednafen ersätter RetroArch och en GTK-dialog ersätter KDE:s behörighetsdialog.
 
@@ -34,7 +36,7 @@ Utforskaren filtrerar befintliga rader när du skriver. [Provet med 2 000 filnam
 
 [Gränssnitt, skärmbilder och genvägar](docs/GRANSSNITT.md) · [Wayland-prov](https://github.com/edtau/dev-klart-os/actions/workflows/gui.yml) · [Debianpaket](https://github.com/edtau/dev-klart-os/actions/workflows/desktop.yml)
 
-Ett program i taget. Ett nytt program fyller skärmen och det förra läggs som en bild i kolumnen bredvid. Klicka på bilden eller tryck **Alt + Tab** för att byta tillbaka. **Super + I** öppnar inställningar i en flik.
+Fönstren öppnas i sin egen storlek. **Alt + Tab** visar bilder av alla fönster, och **Super + 1–9** går direkt till fönster 1–9. **Super + I** öppnar inställningar i en flik.
 
 ## Prova i webbläsaren
 
@@ -51,12 +53,12 @@ Har du redan en Codespace, spara arbetet och stäng gästen. Kör `git pull --ff
 | Område | Nuvarande kod | Fortsatt utveckling |
 |---|---|---|
 | Bas | Debian live-build, Debian Installer i live-läge, svensk liveprofil | Manuell installation och fysisk dator |
-| Skrivbord | Labwc, valbar bakgrund, kolumn med bilder av fönstren | Flera skärmar och hög DPI |
+| Skrivbord | Labwc, valbar bakgrund, automatisk skalning, Inter och JetBrains Mono | Flera skärmar |
 | Sök | Fuzzel, GIO och händelsestyrt filnamnsindex med valbara mappar | Svarstid på fysisk dator och flera skärmar |
 | Filer och text | Egen GTK-utforskare, inställningar i flikar, Thunar som komplement, Foot, Mousepad, snabbanteckning | Stora överföringar och svarstid på fysisk dator |
 | Program | Writer, Calc, Ristretto, mpv, svenska menyer och GTK-tema | Hög DPI och kontrast i mörkt läge |
 | Retrospel | FS-UAE, VICE, DOSBox-X, Mednafen, BlastEm, Stella, `klart-spela` och spelfönstret emu | Handkontroller och skalning på fysisk dator |
-| Fokus | Ett program i taget, bilder i kolumnen, Alt + Tab genom kolumnen, helskärm | Prov med externa skärmar |
+| Fönster | Alt + Tab med bilder, Super + 1–9, halvor, helskärm | Prov med externa skärmar |
 | Kvalitet | Revisionskontroll, paketgranskning och automatiska start-, installations- och återställningsprov | Längre användning på fysisk dator |
 
 Källkod och byggrecept ligger här. Debians egna paket hämtas från Debian under bygget. De stora binärfilerna ingår inte i Git-historiken. Programmen använder Debian main och firmware kan komma från non-free-firmware. Versionsvalet följer säkerhetsuppdateringar inom trixie. Ingen garanti om byteidentiska nybyggen ges.
@@ -123,16 +125,18 @@ Super är vanligtvis tangenten med en Windows-symbol.
 | Super + E / T / N | KLART Utforskaren / Foot / Mousepad |
 | Super + S | Snabbanteckning. Escape sparar och stänger. |
 | Super + I | Inställningar i Utforskaren |
-| Super + M | Lägg aktivt fönster i kolumnen |
+| Alt + Tab / Alt + Skift + Tab | Byt fönster. Håll Alt för att se bilder av alla fönster |
+| Super + 1–9 | Gå direkt till fönster 1–9, i den ordning de öppnades |
+| Super + M | Minimera aktivt fönster |
 | Super + F | Helskärm för aktivt fönster |
-| Super + upp / ned | Fyll skärmen eller släpp fyllningen |
-| Alt + Tab / Alt + Skift + Tab | Ta fram senaste respektive äldsta fönstret ur kolumnen |
+| Super + vänster / höger | Placera aktivt fönster på en skärmhalva |
+| Super + upp / ned | Fyll skärmen eller återställ |
 | Alt + F4 | Stäng aktivt fönster |
 | Super + L | Lås installerad session. Liveprofilen ska inte låsa in användaren. |
 
 ## 5. Hitta i förvaret
 
-- [Sessionen](desktop/ui.py), [Utforskaren](desktop/explorer.py), [mappflik](desktop/folder.py), [inställningar](desktop/settingspage.py), [kolumnen](desktop/shelf.py), [fokusläget](desktop/focus.py), [bilderna](desktop/thumbs.py), [tema](desktop/klart.css) och [filmodell](desktop/model.py)
+- [Sessionen](desktop/ui.py), [Utforskaren](desktop/explorer.py), [mappflik](desktop/folder.py), [inställningar](desktop/settingspage.py), [Alt + Tab](desktop/switcher.py), [fönsterordningen](desktop/windows.py), [skalningen](desktop/display.py), [bilderna](desktop/thumbs.py), [tema](desktop/klart.css) och [filmodell](desktop/model.py)
 - [Byggrecept](scripts/build) och [ISO-kontroller](scripts/check-iso)
 - [Debianpaket](live/config/package-lists/klart.list.chroot) och [startprofil](live/config/includes.chroot/etc/profile.d/klart.sh)
 - [Labwc](live/config/includes.chroot/etc/xdg/labwc) och [startprogram](live/config/includes.chroot/usr/local/bin/klart)

@@ -212,3 +212,15 @@ En bock för källkod betyder att filen finns i förvaret. Ett godkänt startpro
 - [ ] Prova fokusläget, kolumnen och Alt + Tab på riktig dator, även med extern skärm.
 - [ ] Jämför ISO-storlek och tomgångsminne mot Alfa 7.
 
+## 20. 0.5 Alfa 9 · Efter första provet på riktig dator
+
+Provet på en HP Pavilion med 13-tums skärm visade för liten text, en kolumn som knuffade undan fönstret, fönster som fyllde skärmen och fönster som tycktes stängas när fokusläget minimerade dem.
+
+- [x] Fokusläget borttaget: fönster öppnas i egen storlek med placeringen `automatic`, och inget göms automatiskt.
+- [x] Alt + Tab med bilder ovanpå allt. Ett snabbt tryck byter till förra fönstret, Alt hållen visar raden. Enhetstester i `tests/test_windows.py` och Wayland-provet.
+- [x] Super + 1–9 i den ordning fönstren öppnades.
+- [x] Automatisk skalning efter skärmens fysiska storlek, valbar under Bildskärm.
+- [x] Inter och JetBrains Mono med fontconfig, foot och fuzzel.
+- [ ] Prova skalning och typsnitt på HP Pavilion, en modern dator med Intel eller Ryzen, FX 8350 och iMac 27.
+- [ ] Prova Alt + Tab med Alt hållen på riktigt tangentbord.
+

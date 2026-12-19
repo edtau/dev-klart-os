@@ -180,11 +180,11 @@ def search_entries():
     return entries, apps
 
 
-SHELF = ("capture", "next", "previous", "forget")
+SHELF = ("capture", "forget")
 
 
 def shelf(name, run=subprocess.run):
-    """Ask the running desktop to act on its shelf. Quiet and harmless when it is not running."""
+    """Ask the running desktop's switcher to act. Quiet and harmless when it is not running."""
     if name not in SHELF:
         raise ValueError(name)
     try:
@@ -198,17 +198,14 @@ def shelf(name, run=subprocess.run):
 def main(action):
     if action in ("desktop", "files", "settings", "apps"):
         return subprocess.call(["/usr/bin/python3", "-B", "/usr/share/klart/ui.py", action])
-    if action in ("next", "previous"):
-        shelf(action)
-        return 0
     if action == "lock":
-        shelf("forget")  # Shelf pictures never outlive an unlocked session.
+        shelf("forget")  # Window pictures never outlive an unlocked session.
         if Path("/run/live/medium").is_dir():
             choose(["Låsning är avstängd i livesystemet"], "KLART")
             return 0
         return subprocess.call(["swaylock", "-c", "152938"])
     if action in ("terminal", "notes", "writer", "calc", "impress", "search"):
-        # Picture the window in front while nothing covers it yet.
+        # Picture the window in use while nothing covers it yet, for Alt + Tab.
         shelf("capture")
     if action == "terminal":
         os.execvp("foot", ["foot"])

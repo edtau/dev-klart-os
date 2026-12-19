@@ -1,6 +1,6 @@
 # Kända begränsningar
 
-Gäller KLART OS 0.5 Alfa 8. Uppdateras med varje utgåva. Det som provas automatiskt står i [testprotokollet](TESTPROTOKOLL.md) och i [checklistan](../CHECKLIST.md).
+Gäller KLART OS 0.5 Alfa 9. Uppdateras med varje utgåva. Det som provas automatiskt står i [testprotokollet](TESTPROTOKOLL.md) och i [checklistan](../CHECKLIST.md).
 
 ## Hårdvara
 
@@ -28,9 +28,9 @@ Gäller KLART OS 0.5 Alfa 8. Uppdateras med varje utgåva. Det som provas automa
 - NES, SNES, Game Boy och Game Boy Advance körs i Mednafen. Famicom Disk System kräver BIOS-filen `disksys.rom` i `~/.mednafen/firmware`.
 - Commodore 64 kräver egna ROM-filer. Amiga startar med den fria AROS-ROM:en. Många spel kräver en riktig Kickstart.
 - Spelfönstret använder libadwaita och följer inte KLART:s tema.
-- Fokusläget är det enda fönsterläget. Program kan inte ligga sida vid sida, förutom fönster från samma program.
-- Bilderna i kolumnen tas när ett fönster kommer fram och precis innan KLART byter bort det. Byter du fönster med musen på ramen eller öppnar ett program utanför KLART kan bilden vara några minuter gammal.
-- Flera skärmar är inte provade med fokusläget.
+- Bilderna i Alt + Tab visar hela skärmen när fönstret var framme, eftersom Labwc 0.8 inte kan kopiera ett enskilt fönster. Byter du fönster med musen kan bilden vara några minuter gammal.
+- Med skalor som 125 % och 150 % ritar GTK 3-program i dubbel storlek som sedan förminskas, vilket kan göra texten något mjukare än i Firefox och terminalen.
+- Flera skärmar är inte provade med Alt + Tab och den automatiska skalningen.
 - Snabbanteckningen sparas okrypterad med rättigheten 0600.
 - Svarstider och minne är mätta i virtuell maskin, inte på en referensdator.
 

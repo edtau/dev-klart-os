@@ -53,14 +53,16 @@ separator { background: @line; min-height: 1px; }
 menu { background: @paper; border: 1px solid @line; color: @ink; }
 menuitem { padding: 7px 12px; color: @ink; }
 menuitem:hover { background: @sel; }
-.shelf { background-color: transparent; }
-.shelf button { background: @panel; border: 1px solid @line; border-left: 2px solid @mark; padding: 10px 14px; }
-.shelf button:hover { background: @sel; }
-.shelf button.thumb { padding: 6px 6px 8px 6px; }
-.shelf button.thumb image { border: 1px solid @line; }
+.switcher { background-color: transparent; }
+.switcher .frame { background: @panel; border: 1px solid @line; padding: 18px; }
+.switcher button.tile { background: transparent; border: 2px solid transparent; padding: 8px; }
+.switcher button.tile:hover { background: @sel; }
+.switcher button.tile.current { border-color: @mark; background: @sel; }
+.switcher button.tile image, .switcher .blank { border: 1px solid @line; }
+.switcher .blank { background: @tabs; }
 /* Retain a visible keyboard position with both palettes. */
 entry.editing { border-bottom-color: @mark; }
-switch:focus, treeview:focus, list row:focus, .shelf button:focus {
+switch:focus, treeview:focus, list row:focus, .switcher button:focus {
   outline: 1px solid @mark; outline-offset: -2px;
 }
 tooltip, tooltip.background { background: @ink; color: @paper; border-radius: 0; }

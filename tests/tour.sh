@@ -43,11 +43,11 @@ klart power & photo 34-strom
 wtype -k Escape; sleep 0.5
 klart-spela "$HOME/Spel/c64/Giana Sisters.d64" < /dev/null & photo 35-c64-utan-rom
 wtype -k Escape; sleep 0.5
-# Focus mode: one program in front, the others as pictures in the column beside it.
-klart files & sleep 2.5; photo 36-fokus-utforskaren
-klart terminal & sleep 2.5; photo 37-fokus-kolumn
-klart notes & sleep 3; photo 38-fokus-tva-bilder
-klart next; sleep 2; photo 39-alt-tab
+# Windows keep their own size. Holding Alt shows the switcher with pictures and numbers.
+klart files & sleep 2.5; photo 36-utforskaren
+klart terminal & sleep 2.5; photo 37-terminal-ovanpa
+klart notes & sleep 3; photo 38-tre-fonster
+wtype -M alt -k Tab -s 4000 -m alt & sleep 1.5; photo 39-alt-tab; sleep 3
 for window in $(seq 4); do wtype -M alt -k F4 -m alt; sleep 0.6; done
 emu gtk > "$out/emu.log" 2>&1 &
 for _ in $(seq 40); do wlrctl toplevel find app_id:se.edtau.Emu 2>/dev/null && break; sleep 0.5; done

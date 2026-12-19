@@ -50,13 +50,19 @@ Inställningarna sparas i `~/.config/klart/preferences.json` eller under `$XDG_C
 
 ![Mörkt läge i KLART](prov/14/dark.jpg)
 
-## 3. Fokusläget
+## 3. Byta fönster
 
-Fokusläget är det enda fönsterläget. Programmet du arbetar med fyller skärmen bredvid en kolumn. Öppnar du ett annat program läggs det förra i kolumnen som en bild med titeln under. Klicka på bilden eller tryck **Alt + Tab** för att byta tillbaka. **Alt + Skift + Tab** tar fram det fönster som har legat längst. Stänger du fönstret framme kommer det senast använda tillbaka.
+Fönstren öppnas i sin egen storlek, där de täcker minst. Inget fönster flyttas eller göms när du byter.
 
-Dialogrutor och andra fönster från samma program stannar framme tillsammans med programmet. Snabbanteckningen (**Super + S**) svävar ovanpå utan att byta program. **Super + M** lägger fönstret i kolumnen. **Super + F** växlar helskärm och **Super + ↓** släpper fyllningen för ett enskilt fönster.
+**Alt + Tab** går tillbaka till förra fönstret. Håller du Alt visas en rad med bilder av alla fönster mitt på skärmen. Tab flyttar framåt, Skift + Tab bakåt, och när du släpper Alt byter KLART. Du kan också klicka på en bild, trycka Enter eller avbryta med Esc. Minimerade fönster finns med och kommer fram när du väljer dem.
 
-Bilden tas när ett fönster har kommit fram och igen precis innan KLART byter bort det. Ingenting spelar in skärmen löpande. Bilderna finns bara i arbetsminnet, raderas när fönstret stängs och raderas alla när sessionen låses. Under **Inställningar → Skrivbord** kan du stänga av bilderna, dölja titlarna och flytta kolumnen till höger. Högerklicka på ett fönster i kolumnen för att aldrig visa bild av programmet. KeePassXC är skyddat från början.
+**Super + 1–9** går direkt till ett fönster. Fönstren numreras i den ordning de öppnades, som i ett aktivitetsfält, och numret står under bilden i Alt + Tab. Ett fönster behåller sitt nummer tills det stängs. **Super + ← / →** lägger fönstret på en skärmhalva, **Super + F** ger helskärm och **Super + M** minimerar.
+
+Bilden tas när ett fönster har kommit fram och igen precis innan KLART byter bort det. Ingenting spelar in skärmen löpande. Labwc 0.8 kan inte kopiera ett enskilt fönster, så bilden visar skärmen när fönstret var framme. Bilderna finns bara i arbetsminnet och raderas när sessionen låses. Under **Inställningar → Skrivbord** kan du stänga av bilderna och dölja titlarna. KeePassXC visar aldrig bild.
+
+## Skala och typsnitt
+
+KLART räknar ut skalan från skärmens fysiska storlek. En inbyggd skärm får tätare bild än en fristående: en 13-tums laptop med 1920 × 1080 får 150 %, och en 27-tums skärm med 2560 × 1440 får 100 %. Välj en egen skala under **Inställningar → Bildskärm**. Gränssnittet använder Inter och terminalen JetBrains Mono, med mjuk kantutjämning.
 
 ## 4. Skriva, räkna och presentera
 

@@ -30,22 +30,29 @@ klart settings
 photo settings
 wtype -M alt -k F4 -m alt
 sleep .4
-# Focus mode, the only window mode: a new program sends the previous one to the shelf.
+# Windows keep their own size. Alt + Tab and Super + number go through KLART's switcher.
 klart files
 sleep 2
 photo ensam
-state se.klart.Workspace maximized
+state se.klart.Workspace shown
 klart terminal &
 sleep 3
 photo fokus
-state se.klart.Workspace minimized
-state foot maximized
-# Alt+Tab goes through the shelf and brings back the most recent window.
-klart next
+state se.klart.Workspace shown
+state foot active
+# A quick Alt + Tab, through Labwc's key binding: straight back to the previous window.
+wtype -M alt -k Tab -m alt
 sleep 2
 photo tillbaka
-state foot minimized
-state se.klart.Workspace shown
+state se.klart.Workspace active
+state foot shown
+# Super + 2 is the terminal, the second window opened.
+wtype -M logo -k 2 -m logo
+sleep 1.5
+state foot active
+wtype -M logo -k 1 -m logo
+sleep 1.5
+state se.klart.Workspace active
 python3 - <<'PY'
 from PIL import Image, ImageChops
 def frame(name):
@@ -57,13 +64,9 @@ def diff(a, b, box=None):
     pixels = ImageChops.difference(first, second).convert("L")
     return sum(pixels.histogram()[12:])/(pixels.width*pixels.height)
 assert diff("files","settings") > .04
-assert diff("ensam","fokus") > .35, "the terminal did not take the screen"
-assert diff("fokus","tillbaka") > .35, "Alt+Tab did not bring back the explorer"
-# The shelf column on the left holds a picture, so it is far from empty wallpaper.
-width, height = frame("fokus").size
-column = (0, 0, width // 8, height // 3)
-assert diff("ensam", "fokus", column) > .2, "no picture on the shelf"
-print("PASS focus mode: one program in front, picture on the shelf, Alt+Tab back")
+assert diff("ensam","fokus") > .03, "the terminal did not open"
+assert diff("fokus","tillbaka") > .03, "Alt+Tab did not bring back the explorer"
+print("PASS windows keep their size, quick Alt + Tab and Super + 1 and 2")
 PY
 if grep -E 'Traceback|CRITICAL|Error:' evidence/session.log; then exit 1; fi
 touch evidence/done

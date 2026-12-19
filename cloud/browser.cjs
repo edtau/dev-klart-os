@@ -51,15 +51,15 @@ const assert = require('node:assert/strict');
       const explorer = await pixels('explorer-phone');
       await page.click('#terminal'); await wait(4000);
       const front = await pixels('terminal-in-front-phone');
-      assert(delta(explorer, front)>0.025, 'terminal replaces the explorer');
+      assert(delta(explorer, front)>0.025, 'terminal opens over the explorer');
       await page.setViewportSize({width:1280,height:800});
       await wait(900);
       const terminal = await pixels('terminal-in-front');
       await page.click('#switch'); await wait(3500);
       const back = await pixels('explorer-back');
-      assert(delta(terminal, back)>0.025, 'Alt+Tab brings the explorer back from the shelf');
+      assert(delta(terminal, back)>0.025, 'Alt+Tab brings the explorer back on top');
       await page.click('#close'); await wait(3500);
-      assert(delta(back, await pixels('terminal-again'))>0.025, 'closing brings back the terminal');
+      assert(delta(back, await pixels('terminal-again'))>0.025, 'closing leaves the terminal');
       await page.click('#close'); await wait(3500);
       assert(delta(restored, await pixels('desktop-again'))<0.015, 'empty desktop again');
       // Only exercise new controls when the guest contains the packaged workspace.
@@ -72,7 +72,7 @@ const assert = require('node:assert/strict');
         await page.click('#close'); await wait(2500);
         console.log('PASS integrated settings');
       }
-      console.log('PASS terminal, search, narrow screen, focus mode, shelf and Alt+Tab');
+      console.log('PASS terminal, search, narrow screen, explorer, terminal and Alt+Tab');
       return;
     }
     throw Error('Could not verify interactive session');

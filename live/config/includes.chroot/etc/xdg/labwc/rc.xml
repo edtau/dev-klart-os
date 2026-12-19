@@ -4,7 +4,13 @@
     <cornerRadius>0</cornerRadius>
     <dropShadows>no</dropShadows>
     <titlebar><layout>:iconify,max,close</layout></titlebar>
+    <font place="ActiveWindow" name="Inter" size="10" weight="bold"/>
+    <font place="InactiveWindow" name="Inter" size="10" weight="bold"/>
+    <font place="MenuItem" name="Inter" size="10"/>
+    <font place="OnScreenDisplay" name="Inter" size="10"/>
   </theme>
+  <!-- Windows open at their own size where they cover the least, never over the whole screen. -->
+  <placement><policy>automatic</policy></placement>
   <keyboard>
     <keybind key="W-space"><action name="Execute" command="klart search"/></keybind>
     <keybind key="W-t"><action name="Execute" command="klart terminal"/></keybind>
@@ -15,11 +21,23 @@
     <keybind key="W-l"><action name="Execute" command="klart lock"/></keybind>
     <keybind key="W-f"><action name="ToggleFullscreen"/></keybind>
     <keybind key="W-m"><action name="Iconify"/></keybind>
-    <!-- Focus mode: one program in front. Switching goes through KLART's shelf. -->
+    <!-- Switching goes straight to KLART's switcher over D-Bus: no program starts per key press.
+         Alt + Shift + Tab sends 0 because busctl would read -1 as an option. -->
     <keybind key="W-Up"><action name="Maximize"/></keybind>
-    <keybind key="W-Down"><action name="UnMaximize"/></keybind>
-    <keybind key="A-Tab"><action name="Execute" command="klart next"/></keybind>
-    <keybind key="A-S-Tab"><action name="Execute" command="klart previous"/></keybind>
+    <keybind key="W-Down"><action name="UnMaximize"/><action name="UnSnap"/></keybind>
+    <keybind key="W-Left"><action name="SnapToEdge" direction="left"/></keybind>
+    <keybind key="W-Right"><action name="SnapToEdge" direction="right"/></keybind>
+    <keybind key="A-Tab"><action name="Execute" command="busctl --user call se.klart.Workspace /se/klart/Workspace org.gtk.Actions Activate sava{sv} switch 1 i 1 0"/></keybind>
+    <keybind key="A-S-Tab"><action name="Execute" command="busctl --user call se.klart.Workspace /se/klart/Workspace org.gtk.Actions Activate sava{sv} switch 1 i 0 0"/></keybind>
+    <keybind key="W-1"><action name="Execute" command="busctl --user call se.klart.Workspace /se/klart/Workspace org.gtk.Actions Activate sava{sv} window 1 i 1 0"/></keybind>
+    <keybind key="W-2"><action name="Execute" command="busctl --user call se.klart.Workspace /se/klart/Workspace org.gtk.Actions Activate sava{sv} window 1 i 2 0"/></keybind>
+    <keybind key="W-3"><action name="Execute" command="busctl --user call se.klart.Workspace /se/klart/Workspace org.gtk.Actions Activate sava{sv} window 1 i 3 0"/></keybind>
+    <keybind key="W-4"><action name="Execute" command="busctl --user call se.klart.Workspace /se/klart/Workspace org.gtk.Actions Activate sava{sv} window 1 i 4 0"/></keybind>
+    <keybind key="W-5"><action name="Execute" command="busctl --user call se.klart.Workspace /se/klart/Workspace org.gtk.Actions Activate sava{sv} window 1 i 5 0"/></keybind>
+    <keybind key="W-6"><action name="Execute" command="busctl --user call se.klart.Workspace /se/klart/Workspace org.gtk.Actions Activate sava{sv} window 1 i 6 0"/></keybind>
+    <keybind key="W-7"><action name="Execute" command="busctl --user call se.klart.Workspace /se/klart/Workspace org.gtk.Actions Activate sava{sv} window 1 i 7 0"/></keybind>
+    <keybind key="W-8"><action name="Execute" command="busctl --user call se.klart.Workspace /se/klart/Workspace org.gtk.Actions Activate sava{sv} window 1 i 8 0"/></keybind>
+    <keybind key="W-9"><action name="Execute" command="busctl --user call se.klart.Workspace /se/klart/Workspace org.gtk.Actions Activate sava{sv} window 1 i 9 0"/></keybind>
     <keybind key="A-F4"><action name="Close"/></keybind>
     <keybind key="W-Escape"><action name="ShowMenu" menu="root-menu"/></keybind>
   </keyboard>

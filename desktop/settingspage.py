@@ -6,7 +6,7 @@ from widgets import HERE, HOME, P, add, box, button, label, launch, mark, messag
 from gi.repository import Gtk, GLib, GdkPixbuf, Pango
 import findex
 import wallpapers
-from model import FOLDERS, memory_snapshot
+from model import FOLDERS, SCALES, memory_snapshot
 
 
 class Settings(Gtk.Box):
@@ -109,29 +109,29 @@ class Settings(Gtk.Box):
             section("Utseende")
             self.toggle("Mörkt läge i KLART", "dark")
             self.toggle("Animationer i KLART", "motion")
-            section("Kolumnen med fönster")
+            section("Alt + Tab")
             self.toggle("Visa bilder av fönstren", "thumbs")
             self.toggle("Visa fönstertitlar", "titles")
-            self.toggle("Placera till höger", "right")
             private = P["private_apps"]
             for app in private:
                 show = button("Visa bild", lambda a=app: self.private(a))
                 show.get_accessible().set_name("Visa bild för " + app)
                 self.row("Aldrig bild: " + app, show)
             note = add(self.content, label("Bilderna finns bara i arbetsminnet och raderas när sessionen låses. "
-                                          "Högerklicka på ett fönster i kolumnen för att aldrig visa bild av programmet.",
-                                          "small"))
+                                          "Program på listan visar bara titel.", "small"))
             note.set_line_wrap(True)
             note.set_max_width_chars(46)
         elif title == "Fönster":
-            note = add(self.content, label("Ett program i taget. Det som var framme läggs i kolumnen "
-                                          "bredvid som en bild och kommer tillbaka med ett klick.", "small"))
+            note = add(self.content, label("Fönstren öppnas i sin egen storlek. Alt + Tab visar bilder av alla "
+                                          "fönster. Super och en siffra går direkt till ett fönster, numrerat "
+                                          "i den ordning fönstren öppnades.", "small"))
             note.set_line_wrap(True)
             note.set_max_width_chars(46)
             section("Snabbkommandon")
-            for name, keys in (("Byt till senaste", "Alt + Tab"), ("Byt till äldsta", "Alt + Skift + Tab"),
-                               ("Lägg i kolumnen", "Super + M"), ("Helskärm", "Super + F"),
-                               ("Fyll skärmen / återställ", "Super + ↑ / ↓"), ("Stäng", "Alt + F4")):
+            for name, keys in (("Byt fönster", "Alt + Tab"), ("Bakåt", "Alt + Skift + Tab"),
+                               ("Fönster 1–9", "Super + 1–9"), ("Minimera", "Super + M"),
+                               ("Helskärm", "Super + F"), ("Fyll skärmen / återställ", "Super + ↑ / ↓"),
+                               ("Halva skärmen", "Super + ← / →"), ("Stäng", "Alt + F4")):
                 self.row(name, label(keys, "accent"))
         elif title == "Filer":
             self.toggle("Visa dolda filer", "hidden")
@@ -180,6 +180,17 @@ class Settings(Gtk.Box):
                 mon = display.get_monitor(n)
                 geo = mon.get_geometry()
                 self.row(mon.get_model() or "Skärm", label(f"{geo.width} × {geo.height}"))
+            scale = Gtk.ComboBoxText()
+            for percent in SCALES:
+                scale.append(str(percent), "Automatisk" if not percent else f"{percent} %")
+            scale.set_active_id(str(P["scale"]))
+            scale.connect("changed", lambda combo: self.win.app.change(scale=int(combo.get_active_id())))
+            scale.get_accessible().set_name("Skala")
+            self.row("Skala", scale)
+            note = add(self.content, label("Automatisk räknar ut skalan från skärmens storlek. En inbyggd "
+                                          "skärm får tätare bild än en fristående.", "small"))
+            note.set_line_wrap(True)
+            note.set_max_width_chars(46)
             app("Placering och upplösning", "wdisplays")
         elif title == "Ljud":
             app("Volym, in- och utgångar", "pavucontrol")
@@ -190,7 +201,7 @@ class Settings(Gtk.Box):
             app("Bluetooth-enheter", "blueman-manager")
             app("Skrivare", "system-config-printer")
         else:
-            self.row("KLART OS", label("0.5 · Alfa 8"))
+            self.row("KLART OS", label("0.5 · Alfa 9"))
             self.row("Grundsystem", label(GLib.get_os_info("PRETTY_NAME") or "Linux"))
             self.row("Ledigt i hemkatalogen", label(GLib.format_size(shutil.disk_usage(HOME).free)))
             self.row("KLART-processens minne", button("Mät", self.measure))

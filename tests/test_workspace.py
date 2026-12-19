@@ -139,12 +139,12 @@ class Workspace(unittest.TestCase):
         args = run.call_args[0][0]
         self.assertEqual(args[:3], ["busctl", "--user", "--timeout=2"])
         self.assertEqual(args[-4:], ["sava{sv}", "capture", "0", "0"])
-        launcher["shelf"]("next", run=Mock(side_effect=OSError))
-        with self.assertRaises(ValueError):
-            launcher["shelf"]("rm -rf", run=run)
-        with patch.dict(launcher["main"].__globals__, shelf=Mock()) as glob:
-            self.assertEqual(launcher["main"]("next"), 0)
-            glob["shelf"].assert_called_once_with("next")
+        launcher["shelf"]("forget", run=Mock(side_effect=OSError))
+        for gone in ("next", "previous", "rm -rf"):
+            with self.assertRaises(ValueError):
+                launcher["shelf"](gone, run=run)
+        # Alt + Tab and Super + 1–9 call busctl from Labwc directly, not through the launcher.
+        self.assertEqual(launcher["main"]("next"), 2)
 
     def test_package_has_all_dependencies_in_live(self):
         deb = runpy.run_path(str(ROOT / "scripts/desktop-deb"))
@@ -165,7 +165,7 @@ class Workspace(unittest.TestCase):
         tree = ET.parse(ROOT / "live/config/includes.chroot/etc/xdg/labwc/rc.xml")
         self.assertEqual(tree.findtext("theme/titlebar/layout"), ":iconify,max,close")
         # Text and pictures of windows, never icons.
-        for name in ("ui.py", "widgets.py", "folder.py", "settingspage.py", "explorer.py", "shelf.py"):
+        for name in ("ui.py", "widgets.py", "folder.py", "settingspage.py", "explorer.py", "switcher.py"):
             code = (ROOT / "desktop" / name).read_text()
             for source in ("CellRendererPixbuf", "new_from_gicon", "new_from_icon_name", "set_icon_name", "get_icon"):
                 self.assertNotIn(source, code, name)
