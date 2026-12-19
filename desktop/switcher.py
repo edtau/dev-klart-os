@@ -67,10 +67,7 @@ class Switcher:
         Layer.set_layer(self.panel, Layer.Layer.OVERLAY)
         # No keyboard: typing goes to the window just chosen, even while the row is visible.
         Layer.set_keyboard_mode(self.panel, Layer.KeyboardMode.NONE)
-        self.grid = Gtk.FlowBox(max_children_per_line=PER_ROW, min_children_per_line=1,
-                                selection_mode=Gtk.SelectionMode.NONE, homogeneous=True)
-        self.grid.set_column_spacing(12)
-        self.grid.set_row_spacing(12)
+        self.grid = box(True, 12)  # Rows of up to PER_ROW pictures, left to right.
         frame = box(True, 0)
         mark(frame, "frame")
         add(frame, self.grid)
@@ -194,6 +191,7 @@ class Switcher:
         self.order.show(target)
         if len(self.choices) > 1:
             self.draw()
+            self.panel.resize(1, 1)  # Shrink to the pictures after a round with more windows.
             self.panel.show_all()
         if self.poll:
             GLib.source_remove(self.poll)
@@ -221,13 +219,16 @@ class Switcher:
         self.finish()
 
     # ------------------------------------------------------------ drawing
+    def tiles(self):
+        return [tile for row in self.grid.get_children() for tile in row.get_children()]
+
     def highlight(self):
-        for index, child in enumerate(self.grid.get_children()):
-            mark(child.get_child(), "current", index == self.selected)
+        for index, tile in enumerate(self.tiles()):
+            mark(tile, "current", index == self.selected)
 
     def draw(self):
-        for child in self.grid.get_children():
-            child.destroy()
+        for row in self.grid.get_children():
+            row.destroy()
         numbers = self.order.numbered(self.windows())
         for index, w in enumerate(self.choices):
             title = shelf_title(w.get_name(), index, P["titles"])
@@ -251,7 +252,9 @@ class Switcher:
             tile.add(inner)
             tile.get_accessible().set_name(title)
             tile.connect("clicked", lambda _b, i=index: self.pick(i))
-            self.grid.add(tile)
+            if index % PER_ROW == 0:
+                row = add(self.grid, box(False, 12))
+            add(row, tile)
         self.grid.show_all()
         self.highlight()
 

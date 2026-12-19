@@ -299,7 +299,7 @@ def check():
     desk.draw()
     desk.panel.show_all()
     wait(lambda: desk.panel.get_mapped(), "switcher shown")
-    tiles = [child.get_child() for child in desk.grid.get_children()]
+    tiles = desk.tiles()
     assert len(tiles) == 2 and "current" in tiles[1].get_style_context().list_classes()
     parts = tiles[1].get_child().get_children()
     assert isinstance(parts[0], Gtk.Image) and parts[0].get_pixbuf().get_width() <= ui.switcher.WIDTH
@@ -307,11 +307,11 @@ def check():
     frame("switcher")
     assert app.change(titles=False)
     desk.draw()
-    assert desk.grid.get_children()[0].get_child().get_accessible().get_name() == "Fönster 1"
+    assert desk.tiles()[0].get_accessible().get_name() == "Fönster 1"
     assert app.change(thumbs=False, titles=True)
     desk.draw()
     assert desk.pictures.store == {}, "turning pictures off must clear memory"
-    parts = desk.grid.get_children()[0].get_child().get_child().get_children()
+    parts = desk.tiles()[0].get_child().get_children()
     assert not isinstance(parts[0], Gtk.Image), parts
     frame("private")
     desk.finish()
