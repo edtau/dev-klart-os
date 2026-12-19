@@ -1,0 +1,29 @@
+name: Probe fokus
+on:
+  push:
+    branches: [probe-fokus]
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    container: debian:trixie
+    steps:
+      - run: |
+          echo 'deb http://deb.debian.org/debian trixie main contrib non-free-firmware' > /etc/apt/sources.list.d/x.list
+          apt-get update -qq
+          for p in labwc grim mednafen mate-polkit lxpolkit lxsession polkit-gnome libxfce4windowing-0-0 gir1.2-libxfce4windowing-0.0 wlrctl wtype python3-gi gir1.2-gtk-3.0; do
+            echo "== $p: $(apt-cache policy $p | sed -n 's/ *Candidate: //p')"; done
+          apt-cache show mednafen | grep -E '^(Depends|Installed-Size|Section)'
+          apt-cache show mate-polkit lxpolkit 2>/dev/null | grep -E '^(Package|Depends|Installed-Size)'
+          apt-cache show grim | grep -E '^(Version|Depends)'
+          apt-get install -y -qq --no-install-recommends gir1.2-libxfce4windowing-0.0 python3-gi grim labwc > /dev/null
+          grim -h || true
+          labwc --version
+          python3 - <<'PY'
+          import gi
+          gi.require_version("Libxfce4windowing","0.0")
+          from gi.repository import Libxfce4windowing as X
+          print([m for m in dir(X.Window) if not m.startswith('_')])
+          print([m for m in dir(X.Monitor) if not m.startswith('_')][:80])
+          PY
+          ls /usr/share/doc/labwc/ ; zcat /usr/share/doc/labwc/NEWS.md.gz 2>/dev/null | grep -n -i "windowRule\|type=\|foreign" | head -20 || true
+          man -w labwc-config 2>/dev/null; zcat /usr/share/man/man5/labwc-config.5.gz | grep -n -i -A3 "windowRule\b\|type=\"\|matchOnce\|ToggleShowDesktop" | head -60
