@@ -56,9 +56,10 @@ state se.klart.Workspace active
 # Alt held: the switcher stays open with pictures until Alt is released.
 photo innan
 wtype -M alt -k Tab -s 1500 -m alt &
+held=$!
 sleep .2
 grim evidence/vaxlare.png
-wait
+wait "$held"  # Only wtype: a bare wait would also wait for the terminal.
 sleep 1.5
 state foot active
 python3 - <<'PY'
