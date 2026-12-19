@@ -138,8 +138,10 @@ def read_metrics(proc):
             found += 1
     if not found:
         # Say only whether the file existed. Never print the serial data itself.
-        missing = b"No such file" in data
-        raise RuntimeError("klart matning saved no measurements" + (" (file missing)" if missing else ""))
+        for line in data.decode(errors="replace").splitlines():
+            if line.startswith("FEL "):
+                print("NOTE klart matning", re.sub(r"[^A-Za-z0-9_ :./'()-]", "?", line)[:200], flush=True)
+        raise RuntimeError("klart matning saved no measurements")
     if found < 7:
         print("NOTE klart matning was interrupted before the idle measurement", flush=True)
 
@@ -223,7 +225,11 @@ def desktop_login(work, password):
             time.sleep(6)
             type_line(channel, "klart matning 20")
             # Search runs 35 times, then 20 quiet seconds. A slow VM needs the margin.
-            time.sleep(150)
+            for view, wait in (("matning-start", 12), ("matning-klar", 138)):
+                time.sleep(wait)
+                SMOKE["qmp"](channel, "screendump", filename=str(work / (view + ".ppm")))
+                print("VIEW", view, flush=True)
+                SMOKE["print_preview"](work / (view + ".ppm"))
             save_note_and_shutdown(channel)
             print("PASS installed VT1 login, terminal, search, workspace, focus and restore")
 

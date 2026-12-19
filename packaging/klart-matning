@@ -12,8 +12,8 @@ import sys
 sys.path.insert(0, "/usr/share/klart")
 import matning  # noqa: E402
 
+result = Path.home() / ".cache/klart/matning.txt"
 seconds = int(sys.argv[1]) if len(sys.argv) > 1 and sys.argv[1].isdigit() else 60
-launcher = runpy.run_path("/usr/bin/klart")
 
 
 def search():
@@ -22,12 +22,17 @@ def search():
     return len(entries), files
 
 
-print("Mäter sökningen ...", flush=True)
-measured = matning.timed(search)
-result = Path.home() / ".cache/klart/matning.txt"
-matning.write(result, matning.search_report(measured))
-print(f"Vilar {seconds} s för tomgångsmätningen. Rör inte musen.", flush=True)
-memory, cpu = matning.idle(seconds)
-text = matning.report(measured, memory, cpu, matning.startup(), seconds)
-matning.write(result, text)
-print(text, end="")
+try:
+    launcher = runpy.run_path("/usr/bin/klart")
+    print("Mäter sökningen ...", flush=True)
+    measured = matning.timed(search)
+    matning.write(result, matning.search_report(measured))
+    print(f"Vilar {seconds} s för tomgångsmätningen. Rör inte musen.", flush=True)
+    memory, cpu = matning.idle(seconds)
+    text = matning.report(measured, memory, cpu, matning.startup(), seconds)
+    matning.write(result, text)
+    print(text, end="")
+except Exception as error:
+    # Leave a trace for the install test and the user. The measurement itself is lost.
+    matning.write(result, f"FEL {type(error).__name__}: {error}\n")
+    raise
