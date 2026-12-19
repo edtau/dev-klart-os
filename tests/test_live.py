@@ -50,6 +50,8 @@ class Desktop(TestCase):
             self.assertIn(needed, chosen)
         for server in ("firmware-netronome", "firmware-marvell-prestera", "firmware-qlogic", "firmware-linux"):
             self.assertNotIn(server, chosen)
+        pins = (LIVE / "archives/klart.pref.chroot").read_text()
+        self.assertIn("Package: firmware-marvell-prestera\nPin: release *\nPin-Priority: -1", pins)
 
     def test_build_target(self):
         script = (ROOT / "scripts/build").read_text()

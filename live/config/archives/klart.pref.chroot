@@ -1,0 +1,5 @@
+# Packages that other packages only recommend, and that KLART leaves out on purpose.
+# Firmware for network switches. check-iso fails if it comes back.
+Package: firmware-marvell-prestera
+Pin: release *
+Pin-Priority: -1
