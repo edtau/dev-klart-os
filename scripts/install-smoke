@@ -122,9 +122,11 @@ def metric(name, value):
 
 def read_metrics(proc):
     """The guest's own measurement file from klart matning. Only METRIC lines are kept."""
-    proc.stdin.write(b'cat "$HOME/.cache/klart/matning.txt"; echo KLART_METRICS_END\n')
+    # The quotes split the marker, so only the output can match it, never the echoed command.
+    # The tty may echo a typed-ahead line twice, before and after readline takes it.
+    proc.stdin.write(b'cat "$HOME/.cache/klart/matning.txt"; echo KLART_METRICS_""END\n')
     deadline, data = time.monotonic() + 20, b""
-    while time.monotonic() < deadline and data.count(b"KLART_METRICS_END") < 2:
+    while time.monotonic() < deadline and b"KLART_METRICS_END" not in data:
         if select.select([proc.stdout], [], [], 1)[0]:
             chunk = os.read(proc.stdout.fileno(), 4096)
             if not chunk:

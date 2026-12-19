@@ -95,7 +95,7 @@ class InstallerTest(TestCase):
         with patch("subprocess.Popen") as launch, patch("select.select", return_value=([1], [], [])), \
                 patch("os.read", side_effect=[b"log", b"in:", b"Password: ", b"user$ ",
                                                digest[:40], digest[40:]+b"  /home/testuser/",
-                                               b'cat x; echo KLART_METRICS_END\r\nMETRIC sok_p95_ms 6.1\r\n'
+                                               b'cat x; echo KLART_METRICS_""END\r\ncat x; echo KLART_METRICS_""END\r\nMETRIC sok_p95_ms 6.1\r\n'
                                                b'METRIC bad;name 1\r\nKLART_METRICS_END\r\n']), \
                 patch("builtins.print") as shown:
             D["verify_second_boot"](Path("/tmp"), "testonly", True)
@@ -112,7 +112,7 @@ class InstallerTest(TestCase):
         writes = launch.return_value.__enter__.return_value.stdin.write.call_args_list
         self.assertEqual([x.args[0] for x in writes], [
             b"testuser\n", b"testonly\n", b'sha256sum "$HOME/.local/share/klart/scratch.txt"\n',
-            b'cat "$HOME/.cache/klart/matning.txt"; echo KLART_METRICS_END\n'])
+            b'cat "$HOME/.cache/klart/matning.txt"; echo KLART_METRICS_""END\n'])
 
     def test_missing_note_and_timeout_must_fail_without_logging_console(self):
         from unittest.mock import patch, Mock
