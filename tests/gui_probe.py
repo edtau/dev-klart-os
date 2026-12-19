@@ -16,6 +16,7 @@ import contextlib
 import explorer
 import folder
 import settingspage
+import model
 
 
 @contextlib.contextmanager
@@ -230,7 +231,7 @@ def check():
     for value in (False, True):
         theme_switch.set_active(value)
         wait(lambda: ui.P["app_theme"] == value, "change program theme")
-        assert ui.Preferences(ui.PREFS.path).values["app_theme"] == value
+        assert model.Preferences(ui.PREFS.path).values["app_theme"] == value
     win.tabs.set_current_page(1)
     wait(lambda: work.get_allocated_width() <= 400, "compact folder")
     work.find()
@@ -249,7 +250,7 @@ def check():
     dark = next(w for w in controls if w.get_accessible().get_name().startswith("Mörkt"))
     dark.set_active(True)
     wait(lambda: ui.P["dark"], "dark preference")
-    assert ui.Preferences(ui.PREFS.path).values["dark"]
+    assert model.Preferences(ui.PREFS.path).values["dark"]
     frame("dark")
     dark.set_active(False)
     wait(lambda: not ui.P["dark"], "reset")
