@@ -52,7 +52,7 @@ class Desktop(TestCase):
             '<!DOCTYPE fontconfig SYSTEM "urn:fontconfig:fonts.dtd">', ""))
         self.assertIn("<family>Inter</family>", conf)
         self.assertIn("<family>JetBrains Mono</family>", conf)
-        self.assertIn("font=JetBrains Mono:size=11", (ROOT / "desktop/foot.ini").read_text())
+        self.assertIn("font=JetBrains Mono:size=11,", (ROOT / "desktop/foot.ini").read_text())
         self.assertIn("font=Inter:size=13", (ROOT / "desktop/fuzzel.ini").read_text())
         # foot and fuzzel own /etc/xdg/foot and /etc/xdg/fuzzel, so KLART must not ship files there.
         self.assertFalse((LIVE / "includes.chroot/etc/xdg/foot").exists())

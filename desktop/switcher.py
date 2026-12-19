@@ -9,6 +9,7 @@ arrives as another "switch" request. The switcher watches the Alt key and switch
 is released. A quick press therefore goes straight to the previous window.
 """
 import subprocess
+import sys
 import time
 
 import gi
@@ -239,7 +240,11 @@ class Switcher:
         # still hold the state from the last time one of its windows had focus. Without
         # focus at all, act like a quick press rather than leaving the switcher open.
         focused = self.focused or self.panel.has_toplevel_focus()
-        if (focused and not self.alt_held()) or (not focused and time.monotonic() - self.opened_at > NO_FOCUS_S):
+        held = focused and self.alt_held()
+        waited = time.monotonic() - self.opened_at
+        if (focused and not held) or (not focused and waited > NO_FOCUS_S):
+            print(f"KLART switcher: switched after {waited * 1000:.0f} ms, keyboard focus {focused}",
+                  file=sys.stderr, flush=True)
             self.poll = 0
             self.commit()
             return False

@@ -53,6 +53,15 @@ state foot active
 wtype -M logo -k 1 -m logo
 sleep 1.5
 state se.klart.Workspace active
+# Alt held: the switcher stays open with pictures until Alt is released.
+photo innan
+wtype -M alt -k Tab -s 3000 -m alt &
+sleep 1.5
+photo vaxlare
+wait
+sleep 1.5
+state foot active
+grep "KLART switcher" evidence/session.log || true
 python3 - <<'PY'
 from PIL import Image, ImageChops
 def frame(name):
@@ -66,6 +75,10 @@ def diff(a, b, box=None):
 assert diff("files","settings") > .04
 assert diff("ensam","fokus") > .03, "the terminal did not open"
 assert diff("fokus","tillbaka") > .03, "Alt+Tab did not bring back the explorer"
+# The switcher sits in the middle of the screen while Alt is held.
+width, height = frame("innan").size
+middle = (width // 4, height // 3, 3 * width // 4, 2 * height // 3)
+assert diff("innan", "vaxlare", middle) > .2, "no switcher while Alt is held"
 print("PASS windows keep their size, quick Alt + Tab and Super + 1 and 2")
 PY
 if grep -E 'Traceback|CRITICAL|Error:' evidence/session.log; then exit 1; fi
