@@ -2,12 +2,15 @@
 import json
 import os
 from pathlib import Path
+import re
 import tempfile
 
 DEFAULTS = dict(dark=False, app_theme=True, hidden=False, compact=False, titles=True,
                 right=False, wallpaper="", flat=False, motion=False,
-                index_files=True, index_folders=[])
+                index_files=True, index_folders=[], thumbs=True,
+                private_apps=["org.keepassxc.KeePassXC", "keepassxc"])
 FOLDERS = 32
+APP_ID = re.compile(r"[A-Za-z0-9._-]{1,128}")
 
 
 def valid(key, value):
@@ -16,6 +19,8 @@ def valid(key, value):
         return False
     if isinstance(value, str):
         return "\0" not in value
+    if key == "private_apps":
+        return len(value) <= FOLDERS and all(isinstance(v, str) and APP_ID.fullmatch(v) for v in value)
     if isinstance(value, list):
         return len(value) <= FOLDERS and all(
             isinstance(v, str) and v.startswith("/") and "\0" not in v and v.isprintable()
@@ -105,11 +110,6 @@ def read_folder(folder, hidden):
 def visible(rows, query):
     needle = query.casefold().strip()
     return [row for row in rows if needle in row[0].casefold()]
-
-
-def focus_targets(windows):
-    return [w for w in windows if not w.is_active() and not w.is_minimized()
-            and not w.is_skip_tasklist()]
 
 
 def shelf_title(name, index, show_titles):

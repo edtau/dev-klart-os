@@ -15,10 +15,10 @@ Inställningar: ~/.config/emu/config.toml
 System och filer
   Amiga             .adf .adz .dms .ipf     FS-UAE
   Commodore 64      .d64 .g64 .t64 .prg     VICE
-  NES               .nes .fds               RetroArch med Nestopia
-  SNES              .sfc .smc               RetroArch med bsnes
-  Game Boy          .gb .gbc                RetroArch med Gambatte
-  Game Boy Advance  .gba                    RetroArch med mGBA
+  NES               .nes .fds               Mednafen
+  SNES              .sfc .smc               Mednafen
+  Game Boy          .gb .gbc                Mednafen
+  Game Boy Advance  .gba                    Mednafen
   Mega Drive        .gen .smd .md           BlastEm
   Atari 2600        .a26                    Stella
   DOS               mapp, .exe .com .bat    DOSBox-X

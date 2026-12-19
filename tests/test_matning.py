@@ -57,3 +57,22 @@ class Measurements(TestCase):
         self.assertIn('launcher["search_entries"]()', tool)
         launcher = (ROOT / "live/config/includes.chroot/usr/local/bin/klart").read_text()
         self.assertIn("entries, apps = search_entries()", launcher)
+
+    def test_largest_programs_by_resident_memory(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            proc = Path(tmp)
+            for pid, name, pages in ((1, "systemd", 3000), (20, "python3", 9000), (21, "python3", 1000),
+                                     (30, "evil name;", 10), (40, "gone", None)):
+                d = proc / str(pid)
+                d.mkdir()
+                (d / "comm").write_text(name + "\n")
+                if pages is not None:
+                    (d / "statm").write_text(f"99999 {pages} 10 1 0 5 0\n")
+            (proc / "self").mkdir()
+            top = matning.largest(proc, count=2, page=4096)
+            self.assertEqual([n for n, _ in top], ["python3", "systemd"])
+            self.assertAlmostEqual(top[0][1], 10000 * 4096 / 1048576)
+            self.assertEqual(matning.largest(proc, page=4096)[-1][0], "evil_name_")
+            text = matning.report((1.0, 2.0, (3, 4)), 400, 0.1, "", 20, top)
+            self.assertIn("METRIC minne_topp_mib python3=39 systemd=12", text)
+

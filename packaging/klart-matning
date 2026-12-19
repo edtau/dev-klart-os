@@ -29,7 +29,7 @@ try:
     matning.write(result, matning.search_report(measured))
     print(f"Vilar {seconds} s för tomgångsmätningen. Rör inte musen.", flush=True)
     memory, cpu = matning.idle(seconds)
-    text = matning.report(measured, memory, cpu, matning.startup(), seconds)
+    text = matning.report(measured, memory, cpu, matning.startup(), seconds, matning.largest())
     matning.write(result, text)
     print(text, end="")
 except Exception as error:

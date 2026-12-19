@@ -56,7 +56,7 @@ jobs:
           for command in labwc foot fuzzel firefox-esr thunar mousepad libreoffice nm-connection-editor nmtui pavucontrol wdisplays swaybg swaylock klart; do
             test -x "root/usr/bin/$command" || test -L "root/usr/bin/$command" || { echo "Missing $command"; exit 1; }
           done
-          test -x root/usr/lib/x86_64-linux-gnu/libexec/polkit-kde-authentication-agent-1
+          test -x root/usr/bin/lxpolkit && test -x root/usr/bin/grim
           test -x root/usr/lib/firefox-esr/firefox-esr
           test -x root/usr/lib/libreoffice/program/soffice
           grep -F "libreoffice --writer" inventory/program.tsv

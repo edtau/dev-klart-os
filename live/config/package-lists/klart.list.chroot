@@ -29,7 +29,8 @@ pipewire-audio
 wireplumber
 pavucontrol
 polkitd
-polkit-kde-agent-1
+lxpolkit
+grim
 python3
 python3-gi
 gir1.2-gtk-3.0
@@ -63,11 +64,7 @@ gir1.2-gtk-4.0
 gir1.2-adw-1
 fs-uae
 dosbox-x
-retroarch
-libretro-nestopia
-libretro-bsnes-mercury-balanced
-libretro-gambatte
-libretro-mgba
+mednafen
 blastem
 stella
 python3-textual

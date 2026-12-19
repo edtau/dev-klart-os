@@ -48,7 +48,7 @@ class SmokeTest(TestCase):
                 print_preview=lambda *_: None, fingerprint=lambda _: frames.pop(0)), \
                 patch("time.sleep"), patch.object(Path, "read_bytes", return_value=b""):
             probe(None, Path(work), 10, True)
-        self.assertEqual(sent[-3:], ["sendkey meta_l-4", "sendkey meta_l-shift-f", "sendkey meta_l-shift-f"])
+        self.assertEqual(sent[-3:], ["sendkey meta_l-e", "sendkey meta_l-t", "sendkey alt-tab"])
         self.assertFalse(frames)
 
     def test_installed_session_skips_live_menu_and_intermediate_previews(self):
@@ -110,7 +110,7 @@ class SmokeTest(TestCase):
                 probe(None, Path(work), 10, live=False)
         self.assertNotIn("sendkey esc", sent)
 
-    def test_slow_focus_roundtrip_sends_exactly_two_shortcuts(self):
+    def test_slow_focus_mode_roundtrip_sends_each_shortcut_once(self):
         from unittest.mock import patch
         import tempfile
         probe = SMOKE["probe"]
@@ -120,14 +120,14 @@ class SmokeTest(TestCase):
 
         def fake(channel, action, **args):
             if action == "human-monitor-command":
-                if args["command-line"] == "sendkey meta_l-shift-f":
+                if args["command-line"] in ("sendkey meta_l-t", "sendkey alt-tab"):
                     sent.append(len(frames))
 
         with tempfile.TemporaryDirectory() as work, patch.dict(probe.__globals__, qmp=fake,
                 fingerprint=lambda _: frames.pop(0)), patch("time.sleep"), \
                 patch.object(Path, "read_bytes", return_value=b""):
             probe(None, Path(work), 10, workspace=True, live=False)
-        self.assertEqual(sent, [4, 2])
+        self.assertEqual(sent, [10, 4, 2])  # Terminal, then terminal over the explorer, then Alt+Tab.
         self.assertFalse(frames)
 
     def test_guest_keyboard_requires_different_folders_and_correct_restore(self):

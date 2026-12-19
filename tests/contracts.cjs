@@ -19,7 +19,7 @@ function verify(read) {
   for (const match of (xml + menu).matchAll(/command="([^"]+)"/g)) {
     const [name, arg] = match[1].split(' ');
     if (name === 'klart') {
-      expect(['scratch','notes','settings','search','power','lock','files','layout','focus','apps'].includes(arg) && launcher.includes('"'+arg+'"'), match[1]);
+      expect(['scratch','notes','settings','search','power','lock','files','apps','terminal','next','previous'].includes(arg) && launcher.includes('"'+arg+'"'), match[1]);
     } else {
       expect(packages.includes(providers[name] || name), 'Missing provider for '+name);
     }
@@ -31,12 +31,12 @@ function verify(read) {
   expect(read(desktop+'autostart').includes('klart desktop &'), 'Desktop startup');
   const keys = [...xml.matchAll(/keybind key="([^"]+)"/g)].map(m=>m[1]);
   expect(keys.length >= 15 && new Set(keys).size === keys.length, 'Key conflicts');
-  for (const key of ['W-space','W-t','W-e','W-n','W-s','W-i','W-m','W-S-f','W-4','W-Left','W-Right','A-Tab','A-F4']) {
+  for (const key of ['W-space','W-t','W-e','W-n','W-s','W-i','W-m','A-Tab','A-S-Tab','A-F4']) {
     expect(keys.includes(key), 'Missing key '+key);
   }
-  for (const m of xml.matchAll(/region="([^"]+)"/g)) {
-    expect(xml.includes('<region name="'+m[1]+'"'), 'Unknown snap region');
-  }
+  // Focus mode is the only window mode: no split layouts, and Alt+Tab goes through the shelf.
+  expect(!/SnapTo|<regions>|NextWindow|klart layout|klart focus/.test(xml + menu), 'Split layouts are gone');
+  expect(xml.includes('key="A-Tab"><action name="Execute" command="klart next"/>'), 'Alt+Tab uses the shelf');
   expect(!/Minne|Temperatur|Processor/.test(menu), 'Keep diagnostics off root menu');
   expect(!launcher.includes('shell=True'), 'Never pass queries to the shell');
   for (const opt of ['--architecture amd64','--distribution trixie','--debian-installer live','--binary-image iso-hybrid']) {

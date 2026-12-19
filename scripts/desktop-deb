@@ -12,7 +12,8 @@ ROOT = Path(__file__).resolve().parents[1]
 BASE = ROOT / "live/config/includes.chroot"
 CONF = ("etc/profile.d/klart.sh", "etc/xdg/labwc/autostart",
         "etc/xdg/labwc/themerc-override", "etc/xdg/labwc/menu.xml", "etc/xdg/labwc/rc.xml")
-ASSETS = ("ui.py", "model.py", "findex.py", "retro.py", "wallpapers.py", "matning.py", "klart.css", "gryning.png",
+ASSETS = ("ui.py", "widgets.py", "folder.py", "settingspage.py", "explorer.py", "shelf.py", "focus.py", "thumbs.py",
+          "model.py", "findex.py", "retro.py", "wallpapers.py", "matning.py", "klart.css", "gryning.png",
           "kvall.jpg", "natt.jpg", "fjall.jpg")
 THEMES = {f"usr/share/themes/KLART/gtk-3.0/{name}": name
           for name in ("gtk.css", "gtk-dark.css", "gtk-office-dark.css", "chrome.css")}
@@ -29,11 +30,10 @@ DEPENDS = ("hunspell-sv, firefox-esr-l10n-sv-se, ristretto, mpv, bluez, blueman,
            "gir1.2-gtklayershell-0.1, gir1.2-libxfce4windowing-0.0, adwaita-icon-theme, wdisplays, gvfs, "
            "firefox-esr, labwc, foot, fuzzel, swaybg, swaylock, thunar, mousepad, python3, python3-gi, "
            "gir1.2-gtk-3.0, gir1.2-gtk-4.0, gir1.2-adw-1, webp-pixbuf-loader, xdg-utils, xdg-user-dirs, network-manager, network-manager-gnome, "
-           "pavucontrol, polkit-kde-agent-1, procps, dbus-user-session, libpam-systemd, xkb-data")
+           "pavucontrol, lxpolkit, grim, procps, dbus-user-session, libpam-systemd, xkb-data")
 # Retro games come with updates too. VICE stays on the ISO only: it is in contrib,
 # which an installed system does not have.
-RETRO = ("fs-uae", "dosbox-x", "retroarch", "libretro-nestopia", "libretro-bsnes-mercury-balanced",
-         "libretro-gambatte", "libretro-mgba", "blastem", "stella", "python3-textual")
+RETRO = ("fs-uae", "dosbox-x", "mednafen", "blastem", "stella", "python3-textual")
 DEPENDS = DEPENDS + ", " + ", ".join(RETRO)
 
 

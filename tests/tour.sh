@@ -43,11 +43,12 @@ klart power & photo 34-strom
 wtype -k Escape; sleep 0.5
 klart-spela "$HOME/Spel/c64/Giana Sisters.d64" < /dev/null & photo 35-c64-utan-rom
 wtype -k Escape; sleep 0.5
-klart files & sleep 2; klart settings; sleep 1.5
-wtype -M logo -k 4 -m logo; photo 36-arbetslayout 3
-wtype -M logo -M shift -k f -m shift -m logo; sleep 1; wlrctl pointer move 1 -18; photo 37-fokuslage 3
-wtype -M logo -M shift -k f -m shift -m logo; sleep 2
-for window in $(seq 4); do wtype -M alt -k F4 -m alt; sleep 0.3; done
+# Focus mode: one program in front, the others as pictures in the column beside it.
+klart files & sleep 2.5; photo 36-fokus-utforskaren
+klart terminal & sleep 2.5; photo 37-fokus-kolumn
+klart notes & sleep 3; photo 38-fokus-tva-bilder
+klart next; sleep 2; photo 39-alt-tab
+for window in $(seq 4); do wtype -M alt -k F4 -m alt; sleep 0.6; done
 emu gtk > "$out/emu.log" 2>&1 &
 for _ in $(seq 40); do wlrctl toplevel find app_id:se.edtau.Emu 2>/dev/null && break; sleep 0.5; done
 photo 50-spel 2

@@ -17,8 +17,8 @@ app.hold()
 errors = []
 
 
-def wait(condition, why):
-    end = time.monotonic() + 6
+def wait(condition, why, seconds=6):
+    end = time.monotonic() + seconds
     while time.monotonic() < end:
         while Gtk.events_pending():
             Gtk.main_iteration_do(False)
@@ -257,27 +257,37 @@ def check():
     assert win.tabs.get_n_pages() == 4
     win.close_page(win.current())
     assert win.tabs.get_n_pages() == 3
-    app.desktop = ui.Desktop()
+    app.desktop = ui.Shelf(app.change)
     desk = app.desktop
     wait(lambda: any(w.is_active() for w in desk.screen.get_windows()), "active window")
+    # The window in front gets its picture once it has settled, before anything covers it.
+    wait(lambda: any(desk.pictures.store.values()), "settled picture", 8)
     win.iconify()
     wait(lambda: desk.shelf.get_visible() and desk.items.get_children(), "minimize")
-    first = desk.items.get_children()[0].get_children()[0]
-    assert not first.get_has_tooltip() and "Utforskaren" in first.get_accessible().get_name()
-    assert isinstance(first.get_child(), Gtk.Label)
+    def first():
+        return desk.items.get_children()[0].get_children()[0]
+    def parts():
+        return first().get_child().get_children()
+    assert not first().get_has_tooltip() and "Utforskaren" in first().get_accessible().get_name()
+    assert isinstance(parts()[0], Gtk.Image) and isinstance(parts()[-1], Gtk.Label), parts()
+    assert parts()[0].get_pixbuf().get_width() <= ui.shelf.WIDTH
     frame("shelf")
     assert app.change(titles=False)
-    def private():
-        return desk.items.get_children()[0].get_children()[0]
-    wait(lambda: private().get_accessible().get_name() == "Fönster 1", "hide titles")
-    assert private().get_child().get_text() == "Fönster 1"
+    wait(lambda: first().get_accessible().get_name() == "Fönster 1", "hide titles")
+    assert parts()[-1].get_text() == "Fönster 1"
+    assert app.change(thumbs=False)
+    wait(lambda: len(parts()) == 1 and isinstance(parts()[0], Gtk.Label), "pictures off")
+    assert desk.pictures.store == {}, "turning pictures off must clear memory"
     frame("private")
-    private().clicked()
+    assert app.change(thumbs=True, titles=True)
+    first().clicked()
     wait(lambda: not desk.shelf.get_visible(), "click shelf to restore")
     wait(lambda: any(w.is_active() for w in desk.screen.get_windows()), "focus restored")
-    assert app.change(titles=True)
-    print("PASS text-only file rows, sidebar, tab controls and private shelf labels")
-    print("PASS shelf minimized and restored through GTK button")
+    wait(lambda: any(desk.pictures.store.values()), "picture again after restore", 6)
+    app.activate_action("forget", None)
+    assert desk.pictures.store == {}, "lock must clear pictures"
+    print("PASS text rows, sidebar, tab controls, shelf pictures, private titles and pictures off")
+    print("PASS shelf minimized and restored through GTK button; forget clears all pictures")
     app.start_index()
     watcher, index = app.indexer, ui.findex.index_path(HOME)
     wait(lambda: watcher.count and watcher.monitors and not watcher.running, "file name index")

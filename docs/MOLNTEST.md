@@ -16,7 +16,7 @@ Gästen har 3 GiB RAM, två virtuella processorer och standard-VGA. Utan tillgä
 
 ## 2. Ett första arbetspass
 
-I version 0.5 väljer du **Två mappar + terminal** i knappraden eller trycker **Super + 4**. Prova **Fokus** två gånger. Klicka i en mapp, välj **Ny flik** och öppna sedan **Inställningar**. Prova mörkt läge. Tryck **Minimera** och klicka på fönstret på skrivbordet. På en smal skärm kan du behöva svepa i knappraden.
+I version 0.5 Alfa 8 och senare öppnar du **Utforskaren** och sedan **Terminal** i knappraden. Utforskaren hamnar som en bild i kolumnen. **Byt fönster** tar fram den igen.
 
 Stäng av **Visa fönstertitlar** under **Inställningar → Skrivbord**. Minimera igen och kontrollera att knappen nu visar ett nummer.
 

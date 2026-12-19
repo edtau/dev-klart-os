@@ -86,24 +86,29 @@ class Workspace(unittest.TestCase):
             path.write_text(data)
             self.assertEqual(M["Preferences"](path).values, M["DEFAULTS"])
 
-    def test_focus_keeps_user_minimized_windows_out_of_restore_set(self):
-        def win(active=False, minimized=False, skip=False):
-            w = Mock()
-            w.is_active.return_value = active
-            w.is_minimized.return_value = minimized
-            w.is_skip_tasklist.return_value = skip
-            return w
-        other = win()
-        self.assertEqual(M["focus_targets"]([win(active=True), other, win(minimized=True), win(skip=True)]), [other])
-
     def test_launcher_routes_only_listed_desktop_actions(self):
         launch = runpy.run_path(str(ROOT / "live/config/includes.chroot/usr/local/bin/klart"))["main"]
         with patch("subprocess.call", return_value=0) as call:
-            for action in ("settings", "apps", "files", "desktop", "focus", "layout"):
+            for action in ("settings", "apps", "files", "desktop"):
                 self.assertEqual(launch(action), 0)
                 call.assert_called_with(["/usr/bin/python3", "-B", "/usr/share/klart/ui.py", action])
-            self.assertEqual(launch("files; echo"), 2)
-            self.assertEqual(call.call_count, 6)
+            for gone in ("focus", "layout", "files; echo"):
+                self.assertEqual(launch(gone), 2)
+            self.assertEqual(call.call_count, 4)
+
+    def test_shelf_requests_go_over_dbus_and_never_fail_the_launcher(self):
+        launcher = runpy.run_path(str(ROOT / "live/config/includes.chroot/usr/local/bin/klart"))
+        run = Mock()
+        launcher["shelf"]("capture", run=run)
+        args = run.call_args[0][0]
+        self.assertEqual(args[:3], ["busctl", "--user", "--timeout=2"])
+        self.assertEqual(args[-4:], ["sava{sv}", "capture", "0", "0"])
+        launcher["shelf"]("next", run=Mock(side_effect=OSError))
+        with self.assertRaises(ValueError):
+            launcher["shelf"]("rm -rf", run=run)
+        with patch.dict(launcher["main"].__globals__, shelf=Mock()) as glob:
+            self.assertEqual(launcher["main"]("next"), 0)
+            glob["shelf"].assert_called_once_with("next")
 
     def test_package_has_all_dependencies_in_live(self):
         deb = runpy.run_path(str(ROOT / "scripts/desktop-deb"))
@@ -123,11 +128,11 @@ class Workspace(unittest.TestCase):
         import xml.etree.ElementTree as ET
         tree = ET.parse(ROOT / "live/config/includes.chroot/etc/xdg/labwc/rc.xml")
         self.assertEqual(tree.findtext("theme/titlebar/layout"), ":iconify,max,close")
-        self.assertEqual([x.get("content") for x in tree.findall("windowSwitcher/fields/field")],
-                         ["desktop_entry_name", "title"])
-        ui = (ROOT / "desktop/ui.py").read_text()
-        for source in ("CellRendererPixbuf", "new_from_gicon", "new_from_icon_name", "set_icon_name"):
-            self.assertNotIn(source, ui)
+        # Text and pictures of windows, never icons.
+        for name in ("ui.py", "widgets.py", "folder.py", "settingspage.py", "explorer.py", "shelf.py"):
+            code = (ROOT / "desktop" / name).read_text()
+            for source in ("CellRendererPixbuf", "new_from_gicon", "new_from_icon_name", "set_icon_name", "get_icon"):
+                self.assertNotIn(source, code, name)
 
     def test_theme_scope_and_opt_out(self):
         env = M["app_environment"]

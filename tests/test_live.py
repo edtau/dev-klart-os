@@ -29,11 +29,27 @@ class Desktop(TestCase):
         for text in ("Processor", "Minne", "Temperatur", "Diagnostik"):
             self.assertNotIn(text, " ".join(labels))
 
-    def test_regions(self):
-        regions = ET.parse(LAB / "rc.xml").findall("regions/region")
-        self.assertEqual([(r.get("x"), r.get("width")) for r in regions],
-                         [("0%", "70%"), ("70%", "30%"),
-                          ("0%", "50%"), ("50%", "50%"), ("15%", "70%")])
+    def test_focus_mode_is_the_only_window_mode(self):
+        rc = ET.parse(LAB / "rc.xml")
+        self.assertEqual(rc.findall("regions/region"), [])
+        keys = {k.get("key"): [a.get("command") or a.get("name") for a in k.findall("action")]
+                for k in rc.findall("keyboard/keybind")}
+        self.assertEqual(keys["A-Tab"], ["klart next"])
+        self.assertEqual(keys["A-S-Tab"], ["klart previous"])
+        self.assertEqual(keys["W-t"], ["klart terminal"])
+        for gone in ("W-4", "W-S-f", "W-3", "W-S-3", "W-Left", "W-Right"):
+            self.assertNotIn(gone, keys)
+
+    def test_firmware_is_chosen_by_hand(self):
+        build = (ROOT / "scripts/build").read_text()
+        self.assertIn("--firmware-chroot false --firmware-binary false", build)
+        chosen = [l for l in (LIVE / "package-lists/firmware.list.chroot").read_text().splitlines()
+                  if l and not l.startswith("#")]
+        for needed in ("firmware-iwlwifi", "firmware-amd-graphics", "firmware-intel-graphics",
+                       "firmware-realtek", "firmware-sof-signed", "intel-microcode", "amd64-microcode"):
+            self.assertIn(needed, chosen)
+        for server in ("firmware-netronome", "firmware-marvell-prestera", "firmware-qlogic", "firmware-linux"):
+            self.assertNotIn(server, chosen)
 
     def test_build_target(self):
         script = (ROOT / "scripts/build").read_text()

@@ -1,0 +1,407 @@
+"""One folder tab in Utforskaren: listing, search, navigation and file operations."""
+from datetime import datetime
+import os
+from pathlib import Path
+
+# widgets first: it selects GTK 3 before gi loads it.
+from widgets import HOME, P, add, box, button, label, launch, launch_context, mark, message, places, run_async, scroll
+from gi.repository import Gtk, Gdk, Gio, GLib, Pango
+import wallpapers
+from model import History, address_target, child, read_folder, transfer
+
+
+class Folder(Gtk.Box):
+    def __init__(self, win, path):
+        super().__init__(orientation=Gtk.Orientation.VERTICAL)
+        self.win, self.history = win, History(path)
+        self.serial, self.monitor, self.timer, self.rows = 0, None, 0, []
+        self.alive = True
+        self.connect("destroy", self.dispose_page)
+        bar = add(self, box(space=3, cls="bar"))
+        self.back = add(bar, button("Bakåt · Alt+←", lambda: self.step(-1), glyph="←"))
+        self.forward = add(bar, button("Framåt · Alt+→", lambda: self.step(1), glyph="→"))
+        add(bar, button("Upp · Alt+↑", lambda: self.load(self.history.path.parent), glyph="↑"))
+        self.address = add(bar, Gtk.Entry(width_chars=6), True)
+        self.address.get_accessible().set_name("Sökväg")
+        self.address.connect("activate", self.submit_address)
+        self.address.connect("changed", lambda e: mark(e, "editing", e.get_text() != str(self.history.path)))
+        self.search = add(bar, Gtk.SearchEntry(placeholder_text="Sök här", width_chars=11))
+        self.search.get_accessible().set_name("Sök i mappen")
+        self.search.connect("search-changed", lambda *_: self.refilter())
+        self.search.connect("stop-search", lambda *_: self.clear_search())
+        self.search.connect("activate", self.open_match)
+        self.search.connect("key-press-event", self.search_key)
+        self.more = add(bar, button("Mer", self.menu))
+        body = add(self, box(), True)
+        side = box(True, cls="side")
+        self.sidebar = add(body, scroll(side))
+        self.sidebar.set_min_content_width(152)
+        self.links = {}
+        for title, folder in places():
+            self.links[folder] = add(side, button(title, lambda p=folder: self.load(p), side=True))
+        add(side, Gtk.Separator())
+        add(side, button("Program", lambda: win.page("apps"), side=True))
+        add(side, button("Papperskorg", lambda: launch(win, "thunar", "trash:///"), side=True))
+        add(side, button("Inställningar", win.settings, side=True))
+        # Display name, weight, description, date, original filename.
+        self.listing = Gtk.ListStore(str, int, str, str, str, str)
+        self.store = self.listing.filter_new()
+        self.needle = ""
+        self.store.set_visible_func(self.matches)
+        tree = self.tree = Gtk.TreeView(model=self.store, enable_search=False)
+        name = Gtk.TreeViewColumn("Namn")
+        renderer = Gtk.CellRendererText(ellipsize=Pango.EllipsizeMode.MIDDLE)
+        name.pack_start(renderer, True)
+        name.add_attribute(renderer, "text", 0)
+        name.add_attribute(renderer, "weight", 1)
+        name.set_expand(True)
+        name.set_min_width(90)
+        tree.append_column(name)
+        self.sizecol = Gtk.TreeViewColumn("Typ / storlek", Gtk.CellRendererText(xalign=1), text=2)
+        tree.append_column(self.sizecol)
+        self.datecol = Gtk.TreeViewColumn("Ändrad", Gtk.CellRendererText(), text=3)
+        tree.append_column(self.datecol)
+        self.order = (0, False)
+        for col, field in zip(tree.get_columns(), (0, 2, 3)):
+            col.set_clickable(True)
+            col.connect("clicked", lambda _, n=field: self.sort(n))
+        tree.connect("row-activated", lambda _, pos, col: self.open_path(self.store[pos][4]))
+        tree.connect("button-press-event", self.mouse)
+        # The full-width date column must not set the minimum width of every tab.
+        add(body, scroll(tree, Gtk.PolicyType.AUTOMATIC), True)
+        self.status = add(self, box(space=12, cls="status"))
+        self.count = add(self.status, label("", limit=55), True)
+        add(self.status, label("Ctrl+T  Ny flik", "small"))
+        tree.get_selection().set_mode(Gtk.SelectionMode.MULTIPLE)
+        tree.get_selection().connect("changed", lambda *_: self.update_count())
+        self.connect("size-allocate", self.resize_controls)
+        self.load(path)
+
+    def resize_controls(self, _, area):
+        previous = (self.sidebar.get_visible(), self.search.get_visible(), self.address.get_visible())
+        self.sidebar.set_visible(area.width >= 570)
+        self.datecol.set_visible(area.width >= 630 or 510 <= area.width < 570)
+        self.search.set_visible(area.width >= 440 or self.search.has_focus() or bool(self.search.get_text()))
+        self.address.set_visible(area.width >= 440 or not self.search.get_visible())
+        if previous != (self.sidebar.get_visible(), self.search.get_visible(), self.address.get_visible()):
+            GLib.idle_add(self.queue_resize)
+
+    def dispose_page(self, *_):
+        self.alive = False
+        self.cancel_monitor()
+
+    def cancel_monitor(self):
+        if self.monitor:
+            self.monitor.cancel()
+            self.monitor = None
+        if self.timer:
+            GLib.source_remove(self.timer)
+            self.timer = 0
+
+    def changed(self, *_):
+        if not self.timer:
+            def refresh():
+                self.timer = 0
+                self.reload()
+                return False
+            self.timer = GLib.timeout_add(200, refresh)
+
+    def step(self, step):
+        h = self.history
+        if 0 <= h.index + step < len(h.paths):
+            self.load(h.paths[h.index + step], step)
+
+    def submit_address(self, entry):
+        try:
+            self.load(address_target(self.history.path, entry.get_text()))
+        except ValueError as err:
+            self.count.set_text(str(err))
+
+    def reset_address(self):
+        self.address.set_text(str(self.history.path))
+        self.address.set_position(-1)
+        self.tree.grab_focus()
+        self.update_count()
+
+    def reload(self):
+        if self.alive and not self.navigating:
+            self.load(self.history.path, refresh=True)
+
+    def load(self, path, step=0, refresh=False):
+        self.navigating = not refresh
+        self.serial += 1
+        token = self.serial
+        self.count.set_text("Läser …")
+        hidden = P["hidden"]
+
+        def fetch():
+            folder = path.resolve(strict=True)
+            return folder, read_folder(folder, hidden)
+
+        def loaded(result):
+            if not self.alive or token != self.serial:
+                return
+            self.navigating = False
+            folder, rows = result
+            self.cancel_monitor()
+            if folder != self.history.path:
+                self.search.set_text("")
+                if self.get_allocated_width() < 440:
+                    self.search.hide()
+                    self.address.show()
+                self.tree.get_selection().unselect_all()
+            self.history.go(folder, step)
+            self.back.set_sensitive(self.history.index > 0)
+            self.forward.set_sensitive(self.history.index + 1 < len(self.history.paths))
+            if not refresh:
+                self.address.set_text(str(folder))
+                self.address.set_position(-1)
+                if self.address.has_focus() or self.search.has_focus():
+                    self.tree.grab_focus()
+            self.address.set_tooltip_text(str(folder))
+            self.win.caption(self, "Hem" if folder == HOME else folder.name or "/")
+            for target, btn in self.links.items():
+                mark(btn, "current", folder == target)
+            self.rows = rows
+            self.render()
+            try:
+                self.monitor = Gio.File.new_for_path(str(folder)).monitor_directory(Gio.FileMonitorFlags.NONE, None)
+                self.monitor.connect("changed", self.changed)
+            except GLib.Error:
+                pass
+
+        def failed(err):
+            if self.alive and token == self.serial:
+                self.navigating = False
+                self.count.set_text("Kunde inte läsa mappen")
+                if not refresh:
+                    self.address.set_text(str(self.history.path))
+                message(self.win, str(err))
+        run_async(fetch, loaded, failed)
+
+    def sort(self, field):
+        self.order = (field, self.order[0] == field and not self.order[1])
+        self.render()
+
+    def render(self):
+        if not self.alive:
+            return
+        selected = {p.name for p in self.selection()}
+        self.needle = self.search.get_text().strip().casefold()
+        self.listing.clear()
+        rows = list(self.rows)
+        field, reverse = self.order
+        rows.sort(key=lambda r: r[field] if field else r[0].casefold(), reverse=reverse)
+        rows.sort(key=lambda r: r[1] != "folder")
+        for col, n in zip(self.tree.get_columns(), (0, 2, 3)):
+            col.set_sort_indicator(n == field)
+            col.set_sort_order(Gtk.SortType.DESCENDING if reverse else Gtk.SortType.ASCENDING)
+        for name, kind, size, stamp in rows:
+            text = os.fsencode(name).decode(errors="replace")
+            if text != name:
+                continue
+            detail = {"folder": "Mapp", "link": "Länk"}.get(kind)
+            weight = 600 if kind == "folder" else 400
+            modified = datetime.fromtimestamp(stamp).strftime("%Y-%m-%d  %H:%M")
+            idx = self.listing.append([text, weight, detail or GLib.format_size(size),
+                                       modified, name, name.casefold()])
+            if name in selected:
+                valid, filtered = self.store.convert_child_iter_to_iter(idx)
+                if valid:
+                    self.tree.get_selection().select_iter(filtered)
+        self.update_count()
+
+    def matches(self, model, idx, *_):
+        return not self.needle or self.needle in (model.get_value(idx, 5) or "")
+
+    def refilter(self):
+        if not self.alive:
+            return
+        needle = self.search.get_text().strip().casefold()
+        if needle != self.needle:
+            self.needle = needle
+            self.store.refilter()
+            self.update_count()
+
+    def update_count(self):
+        n = len(self.store)
+        if self.needle:
+            text = f"{n} av {len(self.listing)} objekt" if n else "Inga träffar"
+        else:
+            text = f"{n} objekt" if n else "Tom mapp"
+        selected = self.tree.get_selection().count_selected_rows()
+        if selected:
+            text += f"  ·  {selected} markerade" if selected > 1 else "  ·  1 markerat"
+        self.count.set_text(text)
+
+    def selection(self):
+        model, rows = self.tree.get_selection().get_selected_rows()
+        return tuple(self.history.path / model[idx][4] for idx in rows)
+
+    def selected(self):
+        items = self.selection()
+        return items[0] if len(items) == 1 else None
+
+    def open_match(self, *_):
+        # Enter can arrive before GtkSearchEntry's delayed search-changed.
+        self.refilter()
+        if self.needle and len(self.store):
+            self.open_path(self.store[0][4])
+
+    def search_key(self, entry, event):
+        if event.keyval != Gdk.KEY_Down:
+            return False
+        self.refilter()
+        if len(self.store):
+            self.tree.grab_focus()
+            self.tree.set_cursor(Gtk.TreePath.new_first())
+        return True
+
+    def find(self):
+        if self.get_allocated_width() < 440:
+            self.address.hide()
+        self.search.show()
+        self.search.grab_focus()
+        self.search.select_region(0, -1)
+
+    def clear_search(self):
+        self.search.set_text("")
+        self.refilter()
+        self.tree.grab_focus()
+        if self.get_allocated_width() < 440:
+            self.search.hide()
+            self.address.show()
+
+    def open_path(self, name):
+        path = self.history.path / name
+        if path.is_dir():
+            self.load(path)
+        else:
+            try:
+                target = Gio.File.new_for_path(str(path))
+                app = target.query_default_handler(None)
+                app.launch([target], launch_context(app))
+            except GLib.Error as err:
+                message(self.win, str(err))
+
+    def mouse(self, _, event):
+        if event.button != 3:
+            return False
+        hit = self.tree.get_path_at_pos(int(event.x), int(event.y))
+        if hit:
+            if not self.tree.get_selection().path_is_selected(hit[0]):
+                self.tree.set_cursor(hit[0])
+        else:
+            self.tree.get_selection().unselect_all()
+        self.menu(event)
+        return True
+
+    def menu(self, event=None):
+        targets = self.selection()
+        target = targets[0] if len(targets) == 1 else None
+        menu = Gtk.Menu()
+        menu.attach_to_widget(self.tree, None)
+        def item(title, action):
+            entry = Gtk.MenuItem(label=title)
+            entry.connect("activate", lambda *_: action())
+            menu.append(entry)
+        if target:
+            item("Öppna", lambda: self.open_path(target.name))
+            if target.is_dir():
+                item("Öppna i ny flik", lambda: self.win.page("files", target))
+            item("Byt namn   F2", lambda: self.rename(target))
+            if wallpapers.usable(target):
+                item("Använd som bakgrund", lambda: self.win.app.use_wallpaper(target, self.win))
+        if targets:
+            item("Kopiera   Ctrl+C", lambda: self.copy(targets))
+            item("Klipp ut   Ctrl+X", lambda: self.copy(targets, move=True))
+            item("Flytta till papperskorgen", lambda: self.trash(targets))
+        item("Markera alla   Ctrl+A", self.tree.get_selection().select_all)
+        if self.win.app.copied:
+            item("Klistra in   Ctrl+V", self.paste)
+        item("Ny mapp   Ctrl+Skift+N", self.mkdir)
+        item("Uppdatera   F5", self.reload)
+        if not self.search.get_visible():
+            item("Sök här   Ctrl+F", self.find)
+        if not self.sidebar.get_visible():
+            for title, folder in places():
+                item(title, lambda p=folder: self.load(p))
+            item("Program", lambda: self.win.page("apps"))
+            item("Papperskorg", lambda: launch(self.win, "thunar", "trash:///"))
+        item("Dölj dolda filer" if P["hidden"] else "Visa dolda filer", lambda: self.win.app.change(hidden=not P["hidden"]))
+        item("Öppna terminal här", lambda: launch(self.win, "foot", "--working-directory=" + str(self.history.path)))
+        item("Fler filåtgärder i Thunar", lambda: launch(self.win, "thunar", str(self.history.path)))
+        item("Inställningar", self.win.settings)
+        menu.show_all()
+        if event:
+            menu.popup_at_pointer(event)
+        else:
+            menu.popup_at_widget(self.tree, Gdk.Gravity.NORTH_EAST, Gdk.Gravity.NORTH_EAST, None)
+
+    def prompt(self, title, initial):
+        dialog = Gtk.Dialog(title=title, transient_for=self.win, modal=True, destroy_with_parent=True)
+        dialog.add_buttons("Avbryt", Gtk.ResponseType.CANCEL, "Spara", Gtk.ResponseType.OK)
+        dialog.set_default_response(Gtk.ResponseType.OK)
+        field = Gtk.Entry(text=initial, width_chars=32, margin=16, activates_default=True)
+        dialog.get_content_area().add(field)
+        dialog.show_all()
+        ok = dialog.run() == Gtk.ResponseType.OK
+        name = field.get_text()
+        dialog.destroy()
+        return name if ok else None
+
+    def operation(self, work):
+        run_async(work, lambda _: self.reload(),
+                  lambda err: message(self.win if self.alive else None, str(err)))
+
+    def mkdir(self):
+        path = self.history.path
+        name = self.prompt("Ny mapp", "Ny mapp")
+        if name is not None:
+            self.operation(lambda: child(path, name).mkdir())
+
+    def rename(self, target):
+        if not target:
+            return
+        name = self.prompt("Byt namn", target.name)
+        if name is not None and name != target.name:
+            self.operation(lambda: Gio.File.new_for_path(str(target)).set_display_name(
+                child(target.parent, name).name, None))
+
+    def trash(self, targets):
+        if not targets:
+            return
+        items = (targets,) if isinstance(targets, Path) else tuple(targets)
+        title = f"”{items[0].name}”" if len(items) == 1 else f"{len(items)} markerade objekt"
+        def send():
+            for n, target in enumerate(items):
+                try:
+                    Gio.File.new_for_path(str(target)).trash(None)
+                except GLib.Error as err:
+                    raise OSError(f"{n} av {len(items)} flyttade. {err}") from err
+        if message(self.win, f"Flytta {title} till papperskorgen?", True):
+            self.operation(send)
+
+    def copy(self, targets, move=False):
+        if targets:
+            items = (targets,) if isinstance(targets, Path) else tuple(targets)
+            self.win.app.copied = (items, move)
+            action = "Flytta" if move else "Kopiera"
+            self.count.set_text(f"{action} {len(items)} objekt med Ctrl+V i målmappen")
+
+    def paste(self):
+        app = self.win.app
+        clip, folder = app.copied, self.history.path
+        if not clip or app.transferring:
+            return
+        items, move = clip
+        app.transferring = True
+        self.count.set_text(f"Överför {len(items)} objekt …")
+        def finish(error=None):
+            app.transferring = False
+            if move and app.copied is clip:
+                app.copied = None
+            self.reload()
+            if error is not None:
+                message(self.win if self.alive else None, str(error))
+        run_async(lambda: transfer(items, folder, move), lambda _: finish(), finish)

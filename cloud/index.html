@@ -27,9 +27,8 @@ button:active{background:#0d708b}
 <button id="tab">Tab</button><button id="escape">Esc</button><button id="type">Tangentbord</button>
 <button id="find">Sök</button><button id="files">Utforskaren</button><button id="terminal">Terminal</button>
 <button id="settings">Inställningar</button><button id="newtab">Ny flik</button>
-<button id="layout">Två mappar + terminal</button><button id="focus">Fokus</button>
-<button id="minimize">Minimera</button><button id="left">Vänster halva</button><button id="right">Höger halva</button>
-<button id="note">Anteckna</button><button id="switch">Byt fönster</button><button id="close">Stäng fönster</button>
+<button id="minimize">Till kolumnen</button><button id="note">Anteckna</button>
+<button id="switch">Byt fönster</button><button id="close">Stäng fönster</button>
 </nav>
 <input id="keyboard" aria-label="Skriv i gästen" autocomplete="off" autocapitalize="off" spellcheck="false">
 <script type="module">
@@ -57,20 +56,14 @@ function key(sym, code, modifier) {
   rfb.sendKey(sym, code);
   if (modifier) rfb.sendKey(...modifier, false);
 }
-const ctrl = [0xffe3, 'ControlLeft'], shift = [0xffe1, 'ShiftLeft'];
-el('focus').onclick = () => {
-  rfb.sendKey(...meta, true);
-  key(102, 'KeyF', shift);
-  rfb.sendKey(...meta, false);
-  rfb.focus();
-};
+const ctrl = [0xffe3, 'ControlLeft'];
 const keys = {
   settings:[105,'KeyI',meta], newtab:[116,'KeyT',ctrl],
-  layout:[52,'Digit4',meta], minimize:[109,'KeyM',meta],
+  minimize:[109,'KeyM',meta],
   enter:[0xff0d,'Enter'], up:[0xff52,'ArrowUp'], down:[0xff54,'ArrowDown'],
   tab:[0xff09,'Tab'], escape:[0xff1b,'Escape'], files:[101,'KeyE',meta],
   terminal:[116,'KeyT',meta], find:[32,'Space',meta], switch:[0xff09,'Tab',alt],
-  left:[0xff51,'ArrowLeft',meta], right:[0xff53,'ArrowRight',meta], note:[115,'KeyS',meta],
+  note:[115,'KeyS',meta],
   close:[0xffc1,'F4',alt]
 };
 Object.entries(keys).forEach(([id,args]) => {

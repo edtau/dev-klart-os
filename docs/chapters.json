@@ -67,15 +67,15 @@
   ],
   [
     "Fönster",
-    "Två mappar och en terminal",
-    "En enda arbetsyta ska stödja både jämförelser och ostört arbete. Fönster som göms ska kunna återställas med sin tidigare placering.",
-    "Filer och arbetsverktyg",
-    "Mappar och inställningssidor är tänkta att ligga i flikar i Utforskaren. Terminal, webbläsare och textredigerare ska kunna flyttas var för sig. Första versionen använder Thunar och Mousepad medan den egna utforskaren utvärderas.",
-    "Placering i första versionen",
-    "Super + vänster eller höger placerar ett fönster på en skärmhalva. Super + 3 väljer den breda ytan och Super + Skift + 3 den smala. Fördelningen görs per fönster. Super + F växlar helskärm för det aktiva programmet.",
+    "Ett program i taget",
+    "Fokusläget är det enda läget. Programmet du arbetar med fyller skärmen. Det du lämnade ligger som en bild i kolumnen bredvid och kommer tillbaka med ett klick eller Alt + Tab.",
+    "Hur fönster byter plats",
+    "Ett nytt program kommer fram och fyller ytan bredvid kolumnen. Det som var framme läggs i kolumnen. Dialogrutor och andra fönster från samma program stannar kvar. Snabbanteckningen och behörighetsdialogen svävar ovanpå utan att byta program.",
+    "Byta och stänga",
+    "Alt + Tab tar fram det senast använda fönstret ur kolumnen och Alt + Skift + Tab det äldsta. När fönstret framme stängs kommer det senast använda tillbaka. Super + F växlar helskärm och Super + pil ned släpper fyllningen för ett enskilt fönster.",
     "workspace",
     "Det som återstår",
-    "Super + 4 ska ordna två utforskare och en terminal tillsammans. Ett fullständigt fokusläge behöver bevara fokus, tidigare placering och skärm även när en extern bildskärm kopplas bort. Helskärm är bara första steget."
+    "Två mappar sida vid sida görs i Utforskarens flikar. Flera skärmar och en extern bildskärm som kopplas bort behöver provas på riktig hårdvara."
   ],
   [
     "Skrivbord",
@@ -84,10 +84,10 @@
     "Systemmenyn",
     "Sök ligger först. Nätverk och ljud är genvägar. CPU, minne och temperatur hör till diagnostik. Första versionen öppnar top för processer och minne. Temperatur och dynamiska värden för batteri, ljus och ljud kräver ytterligare integration.",
     "Minimering",
-    "Minimerade fönster visas som textknappar som ett klick återställer. Titlarna kan döljas. Målet är en stillbild per fönster i kolumner uppifrån och ned. Vid återställning eller stängning försvinner bilden.",
+    "Minimerade fönster visas som bilder i en kolumn uppifrån och ned, med titeln under. Kolumnen reserverar sin egen yta, så fönstret framme aldrig täcker den. Titlar och bilder kan stängas av var för sig.",
     "menu",
     "Skyddade fönster",
-    "En miniatyr kan röja innehåll. Erbjud enbart ikon för valda appar, rensa bilder vid låsning och håll dem i arbetsminnet. Testa först om kompositören kan leverera en bild vid rätt tidpunkt utan kontinuerlig skärminspelning."
+    "Bilden tas när ett fönster har kommit fram och igen precis innan KLART byter bort det. Ingenting spelar in skärmen löpande. Bilderna finns bara i arbetsminnet, raderas när fönstret stängs och alla raderas vid låsning. Skyddade program visar bara titel. KeePassXC är skyddat från början."
   ],
   [
     "Lokala verktyg",
@@ -265,7 +265,7 @@
     "Läget i 0.5",
     "Etapp A till C provas i virtuell maskin vid varje bygge: ISO i BIOS och UEFI, installation, omstart utan ISO och tangentbordsflöde. Etapp D väntar på fysisk dator. Etapp E kräver signerad kontrollsumma och verifierad hämtning.",
     "Tillägg efter basen",
-    "Utöver grunden finns filindex, retrospel med spelfönstret emu, fyra bakgrunder och signerade uppdateringar via GitHub. Miniatyrbilder och ett eget utseende för spelfönstret återstår. Allt fungerar utan AI-tjänster.",
+    "Utöver grunden finns fokusläget med bilder i kolumnen, filindex, retrospel med spelfönstret emu, fyra bakgrunder och signerade uppdateringar via GitHub. Ett eget utseende för spelfönstret återstår. Allt fungerar utan AI-tjänster.",
     [
       [
         "Etapp",
@@ -281,7 +281,7 @@
       ],
       [
         "C · Arbetsflöde",
-        "Fokus, sökning och tre fönster provas med tangentbord."
+        "Fokusläget, sökning och byte av fönster provas med tangentbord."
       ],
       [
         "D · Hårdvara",

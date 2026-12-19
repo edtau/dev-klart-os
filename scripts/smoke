@@ -119,25 +119,17 @@ def probe(channel, target, timeout, workspace=False, *, live=True):
         print("Search delta, restored delta", difference(closed, search), difference(closed, final))
         if difference(closed, search) >= .012 and difference(closed, final) <= .015:
             if workspace:
-                send("meta_l-4")
-                for _ in range(6):
-                    time.sleep(4)
-                    trio = capture("workspace")
-                    if difference(final, trio) > .58:
-                        break
-                else:
-                    raise RuntimeError("Two file windows did not open")
+                # Focus mode: the explorer fills the screen, the terminal replaces it and
+                # Alt+Tab brings it back from the shelf.
+                send("meta_l-e")
+                trio = wait_for_frame("workspace", final, lambda delta: delta >= .5, 5)
                 time.sleep(3)
                 trio = capture("workspace")
-                send("meta_l-shift-f")
-                focused = wait_for_frame("focus", trio, lambda delta: delta >= .22, 5)
-                send("meta_l-shift-f")
-                restored = wait_for_frame("workspace-restored", trio, lambda delta: delta <= .10, 5)
-                delta = difference(trio, focused)
-                back = difference(trio, restored)
-                print("Focus delta, restore delta", delta, back)
-                if delta < .22 or back > .10:
-                    raise RuntimeError("Focus cycle changed the workspace")
+                send("meta_l-t")
+                focused = wait_for_frame("focus", trio, lambda delta: delta >= .3, 5)
+                send("alt-tab")
+                restored = wait_for_frame("workspace-restored", focused, lambda delta: delta >= .3, 5)
+                print("Focus delta, return delta", difference(trio, focused), difference(focused, restored))
             return
     raise TimeoutError("Terminal or search did not open and close on the desktop")
 

@@ -49,7 +49,8 @@ esac
         self.script("publish-iso").check_returncode()
 
     def script(self, name, *args):
-        return subprocess.run(["bash", ROOT/"scripts"/name, *args], cwd=self.root, env=self.env)
+        # Captured: a deliberate checksum failure must not look like a real one in the CI log.
+        return subprocess.run(["bash", ROOT/"scripts"/name, *args], cwd=self.root, env=self.env, capture_output=True)
 
     def test_roundtrip(self):
         self.script("fetch-iso", "100", "18", "new").check_returncode()

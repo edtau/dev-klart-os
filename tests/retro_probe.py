@@ -50,9 +50,7 @@ def main():
 
     for system in {s.program: s for s in retro.SYSTEMS}.values():
         assert retro.find(system.program), system.program
-        if system.core:
-            assert system.library().is_file(), system.library()
-    print("PASS every emulator and RetroArch core is installed")
+    print("PASS every emulator is installed")
 
     ids = {app.get_id() for app in Gio.AppInfo.get_all()}
     launcher = runpy.run_path(str(ROOT / "live/config/includes.chroot/usr/local/bin/klart"))
@@ -77,15 +75,19 @@ def main():
     rom = work / "slinga.nes"
     nes_rom(rom)
     cmd = subprocess.run([SPELA, "--dry-run", str(rom)], capture_output=True, text=True, check=True)
-    assert "nestopia_libretro.so" in cmd.stdout, cmd
-    null = work / "null.cfg"
-    null.write_text('video_driver = "null"\naudio_driver = "null"\ninput_driver = "null"\n'
-                    'joypad_driver = "null"\nmenu_driver = "null"\n')
-    ran = subprocess.run([*retro.command(rom), f"--appendconfig={null}", "--max-frames=120", "--verbose"],
-                         capture_output=True, text=True, timeout=60)
-    log = ran.stdout + ran.stderr
-    assert ran.returncode == 0 and "nestopia_libretro.so" in log, log[-2000:]
-    print("PASS NES program ran 120 frames in RetroArch with Nestopia")
+    assert cmd.stdout.startswith("mednafen "), cmd
+    # Mednafen has no frame limit option. It must load the game and keep running.
+    # softfb draws without OpenGL, which the offscreen SDL driver lacks.
+    nes = subprocess.Popen([retro.find("mednafen"), "-sound", "0", "-video.driver", "softfb", str(rom)],
+                           stdin=subprocess.DEVNULL,
+                           stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+    time.sleep(6)
+    alive = nes.poll() is None
+    nes.kill()
+    log = nes.communicate()[0]
+    assert alive, log[-2000:]
+    assert "Error" not in log, log[-2000:]
+    print("PASS NES program loaded and kept running in Mednafen")
 
     adf = work / "tom.adf"
     adf.write_bytes(bytes(901120))

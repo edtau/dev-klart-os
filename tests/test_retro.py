@@ -25,14 +25,6 @@ class Commands(TestCase):
         self.tmp = tempfile.TemporaryDirectory()
         self.home = Path(self.tmp.name)
         self.shared = self.home / "usr-share-vice"
-        cores = self.home / "libretro"
-        cores.mkdir()
-        for core in ("nestopia", "bsnes_mercury_balanced", "gambatte", "mgba"):
-            (cores / f"{core}_libretro.so").touch()
-        patcher = patch.object(retro, "CORES", cores)
-        patcher.start()
-        self.addCleanup(patcher.stop)
-        self.cores = cores
 
     def tearDown(self):
         self.tmp.cleanup()
@@ -51,10 +43,10 @@ class Commands(TestCase):
             "giana.d64": ["x64sc", "-autostart", f"{h}/giana.d64"],
             "uridium.prg": ["x64sc", "-autostart", f"{h}/uridium.prg"],
             "spel.crt": ["x64sc", "-cartcrt", f"{h}/spel.crt"],
-            "smb.nes": ["retroarch", "-L", f"{self.cores}/nestopia_libretro.so", f"{h}/smb.nes"],
-            "zelda.sfc": ["retroarch", "-L", f"{self.cores}/bsnes_mercury_balanced_libretro.so", f"{h}/zelda.sfc"],
-            "tetris.gb": ["retroarch", "-L", f"{self.cores}/gambatte_libretro.so", f"{h}/tetris.gb"],
-            "metroid.gba": ["retroarch", "-L", f"{self.cores}/mgba_libretro.so", f"{h}/metroid.gba"],
+            "smb.nes": ["mednafen", f"{h}/smb.nes"],
+            "zelda.sfc": ["mednafen", f"{h}/zelda.sfc"],
+            "tetris.gb": ["mednafen", f"{h}/tetris.gb"],
+            "metroid.gba": ["mednafen", f"{h}/metroid.gba"],
             "sonic.gen": ["blastem", f"{h}/sonic.gen"],
             "pitfall.a26": ["stella", f"{h}/pitfall.a26"],
             "KEEN.EXE": ["dosbox-x", "-fastlaunch", f"{h}/KEEN.EXE"],
@@ -67,7 +59,7 @@ class Commands(TestCase):
     def test_paths_are_single_arguments(self):
         cmd = self.run_for("a; rm -rf ~ $(x).nes")
         self.assertEqual(cmd[-1], f"{self.home}/a; rm -rf ~ $(x).nes")
-        self.assertEqual(len(cmd), 4)
+        self.assertEqual(len(cmd), 2)
         cmd = self.run_for("--help.adf")
         self.assertEqual(cmd, ["fs-uae", f"--floppy_drive_0={self.home}/--help.adf"])
         self.assertTrue(self.run_for("-x.gen")[-1].startswith("/"))
@@ -88,9 +80,8 @@ class Commands(TestCase):
             self.run_for("a.adf", which=lambda name, path=None: None)
         games = lambda name, path=None: "/usr/games/blastem" if path == retro.GAMES else None  # noqa: E731
         self.assertEqual(self.run_for("sonic.gen", which=games)[0], "blastem")
-        (self.cores / "mgba_libretro.so").unlink()
-        with self.assertRaisesRegex(retro.Missing, "libretro-mgba"):
-            self.run_for("a.gba")
+        with self.assertRaisesRegex(retro.Missing, "sudo apt install mednafen"):
+            self.run_for("a.gba", which=lambda name, path=None: None if name == "mednafen" else "/usr/bin/" + name)
         with self.assertRaisesRegex(retro.Missing, "finns inte längre"):
             retro.command(self.home / "borta.nes", home=self.home, which=EVERYTHING)
         with self.assertRaisesRegex(retro.Missing, "känner inte igen"):
@@ -104,9 +95,9 @@ class Commands(TestCase):
                                                             lambda p: retro.System.command(retro.BY_EXTENSION["nes"], p)):
             self.assertEqual(retro.main(["--dry-run", str(nes)], tell=said.append, show=said.append), 0)
             self.assertEqual(retro.main([str(nes)], run=lambda *a: started.append(a), tell=said.append), 0)
-        self.assertIn("retroarch -L", said[0])
-        self.assertEqual(started[0][0], "/usr/bin/retroarch")
-        self.assertEqual(started[0][1][0], "retroarch")
+        self.assertIn("mednafen ", said[0])
+        self.assertEqual(started[0][0], "/usr/bin/mednafen")
+        self.assertEqual(started[0][1][0], "mednafen")
         self.assertEqual(retro.main([], tell=said.append), 2)
         self.assertEqual(retro.main([str(self.home / "x.odt")], run=started.append, tell=said.append), 1)
         self.assertEqual(len(started), 1)
@@ -159,15 +150,16 @@ class Packaging(TestCase):
         self.assertIn('--archive-areas "main contrib non-free-firmware"', build)
         packages = " ".join((ROOT / "live/config/package-lists" / name).read_text()
                             for name in ("klart.list.chroot", "retro.list.chroot")).split()
-        for package in ("fs-uae", "vice", "dosbox-x", "retroarch", "blastem", "stella",
-                        *{s.package for s in retro.SYSTEMS if s.core}):
+        for package in ("fs-uae", "vice", "dosbox-x", "mednafen", "blastem", "stella"):
             self.assertIn(package, packages)
         deb = (ROOT / "scripts/desktop-deb").read_text()
         for part in ("retro.py", "usr/bin/klart-spela", "klart-spela.desktop", "klart-retro.xml"):
             self.assertIn(part, deb)
         # Updates bring the emulators, except VICE: installed systems lack contrib.
         D = runpy.run_path(str(ROOT / "scripts/desktop-deb"))
-        self.assertIn("retroarch", D["DEPENDS"].split(", "))
+        self.assertIn("mednafen", D["DEPENDS"].split(", "))
+        for heavy in ("retroarch", "retroarch-assets", "fonts-noto-extra"):
+            self.assertNotIn(heavy, D["DEPENDS"].split(", ") + packages)
         self.assertNotIn("vice", D["DEPENDS"].split(", "))
         readme = (ROOT / "live/config/includes.chroot/etc/skel/Spel/LÄS MIG.txt").read_text()
         for system in {s.name for s in retro.SYSTEMS}:
@@ -201,13 +193,9 @@ class Library(TestCase):
         for name in retro.LIBRARY:
             self.assertIsNotNone(systems.find(name), name)
         with tempfile.TemporaryDirectory() as tmp:
-            cores = Path(tmp)
-            for system in retro.SYSTEMS:
-                if system.core:
-                    (cores / f"{system.core}_libretro.so").touch()
             programs = {s.program for s in retro.SYSTEMS}
             found = EmulatorDetector(which=lambda exe: f"/usr/bin/{exe}" if exe in programs else None,
-                                     flatpak_apps=set, core_dirs=[cores]).detect()
+                                     flatpak_apps=set, core_dirs=[Path(tmp)]).detect()
         covered = {sid for e in found for sid in (e.cores or e.spec.systems)}
         self.assertLessEqual(set(retro.LIBRARY), covered)
 

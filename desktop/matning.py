@@ -57,6 +57,28 @@ def idle(seconds, read=lambda p: Path(p).read_text(), sleep=time.sleep):
     return used_mib(read("/proc/meminfo")), cpu_percent(before, after)
 
 
+def largest(proc=Path("/proc"), count=8, page=os.sysconf("SC_PAGE_SIZE")):
+    """Resident memory per program name, largest first. statm is readable for every process.
+
+    Shared libraries count once per process, so the sum is higher than used memory. The list
+    shows where to look, not an exact split.
+    """
+    sizes = {}
+    for entry in proc.iterdir():
+        if not entry.name.isdigit():
+            continue
+        try:
+            name = (entry / "comm").read_text().strip()
+            resident = int((entry / "statm").read_text().split()[1]) * page
+        except (OSError, ValueError, IndexError):
+            continue  # The process ended while we looked.
+        if name and resident:
+            name = "".join(c if c.isalnum() or c in "-_." else "_" for c in name)[:24]
+            sizes[name] = sizes.get(name, 0) + resident
+    ranked = sorted(sizes.items(), key=lambda item: (-item[1], item[0]))[:count]
+    return [(name, size / 1048576) for name, size in ranked]
+
+
 def startup(run=subprocess.run):
     try:
         out = run(["systemd-analyze", "time"], capture_output=True, text=True, timeout=30).stdout
@@ -76,12 +98,14 @@ def search_report(search):
     ]) + "\n"
 
 
-def report(search, memory, cpu, start, seconds):
+def report(search, memory, cpu, start, seconds, top=()):
     lines = search_report(search).splitlines() + [
         f"METRIC tomgang_minne_mib {memory:.0f}",
         f"METRIC tomgang_cpu_procent {cpu:.2f}",
         f"METRIC tomgang_sekunder {seconds}",
     ]
+    if top:
+        lines.append("METRIC minne_topp_mib " + " ".join(f"{name}={mib:.0f}" for name, mib in top))
     if start:
         lines.append("METRIC start " + start)
     return "\n".join(lines) + "\n"

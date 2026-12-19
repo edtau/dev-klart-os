@@ -8,7 +8,6 @@ import os
 from pathlib import Path
 import shutil
 
-CORES = Path("/usr/lib/x86_64-linux-gnu/libretro")
 GAMES = "/usr/games"  # Debian installs some emulators here, and not every PATH has it
 
 
@@ -24,23 +23,20 @@ class System:
     .crt a certificate), so search keeps such files plain and Thunar keeps its default.
     """
 
-    def __init__(self, name, package, program, extensions, args=(), option=None, core=None, game=True):
+    def __init__(self, name, package, program, extensions, args=(), option=None, game=True):
         self.name, self.package, self.program = name, package, program
-        self.extensions, self.args, self.option, self.core, self.game = extensions, tuple(args), option, core, game
-
-    def library(self):
-        return CORES / f"{self.core}_libretro.so" if self.core else None
+        self.extensions, self.args, self.option, self.game = extensions, tuple(args), option, game
 
     def command(self, path):
-        if self.core:
-            return [self.program, "-L", str(self.library()), str(path)]
         if self.option:
             return [self.program, f"{self.option}={path}"]
         return [self.program, *self.args, str(path)]
 
 
-def Core(name, package, core, extensions):
-    return System(name, package, "retroarch", extensions, core=core)
+def Mednafen(name, extensions):
+    """One small emulator for the Nintendo handhelds and consoles. Replaced RetroArch in 0.5 Alfa 8,
+    which needed 450 MB of menu graphics and fonts."""
+    return System(name, "mednafen", "mednafen", extensions)
 
 
 SYSTEMS = (
@@ -48,10 +44,10 @@ SYSTEMS = (
     System("Commodore 64", "vice", "x64sc", ("d64", "g64", "t64", "prg", "p00"), ("-autostart",)),
     System("Commodore 64", "vice", "x64sc", ("tap",), ("-autostart",), game=False),
     System("Commodore 64", "vice", "x64sc", ("crt",), ("-cartcrt",), game=False),
-    Core("NES", "libretro-nestopia", "nestopia", ("nes", "fds")),
-    Core("SNES", "libretro-bsnes-mercury-balanced", "bsnes_mercury_balanced", ("sfc", "smc")),
-    Core("Game Boy", "libretro-gambatte", "gambatte", ("gb", "gbc")),
-    Core("Game Boy Advance", "libretro-mgba", "mgba", ("gba",)),
+    Mednafen("NES", ("nes", "fds")),
+    Mednafen("SNES", ("sfc", "smc")),
+    Mednafen("Game Boy", ("gb", "gbc")),
+    Mednafen("Game Boy Advance", ("gba",)),
     System("Mega Drive", "blastem", "blastem", ("gen", "smd")),
     System("Mega Drive", "blastem", "blastem", ("md",), game=False),
     System("Atari 2600", "stella", "stella", ("a26",)),
@@ -102,8 +98,6 @@ def command(path, home=Path.home(), which=None, shared=Path("/usr/share/vice")):
     if not path.exists():
         raise Missing(f"{path.name} finns inte längre.")
     if find(system.program, which) is None:
-        raise Missing(f"{system.name} kräver paketet {system.package}. Installera med: sudo apt install {system.package}")
-    if system.core and not system.library().is_file():
         raise Missing(f"{system.name} kräver paketet {system.package}. Installera med: sudo apt install {system.package}")
     if system.package == "vice" and not has_c64_roms(home, shared):
         raise Missing("Commodore 64 behöver ROM-filerna kernal, basic och chargen. "

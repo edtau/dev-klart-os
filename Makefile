@@ -1,8 +1,10 @@
 .PHONY: test iso boot
+# unittest -b hides output from passing tests, so test doubles never print PASS or METRIC lines
+# into a CI log, and without GITHUB_STEP_SUMMARY they cannot add to the job summary either.
 test:
 	node tests/contracts.cjs
 	node scripts/whitepaper.cjs --check
-	python3 -B -m unittest discover -s tests -v
+	env -u GITHUB_STEP_SUMMARY python3 -B -m unittest discover -s tests -v -b
 	bash -n scripts/build
 	bash -n scripts/check-iso
 	bash -n scripts/publish-iso

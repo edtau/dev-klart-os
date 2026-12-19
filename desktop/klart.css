@@ -56,6 +56,8 @@ menuitem:hover { background: @sel; }
 .shelf { background-color: transparent; }
 .shelf button { background: @panel; border: 1px solid @line; border-left: 2px solid @mark; padding: 10px 14px; }
 .shelf button:hover { background: @sel; }
+.shelf button.thumb { padding: 6px 6px 8px 6px; }
+.shelf button.thumb image { border: 1px solid @line; }
 /* Retain a visible keyboard position with both palettes. */
 entry.editing { border-bottom-color: @mark; }
 switch:focus, treeview:focus, list row:focus, .shelf button:focus {

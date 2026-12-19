@@ -1,0 +1,279 @@
+"""The settings tab. Every switch writes through Session.change, so all windows follow."""
+import shutil
+
+# widgets first: it selects GTK 3 before gi loads it.
+from widgets import HERE, HOME, P, add, box, button, label, launch, mark, message, scroll, wallpaper
+from gi.repository import Gtk, GLib, GdkPixbuf, Pango
+import findex
+import wallpapers
+from model import FOLDERS, memory_snapshot
+
+
+class Settings(Gtk.Box):
+    def __init__(self, win):
+        super().__init__(orientation=Gtk.Orientation.VERTICAL)
+        self.win = win
+        self.quick = add(self, box(space=6, cls="bar"))
+        add(self.quick, button("Till filer", win.files))
+        self.sections = add(self.quick, Gtk.ComboBoxText(), True)
+        self.sections.get_accessible().set_name("Inställningskategori")
+        body = add(self, box(), True)
+        side = box(True, cls="side")
+        sidebar = self.sidebar = add(body, scroll(side))
+        sidebar.set_min_content_width(152)
+        add(side, button("Till filer", win.files, side=True))
+        add(side, Gtk.Separator())
+        self.links = {}
+        for title in ("Skrivbord", "Fönster", "Filer", "Program", "Bildskärm", "Ljud", "Nätverk", "System"):
+            self.sections.append(title, title)
+            self.links[title] = add(side, button(title, lambda name=title: self.select(name), side=True))
+        self.sections.connect("changed", self.pick)
+        self.connect("size-allocate", self.layout_controls)
+        self.content = box(True, space=7)
+        self.content.set_border_width(18)
+        self.sw = add(body, scroll(self.content, Gtk.PolicyType.AUTOMATIC), True)
+        self.select("Skrivbord")
+
+    def layout_controls(self, _, area):
+        narrow = area.width < 540
+        if self.sidebar.get_visible() == narrow or self.quick.get_visible() != narrow:
+            self.sidebar.set_visible(not narrow)
+            self.quick.set_visible(narrow)
+            GLib.idle_add(self.queue_resize)
+
+    def pick(self, combo):
+        name = combo.get_active_id()
+        if name and name != self.current:
+            self.select(name)
+
+    def row(self, title, widget):
+        row = add(self.content, box(space=10, cls="setting"))
+        text = add(row, label(title), True)
+        text.set_line_wrap(True)
+        text.set_line_wrap_mode(Pango.WrapMode.WORD_CHAR)
+        text.set_max_width_chars(34)
+        widget.set_valign(Gtk.Align.CENTER)
+        add(row, widget)
+
+    def toggle(self, text, key):
+        widget = Gtk.Switch(active=P[key])
+        widget.get_accessible().set_name(text)
+        widget.connect("state-set", lambda s, value: not self.win.app.change(**{key:value}))
+        self.row(text, widget)
+
+    def select(self, title):
+        self.current = title
+        self.sections.set_active_id(title)
+        for key, btn in self.links.items():
+            mark(btn, "current", key == title)
+        for w in self.content.get_children():
+            w.destroy()
+        add(self.content, label(title, "title"))
+        def section(name):
+            add(self.content, label(name, "section"))
+        def app(name, command, *args):
+            action = button("Öppna", lambda: launch(self.win, command, *args))
+            action.get_accessible().set_name("Öppna " + name)
+            self.row(name, action)
+        if title == "Skrivbord":
+            preview = add(self.content, box(space=8, cls="preview"))
+            if not P["flat"]:
+                try:
+                    pixbuf = GdkPixbuf.Pixbuf.new_from_file_at_scale(str(wallpaper()), 112, 64, True)
+                    add(preview, Gtk.Image.new_from_pixbuf(pixbuf))
+                except GLib.Error:
+                    pass
+            choose = add(preview, button("Välj bild …", self.choose))
+            choose.set_valign(Gtk.Align.CENTER)
+            gallery = add(self.content, Gtk.FlowBox(selection_mode=Gtk.SelectionMode.NONE, homogeneous=True,
+                                                     max_children_per_line=4, column_spacing=8, row_spacing=8))
+            current = None if P["flat"] else wallpaper().resolve()
+            for title, path in wallpapers.builtin(HERE):
+                pick = Gtk.Button()
+                pick.get_accessible().set_name("Bakgrund " + title)
+                pick.set_tooltip_text(title)
+                inner = box(True, 4)
+                try:
+                    inner.add(Gtk.Image.new_from_pixbuf(
+                        GdkPixbuf.Pixbuf.new_from_file_at_scale(str(path), 96, 54, True)))
+                except GLib.Error:
+                    pass
+                inner.add(label(title + ("  ✓" if path.resolve() == current else ""), "small"))
+                pick.add(inner)
+                if path.resolve() == current:
+                    mark(pick, "current")
+                pick.connect("clicked", lambda _b, p=path: self.background(str(p)))
+                gallery.add(pick)
+            self.row("Ursprunglig bakgrund", button("Återställ", lambda: self.background("")))
+            self.toggle("Enfärgad bakgrund", "flat")
+            section("Utseende")
+            self.toggle("Mörkt läge i KLART", "dark")
+            self.toggle("Animationer i KLART", "motion")
+            section("Kolumnen med fönster")
+            self.toggle("Visa bilder av fönstren", "thumbs")
+            self.toggle("Visa fönstertitlar", "titles")
+            self.toggle("Placera till höger", "right")
+            private = P["private_apps"]
+            for app in private:
+                show = button("Visa bild", lambda a=app: self.private(a))
+                show.get_accessible().set_name("Visa bild för " + app)
+                self.row("Aldrig bild: " + app, show)
+            note = add(self.content, label("Bilderna finns bara i arbetsminnet och raderas när sessionen låses. "
+                                          "Högerklicka på ett fönster i kolumnen för att aldrig visa bild av programmet.",
+                                          "small"))
+            note.set_line_wrap(True)
+            note.set_max_width_chars(46)
+        elif title == "Fönster":
+            note = add(self.content, label("Ett program i taget. Det som var framme läggs i kolumnen "
+                                          "bredvid som en bild och kommer tillbaka med ett klick.", "small"))
+            note.set_line_wrap(True)
+            note.set_max_width_chars(46)
+            section("Snabbkommandon")
+            for name, keys in (("Byt till senaste", "Alt + Tab"), ("Byt till äldsta", "Alt + Skift + Tab"),
+                               ("Lägg i kolumnen", "Super + M"), ("Helskärm", "Super + F"),
+                               ("Fyll skärmen / återställ", "Super + ↑ / ↓"), ("Stäng", "Alt + F4")):
+                self.row(name, label(keys, "accent"))
+        elif title == "Filer":
+            self.toggle("Visa dolda filer", "hidden")
+            self.toggle("Kompakta rader", "compact")
+            self.row("Hemkatalog", label(str(HOME), "small", 22))
+            app("Papperskorg", "thunar", "trash:///")
+            section("Sök med Super + Mellanslag")
+            self.toggle("Sök efter filnamn", "index_files")
+            folders = P["index_folders"]
+            for folder in folders:
+                drop = button("Ta bort", lambda f=folder: self.drop_folder(f))
+                drop.get_accessible().set_name("Ta bort " + folder)
+                self.row(folder, drop)
+            if not folders:
+                self.row("Hela hemkatalogen", label("Standard", "small"))
+            self.row("Fler mappar" if folders else "Bara vissa mappar",
+                     button("Lägg till …" if folders else "Välj …", self.add_folder))
+            self.index_label = label("", "small")
+            self.row("Filindex", button("Uppdatera nu", self.reindex))
+            add(self.content, self.index_label)
+            note = add(self.content, label("Bara filnamn sparas, aldrig innehåll. Dolda mappar, länkar, "
+                                          "node_modules och __pycache__ hoppas över.", "small"))
+            note.set_line_wrap(True)
+            note.set_max_width_chars(46)
+            self.index_status()
+        elif title == "Program":
+            self.toggle("Använd KLART-temat i program", "app_theme")
+            note = add(self.content, label("Starta om programmet efter ett temabyte. "
+                                          "Välj ljust eller mörkt läge under Skrivbord.", "small"))
+            note.set_line_wrap(True)
+            note.set_max_width_chars(46)
+            section("Skriva och räkna")
+            app("LibreOffice Writer", "libreoffice", "--writer")
+            app("LibreOffice Calc", "libreoffice", "--calc")
+            app("Anteckningar", "mousepad")
+            app("Snabbanteckning", "klart", "scratch")
+            section("Webb och filer")
+            app("Firefox ESR", "firefox-esr")
+            app("Thunar", "thunar", str(HOME))
+            section("Bilder och video")
+            app("Bilder · Ristretto", "ristretto")
+            app("Video · mpv", "mpv", "--player-operation-mode=pseudo-gui", "--idle=yes")
+        elif title == "Bildskärm":
+            display = self.get_display()
+            for n in range(display.get_n_monitors()):
+                mon = display.get_monitor(n)
+                geo = mon.get_geometry()
+                self.row(mon.get_model() or "Skärm", label(f"{geo.width} × {geo.height}"))
+            app("Placering och upplösning", "wdisplays")
+        elif title == "Ljud":
+            app("Volym, in- och utgångar", "pavucontrol")
+            app("Bluetooth-enheter", "blueman-manager")
+        elif title == "Nätverk":
+            app("Wi-Fi och anslutningar", "foot", "nmtui")
+            app("Sparade nätverk", "nm-connection-editor")
+            app("Bluetooth-enheter", "blueman-manager")
+            app("Skrivare", "system-config-printer")
+        else:
+            self.row("KLART OS", label("0.5 · Alfa 8"))
+            self.row("Grundsystem", label(GLib.get_os_info("PRETTY_NAME") or "Linux"))
+            self.row("Ledigt i hemkatalogen", label(GLib.format_size(shutil.disk_usage(HOME).free)))
+            self.row("KLART-processens minne", button("Mät", self.measure))
+            self.measurement = add(self.content, label("", "small"))
+            self.measurement.set_line_wrap(True)
+            self.measurement.set_max_width_chars(44)
+            app("Diagnostik på begäran", "foot", "top")
+            app("Hårdvarukontroll", "foot", "--hold", "klart-hardware")
+            app("Uppdateringsstatus", "foot", "--hold", "/usr/sbin/klart-update", "status")
+            app("Lås sessionen", "klart", "lock")
+            app("Ström", "klart", "power")
+        self.content.show_all()
+        self.sw.get_vadjustment().set_value(0)
+
+    def private(self, app):
+        if self.win.app.change(private_apps=[a for a in P["private_apps"] if a != app]):
+            self.select("Skrivbord")
+
+    def index_status(self):
+        if self.current != "Filer" or self.index_label.get_parent() is None:
+            return False
+        watcher = self.win.app.indexer
+        if not P["index_files"]:
+            text = "Filsökning är avstängd. Inget index sparas."
+        elif watcher is None:
+            text = "Indexet uppdateras medan skrivbordet körs."
+        elif watcher.error is not None:
+            text = "Indexet kunde inte uppdateras: " + str(watcher.error)
+        elif watcher.count is None:
+            text = "Indexet byggs …"
+        else:
+            text = f"{watcher.count:,} filnamn i indexet".replace(",", " ")
+            if watcher.count >= findex.LIMIT:
+                text += ". Gränsen är nådd. Välj färre mappar."
+        self.index_label.set_text(text)
+        return bool(watcher and watcher.running)
+
+    def reindex(self):
+        if self.win.app.indexer and P["index_files"]:
+            self.win.app.indexer.rebuild()
+            self.index_status()
+            GLib.timeout_add(400, self.index_status)
+
+    def add_folder(self):
+        if len(P["index_folders"]) >= FOLDERS:
+            message(self.win, f"Högst {FOLDERS} mappar kan väljas.")
+            return
+        picker = Gtk.FileChooserDialog(title="Välj mapp för filsökning", transient_for=self.win,
+                                       action=Gtk.FileChooserAction.SELECT_FOLDER, modal=True)
+        picker.add_buttons("Avbryt", Gtk.ResponseType.CANCEL, "Välj", Gtk.ResponseType.OK)
+        picker.set_current_folder(str(HOME))
+        folder = picker.get_filename() if picker.run() == Gtk.ResponseType.OK else None
+        picker.destroy()
+        if folder and folder.isprintable() and folder not in P["index_folders"]:
+            if self.win.app.change(index_folders=[*P["index_folders"], folder]):
+                self.select("Filer")
+
+    def drop_folder(self, folder):
+        if self.win.app.change(index_folders=[f for f in P["index_folders"] if f != folder]):
+            self.select("Filer")
+
+    def measure(self):
+        sample = memory_snapshot()
+        if "VmRSS" in sample and "VmHWM" in sample:
+            current, peak = (sample[k] / 1048576 for k in ("VmRSS", "VmHWM"))
+            self.measurement.set_text(f"Nu {current:.1f} MiB   ·   Som mest {peak:.1f} MiB")
+        else:
+            self.measurement.set_text("Mätvärden saknas.")
+
+    def background(self, path):
+        if self.win.app.use_wallpaper(path, self.win):
+            self.select("Skrivbord")
+
+    def choose(self):
+        picker = Gtk.FileChooserDialog(title="Välj bakgrund", transient_for=self.win,
+                                       action=Gtk.FileChooserAction.OPEN, modal=True)
+        picker.add_buttons("Avbryt", Gtk.ResponseType.CANCEL, "Välj", Gtk.ResponseType.OK)
+        images = Gtk.FileFilter()
+        images.set_name("Bilder")
+        for mime in ("image/png", "image/jpeg", "image/webp"):
+            images.add_mime_type(mime)
+        picker.add_filter(images)
+        filename = picker.get_filename() if picker.run() == Gtk.ResponseType.OK else None
+        picker.destroy()
+        if filename:
+            self.background(filename)

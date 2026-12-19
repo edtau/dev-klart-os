@@ -29,29 +29,40 @@ klart settings
 photo settings
 wtype -M alt -k F4 -m alt
 sleep .4
-wtype -M logo -k 4 -m logo
-sleep 1
+# Focus mode, the only window mode: a new program sends the previous one to the shelf.
+klart files
 sleep 2
-photo layout
-wtype -M logo -M shift -k f -m shift -m logo
-sleep 1
-wlrctl pointer move 1 -18
+photo ensam
+wlrctl toplevel find app_id:se.klart.Workspace state:maximized
+klart terminal &
 sleep 3
-photo focus
-wtype -M logo -M shift -k f -m shift -m logo
-sleep 4
-photo restored
+photo fokus
+wlrctl toplevel find app_id:se.klart.Workspace state:minimized
+wlrctl toplevel find app_id:foot state:maximized
+# Alt+Tab goes through the shelf and brings back the most recent window.
+klart next
+sleep 2
+photo tillbaka
+wlrctl toplevel find app_id:foot state:minimized
+if wlrctl toplevel find app_id:se.klart.Workspace state:minimized; then echo 'Explorer still on the shelf'; exit 1; fi
 python3 - <<'PY'
 from PIL import Image, ImageChops
 def frame(name):
     return Image.open("evidence/"+name+".png").convert("RGB")
-def diff(a,b):
-    pixels = ImageChops.difference(frame(a), frame(b)).convert("L")
+def diff(a, b, box=None):
+    first, second = frame(a), frame(b)
+    if box:
+        first, second = first.crop(box), second.crop(box)
+    pixels = ImageChops.difference(first, second).convert("L")
     return sum(pixels.histogram()[12:])/(pixels.width*pixels.height)
 assert diff("files","settings") > .04
-assert diff("focus","layout") > .35
-assert diff("restored","layout") < .12
-print("PASS layout, focus, restore")
+assert diff("ensam","fokus") > .35, "the terminal did not take the screen"
+assert diff("fokus","tillbaka") > .35, "Alt+Tab did not bring back the explorer"
+# The shelf column on the left holds a picture, so it is far from empty wallpaper.
+width, height = frame("fokus").size
+column = (0, 0, width // 8, height // 3)
+assert diff("ensam", "fokus", column) > .2, "no picture on the shelf"
+print("PASS focus mode: one program in front, picture on the shelf, Alt+Tab back")
 PY
 if grep -E 'Traceback|CRITICAL|Error:' evidence/session.log; then exit 1; fi
 touch evidence/done

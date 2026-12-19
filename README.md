@@ -4,11 +4,13 @@ Ett lokalt Linuxskrivbord för koncentrerat arbete. **Debian 13 (trixie) · amd6
 
 [Whitepaper](docs/WHITEPAPER.md) · [PDF, 12 sidor](docs/KLART_OS_Whitepaper.pdf) · [Checklista](CHECKLIST.md) · [Provprotokoll](docs/TESTPROTOKOLL.md) · [Byggloggar](https://github.com/edtau/dev-klart-os/actions/workflows/live.yml)
 
-## KLART OS 0.5 · Alfa 7
+## KLART OS 0.5 · Alfa 8
 
 **[Hämta ISO från GitHub Releases](https://github.com/edtau/dev-klart-os/releases)** · [Installationstester](https://github.com/edtau/dev-klart-os/actions/workflows/smoke.yml) · [Paketinventering](https://github.com/edtau/dev-klart-os/actions/workflows/inventory.yml) · [Återställning](https://github.com/edtau/dev-klart-os/actions/workflows/recovery-vm.yml)
 
 Logga in på GitHub och öppna körningen för den senaste ändringen på `main`. När den är grön finns förhandsversionen under **Releases**. Hämta båda ISO-delarna och `SHA256SUMS`. Sammanfattningen visar nedladdningslänk, Git-revision och ISO-filens SHA-256. Om bygget pågår, vänta på samma revision. [Bygge 16](docs/prov/16/README.md) är en separat, verifierad referens för 0.5.
+
+**Nytt i Alfa 8** är fokusläget som enda fönsterläge. Programmet du arbetar med fyller skärmen, och de du lämnade ligger som bilder i en kolumn bredvid. **Alt + Tab** tar fram det senaste. Bilderna finns bara i arbetsminnet och raderas vid låsning. ISO:n är mindre: firmware väljs för bärbara och stationära datorer, Mednafen ersätter RetroArch och en GTK-dialog ersätter KDE:s behörighetsdialog.
 
 **Nytt i Alfa 7** är mätverktyget `klart matning`, en licensförteckning och signerad kontrollsumma i varje Release samt en [installationsguide](docs/INSTALLERA.md).
 
@@ -32,15 +34,13 @@ Utforskaren filtrerar befintliga rader när du skriver. [Provet med 2 000 filnam
 
 [Gränssnitt, skärmbilder och genvägar](docs/GRANSSNITT.md) · [Wayland-prov](https://github.com/edtau/dev-klart-os/actions/workflows/gui.yml) · [Debianpaket](https://github.com/edtau/dev-klart-os/actions/workflows/desktop.yml)
 
-![Två utforskare och en terminal](docs/prov/14/layout.jpg)
-
-**Super + 4** öppnar arbetslayouten. **Super + I** öppnar inställningar i en flik. **Super + Skift + F** döljer övriga fönster och hämtar tillbaka dem med samma tangentkombination.
+Ett program i taget. Ett nytt program fyller skärmen och det förra läggs som en bild i kolumnen bredvid. Klicka på bilden eller tryck **Alt + Tab** för att byta tillbaka. **Super + I** öppnar inställningar i en flik.
 
 ## Prova i webbläsaren
 
 **[Öppna KLART OS i Codespaces](https://codespaces.new/edtau/dev-klart-os?quickstart=1)** · [Steg för steg](docs/MOLNTEST.md) · [Installera](docs/INSTALLERA.md) · [Kända begränsningar](docs/BEGRANSNINGAR.md) · [Uppdatera installerat system](docs/UPPDATERING.md)
 
-Välj **Create codespace**, kör `make cloud-start` i terminalen och öppna privat port **6080** i en egen flik. Välj **Live system (amd64)**. Testa två utforskare och en terminal med knappraden. Live har ingen hårddisk och gästens nät är avstängt. När du är klar, kör `make cloud-stop` och stoppa sedan miljön på [GitHub](https://github.com/codespaces).
+Välj **Create codespace**, kör `make cloud-start` i terminalen och öppna privat port **6080** i en egen flik. Välj **Live system (amd64)**. Prova Utforskaren, terminalen och **Byt fönster** med knappraden. Live har ingen hårddisk och gästens nät är avstängt. När du är klar, kör `make cloud-stop` och stoppa sedan miljön på [GitHub](https://github.com/codespaces).
 
 Har du redan en Codespace, spara arbetet och stäng gästen. Kör `git pull --ff-only` och `make cloud-start`. Starten kontrollerar att den sparade ISO:n matchar aktuell `main`. [Bygge 8 drogs tillbaka](docs/prov/8/README.md) efter ett fel vid återställning av fokusläget. [Bygge 7](docs/prov/7/README.md) använder fortfarande Thunar som standard.
 
@@ -51,12 +51,12 @@ Har du redan en Codespace, spara arbetet och stäng gästen. Kör `git pull --ff
 | Område | Nuvarande kod | Fortsatt utveckling |
 |---|---|---|
 | Bas | Debian live-build, Debian Installer i live-läge, svensk liveprofil | Manuell installation och fysisk dator |
-| Skrivbord | Labwc, valbar bakgrund, textknappar för minimerade fönster | Flera skärmar och hög DPI |
+| Skrivbord | Labwc, valbar bakgrund, kolumn med bilder av fönstren | Flera skärmar och hög DPI |
 | Sök | Fuzzel, GIO och händelsestyrt filnamnsindex med valbara mappar | Svarstid på fysisk dator och flera skärmar |
 | Filer och text | Egen GTK-utforskare, inställningar i flikar, Thunar som komplement, Foot, Mousepad, snabbanteckning | Stora överföringar och svarstid på fysisk dator |
 | Program | Writer, Calc, Ristretto, mpv, svenska menyer och GTK-tema | Hög DPI och kontrast i mörkt läge |
-| Retrospel | FS-UAE, VICE, DOSBox-X, RetroArch med fyra kärnor, BlastEm, Stella, `klart-spela` och spelfönstret emu | Handkontroller och skalning på fysisk dator |
-| Fokus | Återställbar fönstergrupp, Super + 4, helskärm, halvor, 70/30 | Prov med externa skärmar |
+| Retrospel | FS-UAE, VICE, DOSBox-X, Mednafen, BlastEm, Stella, `klart-spela` och spelfönstret emu | Handkontroller och skalning på fysisk dator |
+| Fokus | Ett program i taget, bilder i kolumnen, Alt + Tab genom kolumnen, helskärm | Prov med externa skärmar |
 | Kvalitet | Revisionskontroll, paketgranskning och automatiska start-, installations- och återställningsprov | Längre användning på fysisk dator |
 
 Källkod och byggrecept ligger här. Debians egna paket hämtas från Debian under bygget. De stora binärfilerna ingår inte i Git-historiken. Programmen använder Debian main och firmware kan komma från non-free-firmware. Versionsvalet följer säkerhetsuppdateringar inom trixie. Ingen garanti om byteidentiska nybyggen ges.
@@ -123,20 +123,16 @@ Super är vanligtvis tangenten med en Windows-symbol.
 | Super + E / T / N | KLART Utforskaren / Foot / Mousepad |
 | Super + S | Snabbanteckning. Escape sparar och stänger. |
 | Super + I | Inställningar i Utforskaren |
-| Super + M | Minimera till skrivbordet |
-| Super + 4 | Öppna två utforskare och en terminal |
-| Super + Skift + F | Fokusläge och återställning |
+| Super + M | Lägg aktivt fönster i kolumnen |
 | Super + F | Helskärm för aktivt fönster |
-| Super + vänster / höger | Placera aktivt fönster på en skärmhalva |
-| Super + 3 / Super + Skift + 3 | Placera aktivt fönster på 70 respektive 30 procent |
-| Super + upp / ned | Maximera eller återställ |
-| Alt + Tab / Alt + Skift + Tab | Byt fönster framåt eller bakåt |
+| Super + upp / ned | Fyll skärmen eller släpp fyllningen |
+| Alt + Tab / Alt + Skift + Tab | Ta fram senaste respektive äldsta fönstret ur kolumnen |
 | Alt + F4 | Stäng aktivt fönster |
 | Super + L | Lås installerad session. Liveprofilen ska inte låsa in användaren. |
 
 ## 5. Hitta i förvaret
 
-- [GTK-gränssnitt](desktop/ui.py), [tema](desktop/klart.css) och [filmodell](desktop/model.py)
+- [Sessionen](desktop/ui.py), [Utforskaren](desktop/explorer.py), [mappflik](desktop/folder.py), [inställningar](desktop/settingspage.py), [kolumnen](desktop/shelf.py), [fokusläget](desktop/focus.py), [bilderna](desktop/thumbs.py), [tema](desktop/klart.css) och [filmodell](desktop/model.py)
 - [Byggrecept](scripts/build) och [ISO-kontroller](scripts/check-iso)
 - [Debianpaket](live/config/package-lists/klart.list.chroot) och [startprofil](live/config/includes.chroot/etc/profile.d/klart.sh)
 - [Labwc](live/config/includes.chroot/etc/xdg/labwc) och [startprogram](live/config/includes.chroot/usr/local/bin/klart)

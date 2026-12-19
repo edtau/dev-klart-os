@@ -1,6 +1,6 @@
 # KLART OS
 
-**Whitepaper · 0.2 · 19 december 2026**  
+**Whitepaper · 0.3 · 19 december 2026**  
 Debian 13 (trixie) · amd64 · Utvecklingsversion
 
 ## 1. Ett skrivbord för koncentration
@@ -49,23 +49,23 @@ Startprogrammet visar åtgärder, inställningar och program först och filnamn 
 
 Mät svarstiden på referensdatorn enligt kapitel 8. Följ flyttbara medier och nätverksmappar utan att vänta på dem. Visa i sökrutan när indexet byggs om.
 
-## 3. Två mappar och en terminal
+## 3. Ett program i taget
 
-**En enda arbetsyta ska stödja både jämförelser och ostört arbete. Fönster som göms ska kunna återställas med sin tidigare placering.**
+**Fokusläget är det enda läget. Programmet du arbetar med fyller skärmen. Det du lämnade ligger som en bild i kolumnen bredvid och kommer tillbaka med ett klick eller Alt + Tab.**
 
-### Filer och arbetsverktyg
+### Hur fönster byter plats
 
-Mappar och inställningssidor är tänkta att ligga i flikar i Utforskaren. Terminal, webbläsare och textredigerare ska kunna flyttas var för sig. Första versionen använder Thunar och Mousepad medan den egna utforskaren utvärderas.
+Ett nytt program kommer fram och fyller ytan bredvid kolumnen. Det som var framme läggs i kolumnen. Dialogrutor och andra fönster från samma program stannar kvar. Snabbanteckningen och behörighetsdialogen svävar ovanpå utan att byta program.
 
-### Placering i första versionen
+### Byta och stänga
 
-Super + vänster eller höger placerar ett fönster på en skärmhalva. Super + 3 väljer den breda ytan och Super + Skift + 3 den smala. Fördelningen görs per fönster. Super + F växlar helskärm för det aktiva programmet.
+Alt + Tab tar fram det senast använda fönstret ur kolumnen och Alt + Skift + Tab det äldsta. När fönstret framme stängs kommer det senast använda tillbaka. Super + F växlar helskärm och Super + pil ned släpper fyllningen för ett enskilt fönster.
 
-*Målbild för två kataloger och en terminal på samma skärm. Se designskissen i PDF-versionen.*
+*Fokusläget: ett program framme, de andra som bilder i kolumnen. Se designskissen i PDF-versionen.*
 
 ### Det som återstår
 
-Super + 4 ska ordna två utforskare och en terminal tillsammans. Ett fullständigt fokusläge behöver bevara fokus, tidigare placering och skärm även när en extern bildskärm kopplas bort. Helskärm är bara första steget.
+Två mappar sida vid sida görs i Utforskarens flikar. Flera skärmar och en extern bildskärm som kopplas bort behöver provas på riktig hårdvara.
 
 ## 4. Det som syns på begäran
 
@@ -77,13 +77,13 @@ Sök ligger först. Nätverk och ljud är genvägar. CPU, minne och temperatur h
 
 ### Minimering
 
-Minimerade fönster visas som textknappar som ett klick återställer. Titlarna kan döljas. Målet är en stillbild per fönster i kolumner uppifrån och ned. Vid återställning eller stängning försvinner bilden.
+Minimerade fönster visas som bilder i en kolumn uppifrån och ned, med titeln under. Kolumnen reserverar sin egen yta, så fönstret framme aldrig täcker den. Titlar och bilder kan stängas av var för sig.
 
 *Systemmeny och sök med diagnostik utanför huvudmenyn. Se designskissen i PDF-versionen.*
 
 ### Skyddade fönster
 
-En miniatyr kan röja innehåll. Erbjud enbart ikon för valda appar, rensa bilder vid låsning och håll dem i arbetsminnet. Testa först om kompositören kan leverera en bild vid rätt tidpunkt utan kontinuerlig skärminspelning.
+Bilden tas när ett fönster har kommit fram och igen precis innan KLART byter bort det. Ingenting spelar in skärmen löpande. Bilderna finns bara i arbetsminnet, raderas när fönstret stängs och alla raderas vid låsning. Skyddade program visar bara titel. KeePassXC är skyddat från början.
 
 ## 5. Skriv utan att tappa tråden
 
@@ -211,13 +211,13 @@ Etapp A till C provas i virtuell maskin vid varje bygge: ISO i BIOS och UEFI, in
 
 ### Tillägg efter basen
 
-Utöver grunden finns filindex, retrospel med spelfönstret emu, fyra bakgrunder och signerade uppdateringar via GitHub. Miniatyrbilder och ett eget utseende för spelfönstret återstår. Allt fungerar utan AI-tjänster.
+Utöver grunden finns fokusläget med bilder i kolumnen, filindex, retrospel med spelfönstret emu, fyra bakgrunder och signerade uppdateringar via GitHub. Ett eget utseende för spelfönstret återstår. Allt fungerar utan AI-tjänster.
 
 | Etapp | Beslutspunkt |
 |---|---|
 | A · Bas | ISO byggd och provad i BIOS samt UEFI. |
 | B · Installation | Omstart utan ISO och beständig användarfil. |
-| C · Arbetsflöde | Fokus, sökning och tre fönster provas med tangentbord. |
+| C · Arbetsflöde | Fokusläget, sökning och byte av fönster provas med tangentbord. |
 | D · Hårdvara | Datorprofil, energi och svarstider dokumenterade. |
 | E · Utgåva | Verifierad hämtning och installationsanvisning. |
 

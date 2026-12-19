@@ -10,7 +10,7 @@ function render(chapters) {
     ["Fuzzel", "https://manpages.debian.org/trixie/fuzzel/fuzzel.1.en.html"]
   ];
   const navy='113449',teal='076779',paper='F3F6F4',white='FFFFFF',ink='193746',muted='496573',red='F06743',pale='D6E8ED';
-  let md='# KLART OS\n\n**Whitepaper · 0.2 · 19 december 2026**  \nDebian 13 (trixie) · amd64 · Utvecklingsversion\n\n', streams=[], content='';
+  let md='# KLART OS\n\n**Whitepaper · 0.3 · 19 december 2026**  \nDebian 13 (trixie) · amd64 · Utvecklingsversion\n\n', streams=[], content='';
   const rgb=color=>color.match(/../g).map(x=>(parseInt(x,16)/255).toFixed(3)).join(' ');
   function box(x,y,w,h,c){content+=rgb(c)+' rg '+x+' '+(842-y-h)+' '+w+' '+h+' re f\n'}
   function width(s,z,b=false){
@@ -32,7 +32,7 @@ function render(chapters) {
     return y+step;
   }
   function footer(n){
-    box(44,794,507,1,'B8CBD0');text(44,814,'KLART OS     /     WHITEPAPER      0.2',9,muted,true);
+    box(44,794,507,1,'B8CBD0');text(44,814,'KLART OS     /     WHITEPAPER      0.3',9,muted,true);
     text(487,814,String(n).padStart(2,'0')+'   /   12',9,muted,true);
     streams.push(content);content='';
   }
@@ -47,9 +47,11 @@ function render(chapters) {
       lines.forEach((s,i)=>text(x+8,y+t+29+i*12,s,8.3,night?white:ink))
     };
     if(variant==='workspace'){
-      panel(60,12,181,86,'Dokument',['Ekonomi','Manus','Projekt','Anteckningar.txt','Budget.ods']);
-      panel(254,12,181,86,'Projekt  /  KLART OS',['docs','live','scripts','tests','Makefile']);
-      panel(114,105,309,68,'Terminal',['~/Projekt/dev-klart-os  $  git status --short',' M  docs/WHITEPAPER.md','~/Projekt/dev-klart-os  $  _'],true);
+      // Focus mode: pictures of the other windows in a column, one program in front.
+      panel(56,12,92,50,'Dokument',['Ekonomi','Manus']);
+      panel(56,70,92,50,'Webb',['Nyheter']);
+      panel(56,128,92,46,'Anteckningar',['Att göra'],true);
+      panel(162,12,373,162,'Terminal',['~/Projekt/dev-klart-os  $  git status --short',' M  docs/WHITEPAPER.md','','~/Projekt/dev-klart-os  $  _'],true);
     }else if(variant==='menu'){
       panel(62,10,140,164,'KLART OS',['Sök ...','Utforskaren','Terminal','Anteckningar','Snabbanteckning','Inställningar','Nätverk','Ljud','Lås','Logga ut','Ström ...']);
       panel(222,60,238,88,'Sök     wifi',['Inställningar   /   Wi-Fi','Inställningar   /   Nätverk','','Enter   Öppna          Esc   Avbryt']);
@@ -59,7 +61,7 @@ function render(chapters) {
     }
   }
   box(0,0,595,842,navy);box(44,59,32,5,red);
-  text(44,98,'SYSTEMDESIGN     /     WHITEPAPER     0.2',10,pale,true);
+  text(44,98,'SYSTEMDESIGN     /     WHITEPAPER     0.3',10,pale,true);
   text(40,209,'KLART OS',75,white,true);
   text(44,260,'Ett Linuxskrivbord för koncentrerat arbete',19,white);
   text(44,303,'Från första tangenttryck till installerad dator',13,pale);
@@ -82,7 +84,7 @@ function render(chapters) {
     block(h1,a);block(h2,b);
     if(typeof grid==='string'){
       desk(y-5,grid);y+=194;
-      let caption=grid==='menu'?'Systemmeny och sök med diagnostik utanför huvudmenyn.':'Målbild för två kataloger och en terminal på samma skärm.';
+      let caption=grid==='menu'?'Systemmeny och sök med diagnostik utanför huvudmenyn.':'Fokusläget: ett program framme, de andra som bilder i kolumnen.';
       text(44,y,caption+'   /   Designskiss',9,muted);
       y+=29;md+='*'+caption+' Se designskissen i PDF-versionen.*\n\n';
     }else{

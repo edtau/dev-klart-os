@@ -54,8 +54,8 @@ En bock för källkod betyder att filen finns i förvaret. Ett godkänt startpro
 
 - [x] Sök lokalt utan att vänta på långsamma kataloger. Lägg till exkludering och indexkontroll. Filnamnsindex med valbara mappar, händelsestyrd uppdatering och borttagning när sökningen stängs av.
 - [ ] Mät Super + Mellanslag med index enligt kapitel 8 på referensdatorn. Jämför med 0.5 Alfa 1.
-- [x] Prova reversibelt fokusläge och Super + 4 med två mappar och en terminal.
-- [ ] Prova miniatyrer med integritetsskydd och frigöring vid låsning.
+- [x] Prova reversibelt fokusläge och Super + 4 med två mappar och en terminal. Ersatt i 0.5 Alfa 8 av fokusläget som enda läge.
+- [x] Prova miniatyrer med integritetsskydd och frigöring vid låsning. Enhetstester och Wayland-provet i CI, se avsnitt 19.
 - [ ] Lägg till diagnostik, dynamiska snabbval och kontroll över notiser.
 - [ ] Utvärdera egen utforskare med inställningsflikar mot Thunar på samma data.
 - [ ] Lägg optimeringsförslag i separat gren med testlogg, referensmätning och återställningsplan.
@@ -197,4 +197,18 @@ En bock för källkod betyder att filen finns i förvaret. Ett godkänt startpro
 - [x] Signera kontrollsumman när nyckeln finns.
 - [x] Installationsguide och kända begränsningar.
 - [ ] Kör `klart matning` på referensdatorn och för in värdena i testprotokollet.
+
+## 19. 0.5 Alfa 8 · Fokusläget och en mindre ISO
+
+- [x] Fokusläget som enda fönsterläge: ett program framme, andra program i kolumnen, dialoger från samma program stannar. Enhetstester i `tests/test_focus.py`.
+- [x] Bilder i kolumnen: tas när fönstret kommit fram och före KLART:s egna byten, bara i arbetsminnet, raderas vid stängning och låsning, privat lista per program.
+- [x] Alt + Tab och Alt + Skift + Tab byter genom kolumnen. Wayland-provet kontrollerar tillstånden med `wlrctl`.
+- [x] Super + 4, Super + Skift + F, halvor och 70/30 borttagna. Installationsprovet kör fokusläget i den installerade gästen.
+- [x] `ui.py` uppdelad i session, Utforskaren, mappflik, inställningar, kolumn, fokusregler och bilder.
+- [x] Firmware utvald för laptops och stationära datorer. Serverfirmware, RetroArch-grafik, `fonts-noto-extra` och KDE:s behörighetsdialog stoppas i `check-iso`.
+- [x] Mednafen ersätter RetroArch med fyra kärnor.
+- [x] `klart matning` visar de program som använder mest minne.
+- [x] Enhetstester skriver inte längre PASS- eller METRIC-rader i CI-loggen.
+- [ ] Prova fokusläget, kolumnen och Alt + Tab på riktig dator, även med extern skärm.
+- [ ] Jämför ISO-storlek och tomgångsminne mot Alfa 7.
 

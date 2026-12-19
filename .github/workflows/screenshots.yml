@@ -24,7 +24,7 @@ jobs:
             labwc foot fuzzel swaybg dbus-daemon dbus-x11 python3-gi gir1.2-gtk-3.0 gir1.2-gtk-4.0 gir1.2-adw-1 \
             gir1.2-gtklayershell-0.1 gir1.2-libxfce4windowing-0.0 adwaita-icon-theme librsvg2-common \
             fonts-dejavu-core wtype wlrctl grim python3-pil xdg-user-dirs procps webp-pixbuf-loader \
-            fs-uae dosbox-x retroarch libretro-nestopia > /tmp/apt.log
+            fs-uae dosbox-x mednafen mousepad systemd > /tmp/apt.log
       - name: Install KLART like the package does
         run: |
           mkdir -p /usr/share/klart /tmp/labtest

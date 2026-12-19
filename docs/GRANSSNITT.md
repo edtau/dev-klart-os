@@ -1,12 +1,10 @@
 # KLART OS 0.5 · Utforskaren och skrivbordet
 
-Utgå från två fönster med olika mappar. Lägg inställningarna bredvid en mapp som en flik. Terminalen, textredigeraren och webbläsaren är egna fönster som du kan flytta fritt.
+Ett program i taget fyller skärmen. Det du lämnade ligger som en bild i kolumnen bredvid. Mappar och inställningar ligger i flikar i Utforskaren.
 
-![Två filfönster över en flyttbar terminal](prov/14/layout.jpg)
+KLART visar filnamn, sidofält, flikar och program utan programikoner. Fönstren i kolumnen visas som bilder med titel. Pilar, sök och flikknappar följer textfärgen. Fönsterramarna i Labwc behåller minimera, maximera och stäng. **Alt + Tab** byter direkt till senaste fönstret i kolumnen.
 
-KLART visar filnamn, sidofält, flikar, program och minimerade fönster utan programikoner. Pilar, sök och flikknappar följer textfärgen. Fönsterramarna i Labwc behåller minimera, maximera och stäng. **Alt + Tab** visar en textlista utan förhandsvisning.
-
-[Arbetslayouten och programinställningarna](https://github.com/edtau/dev-klart-os/actions/runs/50234699987) visas i 0.4 Alfa 3. Bilderna av fokus och dolda titlar kommer från [0.3](https://github.com/edtau/dev-klart-os/actions/runs/50124027796). Knappraden i webbläsarlabbet ligger utanför skrivbordet. Externa program och systemets filväljare kan ha egna ikoner.
+Bilderna av fokusläget kommer från arbetsflödet **Skärmbilder** och uppdateras vid varje ändring av skrivbordet. Knappraden i webbläsarlabbet ligger utanför skrivbordet. Externa program och systemets filväljare kan ha egna ikoner.
 
 ## 1. Hitta filer
 
@@ -39,7 +37,7 @@ Använd Ctrl eller Skift när du klickar för att välja flera objekt. Kopiering
 **Super + I** öppnar Inställningar i senast använda utforskarfönster. **Ctrl + komma** fungerar i Utforskaren. Inställningsfliken återanvänds i samma fönster. Välj **Till filer** för att gå till en mapp. I ett [smalt fönster](prov/14/smal.jpg) finns kategorierna i listan högst upp.
 
 - **Skrivbord** har fyra medföljande bakgrunder (Gryning, Kväll, Natt och Fjäll), val av egen bild, enfärgat läge, ljus eller mörk färgskala, animationer och minimerade fönster.
-- **Fönster** innehåller arbetslayouten och tangentguiden.
+- **Fönster** förklarar fokusläget och visar tangentguiden.
 - **Filer** styr radavstånd, dolda filer och filsökningen för **Super + Mellanslag**. Där kan du stänga av filnamnssökningen, begränsa den till valda mappar och uppdatera indexet direkt.
 - **Program** låter dig öppna Writer, Calc, Anteckningar, Snabbanteckning och Thunar med valt tema. Här finns även Firefox ESR, Ristretto för bilder och mpv för video.
 - **Bildskärm** visar anslutna skärmars logiska mått och öppnar wdisplays.
@@ -52,17 +50,13 @@ Inställningarna sparas i `~/.config/klart/preferences.json` eller under `$XDG_C
 
 ![Mörkt läge i KLART](prov/14/dark.jpg)
 
-## 3. Ordna fönster
+## 3. Fokusläget
 
-**Super + 4** öppnar två särskilda utforskarfönster över en terminal. De övre fönstren får halva bredden var och terminalen får 70 procent av bredden. Fönstren förblir flyttbara. Upprepa för att återanvända öppna layoutfönster. Kommandot flyttar inte om andra program som redan är öppna.
+Fokusläget är det enda fönsterläget. Programmet du arbetar med fyller skärmen bredvid en kolumn. Öppnar du ett annat program läggs det förra i kolumnen som en bild med titeln under. Klicka på bilden eller tryck **Alt + Tab** för att byta tillbaka. **Alt + Skift + Tab** tar fram det fönster som har legat längst. Stänger du fönstret framme kommer det senast använda tillbaka.
 
-**Super + M** minimerar. Klicka på titeln på skrivbordet för att få tillbaka fönstret. Under **Inställningar → Skrivbord** kan du välja sida och stänga av **Visa fönstertitlar**. Då får varje knapp ett namn som **Fönster 1**. Numreringen följer den aktuella ordningen. Detta val gäller bara minimerade fönster på skrivbordet. Listan fyller en kolumn uppifrån och ned och fortsätter sedan i nästa. Den lagrar inga skärmbilder av dokumenten.
+Dialogrutor och andra fönster från samma program stannar framme tillsammans med programmet. Snabbanteckningen (**Super + S**) svävar ovanpå utan att byta program. **Super + M** lägger fönstret i kolumnen. **Super + F** växlar helskärm och **Super + ↓** släpper fyllningen för ett enskilt fönster.
 
-**Super + Skift + F** minimerar övriga synliga program. Tryck igen för att hämta tillbaka dem. Ett fönster du själv redan hade minimerat ska ligga kvar på skrivbordet. Helskärm finns kvar på **Super + F**.
-
-![Fokusläge med två minimerade fönster](prov/11/focus.jpg)
-
-![Minimerat fönster med dold titel](prov/11/private.jpg)
+Bilden tas när ett fönster har kommit fram och igen precis innan KLART byter bort det. Ingenting spelar in skärmen löpande. Bilderna finns bara i arbetsminnet, raderas när fönstret stängs och raderas alla när sessionen låses. Under **Inställningar → Skrivbord** kan du stänga av bilderna, dölja titlarna och flytta kolumnen till höger. Högerklicka på ett fönster i kolumnen för att aldrig visa bild av programmet. KeePassXC är skyddat från början.
 
 ## 4. Skriva och räkna
 
