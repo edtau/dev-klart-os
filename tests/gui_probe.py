@@ -284,12 +284,15 @@ def check():
     wait(lambda: "Utforskaren" in active_name(), "active window")
     # The window in use gets its picture once it has settled, before anything covers it.
     wait(lambda: any(desk.pictures.store.values()), "settled picture", 8)
-    first_name = active_name()
+    first_window = desk.screen.get_active_window()
     second = app.window("settings")
-    wait(lambda: "Inställningar" in active_name() and len(desk.windows()) == 2, "second window")
+    def active():
+        return desk.screen.get_active_window()
+    wait(lambda: len(desk.windows()) == 2 and active() not in (None, first_window), "second window")
+    second_window = active()
     wait(lambda: len(desk.pictures.store) == 2, "picture of the second window", 8)
-    numbered = {w.get_name(): n for w, n in desk.order.numbered(desk.windows()).items()}
-    assert numbered[first_name] == 1 and numbered[active_name()] == 2, numbered
+    numbered = desk.order.numbered(desk.windows())
+    assert numbered == {first_window: 1, second_window: 2}, numbered
     # Draw the switcher without the Alt watch, to look at it.
     desk.choices = desk.order.used(desk.windows())
     desk.selected = 1
@@ -315,12 +318,14 @@ def check():
     assert app.change(thumbs=True)
     # A quick Alt + Tab: Alt is not held, so the switcher goes straight to the previous window.
     desk.switch(1)
-    wait(lambda: not desk.panel.get_visible() and active_name() == first_name, "quick Alt + Tab", 8)
+    wait(lambda: not desk.panel.get_visible() and active() is first_window, "quick Alt + Tab", 8)
     desk.number(2)
-    wait(lambda: "Inställningar" in active_name(), "Super + 2")
+    wait(lambda: active() is second_window, "Super + 2")
     win.iconify()
+    wait(lambda: first_window.is_minimized(), "minimize")
     desk.number(1)
-    wait(lambda: active_name() == first_name, "Super + 1 restores a minimized window")
+    wait(lambda: active() is first_window and not first_window.is_minimized(),
+         "Super + 1 restores a minimized window")
     app.activate_action("forget", None)
     assert desk.pictures.store == {}, "lock must clear pictures"
     second.destroy()

@@ -184,6 +184,26 @@ def write_gtk_settings(prefs, path):
     return text
 
 
+def seed(source, target):
+    """Copy KLART's default config for a program only if the user has none, never over theirs.
+
+    foot and fuzzel own their files in /etc/xdg, so KLART's defaults go to the user's folder.
+    """
+    if target.exists() or target.is_symlink() or not source.is_file():
+        return False
+    target.parent.mkdir(parents=True, exist_ok=True)
+    fd, tmp = tempfile.mkstemp(dir=target.parent, prefix=".klart")
+    try:
+        with os.fdopen(fd, "wb") as out:
+            out.write(source.read_bytes())
+        os.link(tmp, target)  # Fails instead of replacing if the user created it meanwhile.
+    except FileExistsError:
+        return False
+    finally:
+        Path(tmp).unlink(missing_ok=True)
+    return True
+
+
 def memory_snapshot(path=Path("/proc/self/status")):
     """Linux reports resident and peak resident memory in KiB."""
     values = {}

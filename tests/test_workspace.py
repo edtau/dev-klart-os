@@ -126,6 +126,19 @@ class Workspace(unittest.TestCase):
             write_gtk_settings(on, path)
             self.assertEqual(path.stat().st_mtime_ns, before)
 
+    def test_seed_never_replaces_the_users_own_config(self):
+        from model import seed
+        with tempfile.TemporaryDirectory() as tmp:
+            source, target = Path(tmp) / "foot.ini", Path(tmp) / "config/foot/foot.ini"
+            source.write_text("font=JetBrains Mono:size=11\n")
+            self.assertTrue(seed(source, target))
+            self.assertEqual(target.read_text(), source.read_text())
+            target.write_text("font=mine\n")
+            self.assertFalse(seed(source, target))
+            self.assertEqual(target.read_text(), "font=mine\n")
+            self.assertFalse(seed(Path(tmp) / "missing", Path(tmp) / "other.ini"))
+            self.assertEqual(sorted(p.name for p in target.parent.iterdir()), ["foot.ini"])
+
     def test_impress_is_searchable_and_themed_like_writer(self):
         source = (ROOT / "live/config/includes.chroot/usr/local/bin/klart").read_text()
         self.assertIn('entries["Presentation · Impress"] = ("klart", "impress")', source)

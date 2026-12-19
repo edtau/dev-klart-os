@@ -14,7 +14,7 @@ from folder import Folder
 import display
 import switcher  # noqa: F401  Tests read switcher constants through ui.switcher.
 from switcher import Switcher
-from model import write_gtk_settings
+from model import seed, write_gtk_settings
 from widgets import CSS, HERE, HOME, P, PREFS, mark, message, run_async, style, wallpaper
 
 
@@ -166,6 +166,12 @@ class Session(Gtk.Application):
                     self.use_wallpaper(P["wallpaper"], quiet=True)  # A pick from before 0.5 Alfa 6
                 self.set_background()
                 self.theme_programs()
+                config = Path(GLib.get_user_config_dir())
+                for name, folder in (("foot.ini", "foot"), ("fuzzel.ini", "fuzzel")):
+                    try:
+                        seed(HERE / name, config / folder / name)
+                    except OSError:
+                        pass  # The program falls back to its own defaults.
                 self.scale_screens()
                 Gdk.Display.get_default().connect("monitor-added", self.scale_screens)
                 self.desktop = Switcher()
