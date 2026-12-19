@@ -12,6 +12,20 @@ import faulthandler
 # A hang must end with a stack trace in the log instead of the job's timeout.
 faulthandler.dump_traceback_later(60, exit=True)
 from ui import GLib, Gtk, HOME, Gdk
+import contextlib
+import explorer
+import folder
+import settingspage
+
+
+@contextlib.contextmanager
+def messages(**kw):
+    """Dialogs come from several modules since ui.py was split. Replace them all at once."""
+    shared = Mock(**kw)
+    with contextlib.ExitStack() as stack:
+        for module in (ui, folder, settingspage, explorer):
+            stack.enter_context(patch.object(module, "message", shared))
+        yield shared
 
 assert HOME == Path("/home/klart") and ui.os.getuid() != 0 and ui.os.environ.get("WLR_BACKENDS") == "headless"
 app = ui.Session()
@@ -147,10 +161,10 @@ def check():
     sample = folder / ("Å" * 75 + " <&>.txt")
     sample.write_text("återställ")
     wait(lambda: any(r[0] == sample.name for r in work.store), "long literal filename")
-    with patch.object(ui, "message", return_value=False):
+    with messages(return_value=False):
         work.trash(sample)
     assert sample.read_text() == "återställ"
-    with patch.object(ui, "message", return_value=True):
+    with messages(return_value=True):
         work.trash(sample)
     trash = HOME / ".local/share/Trash/files" / sample.name
     wait(lambda: trash.exists() and not sample.exists(), "move to trash")
@@ -326,7 +340,7 @@ def check():
     assert ui.wallpaper() == copy and copy.is_file()
     broken = HOME / "Bilder/trasig.png"
     broken.write_bytes(b"inte en bild")
-    with patch.object(ui, "message") as told:
+    with messages() as told:
         assert not app.use_wallpaper(broken)
     assert "kunde inte läsas" in told.call_args[0][1] and Path(ui.P["wallpaper"]) == copy
     settings.select("Skrivbord")
@@ -347,6 +361,6 @@ def check():
     print("PASS independent tabs, navigation, copy, conflict, rename, mkdir, search, settings, style and apps")
 
 
-with patch.object(ui, "message", side_effect=lambda _, text, *args: errors.append(text)):
+with messages(side_effect=lambda _, text, *args: errors.append(text)):
     check()
 app.release()
