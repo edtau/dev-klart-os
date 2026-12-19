@@ -23,7 +23,9 @@ jobs:
           pdfinfo docs/KLART_OS_Whitepaper.pdf | grep -Eq '^Pages:[[:space:]]+12$'
   build:
     needs: verify
-    if: github.ref == 'refs/heads/main' && github.event.repository.private && (github.event_name == 'workflow_dispatch' || github.event_name == 'push')
+    # A push builds only while the repository is private. When it is public, an ISO is built
+    # and published only when the owner starts the workflow by hand.
+    if: github.ref == 'refs/heads/main' && ((github.event.repository.private && github.event_name == 'push') || github.event_name == 'workflow_dispatch')
     permissions:
       contents: write
     runs-on: ubuntu-24.04
