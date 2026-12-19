@@ -317,13 +317,16 @@ def check():
     desk.finish()
     assert app.change(thumbs=True)
     # Alt + Tab switches at once; the row of pictures goes away by itself.
+    wait(lambda: active() is not None, "a window in use")
+    desk.order.front(active())
+    now, previous = desk.order.used(desk.windows())
     desk.switch(1)
-    wait(lambda: active() is first_window, "Alt + Tab")
+    wait(lambda: active() is previous, "Alt + Tab goes to the previous window")
     assert desk.panel.get_visible() and len(desk.choices) == 2
     desk.switch(1)  # Tab again while the row is visible: on to the next window.
-    wait(lambda: active() is second_window, "second Alt + Tab")
+    wait(lambda: active() is now, "second Alt + Tab")
     wait(lambda: not desk.panel.get_visible() and not desk.choices, "row hidden", 4)
-    assert desk.order.used(desk.windows())[0] is second_window
+    assert desk.order.used(desk.windows())[0] is now
     desk.number(2)
     wait(lambda: active() is second_window, "Super + 2")
     win.iconify()
