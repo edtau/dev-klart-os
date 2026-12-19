@@ -47,7 +47,7 @@ wtype -k Escape; sleep 0.5
 klart files & sleep 2.5; photo 36-utforskaren
 klart terminal & sleep 2.5; photo 37-terminal-ovanpa
 klart notes & sleep 3; photo 38-tre-fonster
-wtype -M alt -k Tab -s 4000 -m alt & sleep 1.5; photo 39-alt-tab; sleep 3
+wtype -M alt -k Tab -s 2000 -m alt & photo 39-alt-tab .3; sleep 2.5
 for window in $(seq 4); do wtype -M alt -k F4 -m alt; sleep 0.6; done
 emu gtk > "$out/emu.log" 2>&1 &
 for _ in $(seq 40); do wlrctl toplevel find app_id:se.edtau.Emu 2>/dev/null && break; sleep 0.5; done

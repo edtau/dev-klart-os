@@ -314,11 +314,16 @@ def check():
     parts = desk.grid.get_children()[0].get_child().get_child().get_children()
     assert not isinstance(parts[0], Gtk.Image), parts
     frame("private")
-    desk.cancel()
+    desk.finish()
     assert app.change(thumbs=True)
-    # A quick Alt + Tab: Alt is not held, so the switcher goes straight to the previous window.
+    # Alt + Tab switches at once; the row of pictures goes away by itself.
     desk.switch(1)
-    wait(lambda: not desk.panel.get_visible() and active() is first_window, "quick Alt + Tab", 8)
+    wait(lambda: active() is first_window, "Alt + Tab")
+    assert desk.panel.get_visible() and len(desk.choices) == 2
+    desk.switch(1)  # Tab again while the row is visible: on to the next window.
+    wait(lambda: active() is second_window, "second Alt + Tab")
+    wait(lambda: not desk.panel.get_visible() and not desk.choices, "row hidden", 4)
+    assert desk.order.used(desk.windows())[0] is second_window
     desk.number(2)
     wait(lambda: active() is second_window, "Super + 2")
     win.iconify()

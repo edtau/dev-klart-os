@@ -55,13 +55,12 @@ sleep 1.5
 state se.klart.Workspace active
 # Alt held: the switcher stays open with pictures until Alt is released.
 photo innan
-wtype -M alt -k Tab -s 3000 -m alt &
-sleep 1.5
-photo vaxlare
+wtype -M alt -k Tab -s 1500 -m alt &
+sleep .2
+grim evidence/vaxlare.png
 wait
 sleep 1.5
 state foot active
-grep "KLART switcher" evidence/session.log || true
 python3 - <<'PY'
 from PIL import Image, ImageChops
 def frame(name):

@@ -1,17 +1,13 @@
 """Alt + Tab with pictures, and Super + 1–9, for Labwc through libxfce4windowing.
 
-windows.py decides the order and thumbs.py which pictures may exist. This module draws the
-switcher as a layer surface above everything and leaves the windows themselves alone:
-no window is moved, resized or hidden by switching.
+windows.py decides the order and thumbs.py which pictures may exist. This module draws a row
+of pictures above everything and never moves, resizes or hides a window.
 
-Labwc keeps Alt + Tab as its own key binding while the switcher is open, so each further Tab
-arrives as another "switch" request. The switcher watches the Alt key and switches when it
-is released, or after a moment when Alt was already released before the switcher took the
-keyboard. A quick press therefore goes to the previous window.
+Labwc keeps Alt + Tab as its own key binding and sends every press here over D-Bus. Each
+press switches at once, so nothing depends on seeing the Alt key released, and the keyboard
+always stays with the window in use. The row disappears shortly after the last press.
 """
 import subprocess
-import sys
-import time
 
 import gi
 # widgets first: it selects GTK 3 before gi loads it.
@@ -22,8 +18,7 @@ from thumbs import WIDTH, Pictures, allowed, grim_args, region
 from windows import Order, app_id, normal
 
 SETTLE_MS = 700  # Picture the window in use once it has drawn itself.
-POLL_MS = 40  # How often the switcher checks for keyboard focus.
-NO_FOCUS_S = 0.6  # Without keyboard focus by then, behave like a quick press.
+SHOW_MS = 1100  # The row of pictures stays this long after the last press.
 PER_ROW = 5
 
 
@@ -63,7 +58,6 @@ class Switcher:
         self.order = Order(self.activate)
         self.pictures = Pictures(self.grab_sync, allowed(P))
         self.settle = self.poll = 0
-        self.focused, self.opened_at = False, 0.0
         self.choices, self.selected = [], 0
         self.panel = Gtk.Window()
         mark(self.panel, "switcher")
@@ -71,7 +65,8 @@ class Switcher:
         Layer.init_for_window(self.panel)
         Layer.set_namespace(self.panel, "klart-switcher")
         Layer.set_layer(self.panel, Layer.Layer.OVERLAY)
-        Layer.set_keyboard_mode(self.panel, Layer.KeyboardMode.EXCLUSIVE)
+        # No keyboard: typing goes to the window just chosen, even while the row is visible.
+        Layer.set_keyboard_mode(self.panel, Layer.KeyboardMode.NONE)
         self.grid = Gtk.FlowBox(max_children_per_line=PER_ROW, min_children_per_line=1,
                                 selection_mode=Gtk.SelectionMode.NONE, homogeneous=True)
         self.grid.set_column_spacing(12)
@@ -80,9 +75,6 @@ class Switcher:
         mark(frame, "frame")
         add(frame, self.grid)
         self.panel.add(frame)
-        self.panel.connect("key-press-event", self.key)
-        self.panel.connect("focus-in-event", self.got_focus)
-        self.panel.connect("key-release-event", self.release)
         self.screen.connect("window-opened", self.opened)
         self.screen.connect("window-closed", self.closed)
         self.screen.connect("active-window-changed", self.active_changed)
@@ -115,7 +107,7 @@ class Switcher:
 
     def active_changed(self, *_):
         window = self.front()
-        if window is None:
+        if window is None or self.choices:  # During a round of Alt + Tab the order stays put.
             return
         self.order.front(window)
         if self.settle:
@@ -145,12 +137,12 @@ class Switcher:
     def capture(self):
         """Before switching away. Synchronous, so nothing covers the window yet."""
         window = self.front()
-        if window is not None and not self.panel.get_visible():
+        if window is not None and not self.choices:
             self.pictures.take(window)
 
     def settled(self, window):
         self.settle = 0
-        if self.front() is not window or self.panel.get_visible() or not self.pictures.allowed(app_id(window)):
+        if self.front() is not window or self.choices or not self.pictures.allowed(app_id(window)):
             return False
         try:
             args = grim_args(self.area(window))
@@ -168,13 +160,13 @@ class Switcher:
 
     def forget(self):
         self.pictures.forget()
-        if self.panel.get_visible():
+        if self.choices:
             self.draw()
 
     # ------------------------------------------------------------ switching
     def number(self, n):
         """Super + n: the window that opened as number n."""
-        self.cancel()
+        self.finish()
         target = self.order.number(self.windows(), n)
         if target is None or target is self.front():
             return target
@@ -182,91 +174,51 @@ class Switcher:
         return self.order.show(target)
 
     def switch(self, step):
-        """Alt + Tab, or Alt + Shift + Tab with step -1. Moves the selection while open."""
-        if self.panel.get_visible():
-            self.move(step)
-            return
-        windows = self.windows()
-        listed = self.order.used(windows)
-        if not listed:
-            return
-        if len(listed) == 1:
-            self.order.show(listed[0])
-            return
-        self.capture()
-        self.choices = listed
-        self.selected = self.order.start(windows, step)
-        self.draw()
-        self.focused, self.opened_at = False, time.monotonic()
-        self.panel.show_all()
-        if self.poll:
-            GLib.source_remove(self.poll)
-        self.poll = GLib.timeout_add(POLL_MS, self.watch_alt)
+        """Alt + Tab, or Alt + Shift + Tab with step -1.
 
-    def move(self, step):
+        Each press switches at once, so a quick press needs nothing more and the keyboard
+        always belongs to the window in use. The row of pictures shows where you are and
+        disappears a moment after the last press.
+        """
         if self.choices:
             self.selected = (self.selected + step) % len(self.choices)
-            self.highlight()
-
-    def commit(self):
-        target = self.choices[self.selected] if self.choices else None
-        self.cancel()
-        if target is not None and target in self.windows():
-            self.order.show(target)
+        else:
+            windows = self.windows()
+            listed = self.order.used(windows)
+            if not listed:
+                return None
+            self.capture()
+            self.choices = listed
+            self.selected = self.order.start(windows, step)
+        target = self.choices[self.selected]
+        self.order.show(target)
+        if len(self.choices) > 1:
+            self.draw()
+            self.panel.show_all()
+        if self.poll:
+            GLib.source_remove(self.poll)
+        self.poll = GLib.timeout_add(SHOW_MS, self.finish)
         return target
 
-    def cancel(self):
+    def finish(self):
+        """End a round of Alt + Tab: the chosen window becomes the most recent."""
         if self.poll:
             GLib.source_remove(self.poll)
             self.poll = 0
+        if self.choices:
+            chosen = self.choices[self.selected]
+            self.choices = []
+            if chosen in self.windows():
+                self.order.front(chosen)
         self.panel.hide()
-        self.choices = []
-
-    def got_focus(self, *_):
-        self.focused = True
         return False
 
-    def watch_alt(self):
-        """Wait for keyboard focus. The release of Alt then arrives as a key event.
-
-        GTK does not reliably report the modifiers already held when the switcher takes the
-        keyboard, so it is not asked. A press so quick that Alt was released before the
-        switcher appeared never gives focus with Alt held, and switches after NO_FOCUS_S.
-        """
-        if not self.panel.get_visible():
-            self.poll = 0
-            return False
-        if self.focused or self.panel.has_toplevel_focus():
-            self.poll = 0
-            return False
-        if time.monotonic() - self.opened_at > NO_FOCUS_S:
-            print("KLART switcher: no keyboard focus, switched as a quick press", file=sys.stderr, flush=True)
-            self.poll = 0
-            self.commit()
-            return False
-        return True
-
-    def key(self, _widget, event):
-        name = Gdk.keyval_name(event.keyval) or ""
-        if name == "Escape":
-            self.cancel()
-        elif name in ("Return", "KP_Enter", "space"):
-            self.commit()
-        elif name in ("Right", "Down", "Tab"):
-            self.move(1)
-        elif name in ("Left", "Up", "ISO_Left_Tab"):
-            self.move(-1)
-        elif name.isdigit() and name != "0":
-            numbers = {n: w for w, n in self.order.numbered(self.windows()).items()}
-            if int(name) in numbers and numbers[int(name)] in self.choices:
-                self.selected = self.choices.index(numbers[int(name)])
-                self.commit()
-        return True
-
-    def release(self, _widget, event):
-        if Gdk.keyval_name(event.keyval) in ("Alt_L", "Alt_R", "Meta_L", "Meta_R"):
-            self.commit()
-        return True
+    def pick(self, index):
+        """A click on a picture."""
+        if self.choices and 0 <= index < len(self.choices):
+            self.selected = index
+            self.order.show(self.choices[index])
+        self.finish()
 
     # ------------------------------------------------------------ drawing
     def highlight(self):
@@ -303,6 +255,3 @@ class Switcher:
         self.grid.show_all()
         self.highlight()
 
-    def pick(self, index):
-        self.selected = index
-        self.commit()
