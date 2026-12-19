@@ -224,3 +224,11 @@ Provet på en HP Pavilion med 13-tums skärm visade för liten text, en kolumn s
 - [ ] Prova skalning och typsnitt på HP Pavilion, en modern dator med Intel eller Ryzen, FX 8350 och iMac 27.
 - [ ] Prova Alt + Tab med Alt hållen på riktigt tangentbord.
 
+## 21. 0.5 Alfa 10 · Ett utseende
+
+- [x] En palett i `desktop/palette.py` för skrivbordet, sökningen, ström- och inställningsmenyn, foot och swaylock. `tests/test_palette.py` jämför GTK 3-temat och labwc-temat med paletten.
+- [x] Sökningen i KLART:s färger och Inter, utan ikoner, med platshållartext. Namnet står först, sedan mapp, system eller typ.
+- [x] Tom sökning börjar med KLART:s egna program, sedan alla program i bokstavsordning, sedan inställningar och filer.
+- [x] Fönsterlister, menyer och OSD i samma färger som skrivbordet.
+- [x] Wayland-provet kontrollerar att fuzzel och swaylock i Debian känner till varje flagga.
+- [ ] Se sökningen och låsskärmen på riktig skärm.

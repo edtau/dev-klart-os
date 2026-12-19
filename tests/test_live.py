@@ -53,7 +53,6 @@ class Desktop(TestCase):
         self.assertIn("<family>Inter</family>", conf)
         self.assertIn("<family>JetBrains Mono</family>", conf)
         self.assertIn("font=JetBrains Mono:size=11,", (ROOT / "desktop/foot.ini").read_text())
-        self.assertIn("font=Inter:size=13", (ROOT / "desktop/fuzzel.ini").read_text())
         # foot and fuzzel own /etc/xdg/foot and /etc/xdg/fuzzel, so KLART must not ship files there.
         self.assertFalse((LIVE / "includes.chroot/etc/xdg/foot").exists())
         self.assertFalse((LIVE / "includes.chroot/etc/xdg/fuzzel").exists())
@@ -119,7 +118,7 @@ class Desktop(TestCase):
             (root / "bad\nname").touch()
             (root / "länk").symlink_to(root / ".hidden/private")
             items = dict(K["file_entries"](root))
-            self.assertEqual(items, {"Fil · en fil; $(test)": ("xdg-open", str(root / "en fil; $(test)"))})
+            self.assertEqual(items, {"en fil; $(test)  ·  hem": ("xdg-open", str(root / "en fil; $(test)"))})
             self.assertFalse(list(K["file_entries"](root, 1)))
 
     def test_selection(self):
@@ -134,7 +133,7 @@ class Desktop(TestCase):
         with patch("subprocess.call") as call:
             for reply in ("Avbryt", None, "Stäng av"):
                 answers = iter(["Stäng av", reply])
-                with patch.dict(main.__globals__, choose=lambda *args: next(answers)):
+                with patch.dict(main.__globals__, choose=lambda *args, **kw: next(answers)):
                     main("power")
             call.assert_called_once_with(("systemctl", "poweroff"))
 
@@ -151,4 +150,6 @@ class Desktop(TestCase):
     def test_installed_lock(self):
         with patch.object(Path, "is_dir", return_value=False), patch("subprocess.call") as call:
             K["main"]("lock")
-            call.assert_called_once_with(["swaylock", "-c", "152938"])
+            args = call.call_args[0][0]
+            self.assertEqual(args[:3], ["swaylock", "-c", "1c2226"])
+            self.assertIn("--font", args)

@@ -108,8 +108,10 @@ class Storage(TestCase):
         self.assertEqual(findex.index_path(home, {}), home / ".cache/klart/filnamn.idx")
         self.assertEqual(findex.index_path(home, {"XDG_CACHE_HOME": "/tmp/c"}), Path("/tmp/c/klart/filnamn.idx"))
         self.assertEqual(findex.index_path(home, {"XDG_CACHE_HOME": "rel"}), home / ".cache/klart/filnamn.idx")
-        self.assertEqual(findex.label("/home/eddie/Dokument/a.txt", home), "Fil · Dokument/a.txt")
-        self.assertEqual(findex.label("/media/usb/a.txt", home), "Fil · /media/usb/a.txt")
+        self.assertEqual(findex.label("/home/eddie/Dokument/a.txt", home), "a.txt  ·  Dokument")
+        self.assertEqual(findex.label("/home/eddie/a.txt", home), "a.txt  ·  hem")
+        self.assertEqual(findex.label("/media/usb/a.txt", home), "a.txt  ·  /media/usb")
+        self.assertEqual(findex.label("/a.txt", home), "a.txt  ·  /")
 
 
 class Fake:
@@ -254,27 +256,28 @@ class Launcher(TestCase):
     def test_index_is_used_and_can_be_turned_off(self):
         findex.write(findex.index_path(self.home, self.env), [str(self.home / "Dokument/rapport.txt")])
         on = self.choices(self.home, {"index_files": True}, self.env)
-        self.assertEqual(on, {"Fil · Dokument/rapport.txt": ("xdg-open", str(self.home / "Dokument/rapport.txt"))})
+        self.assertEqual(on, {"rapport.txt  ·  Dokument": ("xdg-open", str(self.home / "Dokument/rapport.txt"))})
         self.assertEqual(self.choices(self.home, {"index_files": False}, self.env), {})
 
     def test_bounded_walk_before_first_index(self):
         found = self.choices(self.home, {"index_files": True}, self.env)
-        self.assertEqual(set(found), {"Fil · Dokument/rapport.txt", "Fil · gammal.txt"})
+        self.assertEqual(set(found), {"rapport.txt  ·  Dokument", "gammal.txt  ·  hem"})
 
     def test_removed_file_is_not_opened(self):
         main = K["main"]
         gone = str(self.home / "borta.txt")
-        replies = iter(["Fil · borta.txt", None])
+        replies = iter(["borta.txt  ·  hem", None])
         fake_gio = SimpleNamespace(AppInfo=SimpleNamespace(get_all=lambda: []))
         shown = []
-        def choose(entries, title):
+        def choose(entries, title, placeholder=""):
             shown.append(list(entries))
             return next(replies)
         with patch.dict(main.__globals__, choose=choose, preferences=lambda: {},
-                        file_choices=lambda *a: {"Fil · borta.txt": ("xdg-open", gone)}), \
+                        file_choices=lambda *a: {"borta.txt  ·  hem": ("xdg-open", gone)}), \
                 patch.dict(sys.modules, {"gi.repository": SimpleNamespace(Gio=fake_gio)}), \
                 patch("subprocess.call") as call:
             self.assertEqual(main("search"), 0)
             call.assert_not_called()
         self.assertEqual(shown[1], ["Filen finns inte längre"])
-        self.assertLess(shown[0].index("Inställningar"), shown[0].index("Fil · borta.txt"))
+        self.assertLess(shown[0].index("Inställningar"), shown[0].index("borta.txt  ·  hem"))
+        self.assertEqual(shown[0][:2], ["Utforskaren", "Terminal"])  # An empty search starts with KLART.

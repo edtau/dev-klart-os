@@ -100,7 +100,7 @@ class Workspace(unittest.TestCase):
     def test_every_search_entry_for_klart_is_an_action_the_launcher_knows(self):
         launcher = runpy.run_path(str(ROOT / "live/config/includes.chroot/usr/local/bin/klart"))
         source = (ROOT / "live/config/includes.chroot/usr/local/bin/klart").read_text()
-        actions = set(re.findall(r'entries\["[^"]+"\] = \("klart", "([a-z]+)"\)', source))
+        actions = {command[1] for command in launcher["CORE"].values() if command[0] == "klart"}
         self.assertIn("terminal", actions)
         self.assertNotIn("layout", actions)
         for action in actions:
@@ -141,7 +141,8 @@ class Workspace(unittest.TestCase):
 
     def test_impress_is_searchable_and_themed_like_writer(self):
         source = (ROOT / "live/config/includes.chroot/usr/local/bin/klart").read_text()
-        self.assertIn('entries["Presentation · Impress"] = ("klart", "impress")', source)
+        launcher = runpy.run_path(str(ROOT / "live/config/includes.chroot/usr/local/bin/klart"))
+        self.assertEqual(launcher["CORE"]["Impress  ·  presentation"], ("klart", "impress"))
         packages = (ROOT / "live/config/package-lists/klart.list.chroot").read_text().split()
         self.assertIn("libreoffice-impress", packages)
 

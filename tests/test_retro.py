@@ -120,9 +120,9 @@ class Search(TestCase):
             K["file_choices"].__globals__["sys"].path.insert(0, str(ROOT / "desktop"))
             found = K["file_choices"](home, {"index_files": True}, env)
         self.assertEqual(found, {
-            "Spel · Amiga · Spel/Turrican.adf": ("klart-spela", files[0]),
-            "Spel · NES · Spel/smb.nes": ("klart-spela", files[1]),
-            "Fil · Dokument/plan.md": ("xdg-open", files[2]),
+            "Turrican.adf  ·  Amiga": ("klart-spela", files[0]),
+            "smb.nes  ·  NES": ("klart-spela", files[1]),
+            "plan.md  ·  Dokument": ("xdg-open", files[2]),
         })
 
     def test_extra_commodore_models_are_hidden(self):

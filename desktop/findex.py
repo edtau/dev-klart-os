@@ -108,11 +108,23 @@ def read(path, limit=LIMIT):
         return None
 
 
+SEP = "  ·  "  # Name first, then where it lives: the eye finds the name, the match starts there.
+
+
+def where(folder, inside):
+    return folder or ("hem" if inside else "/")
+
+
 def labels(files, home):
     """Map each search label to its path. String slicing keeps 10 000 names cheap."""
     prefix = str(home).rstrip("/") + "/"
     size = len(prefix)
-    return {"Fil · " + (name[size:] if name.startswith(prefix) else name): name for name in files}
+    found = {}
+    for name in files:
+        inside = name.startswith(prefix)
+        folder, _, base = (name[size:] if inside else name).rpartition("/")
+        found[base + SEP + where(folder, inside)] = name
+    return found
 
 
 def label(path, home):

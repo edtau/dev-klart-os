@@ -1,13 +1,14 @@
+# KLART: colours from desktop/palette.py (NAV, FRAME and the light palette).
 border.width: 1
 window.titlebar.padding.height: 7
 window.active.border.color: #304e58
 window.inactive.border.color: #87959c
 window.active.title.bg.color: #304e58
-window.inactive.title.bg.color: #e5eaec
+window.inactive.title.bg.color: #edf0f1
 window.active.label.text.color: #ffffff
-window.inactive.label.text.color: #303d43
+window.inactive.label.text.color: #52616b
 window.active.button.unpressed.image.color: #ffffff
-window.inactive.button.unpressed.image.color: #303d43
+window.inactive.button.unpressed.image.color: #52616b
 menu.border.color: #87959c
 menu.items.bg.color: #ffffff
 menu.items.text.color: #202a30

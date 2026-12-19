@@ -167,7 +167,7 @@ class Session(Gtk.Application):
                 self.set_background()
                 self.theme_programs()
                 config = Path(GLib.get_user_config_dir())
-                for name, folder in (("foot.ini", "foot"), ("fuzzel.ini", "fuzzel")):
+                for name, folder in (("foot.ini", "foot"),):
                     try:
                         seed(HERE / name, config / folder / name)
                     except OSError:

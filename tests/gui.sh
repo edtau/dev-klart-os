@@ -8,6 +8,18 @@ printf 'XDG_DOCUMENTS_DIR="$HOME/Dokument"\nXDG_PICTURES_DIR="$HOME/Bilder"\nXDG
 echo 'KLART' > "$HOME/Läs mig.txt"
 function photo() { sleep 1; grim "evidence/$1.png"; }
 function state() { python3 -B tests/window_state.py "$1" "$2"; }
+# Every option KLART gives fuzzel and swaylock must exist in Debian's versions.
+python3 - <<'PY'
+import subprocess, sys
+sys.path.insert(0, "desktop")
+import palette
+for program, args in (("fuzzel", palette.fuzzel_args(True, "Sök", "x")), ("swaylock", palette.swaylock_args())):
+    shown = subprocess.run([program, "--help"], capture_output=True, text=True)
+    text = shown.stdout + shown.stderr
+    missing = [a for a in args if a.startswith("--") and a not in text]
+    assert not missing, (program, missing)
+print("PASS fuzzel and swaylock know every option in palette.py")
+PY
 swaybg -i "$KLART_SOURCE/desktop/gryning.png" -m fill &
 backdrop=$!
 python3 -B tests/gui_bench.py previous 0.3

@@ -13,6 +13,7 @@ from gi.repository import Gtk, Gdk, GLib, Pango
 # Focus mode groups windows by app id, so every KLART window shares this one.
 GLib.set_prgname("se.klart.Workspace")
 from model import Preferences, app_environment
+import palette
 
 HERE = Path(__file__).resolve().parent
 HOME = Path.home()
@@ -20,15 +21,11 @@ POOL = ThreadPoolExecutor(max_workers=4, thread_name_prefix="klart")
 PREFS = Preferences(Path(GLib.get_user_config_dir()) / "klart/preferences.json")
 P = PREFS.values
 CSS = Gtk.CssProvider()
-LIGHT = "#ffffff #202a30 #dce1e3 #52616b #f6f8f8 #edf0f1 #dfeaed #274e5b #627179 #376472"
-DARK = "#1c2226 #ecf0f1 #384349 #b3c0c6 #222b30 #182025 #344a52 #b9dbe4 #a6b3b8 #97c5d1"
 
 
 def style():
-    colors = zip("paper ink line muted panel tabs sel accent dim mark".split(),
-                 (DARK if P["dark"] else LIGHT).split())
-    data = "".join(f"@define-color {key} {value};\n" for key, value in colors)
-    CSS.load_from_data((data + "@define-color nav #304e58;\n" + (HERE / "klart.css").read_text()).encode())
+    data = "".join(f"@define-color {key} {value};\n" for key, value in palette.colors(P["dark"]).items())
+    CSS.load_from_data((data + f"@define-color nav {palette.NAV};\n" + (HERE / "klart.css").read_text()).encode())
     Gtk.Settings.get_default().set_property("gtk-enable-animations", P["motion"])
 
 
