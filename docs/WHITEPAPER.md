@@ -1,6 +1,6 @@
 # KLART OS
 
-**Whitepaper · 0.1 · 17 december 2026**  
+**Whitepaper · 0.2 · 19 december 2026**  
 Debian 13 (trixie) · amd64 · Utvecklingsversion
 
 ## 1. Ett skrivbord för koncentration
@@ -34,9 +34,9 @@ En startbar live-ISO med Debian Installer är första milstolpen. Dokumentet ski
 
 Super + Space öppnar listan över det aktiva fönstret. Enter väljer en träff. Escape avbryter utan att öppna något. Program startas via sina registrerade skrivbordsposter. Filnamn skickas som argument. Fritext körs aldrig som ett skalkommando.
 
-### Ett första genomförande
+### Genomförande i 0.5
 
-Startprogrammet hämtar program från GIO och presenterar val i Fuzzel. Det söker i hemkatalogen till begränsat djup, hoppar över dolda objekt och symboliska länkar och har en budget på 2 000 räknade poster. Avlägsna filer kan därför saknas. En stor katalog kan ändå ge lång väntan.
+Startprogrammet visar åtgärder, inställningar och program först och filnamn sist. Filnamnen läses ur ett lokalt index som skrivbordet bygger vid start och uppdaterar när namn ändras i valda mappar. Bara namn sparas, aldrig innehåll.
 
 | Exempel | Önskat resultat |
 |---|---|
@@ -47,7 +47,7 @@ Startprogrammet hämtar program från GIO och presenterar val i Fuzzel. Det sök
 
 ### Nästa förbättring
 
-Visa program och inställningar innan filsökningen börjar. Lägg filnamn i ett lokalt, händelsestyrt index med valbara mappar. Avbryt gamla frågor när nästa tecken skrivs. Indexera inte innehåll som standard.
+Mät svarstiden på referensdatorn enligt kapitel 8. Följ flyttbara medier och nätverksmappar utan att vänta på dem. Visa i sökrutan när indexet byggs om.
 
 ## 3. Två mappar och en terminal
 
@@ -77,7 +77,7 @@ Sök ligger först. Nätverk och ljud är genvägar. CPU, minne och temperatur h
 
 ### Minimering
 
-Målet är en stillbild med titel för varje minimerat fönster. Placera dem uppifrån och ned i kolumner. Ett klick återställer fönstret. Vid återställning eller stängning försvinner bilden. Grundläget i prototypen använder Alt + Tab.
+Minimerade fönster visas som textknappar som ett klick återställer. Titlarna kan döljas. Målet är en stillbild per fönster i kolumner uppifrån och ned. Vid återställning eller stängning försvinner bilden.
 
 *Systemmeny och sök med diagnostik utanför huvudmenyn. Se designskissen i PDF-versionen.*
 
@@ -125,11 +125,11 @@ Vid lokal inloggning på första textkonsolen startar profilen labwc för en van
 | Grafik | Wayland, labwc, Xwayland för äldre program. |
 | Nät och ljud | NetworkManager, PipeWire och WirePlumber. |
 | Språk | Svenskt tangentbord och svensk livesession. |
-| Programvara | Debian main och non-free-firmware för hårdvara. |
+| Programvara | Debian main, contrib för VICE och non-free-firmware. |
 
-### Testa den egna utforskaren separat
+### Prova utforskaren mot Thunar
 
-En framtida implementation i Rust och GTK4 ska kunna provas mot samma filsamling som Thunar. Mät första synliga filrad, tangentrespons vid pågående läsning och avbrott av nätverksanrop innan ett byte.
+KLART har en egen utforskare i GTK. Den ska provas mot samma filsamling som Thunar. Mät första synliga filrad, tangentrespons vid pågående läsning och avbrott av nätverksanrop innan Thunar tas bort.
 
 ## 7. Från källkod till installerad disk
 
@@ -152,11 +152,11 @@ Starta installationsvalet i samma ISO:s startmeny. Debian Installer i live-läge
 
 ### Krav för nedladdning
 
-En byggartefakt är en testkandidat. Bifoga SHA-256, Git-revision, paketlista och provprotokoll. Lägg ut en beständig version i GitHub Releases först när installationsprov, återstart och kända begränsningar har granskats.
+Varje grönt bygge blir en privat förhandsversion i GitHub Releases med SHA-256, Git-revision, paketlista och licensförteckning. En utgåva kräver dessutom signerad kontrollsumma, kända begränsningar och prov på fysisk dator.
 
 ## 8. Snabbhet som går att mäta
 
-**Värdena nedan är designmål. De är inte uppmätta egenskaper hos ett färdigt system.**
+**Värdena nedan är designmål för referensdatorn. CI mäter samma moment i en virtuell maskin vid varje bygge, som trend och inte som godkännande.**
 
 ### Mät samma arbetsmoment
 
@@ -205,13 +205,13 @@ Förlorade filer, obehörig åtkomst, en låst livesession, utebliven diskstart 
 
 **Varje etapp har ett konkret slutprov. Källkod, funktion och utgiven ISO får egna statusmarkeringar i projektet.**
 
-### Första etappen
+### Läget i 0.5
 
-Förvaret innehåller recept, tangentbindningar, lokal sökning, en snabbanteckning och testkod. Den här versionen dokumenterar utvecklingsläget. För att godkänna basen behövs en grön bygglogg och start från den producerade ISO-filen.
+Etapp A till C provas i virtuell maskin vid varje bygge: ISO i BIOS och UEFI, installation, omstart utan ISO och tangentbordsflöde. Etapp D väntar på fysisk dator. Etapp E kräver signerad kontrollsumma och verifierad hämtning.
 
-### Andra etappen
+### Tillägg efter basen
 
-När installationen fungerar granskas fokusläge, miniatyrbilder och sökindex var för sig. Utvärdera en egen utforskare efter att standardverktygen har gett en jämförbar baslinje. Standardinstallationen ska kunna fungera utan AI-tjänster.
+Utöver grunden finns filindex, retrospel med spelfönstret emu, fyra bakgrunder och signerade uppdateringar via GitHub. Miniatyrbilder och ett eget utseende för spelfönstret återstår. Allt fungerar utan AI-tjänster.
 
 | Etapp | Beslutspunkt |
 |---|---|

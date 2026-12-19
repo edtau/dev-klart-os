@@ -154,6 +154,30 @@ def program_style(command):
     os.environ.update(app_environment(command, preferences()))
 
 
+def search_entries():
+    """Everything Super + Space lists, in order. klart-matning times this function."""
+    from gi.repository import Gio
+    entries = SETTINGS.copy()
+    entries["Snabbanteckning"] = ("klart", "scratch")
+    entries["Utforskaren"] = ("klart", "files")
+    entries["Inställningar"] = ("klart", "settings")
+    entries["Arbetslayout"] = ("klart", "layout")
+    entries["Bildvisare · Ristretto"] = ("ristretto",)
+    entries["Videospelare · mpv"] = ("mpv", "--player-operation-mode=pseudo-gui", "--idle=yes")
+    entries["Terminal"] = ("foot",)
+    entries["Anteckningar"] = ("klart", "notes")
+    entries["Skriv dokument · Writer"] = ("klart", "writer")
+    entries["Kalkylblad · Calc"] = ("klart", "calc")
+    apps = {}
+    for app in Gio.AppInfo.get_all():
+        title = app.get_display_name()
+        if app.should_show() and title.isprintable() and app.get_id() not in HIDDEN:
+            apps.setdefault("Program · " + title, app)
+    entries.update(sorted(apps.items()))
+    entries.update(file_choices(Path.home(), preferences()))
+    return entries, apps
+
+
 def main(action):
     if action in ("desktop", "files", "settings", "apps", "focus", "layout"):
         return subprocess.call(["/usr/bin/python3", "-B", "/usr/share/klart/ui.py", action])
@@ -174,23 +198,7 @@ def main(action):
     entries = SETTINGS.copy()
     apps = {}
     if action == "search":
-        from gi.repository import Gio
-        entries["Snabbanteckning"] = ("klart", "scratch")
-        entries["Utforskaren"] = ("klart", "files")
-        entries["Inställningar"] = ("klart", "settings")
-        entries["Arbetslayout"] = ("klart", "layout")
-        entries["Bildvisare · Ristretto"] = ("ristretto",)
-        entries["Videospelare · mpv"] = ("mpv", "--player-operation-mode=pseudo-gui", "--idle=yes")
-        entries["Terminal"] = ("foot",)
-        entries["Anteckningar"] = ("klart", "notes")
-        entries["Skriv dokument · Writer"] = ("klart", "writer")
-        entries["Kalkylblad · Calc"] = ("klart", "calc")
-        for app in Gio.AppInfo.get_all():
-            title = app.get_display_name()
-            if app.should_show() and title.isprintable() and app.get_id() not in HIDDEN:
-                apps.setdefault("Program · " + title, app)
-        entries.update(sorted(apps.items()))
-        entries.update(file_choices(Path.home(), preferences()))
+        entries, apps = search_entries()
     elif action == "power":
         entries = POWER
     elif action != "settings":
@@ -213,4 +221,8 @@ def main(action):
 
 
 if __name__ == "__main__":
+    if sys.argv[1:2] == ["matning"]:
+        # Letters only, so a test can type it on any keyboard layout.
+        seconds = [a for a in sys.argv[2:3] if a.isdigit()]
+        os.execv("/usr/bin/klart-matning", ["klart-matning", *seconds])
     sys.exit(main(sys.argv[1] if len(sys.argv) == 2 else "search"))

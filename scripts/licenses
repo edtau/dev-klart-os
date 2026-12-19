@@ -1,0 +1,87 @@
+#!/usr/bin/python3
+"""Write a license inventory for the ISO from its dpkg status and copyright files.
+
+Usage: scripts/licenses STATUS DOCDIR > licenses.md
+DOCDIR holds usr/share/doc/<package>/copyright from the squashfs. Reads only, never runs anything.
+"""
+from collections import Counter
+from pathlib import Path
+import re
+import sys
+
+KNOWN = (("AGPL-3", r"\bAGPL"), ("LGPL-3", r"\bLGPL[- ]?(v)?3|Lesser General Public License.{0,40}version 3"),
+         ("LGPL-2.1", r"\bLGPL[- ]?(v)?2|Lesser General Public License.{0,40}version 2"),
+         ("GPL-3", r"\bGPL[- ]?(v)?3|General Public License.{0,40}version 3"),
+         ("GPL-2", r"\bGPL[- ]?(v)?2|General Public License.{0,40}version 2"),
+         ("MPL-2.0", r"\bMPL[- ]?2|Mozilla Public License"), ("Apache-2.0", r"Apache"),
+         ("BSD", r"\bBSD"), ("MIT/Expat", r"\b(MIT|Expat)\b"), ("Zlib", r"\bZlib\b"),
+         ("ISC", r"\bISC\b"), ("Artistic", r"Artistic"), ("Public domain", r"public[- ]domain"),
+         ("CC-BY-SA", r"CC-BY-SA|Creative Commons"), ("OFL", r"\bOFL\b|Open Font License"))
+
+
+def packages(status):
+    """name -> (version, area) for installed packages."""
+    found = {}
+    for block in status.split("\n\n"):
+        fields = dict(re.findall(r"^([A-Za-z-]+): (.*)$", block, re.M))
+        if fields.get("Package") and "installed" in fields.get("Status", "installed"):
+            section = fields.get("Section", "")
+            area = section.split("/")[0] if "/" in section else "main"
+            found[fields["Package"]] = (fields.get("Version", "?"), area)
+    return found
+
+
+def licenses(text):
+    """Short license names. DEP-5 License fields first, otherwise well-known phrases."""
+    if text is None:
+        return ["copyright-fil saknas"]
+    names = []
+    if text.startswith("Format:"):
+        for value in re.findall(r"^License: *([^\n]+)", text, re.M):
+            for part in re.split(r"\s+(?:or|and)\s+|\s*[|,]\s*", value.strip()):
+                part = part.strip("() ")
+                if part and part not in names and len(part) < 40:
+                    names.append(part)
+    if not names:
+        names = [name for name, pattern in KNOWN if re.search(pattern, text, re.I)]
+    return names or ["se copyright-filen"]
+
+
+def main(status_path, docdir):
+    status = Path(status_path).read_text(errors="replace")
+    pkgs = packages(status)
+    rows, counts, areas = [], Counter(), Counter()
+    for name in sorted(pkgs):
+        version, area = pkgs[name]
+        path = Path(docdir) / "usr/share/doc" / name / "copyright"
+        text = path.read_text(errors="replace") if path.is_file() else None
+        found = licenses(text)
+        rows.append((name, version, area, found))
+        counts.update(found)
+        areas[area] += 1
+    out = ["# Licenser i KLART OS", "",
+           f"Förteckningen bygger på dpkg-status och `/usr/share/doc/*/copyright` i ISO:ns rotavbildning. "
+           f"{len(rows)} paket. Licensnamnen är förkortningar ur copyright-filerna och ersätter inte dem.", "",
+           "## Delar av Debian", "", "| Del | Paket |", "|---|---|"]
+    out += [f"| {area} | {n} |" for area, n in sorted(areas.items())]
+    out += ["", "`contrib` är fri programvara som behöver något ofritt för att fungera, till exempel VICE som kräver "
+            "Commodores ROM-filer. `non-free-firmware` är fast programvara för hårdvara som får spridas men inte är fri.", ""]
+    for area in ("contrib", "non-free-firmware", "non-free"):
+        names = [r[0] for r in rows if r[2] == area]
+        if names:
+            out += [f"### {area}", "", ", ".join(names), ""]
+    out += ["## Vanligaste licenserna", "", "| Licens | Paket |", "|---|---|"]
+    out += [f"| {name} | {n} |" for name, n in counts.most_common(20)]
+    out += ["", "## KLART:s egna delar", "",
+            "| Del | Licens |", "|---|---|",
+            "| KLART:s källkod (klart-desktop) | Ingen licens vald än. Se kända begränsningar. |",
+            "| emu (vendor/emu) | MIT enligt pyproject.toml |",
+            "| Bakgrunderna Kväll, Natt och Fjäll | Ritade av scripts/make-wallpapers, fria att använda |",
+            "| Bakgrunden Gryning | Ursprung och licens ej dokumenterade |", "",
+            "## Alla paket", "", "| Paket | Version | Del | Licenser |", "|---|---|---|---|"]
+    out += [f"| {n} | {v} | {a} | {', '.join(l)} |" for n, v, a, l in rows]
+    print("\n".join(out))
+
+
+if __name__ == "__main__":
+    main(*sys.argv[1:3])

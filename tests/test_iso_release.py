@@ -28,7 +28,7 @@ case "$1 $2" in
   'release create')
     test "$3" = iso-18
     mkdir "$STORE"
-    cp "${@: -5}" "$STORE/" ;;
+    cp "${@: -6}" "$STORE/" ;;
   'release download')
     test "$3" = iso-18
     cp "$STORE"/* "$7/" ;;
@@ -45,6 +45,7 @@ esac
         (d/"SHA256SUMS").write_text(hashlib.sha256(self.data).hexdigest()+"  "+ISO+"\n")
         (d/"build.txt").write_text("git=" + self.env["GITHUB_SHA"] + "\n")
         (d/"packages.status").write_text("test")
+        (d/"licenses.md").write_text("# Licenser")
         self.script("publish-iso").check_returncode()
 
     def script(self, name, *args):

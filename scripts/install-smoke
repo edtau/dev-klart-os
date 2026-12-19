@@ -72,7 +72,7 @@ def test_answers(password, uefi=False):
 
 
 def type_line(channel, text):
-    for key in [*text, "ret"]:
+    for key in [{" ": "spc"}.get(c, c) for c in text] + ["ret"]:
         SMOKE["qmp"](channel, "send-key", keys=[{"type": "qcode", "data": key}],
                      **{"hold-time": 50})
         time.sleep(.15)
@@ -109,6 +109,35 @@ def expect_console(stream, token, timeout):
             raise RuntimeError(f"Recovery script failed at line {int(failure[1])}")
         if token in tail:
             return
+
+
+def metric(name, value):
+    line = f"METRIC {name} {value}"
+    print(line, flush=True)
+    summary = os.environ.get("GITHUB_STEP_SUMMARY")
+    if summary:
+        with open(summary, "a", encoding="utf-8") as out:
+            out.write(f"- `{name}` {value}\n")
+
+
+def read_metrics(proc):
+    """The guest's own measurement file from klart matning. Only METRIC lines are kept."""
+    proc.stdin.write(b'cat "$HOME/.cache/klart/matning.txt"; echo KLART_METRICS_END\n')
+    deadline, data = time.monotonic() + 20, b""
+    while time.monotonic() < deadline and data.count(b"KLART_METRICS_END") < 2:
+        if select.select([proc.stdout], [], [], 1)[0]:
+            chunk = os.read(proc.stdout.fileno(), 4096)
+            if not chunk:
+                break
+            data += chunk
+    found = 0
+    for line in data.decode(errors="replace").splitlines():
+        parts = line.strip().split(" ", 2)
+        if len(parts) == 3 and parts[0] == "METRIC" and re.fullmatch(r"[a-z0-9_]+", parts[1]):
+            metric("vm_" + parts[1], parts[2][:200])
+            found += 1
+    if not found:
+        raise RuntimeError("klart matning saved no measurements")
 
 
 def read_note(proc, password):
@@ -148,6 +177,7 @@ def verify_second_boot(work, password, uefi, recovery=False):
                           bufsize=0) as proc:
         try:
             read_note(proc, password)
+            read_metrics(proc)
             if recovery:
                 recover_guest(proc, password)
             else:
@@ -184,6 +214,11 @@ def desktop_login(work, password):
             for view in ("workspace", "focus", "workspace-restored"):
                 shutil.copyfile(work / (view + ".ppm"), target / (view + ".ppm"))
             SMOKE["print_preview"](target / "workspace-restored.ppm")
+            # Whitepaper chapter 8 in the installed guest: search list, then 30 quiet seconds.
+            SMOKE["qmp"](channel, "human-monitor-command", **{"command-line": "sendkey meta_l-t"})
+            time.sleep(6)
+            type_line(channel, "klart matning 30")
+            time.sleep(75)
             save_note_and_shutdown(channel)
             print("PASS installed VT1 login, terminal, search, workspace, focus and restore")
 
@@ -210,16 +245,18 @@ def vm_args(iso=None, uefi=False):
 def run_guest(work, iso=None, timeout=600, *, password=None, uefi=False):
     log = work / "serial.log"
     log.unlink(missing_ok=True)
+    started = time.monotonic()
     proc = subprocess.Popen(vm_args(iso, uefi), cwd=work)
     deadline = time.monotonic() + timeout
     output = b""
     try:
         while time.monotonic() < deadline:
-            time.sleep(3)
+            time.sleep(1 if iso is None else 3)
             if log.is_file():
                 output = log.read_bytes()
             if iso is None and b"login:" in output:
                 print("Disk-only boot reached the login prompt.", flush=True)
+                metric("vm_diskstart_till_inloggning_s", f"{time.monotonic() - started:.0f}")
                 if password:
                     desktop_login(work, password)
                     if proc.wait(timeout=90) != 0:

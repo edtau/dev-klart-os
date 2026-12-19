@@ -24,9 +24,17 @@ for path in usr/bin/libreoffice usr/lib/libreoffice/share/registry/klart.xcd \
   usr/bin/klart-hardware usr/sbin/klart-update usr/lib/systemd/system/klart-update.{timer,service} \
   usr/bin/{ristretto,mpv,bluetoothctl,blueman-manager,system-config-printer,lpstat} \
   usr/share/applications/{labwc-mimeapps.list,org.xfce.ristretto.desktop,mpv.desktop} \
-  usr/bin/labwc usr/bin/foot usr/bin/klart usr/share/klart/ui.py usr/share/klart/model.py usr/share/klart/findex.py usr/share/klart/retro.py usr/bin/klart-spela usr/share/mime/packages/klart-retro.xml usr/share/applications/klart-spela.desktop usr/bin/emu usr/share/applications/klart-spel.desktop usr/share/klart/vendor/emu/emu/cli.py usr/share/klart/vendor/emu/emu/ui/gtk.py usr/bin/{fs-uae,x64sc,dosbox-x,retroarch,stella} usr/games/blastem usr/lib/x86_64-linux-gnu/libretro/{nestopia,bsnes_mercury_balanced,gambatte,mgba}_libretro.so usr/share/klart/klart.css usr/share/klart/gryning.png usr/share/klart/wallpapers.py usr/share/klart/kvall.jpg usr/share/klart/natt.jpg usr/share/klart/fjall.jpg etc/xdg/labwc/rc.xml etc/profile.d/klart.sh; do
+  usr/bin/labwc usr/bin/foot usr/bin/klart usr/share/klart/ui.py usr/share/klart/model.py usr/share/klart/findex.py usr/share/klart/retro.py usr/bin/klart-spela usr/share/mime/packages/klart-retro.xml usr/share/applications/klart-spela.desktop usr/bin/emu usr/share/applications/klart-spel.desktop usr/share/klart/vendor/emu/emu/cli.py usr/share/klart/vendor/emu/emu/ui/gtk.py usr/bin/{fs-uae,x64sc,dosbox-x,retroarch,stella} usr/games/blastem usr/lib/x86_64-linux-gnu/libretro/{nestopia,bsnes_mercury_balanced,gambatte,mgba}_libretro.so usr/share/klart/klart.css usr/share/klart/gryning.png usr/share/klart/wallpapers.py usr/share/klart/matning.py usr/bin/klart-matning usr/share/klart/kvall.jpg usr/share/klart/natt.jpg usr/share/klart/fjall.jpg etc/xdg/labwc/rc.xml etc/profile.d/klart.sh; do
   grep -Fxq "squashfs-root/$path" "$tmp/list"
 done
+if [[ -n ${3:-} ]]; then
+  # Copyright files only, for the license inventory. Symlinked doc folders are listed as missing.
+  grep -E '^squashfs-root/usr/share/doc/[^/]+/copyright$' "$tmp/list" | sed 's|^squashfs-root/||' > "$tmp/want"
+  unsquashfs -no-progress -q -d "$tmp/doc" -ef "$tmp/want" "$tmp/root.sfs" > /dev/null
+  unsquashfs -cat "$tmp/root.sfs" var/lib/dpkg/status > "$tmp/status"
+  python3 "$(dirname "$0")/licenses" "$tmp/status" "$tmp/doc" > "$3"
+  grep -q '^## Alla paket' "$3"
+fi
 if [[ -n ${2:-} ]]; then
   unsquashfs -cat "$tmp/root.sfs" var/lib/dpkg/status > "$2"
   for package in klart-desktop hunspell-sv firefox-esr-l10n-sv-se bluez blueman libspa-0.2-bluetooth cups cups-filters system-config-printer mpv ristretto dpkg-repack libreoffice-writer libreoffice-calc libreoffice-gtk3 libreoffice-l10n-sv libreoffice-style-sifr fs-uae vice dosbox-x retroarch libretro-nestopia blastem stella; do

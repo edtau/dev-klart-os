@@ -8,7 +8,7 @@ dir=$(mktemp -d)
 trap 'rm -rf "$dir"' EXIT
 [[ $GITHUB_REF == refs/heads/main && $GITHUB_RUN_NUMBER =~ ^[0-9]+$ ]]
 [[ $(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha) == "$GITHUB_SHA" ]]
-for file in "dist/$iso" dist/build.txt dist/SHA256SUMS dist/packages.status; do test -s "$file"; done
+for file in "dist/$iso" dist/build.txt dist/SHA256SUMS dist/packages.status dist/licenses.md; do test -s "$file"; done
 grep -Fx "git=$GITHUB_SHA" dist/build.txt
 (cd dist && sha256sum -c SHA256SUMS)
 split -n 2 --numeric-suffixes=1 -a 3 "dist/$iso" "$dir/$iso."
@@ -28,15 +28,23 @@ cat "$dir/$iso.001" "$dir/$iso.002" | cmp - "dist/$iso"
   echo "cmd /c copy /b $iso.001+$iso.002 $iso"
   echo "Get-FileHash ./$iso -Algorithm SHA256"
   echo '~~~'
-  echo 'Jämför kontrollsumman med raden nedan. Prova endast i en virtuell maskin.'
+  echo 'Jämför kontrollsumman med raden nedan. Installationsvalet raderar den disk du väljer: använd en dator eller disk utan viktiga data.'
   echo '~~~text'
   cat dist/build.txt dist/SHA256SUMS
   echo '~~~'
+  if test -s dist/SHA256SUMS.asc; then
+    echo "Kontrollsumman är signerad med KLART:s nyckel $(cat dist/fingerprint.txt). Kontrollera med:"
+    echo '~~~sh'
+    echo 'gpg --no-default-keyring --keyring ./klart.gpg --verify SHA256SUMS.asc SHA256SUMS'
+    echo '~~~'
+  fi
+  echo "Paket och licenser: \`packages.status\` och \`licenses.md\`. [Kända begränsningar]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/blob/$GITHUB_SHA/docs/BEGRANSNINGAR.md) · [Installationsguide]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/blob/$GITHUB_SHA/docs/INSTALLERA.md)"
   echo "[Bygglogg]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID) · [Separata tester efter publicering]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/commit/$GITHUB_SHA/checks)"
 } > "$dir/notes"
 gh release create "$tag" -R "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
   --prerelease --latest=false --title "KLART OS $version · Bygge $GITHUB_RUN_NUMBER" \
-  --notes-file "$dir/notes" "$dir/$iso.001" "$dir/$iso.002" dist/SHA256SUMS dist/build.txt dist/packages.status
+  --notes-file "$dir/notes" "$dir/$iso.001" "$dir/$iso.002" dist/SHA256SUMS dist/build.txt dist/packages.status dist/licenses.md \
+  $(test -s dist/SHA256SUMS.asc && echo dist/SHA256SUMS.asc dist/klart.gpg)
 {
   echo "## [KLART OS $version · Hämta bygge $GITHUB_RUN_NUMBER]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/tag/$tag)"
   cat "$dir/notes"

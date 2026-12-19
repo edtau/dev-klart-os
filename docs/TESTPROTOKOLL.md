@@ -103,3 +103,18 @@ I den svenska livegästen med BIOS öppnar provet ett nytt filfönster, växlar 
 [Separat programprov](../.github/workflows/apps.yml) startar Labwc på en virtuell skärm och använder muspekare och kortkommandon för att kontrollera flikar, delning, sökning, redigerare och webbläsare med en lokal testsida.
 
 Vid fel i enbart BIOS-provet kan en ändring som redan startar QEMU Live på main använda `[test-bios]` i commit-meddelandet. Detta kör om BIOS med senaste lyckade huvudgrensbygge. Kontrollera alltid artefaktnamn, revision och kontrollsumma. `[test-iso]` kör hela matrisen. När en ny ISO blir klar körs samtliga fyra prov automatiskt.
+
+## Mätning på riktig dator
+
+Starta live eller installerat system. Stäng andra program, öppna en terminal med Super + T och kör:
+
+```sh
+klart matning
+```
+
+Verktyget mäter hur lång tid det tar att bygga listan för Super + Mellanslag, fem uppvärmningar och 30 mätningar, med median och 95:e percentilen. Det vilar sedan i 60 sekunder och mäter använt minne (MemTotal minus MemAvailable) och CPU över alla kärnor. Ange en annan vilotid med `klart matning 300`. Resultatet sparas i `~/.cache/klart/matning.txt`. För in värdena här tillsammans med datorns modell, processor, grafikkort och om systemet var live eller installerat.
+
+| Dator | Läge | Sök median / P95 | Minne i tomgång | CPU i tomgång | Start |
+|---|---|---|---|---|---|
+| | | | | | |
+

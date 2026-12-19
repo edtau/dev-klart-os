@@ -38,8 +38,8 @@
     "En enda tangentkombination ska räcka för att börja leta efter ett program, en fil eller en inställning.",
     "Sökning som bevarar fokus",
     "Super + Space öppnar listan över det aktiva fönstret. Enter väljer en träff. Escape avbryter utan att öppna något. Program startas via sina registrerade skrivbordsposter. Filnamn skickas som argument. Fritext körs aldrig som ett skalkommando.",
-    "Ett första genomförande",
-    "Startprogrammet hämtar program från GIO och presenterar val i Fuzzel. Det söker i hemkatalogen till begränsat djup, hoppar över dolda objekt och symboliska länkar och har en budget på 2 000 räknade poster. Avlägsna filer kan därför saknas. En stor katalog kan ändå ge lång väntan.",
+    "Genomförande i 0.5",
+    "Startprogrammet visar åtgärder, inställningar och program först och filnamn sist. Filnamnen läses ur ett lokalt index som skrivbordet bygger vid start och uppdaterar när namn ändras i valda mappar. Bara namn sparas, aldrig innehåll.",
     [
       [
         "Exempel",
@@ -63,7 +63,7 @@
       ]
     ],
     "Nästa förbättring",
-    "Visa program och inställningar innan filsökningen börjar. Lägg filnamn i ett lokalt, händelsestyrt index med valbara mappar. Avbryt gamla frågor när nästa tecken skrivs. Indexera inte innehåll som standard."
+    "Mät svarstiden på referensdatorn enligt kapitel 8. Följ flyttbara medier och nätverksmappar utan att vänta på dem. Visa i sökrutan när indexet byggs om."
   ],
   [
     "Fönster",
@@ -84,7 +84,7 @@
     "Systemmenyn",
     "Sök ligger först. Nätverk och ljud är genvägar. CPU, minne och temperatur hör till diagnostik. Första versionen öppnar top för processer och minne. Temperatur och dynamiska värden för batteri, ljus och ljud kräver ytterligare integration.",
     "Minimering",
-    "Målet är en stillbild med titel för varje minimerat fönster. Placera dem uppifrån och ned i kolumner. Ett klick återställer fönstret. Vid återställning eller stängning försvinner bilden. Grundläget i prototypen använder Alt + Tab.",
+    "Minimerade fönster visas som textknappar som ett klick återställer. Titlarna kan döljas. Målet är en stillbild per fönster i kolumner uppifrån och ned. Vid återställning eller stängning försvinner bilden.",
     "menu",
     "Skyddade fönster",
     "En miniatyr kan röja innehåll. Erbjud enbart ikon för valda appar, rensa bilder vid låsning och håll dem i arbetsminnet. Testa först om kompositören kan leverera en bild vid rätt tidpunkt utan kontinuerlig skärminspelning."
@@ -149,11 +149,11 @@
       ],
       [
         "Programvara",
-        "Debian main och non-free-firmware för hårdvara."
+        "Debian main, contrib för VICE och non-free-firmware."
       ]
     ],
-    "Testa den egna utforskaren separat",
-    "En framtida implementation i Rust och GTK4 ska kunna provas mot samma filsamling som Thunar. Mät första synliga filrad, tangentrespons vid pågående läsning och avbrott av nätverksanrop innan ett byte."
+    "Prova utforskaren mot Thunar",
+    "KLART har en egen utforskare i GTK. Den ska provas mot samma filsamling som Thunar. Mät första synliga filrad, tangentrespons vid pågående läsning och avbrott av nätverksanrop innan Thunar tas bort."
   ],
   [
     "Installation",
@@ -186,12 +186,12 @@
       ]
     ],
     "Krav för nedladdning",
-    "En byggartefakt är en testkandidat. Bifoga SHA-256, Git-revision, paketlista och provprotokoll. Lägg ut en beständig version i GitHub Releases först när installationsprov, återstart och kända begränsningar har granskats."
+    "Varje grönt bygge blir en privat förhandsversion i GitHub Releases med SHA-256, Git-revision, paketlista och licensförteckning. En utgåva kräver dessutom signerad kontrollsumma, kända begränsningar och prov på fysisk dator."
   ],
   [
     "Provning",
     "Snabbhet som går att mäta",
-    "Värdena nedan är designmål. De är inte uppmätta egenskaper hos ett färdigt system.",
+    "Värdena nedan är designmål för referensdatorn. CI mäter samma moment i en virtuell maskin vid varje bygge, som trend och inte som godkännande.",
     "Mät samma arbetsmoment",
     "Använd samma maskin, skärmskalning, strömläge, filuppsättning och programversioner. Mät från tangenttryck till första användbara bildruta. Separera kallstart från varmstart och live-USB från installerad SSD.",
     "Representativa försök",
@@ -262,10 +262,10 @@
     "Leveransplan",
     "Vad som räknas som klart",
     "Varje etapp har ett konkret slutprov. Källkod, funktion och utgiven ISO får egna statusmarkeringar i projektet.",
-    "Första etappen",
-    "Förvaret innehåller recept, tangentbindningar, lokal sökning, en snabbanteckning och testkod. Den här versionen dokumenterar utvecklingsläget. För att godkänna basen behövs en grön bygglogg och start från den producerade ISO-filen.",
-    "Andra etappen",
-    "När installationen fungerar granskas fokusläge, miniatyrbilder och sökindex var för sig. Utvärdera en egen utforskare efter att standardverktygen har gett en jämförbar baslinje. Standardinstallationen ska kunna fungera utan AI-tjänster.",
+    "Läget i 0.5",
+    "Etapp A till C provas i virtuell maskin vid varje bygge: ISO i BIOS och UEFI, installation, omstart utan ISO och tangentbordsflöde. Etapp D väntar på fysisk dator. Etapp E kräver signerad kontrollsumma och verifierad hämtning.",
+    "Tillägg efter basen",
+    "Utöver grunden finns filindex, retrospel med spelfönstret emu, fyra bakgrunder och signerade uppdateringar via GitHub. Miniatyrbilder och ett eget utseende för spelfönstret återstår. Allt fungerar utan AI-tjänster.",
     [
       [
         "Etapp",

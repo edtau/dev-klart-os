@@ -1,0 +1,45 @@
+#!/usr/bin/python3
+"""Show the guest measurements of the latest QEMU Live runs on main as a table.
+
+Needs gh logged in with read access to the repository. Usage: scripts/metrics-trend [ANTAL]
+"""
+import json
+import re
+import subprocess
+import sys
+
+REPO = "edtau/dev-klart-os"
+COLUMNS = ("vm_diskstart_till_inloggning_s", "vm_sok_median_ms", "vm_sok_p95_ms", "vm_sok_traffar",
+           "vm_tomgang_minne_mib", "vm_tomgang_cpu_procent")
+
+
+def gh(path, raw=False):
+    out = subprocess.run(["gh", "api", path], capture_output=True, text=True, check=True).stdout
+    return out if raw else json.loads(out)
+
+
+def metrics(log):
+    found = {}
+    for line in log.splitlines():
+        match = re.search(r"METRIC (vm_[a-z0-9_]+) (\S+)", line)
+        if match:
+            found.setdefault(match[1], match[2])
+    return found
+
+
+def main(count):
+    runs = gh(f"repos/{REPO}/actions/workflows/smoke.yml/runs?branch=main&status=success&per_page={count}")
+    print("| Körning | Commit | " + " | ".join(c[3:] for c in COLUMNS) + " |")
+    print("|" + "---|" * (len(COLUMNS) + 2))
+    for run in runs["workflow_runs"]:
+        jobs = gh(f"repos/{REPO}/actions/runs/{run['id']}/jobs")["jobs"]
+        job = next((j for j in jobs if j["name"] == "boot (install)"), None)
+        if not job:
+            continue
+        found = metrics(gh(f"repos/{REPO}/actions/jobs/{job['id']}/logs", raw=True))
+        if found:
+            print(f"| {run['run_number']} | {run['head_sha'][:7]} | " + " | ".join(found.get(c, "–") for c in COLUMNS) + " |")
+
+
+if __name__ == "__main__":
+    main(int(sys.argv[1]) if len(sys.argv) > 1 else 10)

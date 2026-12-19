@@ -1,0 +1,19 @@
+#!/bin/bash
+# Sign dist/SHA256SUMS with the KLART key, the same key as the update channel.
+# Without the secret nothing is signed and the release says so by leaving the signature out.
+set -euo pipefail
+if [[ -z ${KLART_SIGNING_KEY:-} ]]; then
+  echo "::notice::Ingen signeringsnyckel. Kontrollsumman signeras inte. Se docs/UPPDATERING.md."
+  exit 0
+fi
+[[ ${KLART_SIGNING_FINGERPRINT:-} =~ ^[0-9A-F]{40}$ ]] || { echo "KLART_SIGNING_FINGERPRINT saknas eller är fel."; exit 1; }
+test -s dist/SHA256SUMS
+work=$(mktemp -d)
+export GNUPGHOME=$work
+trap 'gpgconf --kill all 2>/dev/null || true; rm -rf "$work"' EXIT
+gpg --batch --quiet --import <<< "$KLART_SIGNING_KEY"
+gpg --batch --yes --local-user "$KLART_SIGNING_FINGERPRINT" --armor --detach-sign \
+  --output dist/SHA256SUMS.asc dist/SHA256SUMS
+gpg --batch --export "$KLART_SIGNING_FINGERPRINT" > dist/klart.gpg
+echo "$KLART_SIGNING_FINGERPRINT" > dist/fingerprint.txt
+gpg --no-default-keyring --keyring "$PWD/dist/klart.gpg" --verify dist/SHA256SUMS.asc dist/SHA256SUMS

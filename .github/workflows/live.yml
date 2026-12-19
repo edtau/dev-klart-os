@@ -38,6 +38,11 @@ jobs:
         run: |
           grep -Fx "git=$GITHUB_SHA" dist/build.txt
           (cd dist && sha256sum -c SHA256SUMS)
+      - name: Sign the checksum
+        env:
+          KLART_SIGNING_KEY: ${{ secrets.KLART_SIGNING_KEY }}
+          KLART_SIGNING_FINGERPRINT: ${{ vars.KLART_SIGNING_FINGERPRINT }}
+        run: bash scripts/sign-checksum
       - name: Publish verified private prerelease
         env:
           GH_TOKEN: ${{ github.token }}

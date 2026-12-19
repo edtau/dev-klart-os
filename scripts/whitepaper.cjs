@@ -10,7 +10,7 @@ function render(chapters) {
     ["Fuzzel", "https://manpages.debian.org/trixie/fuzzel/fuzzel.1.en.html"]
   ];
   const navy='113449',teal='076779',paper='F3F6F4',white='FFFFFF',ink='193746',muted='496573',red='F06743',pale='D6E8ED';
-  let md='# KLART OS\n\n**Whitepaper · 0.1 · 17 december 2026**  \nDebian 13 (trixie) · amd64 · Utvecklingsversion\n\n', streams=[], content='';
+  let md='# KLART OS\n\n**Whitepaper · 0.2 · 19 december 2026**  \nDebian 13 (trixie) · amd64 · Utvecklingsversion\n\n', streams=[], content='';
   const rgb=color=>color.match(/../g).map(x=>(parseInt(x,16)/255).toFixed(3)).join(' ');
   function box(x,y,w,h,c){content+=rgb(c)+' rg '+x+' '+(842-y-h)+' '+w+' '+h+' re f\n'}
   function width(s,z,b=false){
@@ -32,7 +32,7 @@ function render(chapters) {
     return y+step;
   }
   function footer(n){
-    box(44,794,507,1,'B8CBD0');text(44,814,'KLART OS     /     WHITEPAPER      0.1',9,muted,true);
+    box(44,794,507,1,'B8CBD0');text(44,814,'KLART OS     /     WHITEPAPER      0.2',9,muted,true);
     text(487,814,String(n).padStart(2,'0')+'   /   12',9,muted,true);
     streams.push(content);content='';
   }
@@ -59,14 +59,14 @@ function render(chapters) {
     }
   }
   box(0,0,595,842,navy);box(44,59,32,5,red);
-  text(44,98,'SYSTEMDESIGN     /     WHITEPAPER     0.1',10,pale,true);
+  text(44,98,'SYSTEMDESIGN     /     WHITEPAPER     0.2',10,pale,true);
   text(40,209,'KLART OS',75,white,true);
   text(44,260,'Ett Linuxskrivbord för koncentrerat arbete',19,white);
   text(44,303,'Från första tangenttryck till installerad dator',13,pale);
   desk(382,'cover');
   text(44,634,'DEBIAN 13     /     AMD64     /     WAYLAND     /     LABWC',11,white,true);
   text(44,679,'Design, teknik, provning och leveransplan',13,pale);
-  text(44,762,'17 december 2026',10,pale);text(381,762,'UTVECKLINGSVERSION',10,pale,true);
+  text(44,762,'19 december 2026',10,pale);text(381,762,'UTVECKLINGSVERSION',10,pale,true);
   streams.push(content);content='';
   chapters.forEach(([tag,title,lead,h1,a,h2,b,grid,h3,c],i)=>{
     const no=String(i+1).padStart(2,'0');

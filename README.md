@@ -4,11 +4,13 @@ Ett lokalt Linuxskrivbord för koncentrerat arbete. **Debian 13 (trixie) · amd6
 
 [Whitepaper](docs/WHITEPAPER.md) · [PDF, 12 sidor](docs/KLART_OS_Whitepaper.pdf) · [Checklista](CHECKLIST.md) · [Provprotokoll](docs/TESTPROTOKOLL.md) · [Byggloggar](https://github.com/edtau/dev-klart-os/actions/workflows/live.yml)
 
-## KLART OS 0.5 · Alfa 6
+## KLART OS 0.5 · Alfa 7
 
 **[Hämta ISO från GitHub Releases](https://github.com/edtau/dev-klart-os/releases)** · [Installationstester](https://github.com/edtau/dev-klart-os/actions/workflows/smoke.yml) · [Paketinventering](https://github.com/edtau/dev-klart-os/actions/workflows/inventory.yml) · [Återställning](https://github.com/edtau/dev-klart-os/actions/workflows/recovery-vm.yml)
 
 Logga in på GitHub och öppna körningen för den senaste ändringen på `main`. När den är grön finns förhandsversionen under **Releases**. Hämta båda ISO-delarna och `SHA256SUMS`. Sammanfattningen visar nedladdningslänk, Git-revision och ISO-filens SHA-256. Om bygget pågår, vänta på samma revision. [Bygge 16](docs/prov/16/README.md) är en separat, verifierad referens för 0.5.
+
+**Nytt i Alfa 7** är mätverktyget `klart matning`, en licensförteckning och signerad kontrollsumma i varje Release samt en [installationsguide](docs/INSTALLERA.md).
 
 **Nytt i Alfa 6** är fyra bakgrunder att välja mellan och **Använd som bakgrund** i Utforskaren. En egen bild kopieras in i KLART och kan vara PNG, JPEG eller WebP.
 
@@ -36,7 +38,7 @@ Utforskaren filtrerar befintliga rader när du skriver. [Provet med 2 000 filnam
 
 ## Prova i webbläsaren
 
-**[Öppna KLART OS i Codespaces](https://codespaces.new/edtau/dev-klart-os?quickstart=1)** · [Steg för steg](docs/MOLNTEST.md) · [Uppdatera installerat system](docs/UPPDATERING.md)
+**[Öppna KLART OS i Codespaces](https://codespaces.new/edtau/dev-klart-os?quickstart=1)** · [Steg för steg](docs/MOLNTEST.md) · [Installera](docs/INSTALLERA.md) · [Kända begränsningar](docs/BEGRANSNINGAR.md) · [Uppdatera installerat system](docs/UPPDATERING.md)
 
 Välj **Create codespace**, kör `make cloud-start` i terminalen och öppna privat port **6080** i en egen flik. Välj **Live system (amd64)**. Testa två utforskare och en terminal med knappraden. Live har ingen hårddisk och gästens nät är avstängt. När du är klar, kör `make cloud-stop` och stoppa sedan miljön på [GitHub](https://github.com/codespaces).
 

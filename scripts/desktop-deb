@@ -12,7 +12,7 @@ ROOT = Path(__file__).resolve().parents[1]
 BASE = ROOT / "live/config/includes.chroot"
 CONF = ("etc/profile.d/klart.sh", "etc/xdg/labwc/autostart",
         "etc/xdg/labwc/themerc-override", "etc/xdg/labwc/menu.xml", "etc/xdg/labwc/rc.xml")
-ASSETS = ("ui.py", "model.py", "findex.py", "retro.py", "wallpapers.py", "klart.css", "gryning.png",
+ASSETS = ("ui.py", "model.py", "findex.py", "retro.py", "wallpapers.py", "matning.py", "klart.css", "gryning.png",
           "kvall.jpg", "natt.jpg", "fjall.jpg")
 THEMES = {f"usr/share/themes/KLART/gtk-3.0/{name}": name
           for name in ("gtk.css", "gtk-dark.css", "gtk-office-dark.css", "chrome.css")}
@@ -21,7 +21,8 @@ EXTRA = ("usr/sbin/klart-update", "usr/bin/klart-hardware",
          "usr/lib/systemd/system/klart-update.timer", "usr/lib/systemd/system/klart-update.service",
          "usr/share/applications/labwc-mimeapps.list", "usr/bin/klart-spela",
          "usr/share/applications/klart-spela.desktop", "usr/share/applications/klart-amiga.desktop",
-         "usr/share/mime/packages/klart-retro.xml", "usr/bin/emu", "usr/share/applications/klart-spel.desktop")
+         "usr/share/mime/packages/klart-retro.xml", "usr/bin/emu", "usr/share/applications/klart-spel.desktop",
+         "usr/bin/klart-matning")
 DEPENDS = ("hunspell-sv, firefox-esr-l10n-sv-se, ristretto, mpv, bluez, blueman, libspa-0.2-bluetooth, "
            "cups, cups-filters, system-config-printer, dpkg-repack, gpg, "
            "libreoffice-writer, libreoffice-calc, libreoffice-l10n-sv, libreoffice-gtk3, libreoffice-style-sifr, "

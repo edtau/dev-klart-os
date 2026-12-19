@@ -12,7 +12,7 @@ En bock för källkod betyder att filen finns i förvaret. Ett godkänt startpro
 - [x] Kontrollera sammanhanget mellan paket, kortkommandon och byggflaggor med Node-kompatibel kontrollkod.
 - [x] Kör första make test på Linux. [Körning 7](https://github.com/edtau/dev-klart-os/actions/runs/50030605906) godkände 19 enhetstester, 42 statiska kontroller, skalsyntax och dokument. [Utökad svit](https://github.com/edtau/dev-klart-os/actions/runs/50035944052) godkände 26 enhetstester och 42 statiska kontroller.
 - [x] Bekräfta att körning på huvudgrenen startar.
-- [ ] Bekräfta verifiering vid pull requests.
+- [x] Bekräfta verifiering vid pull requests. Debian Live körde verify på pull request #1.
 
 ## 2. Byggkandidat
 
@@ -21,7 +21,7 @@ En bock för källkod betyder att filen finns i förvaret. Ett godkänt startpro
 - [x] Kontrollera att systemets VERSION_CODENAME är trixie.
 - [x] Kontrollera BIOS- och UEFI-poster i ISO:n.
 - [x] Hämta artefakten på nytt. Kontrollera SHA256SUMS och spara build.txt.
-- [ ] Dokumentera aktuella paket och bedöm kända fel före installation.
+- [x] Dokumentera aktuella paket och bedöm kända fel före installation. Varje Release har `packages.status` och licensförteckning. Kända fel står i [kända begränsningar](docs/BEGRANSNINGAR.md).
 
 ## 3. Start och installation
 
@@ -34,21 +34,21 @@ En bock för källkod betyder att filen finns i förvaret. Ett godkänt startpro
 - [x] Starta Live i BIOS utan nät och utan skrivbar hårddisk.
 - [x] Starta samma ISO i UEFI utan nät. Dokumentera Secure Boot separat.
 - [ ] Kontrollera automatisk liveinloggning, grafisk session, svenskt tangentbord och fungerande avslut.
-- [ ] Testa startmenyns installationsval med tom virtuell disk i båda lägen.
+- [ ] Testa startmenyns installationsval med tom virtuell disk i båda lägen. Installeraren är provad i BIOS och UEFI i CI med automatiska svar. Själva menyvalet och manuell partitionering återstår.
 - [ ] Säkerställ att partitionering kräver val av användaren.
-- [ ] Starta om utan ISO. Bekräfta att installationen använder det skapade kontot och att ingen liveinloggning finns kvar.
+- [x] Starta om utan ISO. Bekräfta att installationen använder det skapade kontot och att ingen liveinloggning finns kvar. QEMU Live: BIOS och UEFI startar från disken, loggar in på VT1 med testkontot och startar två gånger.
 - [x] Spara en fil. Starta om en andra gång. Läs filen och jämför kontrollsumman.
-- [ ] Kontrollera låsning, upplåsning, nätverk och uppdateringar efter installation.
+- [ ] Kontrollera låsning, upplåsning, nätverk och uppdateringar efter installation. Signerad uppdatering och grafisk omstart på disk är provad i CI. Låsning och nätverk återstår.
 
 ## 4. Fokus, filer och vardagsarbete
 
-- [ ] Öppna två utforskare och en terminal. Byt fokus utan mus.
+- [x] Öppna två utforskare och en terminal. Byt fokus utan mus. Provat i Wayland desktop och på installerad disk i QEMU.
 - [ ] Kontrollera att sökningen avbryts med Escape och att specialtecken i filnamn inte tolkas som kommandon.
 - [ ] Prova 50/50 och 70/30, anslut extern skärm och återgå till en skärm.
-- [ ] Skriv ÅÄÖ i en snabbanteckning, stäng direkt och kontrollera texten efter omstart på disk.
+- [ ] Skriv ÅÄÖ i en snabbanteckning, stäng direkt och kontrollera texten efter omstart på disk. CI kontrollerar en anteckning efter två diskstarter, men utan ÅÄÖ.
 - [x] Simulera skrivfel i en isolerad hemkatalog. Fönstret får inte tappa osparad text.
 - [ ] Prova ljud, Wi-Fi, viloläge, batterilarm och återgång på vald laptop.
-- [ ] Dokumentera P50, P95 och tomgång enligt whitepapret.
+- [ ] Dokumentera P50, P95 och tomgång enligt whitepapret. Installationsprovet kör `klart matning` i den installerade gästen vid varje bygge. `scripts/metrics-trend` visar trenden. Referensdatorn återstår.
 
 ## 5. Fortsatt utveckling
 
@@ -63,8 +63,8 @@ En bock för källkod betyder att filen finns i förvaret. Ett godkänt startpro
 ## 6. Utgåva
 
 - [ ] Stäng alla fel som kan förstöra data eller förhindra start.
-- [ ] Granska firmware, licenser, källkodstillgång och omfördelningsvillkor.
-- [ ] Publicera validerad ISO, signerad kontrollsumma, kända begränsningar och installationstext i privat GitHub Release.
+- [ ] Granska firmware, licenser, källkodstillgång och omfördelningsvillkor. Varje Release har nu `licenses.md`. Kvar: välj licens för KLART:s egen kod och dokumentera ursprunget för bakgrunden Gryning.
+- [ ] Publicera validerad ISO, signerad kontrollsumma, kända begränsningar och installationstext i privat GitHub Release. [Installationsguide](docs/INSTALLERA.md) och [kända begränsningar](docs/BEGRANSNINGAR.md) finns och länkas från varje Release. Signaturen kommer när nyckeln är inlagd.
 - [ ] Verifiera hämtning och omstart från just den publicerade filen.
 
 ## 7. Molnprov och uppdateringar
@@ -77,7 +77,7 @@ En bock för källkod betyder att filen finns i förvaret. Ett godkänt startpro
 - [ ] Genomför installation via webbläsaren och två starter från samma virtuella disk. Bekräfta att anteckningen finns kvar.
 - [ ] Följ [uppdateringsguiden](docs/UPPDATERING.md) i en installerad testmiljö. Prova ändrad programkod, grafisk inloggning efter uppgradering och återställning.
 - [x] Integrera paketet i ISO:n och kontrollera att startprogrammet och skrivbordsfilerna finns i den byggda avbildningen.
-- [ ] Verifiera signerad distribution av skrivbordsuppdateringar.
+- [ ] Verifiera signerad distribution av skrivbordsuppdateringar. Kedjan är provad i CI mot en lokal kopia av GitHubs API. Den skarpa kanalen väntar på nyckeln i punkt 16.
 
 ## 8. KLART OS 0.2 och appteman
 
@@ -150,7 +150,7 @@ En bock för källkod betyder att filen finns i förvaret. Ett godkänt startpro
 ## 13. KLART OS 0.5 Alfa 1
 
 - [x] [Bygge 16](docs/prov/16/README.md) har verifierad revision, ISO-kontrollsumma, paketlista, webbläsarprov, BIOS- och UEFI-installation samt uppdatering och återställning i en virtuell maskin.
-- [ ] För varje nytt bygge, jämför sammanfattningen i Debian Live med `main`, `build.txt` och `/etc/klart-build` i livegästen. Kontrollera efterföljande prov för samma körning.
+- [x] För varje nytt bygge, jämför sammanfattningen i Debian Live med `main`, `build.txt` och `/etc/klart-build` i livegästen. Kontrollera efterföljande prov för samma körning. Görs automatiskt: `check-iso` jämför revisionen och bygget stoppas vid skillnad.
 - [ ] Prova manuell installation på en reservdator och dokumentera drivrutiner, nätverk, utskrift, ljud, Bluetooth och viloläge.
 
 ## 14. KLART OS 0.5 Alfa 3 · Retrospel
@@ -188,4 +188,13 @@ En bock för källkod betyder att filen finns i förvaret. Ett godkänt startpro
 - [x] Kopiera en vald bild till `~/.local/share/klart/bakgrund`, så att originalet kan flyttas. Spara bara den aktuella kopian. Flytta över val från tidigare versioner vid start.
 - [x] **Använd som bakgrund** i Utforskarens meny för PNG, JPEG och WebP. Vägra trasiga bilder med ett begripligt besked.
 - [ ] Prova bakgrunderna på en bred skärm och i hög upplösning på referensdatorn.
+
+## 18. Inför 0.5 Beta
+
+- [x] Stäm av checklistan och whitepapret mot koden och CI. Whitepaper 0.2.
+- [x] Mät sök, minne och CPU med `klart matning` i installerad gäst vid varje bygge, och på riktig dator med samma kommando.
+- [x] Licensförteckning ur ISO:n i varje Release.
+- [x] Signera kontrollsumman när nyckeln finns.
+- [x] Installationsguide och kända begränsningar.
+- [ ] Kör `klart matning` på referensdatorn och för in värdena i testprotokollet.
 

@@ -1,0 +1,31 @@
+#!/usr/bin/python3
+"""Measure KLART OS on this computer: search, idle memory and CPU, start time.
+
+Usage: klart-matning [SEKUNDER]   Quiet period for the idle measurement, 60 by default.
+Prints the results and saves them in ~/.cache/klart/matning.txt.
+Close other programs and leave mouse and keyboard alone during the measurement.
+"""
+from pathlib import Path
+import runpy
+import sys
+
+sys.path.insert(0, "/usr/share/klart")
+import matning  # noqa: E402
+
+seconds = int(sys.argv[1]) if len(sys.argv) > 1 and sys.argv[1].isdigit() else 60
+launcher = runpy.run_path("/usr/bin/klart")
+
+
+def search():
+    entries, _ = launcher["search_entries"]()
+    files = sum(1 for command in entries.values() if isinstance(command, tuple) and command[0] in ("xdg-open", "klart-spela"))
+    return len(entries), files
+
+
+print("Mäter sökningen ...", flush=True)
+measured = matning.timed(search)
+print(f"Vilar {seconds} s för tomgångsmätningen. Rör inte musen.", flush=True)
+memory, cpu = matning.idle(seconds)
+text = matning.report(measured, memory, cpu, matning.startup(), seconds)
+matning.write(Path.home() / ".cache/klart/matning.txt", text)
+print(text, end="")

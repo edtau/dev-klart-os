@@ -1,0 +1,88 @@
+"""Measurements from whitepaper chapter 8, for CI and for a real computer. No GTK.
+
+Search: time to build the full Super + Space list, five warm-ups and 30 runs.
+Idle: used memory (MemTotal - MemAvailable) and CPU over all cores during a quiet period.
+Start: systemd-analyze, when available.
+"""
+from pathlib import Path
+from statistics import median
+import os
+import subprocess
+import time
+
+
+def percentile(values, share):
+    ordered = sorted(values)
+    return ordered[max(0, min(len(ordered) - 1, round(share * len(ordered)) - 1))]
+
+
+def timed(work, warmups=5, runs=30, clock=time.perf_counter):
+    for _ in range(warmups):
+        work()
+    times = []
+    for _ in range(runs):
+        start = clock()
+        result = work()
+        times.append((clock() - start) * 1000)
+    return median(times), percentile(times, .95), result
+
+
+def used_mib(meminfo):
+    fields = {}
+    for line in meminfo.splitlines():
+        key, _, rest = line.partition(":")
+        if rest.strip():
+            fields[key] = int(rest.split()[0])
+    return (fields["MemTotal"] - fields["MemAvailable"]) / 1024
+
+
+def cpu_times(stat):
+    """(busy, total) jiffies over all cores from the first line of /proc/stat."""
+    numbers = [int(v) for v in stat.splitlines()[0].split()[1:]]
+    idle = numbers[3] + (numbers[4] if len(numbers) > 4 else 0)
+    total = sum(numbers[:8])
+    return total - idle, total
+
+
+def cpu_percent(before, after):
+    busy = after[0] - before[0]
+    total = after[1] - before[1]
+    return 100 * busy / total if total > 0 else 0.0
+
+
+def idle(seconds, read=lambda p: Path(p).read_text(), sleep=time.sleep):
+    before = cpu_times(read("/proc/stat"))
+    sleep(seconds)
+    after = cpu_times(read("/proc/stat"))
+    return used_mib(read("/proc/meminfo")), cpu_percent(before, after)
+
+
+def startup(run=subprocess.run):
+    try:
+        out = run(["systemd-analyze", "time"], capture_output=True, text=True, timeout=30).stdout
+    except (OSError, subprocess.TimeoutExpired):
+        return ""
+    return " ".join(out.split())
+
+
+def report(search, memory, cpu, start, seconds):
+    med, p95, (count, files) = search
+    lines = [
+        f"METRIC sok_median_ms {med:.1f}",
+        f"METRIC sok_p95_ms {p95:.1f}",
+        f"METRIC sok_traffar {count}",
+        f"METRIC sok_filer {files}",
+        f"METRIC tomgang_minne_mib {memory:.0f}",
+        f"METRIC tomgang_cpu_procent {cpu:.2f}",
+        f"METRIC tomgang_sekunder {seconds}",
+    ]
+    if start:
+        lines.append("METRIC start " + start)
+    return "\n".join(lines) + "\n"
+
+
+def write(path, text):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_suffix(".tmp")
+    tmp.write_text(text, encoding="utf-8")
+    os.replace(tmp, path)
