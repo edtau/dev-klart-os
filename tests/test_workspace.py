@@ -1,5 +1,6 @@
 from pathlib import Path
 import tempfile
+import re
 import runpy
 import unittest
 from unittest.mock import Mock, patch
@@ -95,6 +96,16 @@ class Workspace(unittest.TestCase):
             for gone in ("focus", "layout", "files; echo"):
                 self.assertEqual(launch(gone), 2)
             self.assertEqual(call.call_count, 4)
+
+    def test_every_search_entry_for_klart_is_an_action_the_launcher_knows(self):
+        launcher = runpy.run_path(str(ROOT / "live/config/includes.chroot/usr/local/bin/klart"))
+        source = (ROOT / "live/config/includes.chroot/usr/local/bin/klart").read_text()
+        actions = set(re.findall(r'entries\["[^"]+"\] = \("klart", "([a-z]+)"\)', source))
+        self.assertIn("terminal", actions)
+        self.assertNotIn("layout", actions)
+        for action in actions:
+            self.assertIn(f'"{action}"', source[source.index("def main("):], action)
+        self.assertTrue(callable(launcher["main"]))
 
     def test_shelf_requests_go_over_dbus_and_never_fail_the_launcher(self):
         launcher = runpy.run_path(str(ROOT / "live/config/includes.chroot/usr/local/bin/klart"))
