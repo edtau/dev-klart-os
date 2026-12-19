@@ -1,0 +1,60 @@
+#!/bin/bash
+# Runs inside headless Labwc as an ordinary user and photographs every part of KLART.
+set -eu
+cd "$KLART_SOURCE"
+out=$EVIDENCE
+trap 'labwc --exit' EXIT
+function photo() { sleep "${2:-1.2}"; grim "$out/$1.png"; echo "SHOT $1"; }
+mkdir -p "$HOME"/{Dokument/{Ekonomi,Manus,Resor},Bilder,Hämtningar,Projekt/{Design,Källkod}} "$HOME/.config"
+printf 'XDG_DOCUMENTS_DIR="$HOME/Dokument"\nXDG_PICTURES_DIR="$HOME/Bilder"\nXDG_DOWNLOAD_DIR="$HOME/Hämtningar"\n' > "$HOME/.config/user-dirs.dirs"
+echo 'KLART OS' > "$HOME/Projekt/Planering.txt"
+echo 'Budget' > "$HOME/Dokument/Ekonomi/Budget 2027.ods"
+echo 'Kapitel 1' > "$HOME/Dokument/Manus/Kapitel 1.odt"
+cp "/usr/share/klart/gryning.png" "$HOME/Bilder/Gryning.png"
+python3 -B - <<'PY'
+from pathlib import Path
+home = Path.home() / "Spel"
+prg = bytearray([0xEA]) * 16384
+prg[0:3] = bytes([0x4C, 0x00, 0xC0])
+prg[0x3FFA:0x4000] = bytes([0x00, 0xC0] * 3)
+for name, data in {"amiga/Turrican II.adf": bytes(901120), "amiga/Lotus (Disk 1 of 2).adf": bytes(901120),
+                   "amiga/Lotus (Disk 2 of 2).adf": bytes(901120), "c64/Giana Sisters.d64": bytes(174848),
+                   "nes/Slinga.nes": b"NES\x1a\x01\x01\x00\x00" + bytes(8) + prg + bytes(8192),
+                   "dos/Prov/RUN.BAT": b"exit\r\n"}.items():
+    path = home / name
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes(data)
+PY
+swaybg -i /usr/share/klart/gryning.png -m fill &
+python3 -B tests/gui_tour.py "$out"
+# The running desktop: background, minimized windows and the file index for search.
+(cd "$HOME" && exec klart desktop) > "$out/session.log" 2>&1 &
+for _ in $(seq 50); do test -s "$HOME/.cache/klart/filnamn.idx" && break; sleep 0.2; done
+sleep 1
+photo 01-skrivbord
+klart search & photo 30-sok
+wtype amiga; photo 31-sok-amiga 0.8
+wtype -k Escape; sleep 0.5
+klart search & sleep 1.2; wtype plan; photo 32-sok-filer 0.8
+wtype -k Escape; sleep 0.5
+klart search & sleep 1.2; wtype inst; photo 33-sok-installningar 0.8
+wtype -k Escape; sleep 0.5
+klart power & photo 34-strom
+wtype -k Escape; sleep 0.5
+klart-spela "$HOME/Spel/c64/Giana Sisters.d64" < /dev/null & photo 35-c64-utan-rom
+wtype -k Escape; sleep 0.5
+klart files & sleep 2; klart settings; sleep 1.5
+wtype -M logo -k 4 -m logo; photo 36-arbetslayout 3
+wtype -M logo -M shift -k f -m shift -m logo; sleep 1; wlrctl pointer move 1 -18; photo 37-fokuslage 3
+wtype -M logo -M shift -k f -m shift -m logo; sleep 2
+for window in $(seq 4); do wtype -M alt -k F4 -m alt; sleep 0.3; done
+emu gtk > "$out/emu.log" 2>&1 &
+for _ in $(seq 40); do wlrctl toplevel find app_id:se.edtau.Emu 2>/dev/null && break; sleep 0.5; done
+photo 50-spel 2
+kill %emu 2>/dev/null || pkill -f 'emu gtk' || true; sleep 1
+python3 -B -c 'import sys; sys.path.insert(0, "/usr/share/klart"); from model import Preferences; from pathlib import Path; Preferences(Path.home() / ".config/klart/preferences.json").change(dark=True)'
+emu gtk >> "$out/emu.log" 2>&1 &
+for _ in $(seq 40); do wlrctl toplevel find app_id:se.edtau.Emu 2>/dev/null && break; sleep 0.5; done
+photo 51-spel-morkt 2
+pkill -f 'emu gtk' || true
+touch "$out/done"
