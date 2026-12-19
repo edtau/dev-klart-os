@@ -21,16 +21,21 @@ CHECKS = {
 
 def main(program, state):
     check = CHECKS[state]
-    screen = Xfw.Screen.get_default()
+    screen = None
     deadline = time.monotonic() + 4
     while time.monotonic() < deadline:
         while Gtk.events_pending():
             Gtk.main_iteration_do(False)
+        screen = screen or Xfw.Screen.get_default()
+        if screen is None:
+            time.sleep(.1)
+            continue
         found = [w for w in screen.get_windows() if program in (w.get_class_ids() or [])]
         if any(check(w) for w in found):
             return 0
         time.sleep(.1)
-    seen = [(w.get_class_ids(), w.is_minimized(), w.is_maximized(), w.is_active()) for w in screen.get_windows()]
+    seen = [(w.get_class_ids(), w.is_minimized(), w.is_maximized(), w.is_active())
+            for w in (screen.get_windows() if screen else [])]
     print(f"No {program} window is {state}. Windows (ids, minimized, maximized, active): {seen}", flush=True)
     return 1
 
