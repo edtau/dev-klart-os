@@ -54,7 +54,8 @@ jobs:
             cp /home/test/.config/klart/preferences.json /tmp/expected
             cd /test/packages
             sha256sum -c *.sha256
-            apt-get install -y --no-install-recommends ./*.deb
+            # Same dpkg choice as klart-update: a locally changed conffile stays.
+            apt-get -o Dpkg::Options::=--force-confold install -y --no-install-recommends ./*.deb
             updated=$(dpkg-query -W -f="\${Version}" klart-desktop)
             dpkg --compare-versions "$updated" gt "$original"
             grep -q "preserved local change" /etc/xdg/labwc/autostart

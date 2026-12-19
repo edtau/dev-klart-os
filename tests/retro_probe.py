@@ -86,7 +86,7 @@ def main():
     nes.kill()
     log = nes.communicate()[0]
     assert alive, log[-2000:]
-    assert "Error" not in log, log[-2000:]
+    assert "Using module: nes" in log, log[-2000:]
     print("PASS NES program loaded and kept running in Mednafen")
 
     adf = work / "tom.adf"

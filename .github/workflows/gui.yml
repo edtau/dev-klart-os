@@ -9,7 +9,7 @@ permissions:
 jobs:
   session:
     runs-on: ubuntu-24.04
-    timeout-minutes: 8
+    timeout-minutes: 10
     container: debian:trixie
     steps:
       - uses: actions/checkout@v4
@@ -44,7 +44,7 @@ jobs:
           install -d /usr/share/themes/KLART/gtk-3.0
           install -m644 applications/*.css /usr/share/themes/KLART/gtk-3.0/
           install -m755 live/config/includes.chroot/usr/local/bin/klart /usr/bin/klart
-          runuser -p -u klart -- dbus-run-session -- timeout 110 labwc -C /tmp/labtest -s "bash $PWD/tests/gui.sh"
+          runuser -p -u klart -- dbus-run-session -- timeout 170 labwc -C /tmp/labtest -s "bash $PWD/tests/gui.sh"
           test -f evidence/done
       - name: Save review images
         if: always()

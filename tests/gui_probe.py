@@ -7,6 +7,10 @@ from unittest.mock import Mock, patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "desktop"))
 import ui
+import faulthandler
+
+# A hang must end with a stack trace in the log instead of the job's timeout.
+faulthandler.dump_traceback_later(60, exit=True)
 from ui import GLib, Gtk, HOME, Gdk
 
 assert HOME == Path("/home/klart") and ui.os.getuid() != 0 and ui.os.environ.get("WLR_BACKENDS") == "headless"
