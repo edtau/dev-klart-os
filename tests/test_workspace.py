@@ -107,6 +107,31 @@ class Workspace(unittest.TestCase):
             self.assertIn(f'"{action}"', source[source.index("def main("):], action)
         self.assertTrue(callable(launcher["main"]))
 
+    def test_gtk_settings_follow_klart_and_keep_the_users_own_lines(self):
+        from model import gtk_settings, write_gtk_settings
+        on = {"app_theme": True, "dark": False}
+        self.assertEqual(gtk_settings(on), "[Settings]\ngtk-theme-name=KLART\ngtk-application-prefer-dark-theme=false\n")
+        own = "[Settings]\ngtk-font-name=Inter 11\ngtk-theme-name=Old\n\n[Other]\ngtk-theme-name=keep\n"
+        text = gtk_settings({"app_theme": False, "dark": True}, own)
+        self.assertIn("gtk-font-name=Inter 11", text)
+        self.assertIn("gtk-theme-name=Adwaita\ngtk-application-prefer-dark-theme=true", text)
+        self.assertNotIn("gtk-theme-name=Old", text)
+        self.assertIn("[Other]\ngtk-theme-name=keep", text)
+        self.assertEqual(gtk_settings(on, gtk_settings(on, own)), gtk_settings(on, own))
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "gtk-3.0/settings.ini"
+            write_gtk_settings(on, path)
+            self.assertEqual(path.read_text(), gtk_settings(on))
+            before = path.stat().st_mtime_ns
+            write_gtk_settings(on, path)
+            self.assertEqual(path.stat().st_mtime_ns, before)
+
+    def test_impress_is_searchable_and_themed_like_writer(self):
+        source = (ROOT / "live/config/includes.chroot/usr/local/bin/klart").read_text()
+        self.assertIn('entries["Presentation · Impress"] = ("klart", "impress")', source)
+        packages = (ROOT / "live/config/package-lists/klart.list.chroot").read_text().split()
+        self.assertIn("libreoffice-impress", packages)
+
     def test_shelf_requests_go_over_dbus_and_never_fail_the_launcher(self):
         launcher = runpy.run_path(str(ROOT / "live/config/includes.chroot/usr/local/bin/klart"))
         run = Mock()

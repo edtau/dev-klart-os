@@ -1,6 +1,7 @@
 #!/usr/bin/python3
 """Native KLART workspace for Labwc. One user session, multiple independent windows."""
 import os  # noqa: F401  Tests reach the session environment through ui.os.
+from pathlib import Path
 import subprocess
 import sys
 
@@ -12,6 +13,7 @@ from explorer import Explorer
 from folder import Folder
 import shelf  # noqa: F401  Tests read shelf constants through ui.shelf.
 from shelf import Shelf
+from model import write_gtk_settings
 from widgets import CSS, HERE, HOME, P, PREFS, mark, message, run_async, style, wallpaper
 
 
@@ -106,6 +108,8 @@ class Session(Gtk.Application):
             message(self.last, str(err))
             return False
         style()
+        if "dark" in updates or "app_theme" in updates:
+            self.theme_programs()
         if "index_files" in updates or "index_folders" in updates:
             self.index()
         if self.desktop:
@@ -121,6 +125,12 @@ class Session(Gtk.Application):
                     if isinstance(page, Folder):
                         page.reload()
         return True
+
+    def theme_programs(self):
+        try:
+            write_gtk_settings(P, Path(GLib.get_user_config_dir()) / "gtk-3.0/settings.ini")
+        except OSError:
+            pass  # Programs keep their previous look; the desktop itself is unaffected.
 
     def remember(self, win):
         self.last = win
@@ -142,6 +152,7 @@ class Session(Gtk.Application):
                 if P["wallpaper"] and wallpapers.usable(P["wallpaper"]) and not wallpapers.kept(P["wallpaper"], HOME, HERE):
                     self.use_wallpaper(P["wallpaper"], quiet=True)  # A pick from before 0.5 Alfa 6
                 self.set_background()
+                self.theme_programs()
                 self.desktop = Shelf(self.change)
                 self.start_index()
                 self.hold()

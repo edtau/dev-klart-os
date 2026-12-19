@@ -135,6 +135,52 @@ def app_environment(command, prefs):
     return env
 
 
+GTK_KEYS = ("gtk-theme-name", "gtk-application-prefer-dark-theme")
+
+
+def gtk_settings(prefs, existing=""):
+    """~/.config/gtk-3.0/settings.ini with KLART's two keys, keeping everything else the user set.
+
+    The file reaches every GTK 3 program however it starts, from search, Utforskaren or a
+    link. GTK 4 reads its own file, and Qt programs ignore it, so neither is affected.
+    """
+    theme = "KLART" if prefs["app_theme"] else "Adwaita"
+    dark = "true" if prefs["dark"] else "false"
+    lines, seen, inside = [], False, False
+    for line in existing.splitlines():
+        stripped = line.strip()
+        if stripped.startswith("["):
+            inside = stripped == "[Settings]"
+            seen = seen or inside
+        elif inside and stripped.split("=")[0].strip() in GTK_KEYS:
+            continue
+        lines.append(line)
+        if inside and stripped == "[Settings]":
+            lines += [f"gtk-theme-name={theme}", f"gtk-application-prefer-dark-theme={dark}"]
+    if not seen:
+        lines = ["[Settings]", f"gtk-theme-name={theme}", f"gtk-application-prefer-dark-theme={dark}"] + (
+            [""] + lines if lines else [])
+    return "\n".join(lines).rstrip("\n") + "\n"
+
+
+def write_gtk_settings(prefs, path):
+    try:
+        existing = path.read_text(encoding="utf-8")
+    except (OSError, UnicodeDecodeError):
+        existing = ""
+    text = gtk_settings(prefs, existing)
+    if text != existing:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        fd, tmp = tempfile.mkstemp(dir=path.parent, prefix=".settings")
+        try:
+            with os.fdopen(fd, "w", encoding="utf-8") as out:
+                out.write(text)
+            os.replace(tmp, path)
+        finally:
+            Path(tmp).unlink(missing_ok=True)
+    return text
+
+
 def memory_snapshot(path=Path("/proc/self/status")):
     """Linux reports resident and peak resident memory in KiB."""
     values = {}

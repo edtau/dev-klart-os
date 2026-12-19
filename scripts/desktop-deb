@@ -26,7 +26,7 @@ EXTRA = ("usr/sbin/klart-update", "usr/bin/klart-hardware",
          "usr/bin/klart-matning")
 DEPENDS = ("hunspell-sv, firefox-esr-l10n-sv-se, ristretto, mpv, bluez, blueman, libspa-0.2-bluetooth, "
            "cups, cups-filters, system-config-printer, dpkg-repack, gpg, "
-           "libreoffice-writer, libreoffice-calc, libreoffice-l10n-sv, libreoffice-gtk3, libreoffice-style-sifr, "
+           "libreoffice-writer, libreoffice-calc, libreoffice-impress, libreoffice-l10n-sv, libreoffice-gtk3, libreoffice-style-sifr, "
            "gir1.2-gtklayershell-0.1, gir1.2-libxfce4windowing-0.0, adwaita-icon-theme, wdisplays, gvfs, "
            "firefox-esr, labwc, foot, fuzzel, swaybg, swaylock, thunar, mousepad, python3, python3-gi, "
            "gir1.2-gtk-3.0, gir1.2-gtk-4.0, gir1.2-adw-1, webp-pixbuf-loader, xdg-utils, xdg-user-dirs, network-manager, network-manager-gnome, "

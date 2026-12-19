@@ -58,13 +58,13 @@ Dialogrutor och andra fönster från samma program stannar framme tillsammans me
 
 Bilden tas när ett fönster har kommit fram och igen precis innan KLART byter bort det. Ingenting spelar in skärmen löpande. Bilderna finns bara i arbetsminnet, raderas när fönstret stängs och raderas alla när sessionen låses. Under **Inställningar → Skrivbord** kan du stänga av bilderna, dölja titlarna och flytta kolumnen till höger. Högerklicka på ett fönster i kolumnen för att aldrig visa bild av programmet. KeePassXC är skyddat från början.
 
-## 4. Skriva och räkna
+## 4. Skriva, räkna och presentera
 
 ![Program i Inställningar](prov/14/app-settings.jpg)
 
-Tryck **Super + Mellanslag** och skriv **Writer** eller **Calc**. Välj **Skriv dokument · Writer** eller **Kalkylblad · Calc**. Du kan också starta programmen under **Super + I → Program**.
+Tryck **Super + Mellanslag** och skriv **Writer**, **Calc** eller **Impress**. Välj **Skriv dokument · Writer**, **Kalkylblad · Calc** eller **Presentation · Impress**. Du kan också starta programmen under **Super + I → Program**.
 
-**Använd KLART-temat i program** är på från början. Valet gäller utvalda GTK 3-program som startas från KLART. Välj ljust eller mörkt under **Skrivbord**. Spara arbetet och stäng alla LibreOffice-fönster innan du öppnar nästa dokument för att se ändringen. Ett program som redan körs kan återanvända sitt tidigare tema.
+**Använd KLART-temat i program** är på från början. Valet gäller alla GTK 3-program, hur de än startas, eftersom KLART skriver temat i `~/.config/gtk-3.0/settings.ini`. Dina egna rader i filen lämnas kvar. KLART lägger bara till GTK 3-program, så att allt följer temat. Välj ljust eller mörkt under **Skrivbord**. Spara arbetet och stäng alla LibreOffice-fönster innan du öppnar nästa dokument för att se ändringen. Ett program som redan körs kan återanvända sitt tidigare tema.
 
 LibreOffice har det enfärgade ikontemat Sifr som standard. Du kan ändra det i LibreOffice oberoende av GTK-temat. En befintlig användarprofil kan ha egna val. I mörkt läge kombineras mörka menyer med ljusa verktygsfält, formelrad och statusfält för att symbolerna ska synas. Färgprover för text och markering visar den valda färgen.
 

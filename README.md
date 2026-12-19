@@ -10,7 +10,7 @@ Ett lokalt Linuxskrivbord för koncentrerat arbete. **Debian 13 (trixie) · amd6
 
 Logga in på GitHub och öppna körningen för den senaste ändringen på `main`. När den är grön finns förhandsversionen under **Releases**. Hämta båda ISO-delarna och `SHA256SUMS`. Sammanfattningen visar nedladdningslänk, Git-revision och ISO-filens SHA-256. Om bygget pågår, vänta på samma revision. [Bygge 16](docs/prov/16/README.md) är en separat, verifierad referens för 0.5.
 
-**Nytt i Alfa 8** är fokusläget som enda fönsterläge. Programmet du arbetar med fyller skärmen, och de du lämnade ligger som bilder i en kolumn bredvid. **Alt + Tab** tar fram det senaste. Bilderna finns bara i arbetsminnet och raderas vid låsning. ISO:n är mindre: firmware väljs för bärbara och stationära datorer, Mednafen ersätter RetroArch och en GTK-dialog ersätter KDE:s behörighetsdialog.
+**Nytt i Alfa 8** är LibreOffice Impress, KLART-temat i alla GTK 3-program och fokusläget som enda fönsterläge. Programmet du arbetar med fyller skärmen, och de du lämnade ligger som bilder i en kolumn bredvid. **Alt + Tab** tar fram det senaste. Bilderna finns bara i arbetsminnet och raderas vid låsning. ISO:n är mindre: firmware väljs för bärbara och stationära datorer, Mednafen ersätter RetroArch och en GTK-dialog ersätter KDE:s behörighetsdialog.
 
 **Nytt i Alfa 7** är mätverktyget `klart matning`, en licensförteckning och signerad kontrollsumma i varje Release samt en [installationsguide](docs/INSTALLERA.md).
 

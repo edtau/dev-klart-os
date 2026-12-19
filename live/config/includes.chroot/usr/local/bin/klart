@@ -169,6 +169,7 @@ def search_entries():
     entries["Anteckningar"] = ("klart", "notes")
     entries["Skriv dokument · Writer"] = ("klart", "writer")
     entries["Kalkylblad · Calc"] = ("klart", "calc")
+    entries["Presentation · Impress"] = ("klart", "impress")
     apps = {}
     for app in Gio.AppInfo.get_all():
         title = app.get_display_name()
@@ -206,17 +207,17 @@ def main(action):
             choose(["Låsning är avstängd i livesystemet"], "KLART")
             return 0
         return subprocess.call(["swaylock", "-c", "152938"])
-    if action in ("terminal", "notes", "writer", "calc", "search"):
+    if action in ("terminal", "notes", "writer", "calc", "impress", "search"):
         # Picture the window in front while nothing covers it yet.
         shelf("capture")
     if action == "terminal":
         os.execvp("foot", ["foot"])
-    if action in ("scratch", "notes", "writer", "calc", "search"):
+    if action in ("scratch", "notes", "writer", "calc", "impress", "search"):
         sys.path.insert(0, "/usr/share/klart")
     if action == "scratch":
         program_style("scratch")
         return scratch()
-    if action in ("notes", "writer", "calc"):
+    if action in ("notes", "writer", "calc", "impress"):
         cmd = ["mousepad"] if action == "notes" else ["libreoffice", "--" + action]
         program_style(cmd[0])
         return subprocess.call(cmd)
