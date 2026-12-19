@@ -8,7 +8,9 @@ repo=${1:-edtau/dev-klart-os}
 backup=${KLART_KEY_BACKUP:-$HOME/klart-signeringsnyckel.asc}
 command -v gpg > /dev/null || { echo "Installera gpg först."; exit 1; }
 command -v gh > /dev/null || { echo "Installera GitHub CLI (gh) först."; exit 1; }
-gh auth status > /dev/null 2>&1 || { echo "Logga in först: gh auth login"; exit 1; }
+# A Codespace's own token cannot write secrets. Use the account you logged in with.
+if [[ ${CODESPACES:-} == true ]]; then unset GITHUB_TOKEN GH_TOKEN; fi
+gh auth status > /dev/null 2>&1 || { echo "Logga in först: unset GITHUB_TOKEN; gh auth login"; exit 1; }
 if [[ -e $backup ]]; then
   echo "$backup finns redan. Flytta den eller sätt KLART_KEY_BACKUP till en annan fil."
   exit 1

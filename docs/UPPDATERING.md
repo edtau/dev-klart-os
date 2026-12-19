@@ -13,7 +13,8 @@ En egen nyckel bara för KLART. CI signerar med den, så en läckt token räcker
 **Enklast:** öppna en terminal där `gpg` och GitHub CLI finns och `gh` är inloggad, på din dator eller i en Codespace för förrådet (**Code → Codespaces → Create codespace on main**). Kör:
 
 ```sh
-gh auth login            # bara om du inte redan är inloggad
+unset GITHUB_TOKEN       # bara i en Codespace: dess egen token får inte skriva hemligheter
+gh auth login            # välj GitHub.com och logga in med webbläsaren
 bash scripts/setup-signing
 ```
 
