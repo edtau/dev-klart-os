@@ -9,6 +9,9 @@ import gi
 gi.require_version("Gtk", "3.0")
 gi.require_version("Gdk", "3.0")
 from gi.repository import Gtk, Gdk, GLib, Pango
+# GTK 3 takes the Wayland app id from the program name, which would be "ui.py".
+# Focus mode groups windows by app id, so every KLART window shares this one.
+GLib.set_prgname("se.klart.Workspace")
 from model import Preferences, app_environment
 
 HERE = Path(__file__).resolve().parent

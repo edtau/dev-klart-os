@@ -87,6 +87,8 @@ def scratch():
     import gi
     gi.require_version("Gtk", "3.0")
     from gi.repository import Gtk, Gdk, Gio, GLib
+    # The Wayland app id comes from the program name. Focus mode lets this id float above.
+    GLib.set_prgname("se.klart.Scratch")
     app = Gtk.Application(application_id="se.klart.Scratch",
                           flags=Gio.ApplicationFlags.FLAGS_NONE)
     path = Path.home() / ".local/share/klart/scratch.txt"

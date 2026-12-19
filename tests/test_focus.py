@@ -120,6 +120,16 @@ class FocusMode(unittest.TestCase):
         self.assertFalse(stuck.minimized)
 
 
+class AppIds(unittest.TestCase):
+    def test_klart_windows_announce_the_ids_focus_mode_expects(self):
+        launcher = (ROOT / "live/config/includes.chroot/usr/local/bin/klart").read_text()
+        self.assertIn('GLib.set_prgname("se.klart.Scratch")', launcher)
+        self.assertIn("se.klart.Scratch", focus.EXEMPT)
+        widgets = (ROOT / "desktop/widgets.py").read_text()
+        self.assertIn('GLib.set_prgname("se.klart.Workspace")', widgets)
+        self.assertLess(widgets.index("set_prgname"), widgets.index("Gtk.CssProvider()"))
+
+
 class Pictures(unittest.TestCase):
     def setUp(self):
         self.prefs = {"thumbs": True, "private_apps": ["org.keepassxc.KeePassXC"]}
