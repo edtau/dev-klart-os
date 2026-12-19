@@ -7,6 +7,7 @@ mkdir -p "$HOME"/{Dokument,Bilder,Projekt,Hämtningar} "$HOME/.config"
 printf 'XDG_DOCUMENTS_DIR="$HOME/Dokument"\nXDG_PICTURES_DIR="$HOME/Bilder"\nXDG_DOWNLOAD_DIR="$HOME/Hämtningar"\n' > "$HOME/.config/user-dirs.dirs"
 echo 'KLART' > "$HOME/Läs mig.txt"
 function photo() { sleep 1; grim "evidence/$1.png"; }
+function state() { python3 -B tests/window_state.py "$1" "$2"; }
 swaybg -i "$KLART_SOURCE/desktop/gryning.png" -m fill &
 backdrop=$!
 python3 -B tests/gui_bench.py previous 0.3
@@ -33,18 +34,18 @@ sleep .4
 klart files
 sleep 2
 photo ensam
-wlrctl toplevel find app_id:se.klart.Workspace state:maximized
+state se.klart.Workspace maximized
 klart terminal &
 sleep 3
 photo fokus
-wlrctl toplevel find app_id:se.klart.Workspace state:minimized
-wlrctl toplevel find app_id:foot state:maximized
+state se.klart.Workspace minimized
+state foot maximized
 # Alt+Tab goes through the shelf and brings back the most recent window.
 klart next
 sleep 2
 photo tillbaka
-wlrctl toplevel find app_id:foot state:minimized
-if wlrctl toplevel find app_id:se.klart.Workspace state:minimized; then echo 'Explorer still on the shelf'; exit 1; fi
+state foot minimized
+state se.klart.Workspace shown
 python3 - <<'PY'
 from PIL import Image, ImageChops
 def frame(name):
