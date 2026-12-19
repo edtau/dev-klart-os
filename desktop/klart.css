@@ -44,6 +44,7 @@ treeview:selected { background-color: @sel; color: @ink; }
 .section { font-weight: bold; font-size: 13px; color: @accent; margin-top: 9px; }
 .setting { padding: 8px 0; border-bottom: 1px solid @line; }
 .preview { padding: 9px; border: 1px solid @line; }
+button.current { border: 2px solid @accent; }
 switch { border-radius: 0; background: @line; border: none; padding: 3px; }
 switch:checked { background: @mark; }
 switch image { color: transparent; }

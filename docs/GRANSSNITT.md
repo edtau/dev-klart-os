@@ -38,7 +38,7 @@ Använd Ctrl eller Skift när du klickar för att välja flera objekt. Kopiering
 
 **Super + I** öppnar Inställningar i senast använda utforskarfönster. **Ctrl + komma** fungerar i Utforskaren. Inställningsfliken återanvänds i samma fönster. Välj **Till filer** för att gå till en mapp. I ett [smalt fönster](prov/14/smal.jpg) finns kategorierna i listan högst upp.
 
-- **Skrivbord** har val för bakgrund, enfärgat läge, ljus eller mörk färgskala, animationer och minimerade fönster.
+- **Skrivbord** har fyra medföljande bakgrunder (Gryning, Kväll, Natt och Fjäll), val av egen bild, enfärgat läge, ljus eller mörk färgskala, animationer och minimerade fönster.
 - **Fönster** innehåller arbetslayouten och tangentguiden.
 - **Filer** styr radavstånd, dolda filer och filsökningen för **Super + Mellanslag**. Där kan du stänga av filnamnssökningen, begränsa den till valda mappar och uppdatera indexet direkt.
 - **Program** låter dig öppna Writer, Calc, Anteckningar, Snabbanteckning och Thunar med valt tema. Här finns även Firefox ESR, Ristretto för bilder och mpv för video.
@@ -48,7 +48,7 @@ Använd Ctrl eller Skift när du klickar för att välja flera objekt. Kopiering
 
 **Super + Mellanslag** visar program och inställningar först och filnamn sist. Filnamnen läses från ett lokalt index som skrivbordet bygger vid start och uppdaterar när filer skapas, tas bort eller byter namn. Bara sökvägar sparas, aldrig innehåll. Dolda mappar, symboliska länkar, `node_modules` och `__pycache__` hoppar indexet över. Indexet rymmer högst 20 000 filnamn och ligger i `~/.cache/klart/filnamn.idx` med rättigheten 0600. När filsökningen stängs av tas filen bort. Innan det första indexet finns söker KLART som tidigare högst tre nivåer ned bland 2 000 poster.
 
-Inställningarna sparas i `~/.config/klart/preferences.json` eller under `$XDG_CONFIG_HOME`. Bakgrunden är en sökväg till en lokal PNG- eller JPEG-fil. Behåll filen på plats. Välj **Återställ** för att gå tillbaka till sjöbilden. Ändringar i live-läge är tillfälliga.
+Inställningarna sparas i `~/.config/klart/preferences.json` eller under `$XDG_CONFIG_HOME`. En egen bakgrund kan vara PNG, JPEG eller WebP. Välj den under **Inställningar → Skrivbord → Välj bild …** eller högerklicka på bilden i Utforskaren och välj **Använd som bakgrund**. KLART kopierar bilden till `~/.local/share/klart/bakgrund`, så originalet kan flyttas eller tas bort. Bara den aktuella kopian sparas. Välj **Återställ** för att gå tillbaka till Gryning. De medföljande bakgrunderna Kväll, Natt och Fjäll är ritade av `scripts/make-wallpapers` och fria att använda. Ändringar i live-läge är tillfälliga.
 
 ![Mörkt läge i KLART](prov/14/dark.jpg)
 

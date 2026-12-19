@@ -302,6 +302,32 @@ def check():
     assert app.change(index_files=True, index_folders=[])
     wait(lambda: str(HOME / "Läs mig.txt") in (ui.findex.read(index) or []), "index restored")
     print("PASS event-driven file name index, selected folders and removal when turned off")
+    from PIL import Image
+    photo = HOME / "Bilder/Fjällfoto.webp"
+    Image.new("RGB", (64, 36), (40, 90, 120)).save(photo, "WEBP")
+    assert app.use_wallpaper(photo)
+    copy = Path(ui.P["wallpaper"])
+    assert copy.parent == HOME / ".local/share/klart/bakgrund" and copy.suffix == ".webp", copy
+    photo.unlink()
+    assert ui.wallpaper() == copy and copy.is_file()
+    broken = HOME / "Bilder/trasig.png"
+    broken.write_bytes(b"inte en bild")
+    with patch.object(ui, "message") as told:
+        assert not app.use_wallpaper(broken)
+    assert "kunde inte läsas" in told.call_args[0][1] and Path(ui.P["wallpaper"]) == copy
+    settings.select("Skrivbord")
+    picks = [w for w in settings.content.get_children() if isinstance(w, Gtk.FlowBox)][0]
+    buttons = [child.get_child() for child in picks.get_children()]
+    assert [b.get_accessible().get_name() for b in buttons] == ["Bakgrund Gryning", "Bakgrund Kväll", "Bakgrund Natt", "Bakgrund Fjäll"]
+    buttons[2].clicked()
+    wait(lambda: ui.P["wallpaper"].endswith("/natt.jpg"), "built-in wallpaper")
+    assert not copy.exists(), "old copy tidied"
+    picks = [w for w in settings.content.get_children() if isinstance(w, Gtk.FlowBox)][0]
+    assert picks.get_children()[2].get_child().get_style_context().has_class("current")
+    frame("wallpapers")
+    assert app.use_wallpaper("")
+    assert ui.P["wallpaper"] == ""
+    print("PASS wallpaper copy survives the original, WebP, refused broken image, built-in choice and reset")
     win.destroy()
     assert not errors, errors
     print("PASS independent tabs, navigation, copy, conflict, rename, mkdir, search, settings, style and apps")

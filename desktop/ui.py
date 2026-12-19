@@ -14,6 +14,7 @@ gi.require_version("Gtk", "3.0")
 gi.require_version("Gdk", "3.0")
 from gi.repository import Gtk, Gdk, Gio, GLib, GdkPixbuf, Pango
 import findex
+import wallpapers
 from model import FOLDERS, Preferences, History, child, read_folder, focus_targets, shelf_title, app_environment, memory_snapshot, address_target, transfer
 
 HERE = Path(__file__).resolve().parent
@@ -433,6 +434,8 @@ class Folder(Gtk.Box):
             if target.is_dir():
                 item("Öppna i ny flik", lambda: self.win.page("files", target))
             item("Byt namn   F2", lambda: self.rename(target))
+            if wallpapers.usable(target):
+                item("Använd som bakgrund", lambda: self.win.app.use_wallpaper(target, self.win))
         if targets:
             item("Kopiera   Ctrl+C", lambda: self.copy(targets))
             item("Klipp ut   Ctrl+X", lambda: self.copy(targets, move=True))
@@ -604,6 +607,25 @@ class Settings(Gtk.Box):
                     pass
             choose = add(preview, button("Välj bild …", self.choose))
             choose.set_valign(Gtk.Align.CENTER)
+            gallery = add(self.content, Gtk.FlowBox(selection_mode=Gtk.SelectionMode.NONE, homogeneous=True,
+                                                     max_children_per_line=4, column_spacing=8, row_spacing=8))
+            current = None if P["flat"] else wallpaper().resolve()
+            for title, path in wallpapers.builtin(HERE):
+                pick = Gtk.Button()
+                pick.get_accessible().set_name("Bakgrund " + title)
+                pick.set_tooltip_text(title)
+                inner = box(True, 4)
+                try:
+                    inner.add(Gtk.Image.new_from_pixbuf(
+                        GdkPixbuf.Pixbuf.new_from_file_at_scale(str(path), 96, 54, True)))
+                except GLib.Error:
+                    pass
+                inner.add(label(title + ("  ✓" if path.resolve() == current else ""), "small"))
+                pick.add(inner)
+                if path.resolve() == current:
+                    mark(pick, "current")
+                pick.connect("clicked", lambda _b, p=path: self.background(str(p)))
+                gallery.add(pick)
             self.row("Ursprunglig bakgrund", button("Återställ", lambda: self.background("")))
             self.toggle("Enfärgad bakgrund", "flat")
             section("Utseende")
@@ -677,7 +699,7 @@ class Settings(Gtk.Box):
             app("Bluetooth-enheter", "blueman-manager")
             app("Skrivare", "system-config-printer")
         else:
-            self.row("KLART OS", label("0.5 · Alfa 5"))
+            self.row("KLART OS", label("0.5 · Alfa 6"))
             self.row("Grundsystem", label(GLib.get_os_info("PRETTY_NAME") or "Linux"))
             self.row("Ledigt i hemkatalogen", label(GLib.format_size(shutil.disk_usage(HOME).free)))
             self.row("KLART-processens minne", button("Mät", self.measure))
@@ -744,7 +766,7 @@ class Settings(Gtk.Box):
             self.measurement.set_text("Mätvärden saknas.")
 
     def background(self, path):
-        if self.win.app.change(wallpaper=path, flat=False):
+        if self.win.app.use_wallpaper(path, self.win):
             self.select("Skrivbord")
 
     def choose(self):
@@ -753,17 +775,13 @@ class Settings(Gtk.Box):
         picker.add_buttons("Avbryt", Gtk.ResponseType.CANCEL, "Välj", Gtk.ResponseType.OK)
         images = Gtk.FileFilter()
         images.set_name("Bilder")
-        for mime in ("image/png", "image/jpeg"):
+        for mime in ("image/png", "image/jpeg", "image/webp"):
             images.add_mime_type(mime)
         picker.add_filter(images)
         filename = picker.get_filename() if picker.run() == Gtk.ResponseType.OK else None
         picker.destroy()
         if filename:
-            try:
-                GdkPixbuf.Pixbuf.new_from_file_at_scale(filename, 128, 72, True)
-                self.background(filename)
-            except GLib.Error as err:
-                message(self.win, str(err))
+            self.background(filename)
 
 
 def programs(win):
@@ -1050,6 +1068,29 @@ class Session(Gtk.Application):
             previous.terminate()
             previous.wait()
 
+    def use_wallpaper(self, path, owner=None, quiet=False):
+        """Empty path: the original picture. Anything else is checked and copied into KLART first."""
+        if not path:
+            done = self.change(wallpaper="", flat=False)
+            if done:
+                wallpapers.tidy(HOME)
+            return done
+        def check(candidate):
+            try:
+                GdkPixbuf.Pixbuf.new_from_file_at_scale(str(candidate), 128, 72, True)
+            except GLib.Error as err:
+                raise ValueError("Bilden kunde inte läsas: " + err.message) from None
+        try:
+            kept = wallpapers.adopt(path, HOME, HERE, check)
+        except (OSError, ValueError) as err:
+            if not quiet:
+                message(owner or self.last, str(err))
+            return False
+        if self.change(wallpaper=str(kept), flat=False):
+            wallpapers.tidy(HOME, kept)
+            return True
+        return False
+
     def start_index(self):
         names = {Gio.FileMonitorEvent.CREATED, Gio.FileMonitorEvent.DELETED, Gio.FileMonitorEvent.RENAMED,
                  Gio.FileMonitorEvent.MOVED_IN, Gio.FileMonitorEvent.MOVED_OUT}
@@ -1130,6 +1171,8 @@ class Session(Gtk.Application):
         mode = args[0] if args else "files"
         if mode == "desktop":
             if not self.desktop:
+                if P["wallpaper"] and wallpapers.usable(P["wallpaper"]) and not wallpapers.kept(P["wallpaper"], HOME, HERE):
+                    self.use_wallpaper(P["wallpaper"], quiet=True)  # A pick from before 0.5 Alfa 6
                 self.set_background()
                 self.desktop = Desktop()
                 self.start_index()

@@ -181,3 +181,11 @@ En bock för källkod betyder att filen finns i förvaret. Ett godkänt startpro
 - [x] Prova i CI: vägrad utan token, uppgradering med token, publik kanal utan token och manipulerad release.
 - [ ] Skapa signeringsnyckel och token enligt [uppdateringsguiden](docs/UPPDATERING.md). Bekräfta att releasen **uppdatering** skapas.
 - [ ] Prova kedjan på en installerad testmaskin: aktivera tiduret, vänta på nästa bygge och kontrollera versionen.
+
+## 17. KLART OS 0.5 Alfa 6 · Bakgrunder
+
+- [x] Fyra medföljande bakgrunder: Gryning, Kväll, Natt och Fjäll. De tre nya ritas av `scripts/make-wallpapers`.
+- [x] Kopiera en vald bild till `~/.local/share/klart/bakgrund`, så att originalet kan flyttas. Spara bara den aktuella kopian. Flytta över val från tidigare versioner vid start.
+- [x] **Använd som bakgrund** i Utforskarens meny för PNG, JPEG och WebP. Vägra trasiga bilder med ett begripligt besked.
+- [ ] Prova bakgrunderna på en bred skärm och i hög upplösning på referensdatorn.
+

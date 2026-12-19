@@ -1,0 +1,193 @@
+#!/usr/bin/python3
+"""Draw KLART OS's extra wallpapers: Kväll, Natt and Fjäll. Our own work, free to use.
+
+Fixed seeds, so the same files come out every time. Needs Pillow.
+Usage: python3 scripts/make-wallpapers desktop/
+"""
+import math
+import random
+import sys
+from pathlib import Path
+
+from PIL import Image, ImageDraw, ImageFilter
+
+W, H = 1920, 1080
+S = 2  # Supersampling for smooth edges
+
+
+def gradient(top, bottom, height=H * S, width=W * S, power=1.0):
+    img = Image.new("RGB", (1, height))
+    for y in range(height):
+        t = (y / (height - 1)) ** power
+        img.putpixel((0, y), tuple(round(a + (b - a) * t) for a, b in zip(top, bottom)))
+    return img.resize((width, height))
+
+
+def ridge(seed, base, amp, rough=0.55, points=9, peaks=False):
+    rnd = random.Random(seed)
+    ys = [rnd.uniform(-1, 1) for _ in range(2)]
+    step = 1.0
+    for _ in range(points):
+        nxt = []
+        for a, b in zip(ys, ys[1:]):
+            nxt += [a, (a + b) / 2 + rnd.uniform(-step, step)]
+        ys = nxt + [ys[-1]]
+        step *= rough
+    if peaks:
+        # Highest point at base - amp, lowest at base: tall mountains whatever the noise.
+        low, high = min(ys), max(ys)
+        return [(i * W * S / (len(ys) - 1), (base - amp * (v - low) / (high - low)) * S) for i, v in enumerate(ys)]
+    peak = max(abs(v) for v in ys) or 1
+    return [(i * W * S / (len(ys) - 1), (base - amp * v / peak) * S) for i, v in enumerate(ys)]
+
+
+def mountain(draw, seed, base, amp, color, snow=None, snowline=None, peaks=False):
+    line = ridge(seed, base, amp, peaks=peaks)
+    draw.polygon(line + [(W * S, H * S), (0, H * S)], fill=color)
+    if snow:
+        snowline = (snowline or base - amp * 0.2) * S
+        rnd = random.Random(seed + 100)
+        lower = []
+        for x, y in line:
+            depth = max(0.0, snowline - y) * 0.55
+            lower.append((x, y + depth * rnd.uniform(0.6, 1.25)))
+        draw.polygon(line + lower[::-1], fill=snow)
+        draw.line(line, fill=snow, width=S)
+    return line
+
+
+def glitter(img, x, top, bottom, width, color, seed, fade=True):
+    """Short broken strokes on the water under a sun or moon, softer than plain lines."""
+    layer = Image.new("RGBA", img.size, (0, 0, 0, 0))
+    d = ImageDraw.Draw(layer)
+    rnd = random.Random(seed)
+    y = top
+    while y < bottom:
+        t = (y - top) / (bottom - top)
+        half = width * (0.35 + 0.9 * t)
+        for _ in range(rnd.randint(1, 3)):
+            a = x + rnd.uniform(-half, half)
+            length = rnd.uniform(10, 60) * (1 + t)
+            alpha = int(230 * (1 - t * 0.85)) if fade else 200
+            d.line([(a * S, y * S), ((a + length) * S, y * S)], fill=color + (alpha,), width=S * 2)
+        y += rnd.uniform(5, 11) * (1 + t)
+    layer = layer.filter(ImageFilter.GaussianBlur(S))
+    img.paste(layer, (0, 0), layer)
+
+
+def pine(draw, x, ground, height, color):
+    x, ground, height = x * S, ground * S, height * S
+    draw.rectangle([x - height * 0.02, ground - height * 0.2, x + height * 0.02, ground], fill=color)
+    for i in range(7):
+        top = ground - height + i * height * 0.8 / 6
+        half = height * (0.07 + i * 0.035)
+        draw.polygon([(x, top), (x - half, top + height * 0.2), (x + half, top + height * 0.2)], fill=color)
+
+
+def reflect(img, horizon, tint, strength=0.55):
+    sky = img.crop((0, 0, W * S, horizon * S)).transpose(Image.FLIP_TOP_BOTTOM)
+    water = Image.new("RGB", (W * S, H * S - horizon * S), tint)
+    water.paste(Image.blend(sky.crop((0, 0, W * S, H * S - horizon * S)).filter(ImageFilter.GaussianBlur(6 * S)),
+                            water, 1 - strength))
+    img.paste(water, (0, horizon * S))
+
+
+def ripples(draw, horizon, color, seed, count=60):
+    rnd = random.Random(seed)
+    for _ in range(count):
+        y = rnd.uniform(horizon + 8, H) * S
+        x = rnd.uniform(0, W) * S
+        length = rnd.uniform(40, 220) * S * (y / (H * S))
+        draw.line([(x, y), (x + length, y)], fill=color, width=S)
+
+
+def save(img, path):
+    img.resize((W, H), Image.LANCZOS).save(path, quality=90, optimize=True, progressive=True)
+    print(path)
+
+
+def kvall(out):
+    horizon = 700
+    canvas = Image.new("RGB", (W * S, H * S))
+    canvas.paste(gradient((40, 50, 92), (244, 176, 120), height=horizon * S, power=1.5), (0, 0))
+    d = ImageDraw.Draw(canvas)
+    sun = (1180, 560)
+    glow = Image.new("L", canvas.size, 0)
+    ImageDraw.Draw(glow).ellipse([(sun[0] - 300) * S, (sun[1] - 300) * S, (sun[0] + 300) * S, (sun[1] + 300) * S], fill=90)
+    glow = glow.filter(ImageFilter.GaussianBlur(110 * S))
+    canvas = Image.composite(Image.new("RGB", canvas.size, (255, 200, 140)), canvas, glow)
+    d = ImageDraw.Draw(canvas)
+    d.ellipse([(sun[0] - 84) * S, (sun[1] - 84) * S, (sun[0] + 84) * S, (sun[1] + 84) * S], fill=(252, 222, 160))
+    mountain(d, 3, 560, 200, (138, 104, 134))
+    mountain(d, 5, 625, 120, (98, 76, 112))
+    mountain(d, 8, 690, 60, (66, 54, 88))
+    reflect(canvas, horizon, (54, 50, 88), 0.62)
+    glitter(canvas, sun[0], horizon + 8, H - 40, 70, (252, 206, 150), 7)
+    d = ImageDraw.Draw(canvas)
+    ripples(d, horizon, (88, 82, 122), 11)
+    for x, h in ((70, 210), (140, 290), (205, 190), (1740, 240), (1815, 330), (1885, 230)):
+        pine(d, x, horizon + 24, h, (34, 30, 52))
+    d.polygon([(0, (horizon + 26) * S), (260 * S, (horizon + 22) * S), (300 * S, (horizon + 30) * S), (0, (horizon + 34) * S)], fill=(34, 30, 52))
+    d.polygon([(1680 * S, (horizon + 24) * S), (W * S, (horizon + 14) * S), (W * S, (horizon + 34) * S), (1660 * S, (horizon + 30) * S)], fill=(34, 30, 52))
+    save(canvas, out / "kvall.jpg")
+
+
+def natt(out):
+    horizon = 700
+    canvas = Image.new("RGB", (W * S, H * S))
+    canvas.paste(gradient((8, 18, 38), (32, 58, 96), height=horizon * S, power=0.9), (0, 0))
+    d = ImageDraw.Draw(canvas)
+    rnd = random.Random(21)
+    for _ in range(420):
+        x, y = rnd.uniform(0, W) * S, rnd.uniform(0, horizon - 120) * S
+        r = rnd.choice((1, 1, 1, 1.5, 2)) * S
+        v = rnd.randint(170, 255)
+        d.ellipse([x - r, y - r, x + r, y + r], fill=(v, v, min(255, v + 10)))
+    moon = (520 * S, 230 * S)
+    glow = Image.new("L", canvas.size, 0)
+    ImageDraw.Draw(glow).ellipse([moon[0] - 260 * S, moon[1] - 260 * S, moon[0] + 260 * S, moon[1] + 260 * S], fill=70)
+    glow = glow.filter(ImageFilter.GaussianBlur(90 * S))
+    canvas = Image.composite(Image.new("RGB", canvas.size, (120, 150, 190)), canvas, glow)
+    d = ImageDraw.Draw(canvas)
+    d.ellipse([moon[0] - 64 * S, moon[1] - 64 * S, moon[0] + 64 * S, moon[1] + 64 * S], fill=(242, 236, 214))
+    mountain(d, 13, 560, 210, (26, 42, 68), snow=(72, 92, 122), snowline=480)
+    mountain(d, 17, 665, 80, (16, 28, 46))
+    reflect(canvas, horizon, (10, 22, 40), 0.55)
+    glitter(canvas, moon[0] / S, horizon + 8, H - 30, 40, (196, 204, 214), 29)
+    d = ImageDraw.Draw(canvas)
+    ripples(d, horizon, (30, 50, 80), 23, 80)
+    for x, h in ((1480, 260), (1560, 340), (1640, 300), (1720, 420), (1800, 360), (1880, 460)):
+        pine(d, x, horizon + 40, h, (6, 12, 22))
+    d.polygon([(1400 * S, (horizon + 44) * S), (W * S, (horizon - 30) * S), (W * S, (horizon + 60) * S),
+               (1400 * S, (horizon + 60) * S)], fill=(6, 12, 22))
+    save(canvas, out / "natt.jpg")
+
+
+def fjall(out):
+    canvas = Image.new("RGB", (W * S, H * S))
+    canvas.paste(gradient((150, 190, 214), (238, 243, 240), power=0.9), (0, 0))
+    d = ImageDraw.Draw(canvas)
+    mountain(d, 31, 760, 560, (128, 152, 172), snow=(247, 249, 250), snowline=430, peaks=True)
+    fog = Image.new("L", canvas.size, 0)
+    ImageDraw.Draw(fog).rectangle([0, 620 * S, W * S, 740 * S], fill=160)
+    fog = fog.filter(ImageFilter.GaussianBlur(46 * S))
+    canvas = Image.composite(Image.new("RGB", canvas.size, (238, 243, 241)), canvas, fog)
+    d = ImageDraw.Draw(canvas)
+    mountain(d, 37, 820, 300, (92, 118, 130), peaks=True)
+    rnd = random.Random(43)
+    def ground(x, base):
+        return base + 26 * math.sin(x / 300) + 10 * math.sin(x / 97)
+    for base, color, size in ((860, (58, 86, 82), (110, 190)), (950, (30, 52, 48), (170, 300))):
+        x = -10
+        while x < W + 30:
+            pine(d, x, ground(x, base) + 14, rnd.uniform(*size), color)
+            x += rnd.uniform(22, 46)
+        d.polygon([(x * S, (ground(x, base) + 4) * S) for x in range(0, W + 20, 10)] + [(W * S, H * S), (0, H * S)], fill=color)
+    save(canvas, out / "fjall.jpg")
+
+
+if __name__ == "__main__":
+    out = Path(sys.argv[1] if len(sys.argv) > 1 else "desktop")
+    out.mkdir(parents=True, exist_ok=True)
+    for draw in (kvall, natt, fjall):
+        draw(out)
