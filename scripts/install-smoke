@@ -255,6 +255,16 @@ def vm_args(iso=None, uefi=False):
     return args
 
 
+def report_stop_jobs(log):
+    """Name the services that held up shutdown. Only systemd's own status words are printed."""
+    try:
+        text = log.read_bytes()[-200000:].decode(errors="replace")
+    except OSError:
+        return
+    for line in re.findall(r"(?:A stop job is running for|Stopping|Failed to stop|Killing process)[^\r\n]{0,120}", text)[-8:]:
+        print("NOTE shutdown:", re.sub(r"[^A-Za-z0-9 ._@()/:+-]", "?", line), flush=True)
+
+
 def run_guest(work, iso=None, timeout=600, *, password=None, uefi=False):
     log = work / "serial.log"
     log.unlink(missing_ok=True)
@@ -272,7 +282,12 @@ def run_guest(work, iso=None, timeout=600, *, password=None, uefi=False):
                 metric("vm_diskstart_till_inloggning_s", f"{time.monotonic() - started:.0f}")
                 if password:
                     desktop_login(work, password)
-                    if proc.wait(timeout=90) != 0:
+                    try:
+                        code = proc.wait(timeout=90)
+                    except subprocess.TimeoutExpired:
+                        report_stop_jobs(log)
+                        raise
+                    if code != 0:
                         raise RuntimeError("Guest failed to shut down cleanly")
                 return
             if proc.poll() is not None:
