@@ -65,13 +65,19 @@ def startup(run=subprocess.run):
     return " ".join(out.split())
 
 
-def report(search, memory, cpu, start, seconds):
+def search_report(search):
+    """Search lines alone, saved before the idle period so an interrupted run still leaves them."""
     med, p95, (count, files) = search
-    lines = [
+    return "\n".join([
         f"METRIC sok_median_ms {med:.1f}",
         f"METRIC sok_p95_ms {p95:.1f}",
         f"METRIC sok_traffar {count}",
         f"METRIC sok_filer {files}",
+    ]) + "\n"
+
+
+def report(search, memory, cpu, start, seconds):
+    lines = search_report(search).splitlines() + [
         f"METRIC tomgang_minne_mib {memory:.0f}",
         f"METRIC tomgang_cpu_procent {cpu:.2f}",
         f"METRIC tomgang_sekunder {seconds}",

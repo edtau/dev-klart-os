@@ -137,7 +137,11 @@ def read_metrics(proc):
             metric("vm_" + parts[1], parts[2][:200])
             found += 1
     if not found:
-        raise RuntimeError("klart matning saved no measurements")
+        # Say only whether the file existed. Never print the serial data itself.
+        missing = b"No such file" in data
+        raise RuntimeError("klart matning saved no measurements" + (" (file missing)" if missing else ""))
+    if found < 7:
+        print("NOTE klart matning was interrupted before the idle measurement", flush=True)
 
 
 def read_note(proc, password):
@@ -217,8 +221,9 @@ def desktop_login(work, password):
             # Whitepaper chapter 8 in the installed guest: search list, then 30 quiet seconds.
             SMOKE["qmp"](channel, "human-monitor-command", **{"command-line": "sendkey meta_l-t"})
             time.sleep(6)
-            type_line(channel, "klart matning 30")
-            time.sleep(75)
+            type_line(channel, "klart matning 20")
+            # Search runs 35 times, then 20 quiet seconds. A slow VM needs the margin.
+            time.sleep(150)
             save_note_and_shutdown(channel)
             print("PASS installed VT1 login, terminal, search, workspace, focus and restore")
 

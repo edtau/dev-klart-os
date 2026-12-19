@@ -24,8 +24,10 @@ def search():
 
 print("Mäter sökningen ...", flush=True)
 measured = matning.timed(search)
+result = Path.home() / ".cache/klart/matning.txt"
+matning.write(result, matning.search_report(measured))
 print(f"Vilar {seconds} s för tomgångsmätningen. Rör inte musen.", flush=True)
 memory, cpu = matning.idle(seconds)
 text = matning.report(measured, memory, cpu, matning.startup(), seconds)
-matning.write(Path.home() / ".cache/klart/matning.txt", text)
+matning.write(result, text)
 print(text, end="")
