@@ -1,0 +1,11 @@
+#!/bin/bash
+# The newest published ISO as run=… and number=… for fetch-iso. A Debian Live run that only
+# verified the source, as on pushes while the repository is public, has no ISO and is skipped.
+set -euo pipefail
+repo=edtau/dev-klart-os
+number=$(gh api "repos/$repo/releases?per_page=30" --jq '[.[].tag_name | select(test("^iso-[0-9]+$")) | ltrimstr("iso-") | tonumber] | max')
+[[ $number =~ ^[1-9][0-9]*$ ]]
+run=$(gh api "repos/$repo/actions/workflows/live.yml/runs?branch=main&status=success&per_page=100" \
+  --jq "[.workflow_runs[] | select(.run_number == $number)][0].id")
+[[ $run =~ ^[0-9]+$ ]]
+printf 'run=%s\nnumber=%s\n' "$run" "$number"

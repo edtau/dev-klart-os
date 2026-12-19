@@ -9,6 +9,7 @@ arrives as another "switch" request. The switcher watches the Alt key and switch
 is released. A quick press therefore goes straight to the previous window.
 """
 import subprocess
+import time
 
 import gi
 # widgets first: it selects GTK 3 before gi loads it.
@@ -20,6 +21,7 @@ from windows import Order, app_id, normal
 
 SETTLE_MS = 700  # Picture the window in use once it has drawn itself.
 POLL_MS = 40  # How often the switcher checks whether Alt is still held.
+NO_FOCUS_S = 0.6  # Without keyboard focus by then, behave like a quick press.
 PER_ROW = 5
 
 
@@ -59,6 +61,7 @@ class Switcher:
         self.order = Order(self.activate)
         self.pictures = Pictures(self.grab_sync, allowed(P))
         self.settle = self.poll = 0
+        self.focused, self.opened_at = False, 0.0
         self.choices, self.selected = [], 0
         self.panel = Gtk.Window()
         mark(self.panel, "switcher")
@@ -76,6 +79,7 @@ class Switcher:
         add(frame, self.grid)
         self.panel.add(frame)
         self.panel.connect("key-press-event", self.key)
+        self.panel.connect("focus-in-event", self.got_focus)
         self.panel.connect("key-release-event", self.release)
         self.screen.connect("window-opened", self.opened)
         self.screen.connect("window-closed", self.closed)
@@ -191,6 +195,7 @@ class Switcher:
         self.choices = listed
         self.selected = self.order.start(windows, step)
         self.draw()
+        self.focused, self.opened_at = False, time.monotonic()
         self.panel.show_all()
         if self.poll:
             GLib.source_remove(self.poll)
@@ -220,6 +225,10 @@ class Switcher:
         keymap = Gdk.Keymap.get_for_display(display)
         return bool(keymap.get_modifier_state() & Gdk.ModifierType.MOD1_MASK)
 
+    def got_focus(self, *_):
+        self.focused = True
+        return False
+
     def watch_alt(self):
         # Labwc sends the modifier state when the switcher takes the keyboard, so a quick
         # press that released Alt before the switcher appeared is caught here too.
@@ -227,8 +236,10 @@ class Switcher:
             self.poll = 0
             return False
         # Only trust the state once the switcher has the keyboard; before that GTK may
-        # still hold the state from the last time one of its windows had focus.
-        if self.panel.has_toplevel_focus() and not self.alt_held():
+        # still hold the state from the last time one of its windows had focus. Without
+        # focus at all, act like a quick press rather than leaving the switcher open.
+        focused = self.focused or self.panel.has_toplevel_focus()
+        if (focused and not self.alt_held()) or (not focused and time.monotonic() - self.opened_at > NO_FOCUS_S):
             self.poll = 0
             self.commit()
             return False

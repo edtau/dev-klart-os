@@ -11,6 +11,7 @@ test:
 	bash -n scripts/publish-channel
 	bash -n scripts/setup-signing
 	bash -n scripts/sign-checksum
+	bash -n scripts/latest-iso
 	bash -n scripts/fetch-iso
 	sh -n live/config/includes.chroot/etc/profile.d/klart.sh
 	sh -n live/config/includes.chroot/etc/xdg/labwc/autostart

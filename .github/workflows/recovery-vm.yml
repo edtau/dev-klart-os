@@ -31,8 +31,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh run list --workflow live.yml --branch main --event push --status success --limit 1 \
-            --json databaseId,number | jq -er '.[0] | select(.databaseId and .number) | "run=\(.databaseId)\nnumber=\(.number)"' >> "$GITHUB_OUTPUT"
+          bash scripts/latest-iso >> "$GITHUB_OUTPUT"
       - name: Fetch and verify the selected image
         env:
           GH_TOKEN: ${{ github.token }}
