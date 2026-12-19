@@ -13,6 +13,7 @@ fi
 [[ ${KLART_SIGNING_FINGERPRINT:-} =~ ^[0-9A-F]{40}$ ]] || { echo "KLART_SIGNING_FINGERPRINT saknas eller är fel."; exit 1; }
 [[ $GITHUB_REF == refs/heads/main ]]
 test "$(dpkg-deb -f "$deb" Package)" = klart-desktop
+command -v apt-ftparchive > /dev/null || { sudo apt-get update -qq && sudo apt-get install -y -qq apt-utils > /dev/null; }
 work=$(mktemp -d)
 export GNUPGHOME=$work/gnupg
 mkdir -m 700 "$GNUPGHOME"

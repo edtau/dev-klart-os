@@ -1,0 +1,31 @@
+#!/bin/bash
+# Create the signing key for the KLART update channel and store it in GitHub.
+# Run once, on your own computer or in a Codespace, with gh logged in as an admin
+# of the repository. The secret key goes to GitHub and to one backup file only.
+# Usage: bash scripts/setup-signing [OWNER/REPO]
+set -euo pipefail
+repo=${1:-edtau/dev-klart-os}
+backup=${KLART_KEY_BACKUP:-$HOME/klart-signeringsnyckel.asc}
+command -v gpg > /dev/null || { echo "Installera gpg först."; exit 1; }
+command -v gh > /dev/null || { echo "Installera GitHub CLI (gh) först."; exit 1; }
+gh auth status > /dev/null 2>&1 || { echo "Logga in först: gh auth login"; exit 1; }
+if [[ -e $backup ]]; then
+  echo "$backup finns redan. Flytta den eller sätt KLART_KEY_BACKUP till en annan fil."
+  exit 1
+fi
+work=$(mktemp -d)
+export GNUPGHOME=$work
+trap 'gpgconf --kill all 2>/dev/null || true; rm -rf "$work"' EXIT
+gpg --batch --quiet --pinentry-mode loopback --passphrase '' \
+  --quick-generate-key 'KLART uppdateringar' ed25519 sign 2y
+fingerprint=$(gpg --with-colons --list-keys 'KLART uppdateringar' | awk -F: '$1=="fpr"{print $10; exit}')
+[[ $fingerprint =~ ^[0-9A-F]{40}$ ]]
+(umask 077; gpg --armor --export-secret-keys "$fingerprint" > "$backup")
+gpg --armor --export-secret-keys "$fingerprint" | gh secret set KLART_SIGNING_KEY -R "$repo"
+gh variable set KLART_SIGNING_FINGERPRINT -R "$repo" --body "$fingerprint"
+echo
+echo "Klart. Nyckeln ligger i GitHub och som säkerhetskopia i $backup."
+echo "Flytta säkerhetskopian till en säker plats offline."
+echo
+echo "Fingeravtryck: $fingerprint"
+echo "Använd det på datorn: sudo klart-update github $repo $fingerprint"

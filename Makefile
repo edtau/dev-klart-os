@@ -7,6 +7,7 @@ test:
 	bash -n scripts/check-iso
 	bash -n scripts/publish-iso
 	bash -n scripts/publish-channel
+	bash -n scripts/setup-signing
 	bash -n scripts/fetch-iso
 	sh -n live/config/includes.chroot/etc/profile.d/klart.sh
 	sh -n live/config/includes.chroot/etc/xdg/labwc/autostart

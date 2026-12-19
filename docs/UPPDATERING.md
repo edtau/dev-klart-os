@@ -8,7 +8,18 @@ Debian och vanliga program uppdateras som vanligt med `sudo apt update && sudo a
 
 ### 1. Signeringsnyckel, en gång
 
-Skapa en egen nyckel bara för KLART på en dator med `gpg`. CI signerar med den. En läckt token räcker då inte för att få in ett falskt paket.
+En egen nyckel bara för KLART. CI signerar med den, så en läckt token räcker inte för att få in ett falskt paket.
+
+**Enklast:** öppna en terminal där `gpg` och GitHub CLI finns och `gh` är inloggad, på din dator eller i en Codespace för förrådet (**Code → Codespaces → Create codespace on main**). Kör:
+
+```sh
+gh auth login            # bara om du inte redan är inloggad
+bash scripts/setup-signing
+```
+
+Skriptet skapar nyckeln, lägger den som hemligheten `KLART_SIGNING_KEY` och fingeravtrycket som variabeln `KLART_SIGNING_FINGERPRINT` i förrådet. Det sparar en säkerhetskopia i `~/klart-signeringsnyckel.asc` och skriver ut fingeravtrycket. Flytta säkerhetskopian offline. I en Codespace laddar du ner den och tar sedan bort Codespacen.
+
+**För hand:**
 
 ```sh
 gpg --batch --pinentry-mode loopback --passphrase '' --quick-generate-key 'KLART uppdateringar' ed25519 sign 2y
@@ -16,12 +27,9 @@ gpg --with-colons --list-keys 'KLART uppdateringar' | awk -F: '$1=="fpr"{print $
 gpg --armor --export-secret-keys 'KLART uppdateringar'
 ```
 
-Öppna förrådet på GitHub: **Settings → Secrets and variables → Actions**.
+Öppna förrådet på GitHub: **Settings → Secrets and variables → Actions**. Under **Secrets** skapar du `KLART_SIGNING_KEY` med hela blocket från sista raden, inklusive `BEGIN` och `END`. Under **Variables** skapar du `KLART_SIGNING_FINGERPRINT` med fingeravtrycket, 40 tecken.
 
-- Under **Secrets**: skapa `KLART_SIGNING_KEY` och klistra in hela blocket från den sista raden, inklusive `BEGIN` och `END`.
-- Under **Variables**: skapa `KLART_SIGNING_FINGERPRINT` med fingeravtrycket, 40 tecken.
-
-Spara en kopia av nyckeln offline. Nästa bygge på `main` skapar releasen **uppdatering**. Arbetsflödet **Update channel** signerar om den varje måndag, eftersom signaturen gäller i tio dagar.
+**Skapa kanalen direkt:** **Actions → Debian Live → Run workflow** på `main`. Bygget publicerar ISO:n och releasen **uppdatering**. Arbetsflödet **Update channel** signerar sedan om den varje måndag, eftersom signaturen gäller i tio dagar.
 
 ### 2. Token för datorn, en gång per dator
 
