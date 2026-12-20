@@ -365,12 +365,12 @@ MEDIUM_IN_TARGET = "/mnt/klart-medium"
 # apt picks what the new system lacks among these and keeps what it already has.
 POOL_DEBS = ("grub-common", "grub2-common", "grub-pc-bin", "grub-efi-amd64-unsigned", "grub-efi-amd64-bin",
              "efibootmgr", "libefiboot1t64", "libefivar1t64", "libfuse3-4", "gettext-base")
-# Runs inside the new system. The newest .deb of each name in the pool; no network. apt (not dpkg)
+# Runs inside the new system. Absolute paths, which apt needs. The newest .deb of each name in the pool; no network. apt (not dpkg)
 # so that dependencies are solved among these files and what is already installed.
 BOOT_PARTS = (
-    "set -e; cd " + MEDIUM_IN_TARGET + "/pool; debs=; "
+    "set -e; debs=; "
     "for name in " + " ".join(POOL_DEBS) + "; do "
-    "deb=$(find . -name \"${name}_*_amd64.deb\" | sed 's/_amd64[.]deb$//' | sort -V | tail -n 1); "
+    "deb=$(find " + MEDIUM_IN_TARGET + "/pool -name \"${name}_*_amd64.deb\" | sed 's/_amd64[.]deb$//' | sort -V | tail -n 1); "
     "deb=${deb:+${deb}_amd64.deb}; "
     "if [ -n \"$deb\" ]; then debs=\"$debs $deb\"; fi; done; "
     "for name in grub2-common grub-pc-bin grub-efi-amd64-unsigned grub-efi-amd64-bin; do "
