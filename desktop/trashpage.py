@@ -86,6 +86,11 @@ class TrashPage(Gtk.Box):
         for n, item in enumerate(items):
             self.listing.append([*trash.describe(item, HOME), n])
         self.stack.set_visible_child_name("list" if items else "empty")
+        if items and not self.tree.get_selection().count_selected_rows():
+            # The newest item is ready for Enter, and the keys work without a click first.
+            self.tree.set_cursor(Gtk.TreePath.new_first())
+            if self.get_mapped():
+                self.tree.grab_focus()
         self.update()
 
     def update(self):

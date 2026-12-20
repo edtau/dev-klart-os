@@ -153,7 +153,6 @@ def exercise():
     wait_title("Papperskorg  ·  Utforskaren")
     time.sleep(1)
     shot().save("evidence/papperskorg.png")
-    send("-k", "Down")
     send("-k", "Return")
     for _ in range(40):
         if note.exists():
