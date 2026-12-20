@@ -22,6 +22,8 @@ jobs:
             labwc foot fuzzel swaybg dbus-daemon dbus-x11 python3-gi gir1.2-gtk-3.0 \
             gir1.2-gtklayershell-0.1 gir1.2-libxfce4windowing-0.0 adwaita-icon-theme \
             fonts-dejavu-core wtype wlrctl grim python3-pil xdg-user-dirs firefox-esr mousepad thunar
+          apt-cache depends pencil2d pitivi mypaint zim geany | grep -iE "^[a-z]|qt|gtk|gst" || true
+          apt-cache show pencil2d pitivi mypaint zim geany qt5-gtk-platformtheme qt6-gtk-platformtheme qt6-wayland qtwayland5 udisks2 | grep -E "^(Package|Version|Installed-Size):"
       - name: Run Labwc without a physical display
         run: |
           useradd -m -s /bin/bash klart
