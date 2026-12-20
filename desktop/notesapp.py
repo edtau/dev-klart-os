@@ -69,6 +69,7 @@ class Window(Gtk.ApplicationWindow):
         self.view.set_top_margin(12)
         self.view.set_bottom_margin(40)
         self.view.get_accessible().set_name("Anteckning")
+        mark(self.view, "note")
         self.text = self.view.get_buffer()
         self.make_tags()
         self.text.connect("changed", self.changed)
