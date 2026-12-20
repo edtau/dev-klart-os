@@ -80,7 +80,7 @@ def main(argv):
     data = json.loads(sys.stdin.read() if source == "-" else Path(source).read_text())
     target = installer.TARGET
     try:
-        zones = installer.zones(Path("/usr/share/zoneinfo/zone1970.tab").read_text())
+        zones = installer.read_zones()
         plan = installer.plan_from(data, set(zones) | {"UTC"})
         if not (MEDIUM / installer.SQUASHFS).is_file():
             raise ValueError("Installationen startar bara från KLART:s livesystem.")

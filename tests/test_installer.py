@@ -84,6 +84,12 @@ class Answers(unittest.TestCase):
         plan = installer.plan_from(answers(password="", password_hash="$6$salt$hash"))
         self.assertEqual(plan.password_hash, "$6$salt$hash")
 
+    def test_sweden_is_offered_although_zone1970_folds_it_into_berlin(self):
+        files = {"/usr/share/zoneinfo/zone.tab": "SE\t+5920+01803\tEurope/Stockholm\n",
+                 "/usr/share/zoneinfo/zone1970.tab": "DE,DK,NO,SE,SJ\t+5230+01322\tEurope/Berlin\n"}
+        self.assertEqual(installer.read_zones(files.__getitem__), ["Europe/Berlin", "Europe/Stockholm"])
+        self.assertEqual(installer.read_zones(lambda p: (_ for _ in ()).throw(OSError())), ["Europe/Stockholm"])
+
     def test_time_zones_from_the_table(self):
         tab = "# comment\nSE\t+5920+01803\tEurope/Stockholm\nUS\t+404251-0740023\tAmerica/New_York\tEastern\n"
         self.assertEqual(installer.zones(tab), ["America/New_York", "Europe/Stockholm"])

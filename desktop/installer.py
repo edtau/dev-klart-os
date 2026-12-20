@@ -18,6 +18,7 @@ import unicodedata
 
 MIN_GB = 16
 TARGET = "/mnt/klart-target"
+ZONE_TABS = ("/usr/share/zoneinfo/zone.tab", "/usr/share/zoneinfo/zone1970.tab")
 SQUASHFS = "live/filesystem.squashfs"
 GROUPS = ("sudo", "audio", "video", "plugdev", "netdev", "bluetooth", "lpadmin", "scanner", "users")
 RESERVED = {"root", "daemon", "bin", "sys", "sync", "games", "man", "lp", "mail", "news", "uucp",
@@ -180,8 +181,19 @@ def plan_from(data, zones=None):
     return plan
 
 
+def read_zones(read=lambda p: open(p, encoding="utf-8").read()):
+    text = ""
+    for path in ZONE_TABS:
+        try:
+            text += read(path) + "\n"
+        except OSError:
+            pass
+    return zones(text) or ["Europe/Stockholm"]
+
+
 def zones(tab_text):
-    """Time zones from /usr/share/zoneinfo/zone1970.tab, sorted."""
+    """Time zones from zone.tab and zone1970.tab, sorted. zone.tab keeps one per country, such
+    as Europe/Stockholm, which zone1970.tab folds into Europe/Berlin."""
     found = set()
     for line in tab_text.splitlines():
         if line and not line.startswith("#"):

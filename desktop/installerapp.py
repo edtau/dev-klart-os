@@ -176,10 +176,7 @@ class Window(Gtk.ApplicationWindow):
         self.language.set_active_id("sv_SE.UTF-8")
         self.keyboard.set_active_id("se")
         self.zone = Gtk.ComboBoxText.new_with_entry()
-        try:
-            zones = installer.zones(Path("/usr/share/zoneinfo/zone1970.tab").read_text())
-        except OSError:
-            zones = ["Europe/Stockholm"]
+        zones = installer.read_zones()
         self.zones = set(zones) | {"UTC"}
         for zone in zones:
             self.zone.append(zone, zone)

@@ -17,6 +17,8 @@ do
   if systemctl cat "$unit" >/dev/null 2>&1; then
     systemctl disable "$unit"
   fi
+  # A masked unit (grub-common) is not disabled by systemctl: remove its links directly.
+  rm -f /etc/systemd/system/*.wants/"$unit"
 done
 # The on-demand doors stay open: avahi, CUPS and its watched spool start when asked.
 for unit in avahi-daemon.socket cups.socket cups.path; do
