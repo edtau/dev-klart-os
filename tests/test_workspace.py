@@ -111,7 +111,8 @@ class Workspace(unittest.TestCase):
     def test_gtk_settings_follow_klart_and_keep_the_users_own_lines(self):
         from model import gtk_settings, write_gtk_settings
         on = {"app_theme": True, "dark": False}
-        self.assertEqual(gtk_settings(on), "[Settings]\ngtk-theme-name=KLART\ngtk-application-prefer-dark-theme=false\n")
+        self.assertEqual(gtk_settings(on), "[Settings]\ngtk-theme-name=KLART\ngtk-application-prefer-dark-theme=false\n"
+                         "gtk-decoration-layout=:minimize,maximize,close\n")
         own = "[Settings]\ngtk-font-name=Inter 11\ngtk-theme-name=Old\n\n[Other]\ngtk-theme-name=keep\n"
         text = gtk_settings({"app_theme": False, "dark": True}, own)
         self.assertIn("gtk-font-name=Inter 11", text)

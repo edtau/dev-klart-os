@@ -161,7 +161,9 @@ def app_environment(command, prefs):
     return env
 
 
-GTK_KEYS = ("gtk-theme-name", "gtk-application-prefer-dark-theme")
+GTK_KEYS = ("gtk-theme-name", "gtk-application-prefer-dark-theme", "gtk-decoration-layout")
+# KLART LUFT: window controls on the right, never coloured Mac buttons on the left.
+DECORATION = "gtk-decoration-layout=:minimize,maximize,close"
 
 
 def gtk_settings(prefs, existing=""):
@@ -182,9 +184,9 @@ def gtk_settings(prefs, existing=""):
             continue
         lines.append(line)
         if inside and stripped == "[Settings]":
-            lines += [f"gtk-theme-name={theme}", f"gtk-application-prefer-dark-theme={dark}"]
+            lines += [f"gtk-theme-name={theme}", f"gtk-application-prefer-dark-theme={dark}", DECORATION]
     if not seen:
-        lines = ["[Settings]", f"gtk-theme-name={theme}", f"gtk-application-prefer-dark-theme={dark}"] + (
+        lines = ["[Settings]", f"gtk-theme-name={theme}", f"gtk-application-prefer-dark-theme={dark}", DECORATION] + (
             [""] + lines if lines else [])
     return "\n".join(lines).rstrip("\n") + "\n"
 
