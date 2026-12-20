@@ -232,3 +232,15 @@ Provet på en HP Pavilion med 13-tums skärm visade för liten text, en kolumn s
 - [x] Fönsterlister, menyer och OSD i samma färger som skrivbordet.
 - [x] Wayland-provet kontrollerar att fuzzel och swaylock i Debian känner till varje flagga.
 - [ ] Se sökningen och låsskärmen på riktig skärm.
+
+## 22. 0.5 Alfa 11 · Ett program per uppgift
+
+- [x] Geany (kod och text), Zim (anteckningar), MyPaint (rita), Pencil2D (animera) och Pitivi (film) ingår. Thunar och Mousepad är borttagna och får inte finnas i ISO:n.
+- [x] Super + N öppnar anteckningsboken `~/Anteckningar` i Zim. Den skapas vid första start.
+- [x] Geany har KLART-färger i ljust och mörkt läge och JetBrains Mono. Pencil2D tar färger från GTK-temat.
+- [x] Utforskaren har egen papperskorg enligt freedesktop-specifikationen, med återställ, radera och töm. `tests/test_trash.py`.
+- [x] Utforskaren flyttar mellan diskar och visar USB-diskar i sidopanelen med Mata ut.
+- [x] Mappar från andra program öppnas i Utforskaren. Textfiler öppnas i Geany, musik i mpv.
+- [x] Wayland-provet startar alla nya program och återställer en fil ur papperskorgen.
+- [ ] Prova USB-disk, Mata ut och papperskorg på USB-disk på riktig dator.
+- [ ] Prova MyPaint med ritplatta och Pitivi med en riktig film.

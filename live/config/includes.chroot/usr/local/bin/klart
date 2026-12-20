@@ -20,7 +20,7 @@ SETTINGS = {
 CORE = {
     "Utforskaren": ("klart", "files"),
     "Terminal": ("klart", "terminal"),
-    "Anteckningar": ("klart", "notes"),
+    "Anteckningar" + SEP + "Zim": ("klart", "notes"),
     "Snabbanteckning": ("klart", "scratch"),
     "Writer" + SEP + "dokument": ("klart", "writer"),
     "Calc" + SEP + "kalkylblad": ("klart", "calc"),
@@ -35,7 +35,9 @@ POWER = {"Vänteläge": ("systemctl", "suspend"), "Starta om": ("systemctl", "re
 
 
 # VICE installs a launcher per Commodore model. Search keeps the C64 and VIC-20.
-HIDDEN = frozenset({"x128.desktop", "xcbm2.desktop", "xpet.desktop", "xplus4.desktop"})
+# Zim opens through "Anteckningar", which picks the notebook. Utforskaren is in the list already.
+HIDDEN = frozenset({"x128.desktop", "xcbm2.desktop", "xpet.desktop", "xplus4.desktop",
+                    "zim.desktop", "org.zim_wiki.Zim.desktop", "klart-utforskaren.desktop"})
 
 
 def look(title, placeholder=""):
@@ -214,9 +216,29 @@ def shelf(name, run=subprocess.run):
         pass
 
 
-def main(action):
-    if action in ("desktop", "files", "settings", "apps"):
-        return subprocess.call(["/usr/bin/python3", "-B", "/usr/share/klart/ui.py", action])
+def notebook(home):
+    """~/Anteckningar as a Zim notebook, made on first use so Zim never asks where to save."""
+    folder = home / "Anteckningar"
+    folder.mkdir(exist_ok=True)
+    config = folder / "notebook.zim"
+    if not config.exists():
+        config.write_text("[Notebook]\nversion=0.4\nname=Anteckningar\ninterwiki=\nhome=Start\n"
+                          "icon=\ndocument_root=\nshared=True\nendofline=unix\ndisable_trash=False\n"
+                          "profile=\n", encoding="utf-8")
+        start = folder / "Start.txt"
+        if not start.exists():
+            start.write_text("Content-Type: text/x-zim-wiki\nWiki-Format: zim 0.6\n\n"
+                             "====== Start ======\n\n"
+                             "Dina anteckningar sparas som vanliga textfiler i mappen Anteckningar.\n\n"
+                             "* **Ctrl + N** ny sida\n* **Ctrl + L** länk till en annan sida\n"
+                             "* **Ctrl + F** sök på sidan, **Ctrl + Skift + F** sök i alla\n", encoding="utf-8")
+    return folder
+
+
+def main(action, *rest):
+    if action in ("desktop", "files", "settings", "apps", "trash"):
+        extra = list(rest[:1]) if action == "files" else []
+        return subprocess.call(["/usr/bin/python3", "-B", "/usr/share/klart/ui.py", action, *extra])
     if action == "lock":
         shelf("forget")  # Window pictures never outlive an unlocked session.
         if Path("/run/live/medium").is_dir():
@@ -239,10 +261,12 @@ def main(action):
     if action == "scratch":
         program_style("scratch")
         return scratch()
-    if action in ("notes", "writer", "calc", "impress"):
-        cmd = ["mousepad"] if action == "notes" else ["libreoffice", "--" + action]
-        program_style(cmd[0])
-        return subprocess.call(cmd)
+    if action == "notes":
+        program_style("zim")
+        return subprocess.call(["zim", str(notebook(Path.home()))])
+    if action in ("writer", "calc", "impress"):
+        program_style("libreoffice")
+        return subprocess.call(["libreoffice", "--" + action])
     entries = SETTINGS.copy()
     apps = {}
     if action == "search":
@@ -273,4 +297,6 @@ if __name__ == "__main__":
         # Letters only, so a test can type it on any keyboard layout.
         seconds = [a for a in sys.argv[2:3] if a.isdigit()]
         os.execv("/usr/bin/klart-matning", ["klart-matning", *seconds])
+    if sys.argv[1:2] == ["files"] and len(sys.argv) == 3:
+        sys.exit(main("files", sys.argv[2]))
     sys.exit(main(sys.argv[1] if len(sys.argv) == 2 else "search"))

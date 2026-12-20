@@ -20,7 +20,7 @@ class System:
     """One emulator and the file name extensions it opens.
 
     game=False marks an extension that also means something else (.md is Markdown,
-    .crt a certificate), so search keeps such files plain and Thunar keeps its default.
+    .crt a certificate), so search keeps such files plain and other programs keep their default.
     """
 
     def __init__(self, name, package, program, extensions, args=(), option=None, game=True):

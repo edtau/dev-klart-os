@@ -1,6 +1,6 @@
 # Kända begränsningar
 
-Gäller KLART OS 0.5 Alfa 10. Uppdateras med varje utgåva. Det som provas automatiskt står i [testprotokollet](TESTPROTOKOLL.md) och i [checklistan](../CHECKLIST.md).
+Gäller KLART OS 0.5 Alfa 11. Uppdateras med varje utgåva. Det som provas automatiskt står i [testprotokollet](TESTPROTOKOLL.md) och i [checklistan](../CHECKLIST.md).
 
 ## Hårdvara
 
@@ -28,6 +28,11 @@ Gäller KLART OS 0.5 Alfa 10. Uppdateras med varje utgåva. Det som provas autom
 - NES, SNES, Game Boy och Game Boy Advance körs i Mednafen. Famicom Disk System kräver BIOS-filen `disksys.rom` i `~/.mednafen/firmware`.
 - Commodore 64 kräver egna ROM-filer. Amiga startar med den fria AROS-ROM:en. Många spel kräver en riktig Kickstart.
 - Spelfönstret använder libadwaita och följer inte KLART:s tema.
+- Pencil2D är ett Qt-program. Det tar färger och typsnitt från KLART-temat genom `QT_QPA_PLATFORMTHEME=gtk3`, men knappar och menyer ser inte exakt ut som i GTK-programmen.
+- Synfig Studio finns inte i Debian 13 och ingår därför inte. Pencil2D används för animering.
+- llama.cpp finns inte i Debian 13. Lokal AI kommer i ett senare steg.
+- Utforskaren saknar massomdöpning, som Thunar hade.
+- Papperskorgen visar filer från hemdisken och från monterade USB-diskar. Filer i papperskorgen på en disk som inte är ansluten visas inte.
 - Bilderna i Alt + Tab visar hela skärmen när fönstret var framme, eftersom Labwc 0.8 inte kan kopiera ett enskilt fönster. Byter du fönster med musen kan bilden vara några minuter gammal.
 - Med skalor som 125 % och 150 % ritar GTK 3-program i dubbel storlek som sedan förminskas, vilket kan göra texten något mjukare än i Firefox och terminalen.
 - Flera skärmar är inte provade med Alt + Tab och den automatiska skalningen.

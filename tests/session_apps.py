@@ -25,8 +25,8 @@ def windows():
     return sp.check_output(["wlrctl","toplevel","list"], text=True).strip()
 
 
-def wait_title(title, absent=False):
-    for _ in range(100):
+def wait_title(title, absent=False, tries=100):
+    for _ in range(tries):
         if (title.lower() in windows().lower()) != absent:
             time.sleep(.4)
             return
@@ -112,12 +112,48 @@ def exercise():
     close("foot")
     print("PASS settings tab and system search to terminal", flush=True)
     super_key("n")
-    wait_title("Mousepad")
-    close("Mousepad")
-    sp.Popen(["thunar", str(Path.home())])
-    wait_title("Thunar")
-    close("Thunar")
-    print("PASS Mousepad and Thunar", flush=True)
+    wait_title("Anteckningar", tries=300)
+    assert (Path.home() / "Anteckningar/notebook.zim").is_file()
+    shot().save("evidence/zim.png")
+    close("Anteckningar")
+    print("PASS Super+N opens Zim with the Anteckningar notebook", flush=True)
+    # Each program of the set starts under Labwc and closes with Alt+F4.
+    for command, title in ((["geany"], "Geany"), (["mypaint"], "MyPaint"),
+                           (["pencil2d"], "Pencil2D"), (["pitivi"], "Pitivi")):
+        proc = sp.Popen(command, stdout=sp.DEVNULL, stderr=sp.DEVNULL)
+        try:
+            wait_title(title, tries=400)
+            shot().save(f"evidence/{command[0]}.png")
+            close(title)
+        finally:
+            if proc.poll() is None:
+                proc.terminate()
+        print(f"PASS {title}", flush=True)
+    # Utforskaren's own trash: something trashed shows up and comes back.
+    import gi
+    gi.require_version("Gio", "2.0")
+    from gi.repository import Gio
+    note = Path.home() / "Dokument/kasta.txt"
+    note.parent.mkdir(exist_ok=True)
+    note.write_text("tillbaka")
+    Gio.File.new_for_path(str(note)).trash(None)
+    assert not note.exists()
+    sp.Popen(["klart", "trash"])
+    wait_title("Papperskorg  ·  Utforskaren")
+    time.sleep(1)
+    shot().save("evidence/papperskorg.png")
+    send("-k", "Down")
+    send("-k", "Return")
+    for _ in range(40):
+        if note.exists():
+            break
+        time.sleep(.25)
+    assert note.read_text() == "tillbaka", "Restore from trash"
+    close("Utforskaren")
+    sp.Popen(["klart", "files", str(note.parent)])
+    wait_title("Dokument  ·  Utforskaren")
+    close("Utforskaren")
+    print("PASS trash restore and Utforskaren opening a given folder", flush=True)
     with tempfile.TemporaryDirectory() as work:
         profile = Path(work)
         page = profile / "start.html"

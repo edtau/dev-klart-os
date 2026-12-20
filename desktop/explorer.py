@@ -4,6 +4,7 @@ from widgets import HOME, P, add, box, button, label, launch_context, mark, mess
 from gi.repository import Gtk, Gdk, Gio, GLib
 from folder import Folder
 from settingspage import Settings
+from trashpage import TrashPage
 
 
 def programs(win):
@@ -84,6 +85,8 @@ class Explorer(Gtk.ApplicationWindow):
             page, title = Folder(self, path), "Hem"
         elif kind == "settings":
             page, title = Settings(self), "Inställningar"
+        elif kind == "trash":
+            page, title = TrashPage(self), "Papperskorg"
         else:
             page, title = programs(self), "Program"
         page.kind, page.title = kind, title
@@ -97,7 +100,7 @@ class Explorer(Gtk.ApplicationWindow):
         self.tabs.append_page(page, tab)
         self.tabs.set_tab_reorderable(page, True)
         self.tabs.set_current_page(self.tabs.page_num(page))
-        if isinstance(page, Folder):
+        if isinstance(page, (Folder, TrashPage)):
             page.tree.grab_focus()
         elif kind == "apps":
             page.search.grab_focus()

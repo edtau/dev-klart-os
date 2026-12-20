@@ -126,7 +126,8 @@ class Search(TestCase):
         })
 
     def test_extra_commodore_models_are_hidden(self):
-        self.assertEqual(K["HIDDEN"], {"x128.desktop", "xcbm2.desktop", "xpet.desktop", "xplus4.desktop"})
+        self.assertTrue({"x128.desktop", "xcbm2.desktop", "xpet.desktop", "xplus4.desktop"} <= K["HIDDEN"])
+        self.assertNotIn("x64sc.desktop", K["HIDDEN"])
 
 
 class Packaging(TestCase):

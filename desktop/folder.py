@@ -39,9 +39,16 @@ class Folder(Gtk.Box):
         self.links = {}
         for title, folder in places():
             self.links[folder] = add(side, button(title, lambda p=folder: self.load(p), side=True))
+        # USB disks and other partitions, as udisks2 reports them through GIO.
+        self.drives, self.drive_links = add(side, box(True)), {}
+        self.volumes = Gio.VolumeMonitor.get()
+        self.volume_signals = [self.volumes.connect(name, lambda *_: self.fill_drives())
+                               for name in ("volume-added", "volume-removed", "volume-changed",
+                                            "mount-added", "mount-removed")]
+        self.fill_drives()
         add(side, Gtk.Separator())
         add(side, button("Program", lambda: win.page("apps"), side=True))
-        add(side, button("Papperskorg", lambda: launch(win, "thunar", "trash:///"), side=True))
+        add(side, button("Papperskorg", lambda: win.page("trash"), side=True))
         add(side, button("Inställningar", win.settings, side=True))
         # Display name, weight, description, date, original filename.
         self.listing = Gtk.ListStore(str, int, str, str, str, str)
@@ -89,6 +96,66 @@ class Folder(Gtk.Box):
     def dispose_page(self, *_):
         self.alive = False
         self.cancel_monitor()
+        for handler in self.volume_signals:
+            self.volumes.disconnect(handler)
+        self.volume_signals = []
+
+    def fill_drives(self):
+        if not self.alive:
+            return
+        for old in self.drives.get_children():
+            old.destroy()
+        self.drive_links = {}
+        for volume in self.volumes.get_volumes():
+            mount = volume.get_mount()
+            root = mount.get_root().get_path() if mount else None
+            if root == "/":
+                continue
+            name = volume.get_name() or "Disk"
+            line = add(self.drives, box(space=2))
+            link = add(line, button(name, lambda v=volume: self.open_volume(v), side=True), True)
+            if root:
+                self.drive_links[Path(root)] = link
+            if mount and (mount.can_eject() or mount.can_unmount()):
+                add(line, button("Mata ut " + name, lambda m=mount, n=name: self.eject(m, n), glyph="⏏"))
+        self.drives.show_all()
+        for target, btn in self.drive_links.items():
+            mark(btn, "current", self.history.path == target)
+
+    def open_volume(self, volume):
+        mount = volume.get_mount()
+        if mount:
+            self.load(Path(mount.get_root().get_path()))
+            return
+
+        def mounted(source, result):
+            try:
+                source.mount_finish(result)
+            except GLib.Error as err:
+                message(self.win if self.alive else None, err.message)
+                return
+            mount = source.get_mount()
+            if mount and self.alive:
+                self.load(Path(mount.get_root().get_path()))
+        volume.mount(Gio.MountMountFlags.NONE, Gtk.MountOperation(parent=self.win), None, mounted)
+
+    def eject(self, mount, name):
+        root = Path(mount.get_root().get_path())
+        if self.history.path == root or self.history.path.is_relative_to(root):
+            self.load(HOME)  # A folder that is open keeps the disk busy.
+        self.cancel_monitor()
+        eject = mount.can_eject()
+
+        def done(source, result):
+            try:
+                (source.eject_with_operation_finish if eject else source.unmount_with_operation_finish)(result)
+            except GLib.Error as err:
+                message(self.win if self.alive else None, err.message)
+                return
+            if self.alive:
+                self.count.set_text(f"{name} kan tas ut")
+        start = mount.eject_with_operation if eject else mount.unmount_with_operation
+        start(Gio.MountUnmountFlags.NONE, Gtk.MountOperation(parent=self.win), None, done)
 
     def cancel_monitor(self):
         if self.monitor:
@@ -160,7 +227,7 @@ class Folder(Gtk.Box):
                     self.tree.grab_focus()
             self.address.set_tooltip_text(str(folder))
             self.win.caption(self, "Hem" if folder == HOME else folder.name or "/")
-            for target, btn in self.links.items():
+            for target, btn in (*self.links.items(), *self.drive_links.items()):
                 mark(btn, "current", folder == target)
             self.rows = rows
             self.render()
@@ -327,10 +394,9 @@ class Folder(Gtk.Box):
             for title, folder in places():
                 item(title, lambda p=folder: self.load(p))
             item("Program", lambda: self.win.page("apps"))
-            item("Papperskorg", lambda: launch(self.win, "thunar", "trash:///"))
+            item("Papperskorg", lambda: self.win.page("trash"))
         item("Dölj dolda filer" if P["hidden"] else "Visa dolda filer", lambda: self.win.app.change(hidden=not P["hidden"]))
         item("Öppna terminal här", lambda: launch(self.win, "foot", "--working-directory=" + str(self.history.path)))
-        item("Fler filåtgärder i Thunar", lambda: launch(self.win, "thunar", str(self.history.path)))
         item("Inställningar", self.win.settings)
         menu.show_all()
         if event:

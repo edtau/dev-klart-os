@@ -77,3 +77,64 @@ def swaylock_args():
             "--separator-color", "00000000",
             "--text-color", plain("ink"), "--text-ver-color", plain("ink"),
             "--text-wrong-color", plain("ink"), "--text-clear-color", plain("ink")]
+
+
+# Code in Geany: few colours, low contrast between them, high contrast against the page.
+CODE_LIGHT = {"comment": "#7a878e", "keyword": "#274e5b", "string": "#4f7a3a", "number": "#9a5b2e",
+              "type": "#6b4f86", "function": "#2f5f8a", "preprocessor": "#8a5a2b", "error": "#b0503a"}
+CODE_DARK = {"comment": "#7f8c92", "keyword": "#97c5d1", "string": "#a3be8c", "number": "#d6a77a",
+             "type": "#b48ead", "function": "#81a1c1", "preprocessor": "#ebcb8b", "error": "#d08770"}
+GEANY = {False: "klart.conf", True: "klart-mork.conf"}
+
+
+def geany_scheme(dark):
+    """A Geany colour scheme (~/.config/geany/colorschemes format) from the palette."""
+    c, k = colors(dark), (CODE_DARK if dark else CODE_LIGHT)
+    bg = c["paper"]
+
+    def style(fg, bold=False, italic=False, back=bg):
+        return f"{fg};{back};{str(bold).lower()};{str(italic).lower()}"
+    styles = {
+        "default": style(c["ink"]),
+        "error": style(k["error"], bold=True),
+        "selection": f"{c['ink']};{c['sel']};false;true",
+        "current_line": f"{c['ink']};{c['panel']};true",
+        "brace_good": style(c["mark"], bold=True),
+        "brace_bad": style(k["error"], bold=True),
+        "margin_line_number": style(c["dim"], back=c["panel"]),
+        "margin_folding": style(c["dim"], back=c["panel"]),
+        "fold_symbol_highlight": c["paper"],
+        "indent_guide": style(c["line"]),
+        "caret": f"{c['ink']};{c['ink']};false",
+        "marker_line": f"{c['ink']};{c['sel']}",
+        "marker_search": f"{c['ink']};{c['sel']}",
+        "marker_mark": f"{c['ink']};{c['tabs']}",
+        "call_tips": f"{c['ink']};{c['panel']};false;false",
+        "white_space": style(c["line"]),
+        "comment": style(k["comment"], italic=True),
+        "comment_doc": "comment", "comment_line": "comment", "comment_line_doc": "comment",
+        "comment_doc_keyword": style(k["comment"], bold=True, italic=True),
+        "comment_doc_keyword_error": style(k["error"], italic=True),
+        "number": style(k["number"]), "number_1": "number", "number_2": "number",
+        "type": style(k["type"]), "class": "type",
+        "function": style(k["function"]), "parameter": "default",
+        "keyword": style(k["keyword"], bold=True), "keyword_1": "keyword", "keyword_2": style(k["type"]),
+        "keyword_3": "keyword", "keyword_4": "keyword",
+        "identifier": "default", "identifier_1": "default", "identifier_2": "default",
+        "identifier_3": "default", "identifier_4": "default",
+        "string": style(k["string"]), "string_1": "string", "string_2": "string", "string_3": "string",
+        "string_4": "string", "string_eol": style(k["error"]), "character": "string",
+        "backticks": "string", "here_doc": "string",
+        "label": style(k["preprocessor"], bold=True), "preprocessor": style(k["preprocessor"]),
+        "regex": style(k["number"]), "operator": style(c["muted"]), "decorator": style(k["preprocessor"]),
+        "other": style(c["muted"]),
+        "tag": "keyword", "tag_unknown": "error", "tag_end": "keyword", "attribute": "type",
+        "attribute_unknown": "error", "value": "string", "entity": "number",
+        "line_added": style(k["string"]), "line_removed": style(k["error"]), "line_changed": style(k["preprocessor"]),
+    }
+    name = "KLART mörk" if dark else "KLART ljus"
+    lines = ["[theme_info]", f"name={name}", "description=KLART OS, samma färger som skrivbordet",
+             "version=1.0", "author=KLART OS", "url=", "compat=1.22;1.23;1.23.1;1.24;1.25;1.26;1.27;1.28;"
+             "1.29;1.30;1.31;1.32;1.33;1.34;1.35;1.36;1.37;1.38;2.0", "", "[named_styles]"]
+    lines += [f"{key}={value}" for key, value in styles.items()]
+    return "\n".join(lines) + "\n"

@@ -25,7 +25,7 @@ jobs:
             gir1.2-gtklayershell-0.1 gir1.2-libxfce4windowing-0.0 adwaita-icon-theme librsvg2-common \
             fonts-dejavu-core wtype wlrctl grim python3-pil xdg-user-dirs procps webp-pixbuf-loader \
             fonts-inter fonts-jetbrains-mono \
-            fs-uae dosbox-x mednafen mousepad systemd > /tmp/apt.log
+            fs-uae dosbox-x mednafen zim geany mypaint pencil2d pitivi qt5-gtk-platformtheme qtwayland5 systemd > /tmp/apt.log
       - name: Install KLART like the package does
         run: |
           mkdir -p /usr/share/klart /tmp/labtest
@@ -37,6 +37,9 @@ jobs:
           install -m644 applications/*.css /usr/share/themes/KLART/gtk-3.0/
           cp live/config/includes.chroot/etc/xdg/labwc/* /tmp/labtest/
           : > /tmp/labtest/autostart
+          install -d /usr/share/geany/colorschemes
+          python3 -c 'import sys; sys.path.insert(0, "desktop"); import palette
+          for dark, name in palette.GEANY.items(): open("/usr/share/geany/colorschemes/" + name, "w").write(palette.geany_scheme(dark))'
       - name: Take the tour in headless Labwc
         run: |
           useradd -m -s /bin/bash klart
@@ -45,9 +48,9 @@ jobs:
           chmod 700 /tmp/seat
           runuser -u klart -- env HOME=/home/klart XDG_RUNTIME_DIR=/tmp/seat XDG_SESSION_TYPE=wayland \
             WLR_BACKENDS=headless WLR_RENDERER=pixman WLR_LIBINPUT_NO_DEVICES=1 GDK_BACKEND=wayland \
-            NO_AT_BRIDGE=1 LANG=C.UTF-8 PYTHONDONTWRITEBYTECODE=1 PATH=/usr/bin:/bin:/usr/games \
+            NO_AT_BRIDGE=1 LANG=C.UTF-8 PYTHONDONTWRITEBYTECODE=1 QT_QPA_PLATFORMTHEME=gtk3 QT_QPA_PLATFORM=wayland PATH=/usr/bin:/bin:/usr/games \
             KLART_SOURCE="$PWD" EVIDENCE="$PWD/evidence" \
-            dbus-run-session -- timeout 240 labwc -C /tmp/labtest -s "bash $PWD/tests/tour.sh"
+            dbus-run-session -- timeout 330 labwc -C /tmp/labtest -s "bash $PWD/tests/tour.sh"
           test -f evidence/done || { cat evidence/*.log; exit 1; }
       - name: Print the photos
         if: always()

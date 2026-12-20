@@ -1,0 +1,146 @@
+"""Papperskorg: a tab in Utforskaren. Restore, delete for good or empty, with nothing hidden."""
+# widgets first: it selects GTK 3 before gi loads it.
+from widgets import HOME, add, box, button, label, message, run_async, scroll
+from gi.repository import Gtk, Gio, GLib, Pango
+import trash
+
+
+def mounts():
+    """Tops of mounted disks other than the home disk, for their own .Trash folders."""
+    tops = []
+    for mount in Gio.VolumeMonitor.get().get_mounts():
+        root = mount.get_root().get_path()
+        if root and root != "/":
+            tops.append(root)
+    return tops
+
+
+class TrashPage(Gtk.Box):
+    def __init__(self, win):
+        super().__init__(orientation=Gtk.Orientation.VERTICAL)
+        self.win, self.items, self.alive, self.monitor, self.timer = win, [], True, None, 0
+        self.connect("destroy", self.dispose_page)
+        bar = add(self, box(space=6, cls="bar"))
+        self.restore_button = add(bar, button("Återställ", self.restore))
+        self.delete_button = add(bar, button("Radera för alltid", self.delete))
+        add(bar, box(), True)
+        self.empty_button = add(bar, button("Töm papperskorgen", self.empty))
+        self.listing = Gtk.ListStore(str, str, str, int)
+        tree = self.tree = Gtk.TreeView(model=self.listing, enable_search=True, search_column=0)
+        for n, (title, expand) in enumerate((("Namn", True), ("Låg i", True), ("Borttagen", False))):
+            cell = Gtk.CellRendererText(ellipsize=Pango.EllipsizeMode.MIDDLE if expand else Pango.EllipsizeMode.NONE)
+            col = Gtk.TreeViewColumn(title, cell, text=n)
+            col.set_expand(expand)
+            col.set_resizable(True)
+            tree.append_column(col)
+        tree.get_selection().set_mode(Gtk.SelectionMode.MULTIPLE)
+        tree.get_selection().connect("changed", lambda *_: self.update())
+        tree.connect("row-activated", lambda *_: self.restore())
+        tree.connect("key-press-event", self.key)
+        self.empty_label = label("Papperskorgen är tom", "small")
+        stack = self.stack = Gtk.Stack()
+        stack.add_named(scroll(tree, Gtk.PolicyType.AUTOMATIC), "list")
+        holder = box(True)
+        self.empty_label.set_vexpand(True)
+        add(holder, self.empty_label, True)
+        stack.add_named(holder, "empty")
+        add(self, stack, True)
+        status = add(self, box(space=12, cls="status"))
+        self.count = add(status, label("", limit=60), True)
+        add(status, label("Enter  Återställ   ·   Delete  Radera för alltid", "small"))
+        home = trash.home_trash()
+        try:
+            (home / "info").mkdir(parents=True, exist_ok=True)
+            (home / "files").mkdir(exist_ok=True)
+            self.monitor = Gio.File.new_for_path(str(home / "info")).monitor_directory(Gio.FileMonitorFlags.NONE, None)
+            self.monitor.connect("changed", self.changed)
+        except (OSError, GLib.Error):
+            pass
+        self.load()
+
+    def dispose_page(self, *_):
+        self.alive = False
+        if self.monitor:
+            self.monitor.cancel()
+        if self.timer:
+            GLib.source_remove(self.timer)
+
+    def changed(self, *_):
+        if not self.timer:
+            def refresh():
+                self.timer = 0
+                self.load()
+                return False
+            self.timer = GLib.timeout_add(250, refresh)
+
+    def load(self):
+        tops = mounts()
+        run_async(lambda: trash.read(trash.places(trash.home_trash(), tops)), self.loaded,
+                  lambda err: self.count.set_text(f"Kunde inte läsa papperskorgen: {err}"))
+
+    def loaded(self, items):
+        if not self.alive:
+            return
+        self.items = items
+        self.listing.clear()
+        for n, item in enumerate(items):
+            self.listing.append([*trash.describe(item, HOME), n])
+        self.stack.set_visible_child_name("list" if items else "empty")
+        self.update()
+
+    def update(self):
+        chosen = self.tree.get_selection().count_selected_rows()
+        total = len(self.items)
+        self.restore_button.set_sensitive(chosen > 0)
+        self.delete_button.set_sensitive(chosen > 0)
+        self.empty_button.set_sensitive(total > 0)
+        text = f"{total} objekt" if total else ""
+        if chosen:
+            text += f"  ·  {chosen} markerade" if chosen > 1 else "  ·  1 markerat"
+        self.count.set_text(text)
+
+    def chosen(self):
+        model, rows = self.tree.get_selection().get_selected_rows()
+        return [self.items[model[row][3]] for row in rows]
+
+    def work(self, job, items):
+        def run():
+            done, errors = 0, []
+            for item in items:
+                try:
+                    job(item)
+                    done += 1
+                except (OSError, ValueError) as err:
+                    errors.append(str(err))
+            return done, errors
+
+        def finished(result):
+            done, errors = result
+            self.load()
+            if errors and self.alive:
+                message(self.win, f"{done} av {len(items)} klara.\n\n" + "\n".join(errors[:5]))
+        run_async(run, finished, lambda err: message(self.win, str(err)))
+
+    def restore(self):
+        items = self.chosen()
+        if items:
+            self.work(trash.restore, items)
+
+    def delete(self):
+        items = self.chosen()
+        if not items:
+            return
+        title = f"”{items[0].origin.name}”" if len(items) == 1 else f"{len(items)} objekt"
+        if message(self.win, f"Radera {title} för alltid? Det går inte att ångra.", True):
+            self.work(lambda item: trash.purge([item]), items)
+
+    def empty(self):
+        if self.items and message(self.win, f"Töm papperskorgen? {len(self.items)} objekt raderas för alltid.", True):
+            self.work(lambda item: trash.purge([item]), list(self.items))
+
+    def key(self, _, event):
+        from gi.repository import Gdk
+        if event.keyval == Gdk.KEY_Delete:
+            self.delete()
+            return True
+        return False

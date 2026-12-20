@@ -9,7 +9,7 @@ permissions:
 jobs:
   session:
     runs-on: ubuntu-24.04
-    timeout-minutes: 8
+    timeout-minutes: 14
     container: debian:trixie
     steps:
       - uses: actions/checkout@v4
@@ -21,9 +21,8 @@ jobs:
           DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
             labwc foot fuzzel swaybg dbus-daemon dbus-x11 python3-gi gir1.2-gtk-3.0 \
             gir1.2-gtklayershell-0.1 gir1.2-libxfce4windowing-0.0 adwaita-icon-theme \
-            fonts-dejavu-core wtype wlrctl grim python3-pil xdg-user-dirs firefox-esr mousepad thunar
-          apt-cache depends pencil2d pitivi mypaint zim geany | grep -iE "^[a-z]|qt|gtk|gst" || true
-          apt-cache show pencil2d pitivi mypaint zim geany qt5-gtk-platformtheme qt6-gtk-platformtheme qt6-wayland qtwayland5 udisks2 | grep -E "^(Package|Version|Installed-Size):"
+            fonts-dejavu-core wtype wlrctl grim python3-pil xdg-user-dirs firefox-esr \
+            geany zim mypaint pencil2d pitivi qt5-gtk-platformtheme qtwayland5 gvfs
       - name: Run Labwc without a physical display
         run: |
           useradd -m -s /bin/bash klart
@@ -41,14 +40,14 @@ jobs:
           install -d /usr/share/themes/KLART/gtk-3.0
           install -m644 applications/*.css /usr/share/themes/KLART/gtk-3.0/
           install -m755 live/config/includes.chroot/usr/local/bin/klart /usr/bin/klart
-          export MOZ_ENABLE_WAYLAND=1 LANG=C.UTF-8
-          runuser -p -u klart -- dbus-run-session -- timeout 160 labwc -C /tmp/labtest -s "python3 -Bu $PWD/tests/session_apps.py"
+          export MOZ_ENABLE_WAYLAND=1 LANG=C.UTF-8 QT_QPA_PLATFORMTHEME=gtk3 QT_QPA_PLATFORM=wayland
+          runuser -p -u klart -- dbus-run-session -- timeout 420 labwc -C /tmp/labtest -s "python3 -Bu $PWD/tests/session_apps.py"
           test -f evidence/probe-ok
       - name: Record synthetic tab actions
         if: always()
         run: |
           cd evidence
-          for name in after-click typed entered compact; do
+          for name in after-click typed entered compact zim geany mypaint pencil2d pitivi papperskorg; do
             if test -f "$name.png"; then
               base64 -w 2048 "$name.png" | sed "s/^/SHOT_$name /"
             fi

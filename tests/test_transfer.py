@@ -74,3 +74,40 @@ class Transfers(TestCase):
         with patch("shutil.copy2", side_effect=error), self.assertRaises(OSError):
             transfer([self.note], self.dest)
         self.assertEqual(list(self.dest.iterdir()), [])
+
+
+class AcrossDisks(TestCase):
+    """/dev/shm is its own file system in CI and here. Thunar is no longer needed for this."""
+    def setUp(self):
+        here = tempfile.TemporaryDirectory()
+        self.addCleanup(here.cleanup)
+        self.here = Path(here.name)
+        if not Path("/dev/shm").is_dir() or Path("/dev/shm").stat().st_dev == self.here.stat().st_dev:
+            self.skipTest("No second file system")
+        there = tempfile.TemporaryDirectory(dir="/dev/shm")
+        self.addCleanup(there.cleanup)
+        self.there = Path(there.name)
+
+    def test_move_folder_and_file_to_another_disk(self):
+        folder = self.here / "bilder"
+        folder.mkdir()
+        (folder / "a.png").write_bytes(b"png")
+        (folder / "länk").symlink_to("a.png")
+        note = self.here / "not.txt"
+        note.write_text("hej")
+        result = transfer([folder, note], self.there, True)
+        self.assertFalse(folder.exists())
+        self.assertFalse(note.exists())
+        self.assertEqual((result[0] / "a.png").read_bytes(), b"png")
+        self.assertTrue((result[0] / "länk").is_symlink())
+        self.assertEqual(result[1].read_text(), "hej")
+        self.assertEqual([p.name for p in self.there.iterdir() if p.name.startswith(".klart-")], [])
+
+    def test_taken_name_on_other_disk_keeps_the_original(self):
+        note = self.here / "not.txt"
+        note.write_text("original")
+        (self.there / "not.txt").write_text("annan")
+        with self.assertRaises(FileExistsError):
+            transfer([note], self.there, True)
+        self.assertEqual(note.read_text(), "original")
+        self.assertEqual((self.there / "not.txt").read_text(), "annan")

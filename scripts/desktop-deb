@@ -6,6 +6,7 @@ import hashlib
 import re
 import shutil
 import subprocess
+import sys
 import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -14,7 +15,7 @@ CONF = ("etc/profile.d/klart.sh", "etc/xdg/labwc/autostart",
         "etc/xdg/labwc/themerc-override", "etc/xdg/labwc/menu.xml", "etc/xdg/labwc/rc.xml",
         "etc/fonts/conf.d/60-klart.conf")
 ASSETS = ("ui.py", "widgets.py", "folder.py", "settingspage.py", "explorer.py", "switcher.py", "windows.py",
-          "display.py", "thumbs.py", "palette.py", "foot.ini",
+          "display.py", "thumbs.py", "palette.py", "foot.ini", "trash.py", "trashpage.py",
           "model.py", "findex.py", "retro.py", "wallpapers.py", "matning.py", "klart.css", "gryning.png",
           "kvall.jpg", "natt.jpg", "fjall.jpg")
 THEMES = {f"usr/share/themes/KLART/gtk-3.0/{name}": name
@@ -25,13 +26,14 @@ EXTRA = ("usr/sbin/klart-update", "usr/bin/klart-hardware",
          "usr/share/applications/labwc-mimeapps.list", "usr/bin/klart-spela",
          "usr/share/applications/klart-spela.desktop", "usr/share/applications/klart-amiga.desktop",
          "usr/share/mime/packages/klart-retro.xml", "usr/bin/emu", "usr/share/applications/klart-spel.desktop",
-         "usr/bin/klart-matning")
+         "usr/bin/klart-matning", "usr/share/applications/klart-utforskaren.desktop")
 DEPENDS = ("hunspell-sv, firefox-esr-l10n-sv-se, ristretto, mpv, bluez, blueman, libspa-0.2-bluetooth, "
            "cups, cups-filters, system-config-printer, dpkg-repack, gpg, "
            "libreoffice-writer, libreoffice-calc, libreoffice-impress, libreoffice-l10n-sv, libreoffice-gtk3, libreoffice-style-sifr, "
            "gir1.2-gtklayershell-0.1, gir1.2-libxfce4windowing-0.0, adwaita-icon-theme, wdisplays, wlr-randr, gvfs, "
-           "fonts-inter, fonts-jetbrains-mono, "
-           "firefox-esr, labwc, foot, fuzzel, swaybg, swaylock, thunar, mousepad, python3, python3-gi, "
+           "fonts-inter, fonts-jetbrains-mono, geany, zim, mypaint, pencil2d, pitivi, udisks2, "
+           "qt5-gtk-platformtheme, qtwayland5, "
+           "firefox-esr, labwc, foot, fuzzel, swaybg, swaylock, python3, python3-gi, "
            "gir1.2-gtk-3.0, gir1.2-gtk-4.0, gir1.2-adw-1, webp-pixbuf-loader, xdg-utils, xdg-user-dirs, network-manager, network-manager-gnome, "
            "pavucontrol, lxpolkit, grim, procps, dbus-user-session, libpam-systemd, xkb-data")
 # Retro games come with updates too. VICE stays on the ISO only: it is in contrib,
@@ -74,6 +76,14 @@ def build(version, out):
             dest.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(ROOT / "applications" / source, dest)
             dest.chmod(0o644)
+        # Geany's colour schemes, written from the same palette as everything else.
+        sys.path.insert(0, str(ROOT / "desktop"))
+        import palette
+        schemes = root / "usr/share/geany/colorschemes"
+        schemes.mkdir(parents=True)
+        for dark, name in palette.GEANY.items():
+            (schemes / name).write_text(palette.geany_scheme(dark), encoding="utf-8")
+            (schemes / name).chmod(0o644)
         for target in EXTRA:
             dest = root / target
             dest.parent.mkdir(parents=True, exist_ok=True)

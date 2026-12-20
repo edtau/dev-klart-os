@@ -9,6 +9,19 @@ import wallpapers
 from model import FOLDERS, SCALES, memory_snapshot
 
 
+PROGRAMS = (
+    ("Skriva", (("Writer", "klart", "writer"), ("Anteckningar · Zim", "klart", "notes"),
+                ("Snabbanteckning", "klart", "scratch"))),
+    ("Räkna och presentera", (("Calc", "klart", "calc"), ("Impress", "klart", "impress"))),
+    ("Programmera", (("Geany", "geany"), ("Terminal", "foot"))),
+    ("Rita och animera", (("MyPaint", "mypaint"), ("Pencil2D", "pencil2d"))),
+    ("Film, musik och bilder", (("Pitivi · redigera film", "pitivi"),
+                                ("mpv · spela film och musik", "mpv", "--player-operation-mode=pseudo-gui", "--idle=yes"),
+                                ("Ristretto · bilder", "ristretto"))),
+    ("Webb och spel", (("Firefox ESR", "firefox-esr"), ("Spel", "emu", "gtk"))),
+)
+
+
 class Settings(Gtk.Box):
     def __init__(self, win):
         super().__init__(orientation=Gtk.Orientation.VERTICAL)
@@ -137,7 +150,9 @@ class Settings(Gtk.Box):
             self.toggle("Visa dolda filer", "hidden")
             self.toggle("Kompakta rader", "compact")
             self.row("Hemkatalog", label(str(HOME), "small", 22))
-            app("Papperskorg", "thunar", "trash:///")
+            trash = button("Öppna", lambda: self.win.page("trash"))
+            trash.get_accessible().set_name("Öppna Papperskorg")
+            self.row("Papperskorg", trash)
             section("Sök med Super + Mellanslag")
             self.toggle("Sök efter filnamn", "index_files")
             folders = P["index_folders"]
@@ -163,17 +178,11 @@ class Settings(Gtk.Box):
                                           "Välj ljust eller mörkt läge under Skrivbord.", "small"))
             note.set_line_wrap(True)
             note.set_max_width_chars(46)
-            section("Skriva och räkna")
-            app("LibreOffice Writer", "libreoffice", "--writer")
-            app("LibreOffice Calc", "libreoffice", "--calc")
-            app("Anteckningar", "mousepad")
-            app("Snabbanteckning", "klart", "scratch")
-            section("Webb och filer")
-            app("Firefox ESR", "firefox-esr")
-            app("Thunar", "thunar", str(HOME))
-            section("Bilder och video")
-            app("Bilder · Ristretto", "ristretto")
-            app("Video · mpv", "mpv", "--player-operation-mode=pseudo-gui", "--idle=yes")
+            # One program per job, nothing on the side.
+            for heading, programs in PROGRAMS:
+                section(heading)
+                for name, *command in programs:
+                    app(name, *command)
         elif title == "Bildskärm":
             display = self.get_display()
             for n in range(display.get_n_monitors()):
@@ -201,7 +210,7 @@ class Settings(Gtk.Box):
             app("Bluetooth-enheter", "blueman-manager")
             app("Skrivare", "system-config-printer")
         else:
-            self.row("KLART OS", label("0.5 · Alfa 10"))
+            self.row("KLART OS", label("0.5 · Alfa 11"))
             self.row("Grundsystem", label(GLib.get_os_info("PRETTY_NAME") or "Linux"))
             self.row("Ledigt i hemkatalogen", label(GLib.format_size(shutil.disk_usage(HOME).free)))
             self.row("KLART-processens minne", button("Mät", self.measure))

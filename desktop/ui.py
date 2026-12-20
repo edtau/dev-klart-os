@@ -14,7 +14,7 @@ from folder import Folder
 import display
 import switcher  # noqa: F401  Tests read switcher constants through ui.switcher.
 from switcher import Switcher
-from model import seed, write_gtk_settings
+from model import geany_settings, seed, write_gtk_settings, write_ini
 from widgets import CSS, HERE, HOME, P, PREFS, mark, message, run_async, style, wallpaper
 
 
@@ -133,7 +133,9 @@ class Session(Gtk.Application):
 
     def theme_programs(self):
         try:
-            write_gtk_settings(P, Path(GLib.get_user_config_dir()) / "gtk-3.0/settings.ini")
+            config = Path(GLib.get_user_config_dir())
+            write_gtk_settings(P, config / "gtk-3.0/settings.ini")
+            write_ini(config / "geany/geany.conf", lambda text: geany_settings(P, text))
         except OSError:
             pass  # Programs keep their previous look; the desktop itself is unaffected.
 
@@ -149,9 +151,9 @@ class Session(Gtk.Application):
         self.last = win
         return False
 
-    def window(self, kind):
+    def window(self, kind, path=HOME):
         win = Explorer(self)
-        win.page(kind)
+        win.page(kind, path)
         win.show_all()
         win.present()
         self.remember(win)
@@ -181,8 +183,12 @@ class Session(Gtk.Application):
         if self.desktop:
             self.desktop.capture()  # The window in front, before a KLART window covers it.
         if mode == "files":
-            self.window(mode)
-        elif mode in ("settings", "apps"):
+            # A folder from another program, such as Firefox's "show in folder".
+            target = Path(args[1]).expanduser() if len(args) > 1 else HOME
+            if target.is_file():
+                target = target.parent
+            self.window(mode, target if target.is_dir() else HOME)
+        elif mode in ("settings", "apps", "trash"):
             if self.last in self.get_windows():
                 self.last.page(mode)
                 self.last.present()

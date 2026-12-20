@@ -4,11 +4,13 @@ Ett lokalt Linuxskrivbord för koncentrerat arbete. **Debian 13 (trixie) · amd6
 
 [Whitepaper](docs/WHITEPAPER.md) · [PDF, 12 sidor](docs/KLART_OS_Whitepaper.pdf) · [Checklista](CHECKLIST.md) · [Provprotokoll](docs/TESTPROTOKOLL.md) · [Byggloggar](https://github.com/edtau/dev-klart-os/actions/workflows/live.yml)
 
-## KLART OS 0.5 · Alfa 10
+## KLART OS 0.5 · Alfa 11
 
 **[Hämta ISO från GitHub Releases](https://github.com/edtau/dev-klart-os/releases)** · [Installationstester](https://github.com/edtau/dev-klart-os/actions/workflows/smoke.yml) · [Paketinventering](https://github.com/edtau/dev-klart-os/actions/workflows/inventory.yml) · [Återställning](https://github.com/edtau/dev-klart-os/actions/workflows/recovery-vm.yml)
 
 Logga in på GitHub och öppna körningen för den senaste ändringen på `main`. När den är grön finns förhandsversionen under **Releases**. Hämta båda ISO-delarna och `SHA256SUMS`. Sammanfattningen visar nedladdningslänk, Git-revision och ISO-filens SHA-256. Om bygget pågår, vänta på samma revision. [Bygge 16](docs/prov/16/README.md) är en separat, verifierad referens för 0.5.
+
+**Nytt i Alfa 11** är ett slimmat programurval med ett program per uppgift. Geany för kod och text, Zim för anteckningar, MyPaint för att rita, Pencil2D för att animera och Pitivi för att redigera film. Thunar och Mousepad är borta: Utforskaren har fått en egen papperskorg, flyttar mellan diskar och visar USB-diskar med Mata ut.
 
 **Nytt i Alfa 10** är ett enhetligt utseende. Alla färger kommer från en palett (`desktop/palette.py`) som skrivbordet, sökningen, menyerna, terminalen, låsskärmen och GTK 3-programmen delar. Sökningen visar namnet först och sedan var det finns, i Inter utan ikoner.
 
@@ -57,8 +59,8 @@ Har du redan en Codespace, spara arbetet och stäng gästen. Kör `git pull --ff
 | Bas | Debian live-build, Debian Installer i live-läge, svensk liveprofil | Manuell installation och fysisk dator |
 | Skrivbord | Labwc, valbar bakgrund, automatisk skalning, Inter och JetBrains Mono | Flera skärmar |
 | Sök | Fuzzel, GIO och händelsestyrt filnamnsindex med valbara mappar | Svarstid på fysisk dator och flera skärmar |
-| Filer och text | Egen GTK-utforskare, inställningar i flikar, Thunar som komplement, Foot, Mousepad, snabbanteckning | Stora överföringar och svarstid på fysisk dator |
-| Program | Writer, Calc, Ristretto, mpv, svenska menyer och GTK-tema | Hög DPI och kontrast i mörkt läge |
+| Filer och text | Egen GTK-utforskare med papperskorg och USB-diskar, Foot, Geany, Zim, snabbanteckning | Stora överföringar och svarstid på fysisk dator |
+| Program | Writer, Calc, Impress, MyPaint, Pencil2D, Pitivi, Ristretto, mpv, svenska menyer och KLART-tema | Hög DPI och kontrast i mörkt läge |
 | Retrospel | FS-UAE, VICE, DOSBox-X, Mednafen, BlastEm, Stella, `klart-spela` och spelfönstret emu | Handkontroller och skalning på fysisk dator |
 | Fönster | Alt + Tab med bilder, Super + 1–9, halvor, helskärm | Prov med externa skärmar |
 | Kvalitet | Revisionskontroll, paketgranskning och automatiska start-, installations- och återställningsprov | Längre användning på fysisk dator |
@@ -124,7 +126,7 @@ Super är vanligtvis tangenten med en Windows-symbol.
 |---|---|
 | Super + Space | Sök i program, lokala filer och inställningar |
 | Super + Escape | Systemmeny, även via högerklick på skrivbordet |
-| Super + E / T / N | KLART Utforskaren / Foot / Mousepad |
+| Super + E / T / N | KLART Utforskaren / Foot / Anteckningar i Zim |
 | Super + S | Snabbanteckning. Escape sparar och stänger. |
 | Super + I | Inställningar i Utforskaren |
 | Alt + Tab / Alt + Skift + Tab | Byt fönster. Håll Alt för att se bilder av alla fönster |

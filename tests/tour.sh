@@ -49,6 +49,23 @@ klart terminal & sleep 2.5; photo 37-terminal-ovanpa
 klart notes & sleep 3; photo 38-tre-fonster
 wtype -M alt -k Tab -s 2000 -m alt & photo 39-alt-tab .3; sleep 2.5
 for window in $(seq 4); do wtype -M alt -k F4 -m alt; sleep 0.6; done
+# One program per job, all in KLART's colours.
+printf 'def hej(namn):\n    """Säg hej på svenska."""\n    return f"Hej {namn}!"  # KLART\n\n\nfor n in range(3):\n    print(hej("världen"), n * 2.5)\n' > "$HOME/Projekt/Källkod/hej.py"
+function program() {
+  local wait=$1 shot=$2; shift 2
+  "$@" > "$out/$shot.log" 2>&1 &
+  local pid=$!
+  photo "$shot" "$wait"
+  wtype -M alt -k F4 -m alt; sleep 1
+  kill "$pid" 2>/dev/null || true; sleep 0.5
+}
+program 3 40-geany geany "$HOME/Projekt/Källkod/hej.py"
+program 3 41-zim klart notes
+program 5 42-mypaint mypaint
+program 5 43-pencil2d pencil2d
+program 9 44-pitivi pitivi
+python3 -B -c 'from gi.repository import Gio; from pathlib import Path; Gio.File.new_for_path(str(Path.home() / "Projekt/Planering.txt")).trash(None)'
+program 2.5 45-papperskorg klart trash
 emu gtk > "$out/emu.log" 2>&1 &
 for _ in $(seq 40); do wlrctl toplevel find app_id:se.edtau.Emu 2>/dev/null && break; sleep 0.5; done
 photo 50-spel 2

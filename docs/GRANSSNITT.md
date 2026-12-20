@@ -39,7 +39,8 @@ Använd Ctrl eller Skift när du klickar för att välja flera objekt. Kopiering
 - **Skrivbord** har fyra medföljande bakgrunder (Gryning, Kväll, Natt och Fjäll), val av egen bild, enfärgat läge, ljus eller mörk färgskala, animationer och minimerade fönster.
 - **Fönster** förklarar fokusläget och visar tangentguiden.
 - **Filer** styr radavstånd, dolda filer och filsökningen för **Super + Mellanslag**. Där kan du stänga av filnamnssökningen, begränsa den till valda mappar och uppdatera indexet direkt.
-- **Program** låter dig öppna Writer, Calc, Anteckningar, Snabbanteckning och Thunar med valt tema. Här finns även Firefox ESR, Ristretto för bilder och mpv för video.
+- **Program** listar ett program per uppgift: skriva (Writer, Zim, snabbanteckning), räkna och presentera (Calc, Impress), programmera (Geany, Foot), rita och animera (MyPaint, Pencil2D), film, musik och bilder (Pitivi, mpv, Ristretto) samt webb och spel.
+- **Papperskorg** öppnas i en egen flik. Enter återställer markerade filer till sin mapp, Delete raderar dem för alltid efter en fråga, och **Töm papperskorgen** tömmer allt.
 - **Bildskärm** visar anslutna skärmars logiska mått och öppnar wdisplays.
 - **Ljud** öppnar Pavucontrol och Bluetooth. **Nätverk** använder NetworkManager med nmtui och anslutningsredigeraren. Här finns även Bluetooth och skrivare.
 - **System** visar version och ledigt utrymme. Klicka på **Mät** för att läsa av hur mycket minne KLART-processen använder just nu och som mest sedan start. Varje klick ger en ny mätning. Andra processer som Writer och Calc ingår inte. Här finns även **Hårdvarukontroll** och **Uppdateringsstatus**.

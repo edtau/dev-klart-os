@@ -127,7 +127,7 @@ def app_environment(command, prefs):
         return {}
     app = Path(command).name
     office = app in ("libreoffice", "soffice", "swriter", "scalc")
-    if not office and app not in ("mousepad", "thunar", "Thunar", "scratch", "pavucontrol",
+    if not office and app not in ("geany", "zim", "mypaint", "pitivi", "scratch", "pavucontrol",
                                   "nm-connection-editor", "wdisplays", "ristretto", "blueman-manager", "system-config-printer"):
         return {}
     env = {"GTK_THEME": "KLART:dark" if prefs["dark"] else "KLART"}
@@ -164,6 +164,60 @@ def gtk_settings(prefs, existing=""):
         lines = ["[Settings]", f"gtk-theme-name={theme}", f"gtk-application-prefer-dark-theme={dark}"] + (
             [""] + lines if lines else [])
     return "\n".join(lines).rstrip("\n") + "\n"
+
+
+def ini_keys(existing, group, values, keep=()):
+    """Set keys in one [group] of an ini file and keep every other line.
+
+    Keys in keep are written only if the file does not have them yet, so a choice the user
+    made in the program itself survives.
+    """
+    lines, inside, seen, present = [], False, False, set()
+    for line in existing.splitlines():
+        stripped = line.strip()
+        if stripped.startswith("["):
+            if inside:
+                lines += [f"{k}={v}" for k, v in values.items() if k not in present]
+            inside = stripped == f"[{group}]"
+            seen = seen or inside
+        elif inside and "=" in stripped:
+            key = stripped.split("=")[0].strip()
+            if key in values and key not in keep:
+                if key not in present:
+                    lines.append(f"{key}={values[key]}")
+                present.add(key)
+                continue
+            present.add(key)
+        lines.append(line)
+    if inside:
+        lines += [f"{k}={v}" for k, v in values.items() if k not in present]
+    if not seen:
+        lines = ([*lines, ""] if lines else []) + [f"[{group}]"] + [f"{k}={v}" for k, v in values.items()]
+    return "\n".join(lines).rstrip("\n") + "\n"
+
+
+def geany_settings(prefs, existing=""):
+    """Geany follows light and dark. Font and a quiet window only on first start."""
+    import palette
+    return ini_keys(existing, "geany", {
+        "color_scheme": palette.GEANY[bool(prefs["dark"])],
+        "editor_font": f"{palette.MONO} 11",
+        "sidebar_visible": "false",
+        "pref_editor_show_white_space": "false",
+    }, keep=("editor_font", "sidebar_visible", "pref_editor_show_white_space"))
+
+
+def write_ini(path, make):
+    try:
+        existing = path.read_text(encoding="utf-8")
+    except (OSError, UnicodeDecodeError):
+        existing = ""
+    text = make(existing)
+    if text != existing:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        tmp = path.with_name(path.name + ".klart")
+        tmp.write_text(text, encoding="utf-8")
+        os.replace(tmp, path)
 
 
 def write_gtk_settings(prefs, path):
@@ -241,6 +295,23 @@ def rename_new(source, dest):
         raise OSError(err, os.strerror(err), str(dest))
 
 
+def move_across(src, meta, dest):
+    """Move to another disk: a complete copy appears under its name, then the original goes."""
+    import shutil
+    import stat
+    with tempfile.TemporaryDirectory(prefix=".klart-", dir=dest.parent) as work:
+        candidate = Path(work) / "copy"
+        if stat.S_ISDIR(meta.st_mode):
+            shutil.copytree(src, candidate, symlinks=True)
+        else:
+            shutil.copy2(src, candidate, follow_symlinks=False)
+        rename_new(candidate, dest)
+    if stat.S_ISDIR(meta.st_mode):
+        shutil.rmtree(src)
+    else:
+        src.unlink()
+
+
 def transfer(sources, directory, move=False):
     """Check all names before changing anything. Publish each item only when complete."""
     import shutil
@@ -257,8 +328,6 @@ def transfer(sources, directory, move=False):
         dest = child(directory, src.name)
         if dest in plan:
             raise FileExistsError("Flera objekt har samma namn.")
-        if move and device != meta.st_dev:
-            raise ValueError("Använd Thunar för att flytta mellan filsystem.")
         plan[dest] = (src, meta)
     completed = []
     try:
@@ -266,8 +335,10 @@ def transfer(sources, directory, move=False):
             current = src.lstat()
             if not os.path.samestat(current, meta):
                 raise OSError(f"{src.name} har ändrats. Markera på nytt.")
-            if move:
+            if move and current.st_dev == device:
                 rename_new(src, dest)
+            elif move:
+                move_across(src, current, dest)
             else:
                 with tempfile.TemporaryDirectory(prefix=".klart-", dir=directory) as work:
                     candidate = Path(work) / "copy"

@@ -19,8 +19,14 @@ fonts-jetbrains-mono
 fonts-noto-core
 foot
 fuzzel
-thunar
-mousepad
+geany
+zim
+mypaint
+pencil2d
+pitivi
+udisks2
+qt5-gtk-platformtheme
+qtwayland5
 firefox-esr
 xdg-utils
 xdg-user-dirs
