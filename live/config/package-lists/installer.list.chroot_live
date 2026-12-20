@@ -1,8 +1,0 @@
-# Bara i livesystemet. Debians installationsprogram tar bort dem innan det lägger in sin egen
-# GRUB, annars misslyckas det steget vid BIOS-start. KLART:s eget installationsprogram behåller
-# startdelarna (installer.KEEP) så att en ny kärna kan läggas in i startmenyn.
-squashfs-tools
-grub-pc-bin
-grub-efi-amd64-bin
-grub2-common
-efibootmgr

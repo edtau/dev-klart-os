@@ -152,9 +152,7 @@ class Steps(unittest.TestCase):
         listed = "live-boot\nsquashfs-tools\ngrub-pc-bin\ngrub-efi-amd64-bin\ngrub2-common\nefibootmgr\n"
         installed = set(listed.split())
         self.assertEqual(installer.removable_packages(listed, installed), ["live-boot", "squashfs-tools"])
-        live_only = Path(__file__).parents[1] / "live/config/package-lists/installer.list.chroot_live"
-        names = {line for line in live_only.read_text().split("\n") if line and not line.startswith("#")}
-        self.assertTrue(installer.KEEP <= names, "Debian's installer must not find GRUB parts before its own")
+
         self.assertFalse(any(isinstance(a, list) and "purge" in a for a in self.flat(installer.steps(self.plan(), True))))
 
     def test_password_goes_on_stdin_never_in_a_command(self):

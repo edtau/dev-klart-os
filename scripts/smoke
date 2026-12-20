@@ -128,7 +128,9 @@ def probe(channel, target, timeout, workspace=False, *, live=True):
                 send("meta_l-t")
                 focused = wait_for_frame("focus", trio, lambda delta: delta >= .08, 5)
                 send("alt-tab")
-                restored = wait_for_frame("workspace-restored", focused, lambda delta: delta >= .08, 5)
+                # Dark after 19.00 on the VM clock: the explorer and the terminal are then both dark,
+                # so the change is smaller than in daylight (0.074 dark, 0.157 light).
+                restored = wait_for_frame("workspace-restored", focused, lambda delta: delta >= .04, 5)
                 print("Focus delta, return delta", difference(trio, focused), difference(focused, restored))
             return
     raise TimeoutError("Terminal or search did not open and close on the desktop")
