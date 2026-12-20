@@ -5,7 +5,7 @@ on:
     branches: [main]
   pull_request:
 concurrency:
-  group: live-${{ github.ref }}
+  group: live-${{ github.ref }}-${{ github.event_name }}  # A push never cancels a dispatched build.
   cancel-in-progress: true
 permissions:
   contents: read
