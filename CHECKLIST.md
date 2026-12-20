@@ -282,4 +282,6 @@ Provet på en HP Pavilion med 13-tums skärm visade för liten text, en kolumn s
 - [x] avahi, CUPS, udisks2 och blueman-mechanism startar vid behov via socket eller D-Bus. cups-browsed, grub-common och e2scrub_reap startar inte. check-iso kontrollerar det.
 - [x] ModemManager hålls ute ur ISO:n. Journalen är högst 48 MB i minnet och 200 MB på disk.
 - [x] Skrivbordsprocessen laddar Utforskaren och inställningarna först när ett fönster öppnas.
+- [x] `klart` byter till fönstrets program (exec) i stället för att vänta bredvid det: 18 MB mindre per KLART-fönster.
+- [x] Startmenyn visas i 2 sekunder i stället för 5. grub-common är maskerad.
 - [ ] Mål: under 25 s från kärna till skrivbord och under 400 MiB i vila, i installationsprovet och på HP Pavilion.

@@ -5,7 +5,7 @@ import runpy
 import sys
 import tempfile
 import unittest
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "desktop"))
@@ -56,8 +56,8 @@ class Programs(unittest.TestCase):
 
 class Notes(unittest.TestCase):
     def test_super_n_starts_klart_anteckningar(self):
-        with patch("subprocess.call", return_value=0) as call, \
-                patch.dict(K["main"].__globals__, shelf=lambda name: None):
+        call = Mock(return_value=0)
+        with patch.dict(K["main"].__globals__, shelf=lambda name: None, hand_over=call):
             K["main"]("notes")
             call.assert_called_once_with(["/usr/bin/python3", "-B", "/usr/share/klart/notesapp.py"])
             K["main"]("notes", "/home/e/Anteckningar/B/A/S.md")
@@ -85,7 +85,8 @@ class Notes(unittest.TestCase):
         self.assertEqual(found["brev.md  ·  Dokument"][0], "xdg-open")
 
     def test_utforskaren_opens_a_given_folder(self):
-        with patch("subprocess.call", return_value=0) as call:
+        call = Mock(return_value=0)
+        with patch.dict(K["main"].__globals__, hand_over=call):
             K["main"]("files", "/tmp")
             call.assert_called_once_with(["/usr/bin/python3", "-B", "/usr/share/klart/ui.py", "files", "/tmp"])
             K["main"]("trash")

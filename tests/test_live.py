@@ -2,6 +2,7 @@ from pathlib import Path
 from unittest import TestCase
 from unittest.mock import patch
 from types import SimpleNamespace
+import os
 import runpy
 import tempfile
 import xml.etree.ElementTree as ET
@@ -188,8 +189,16 @@ class Start(TestCase):
     def test_modemmanager_stays_out_and_the_log_stays_small(self):
         pins = (LIVE / "archives/klart.pref.chroot").read_text()
         self.assertIn("Package: modemmanager\nPin: release *\nPin-Priority: -1", pins)
+        # The installer adds GRUB after the image hook ran, so its boot note is masked instead.
+        self.assertEqual(os.readlink(INC / "etc/systemd/system/grub-common.service"), "/dev/null")
+        self.assertIn("GRUB_TIMEOUT=2", (INC / "etc/default/grub.d/klart.cfg").read_text())
         journal = (INC / "etc/systemd/journald.conf.d/klart.conf").read_text()
         self.assertIn("RuntimeMaxUse=48M", journal)
+
+    def test_launcher_hands_over_instead_of_waiting(self):
+        source = (INC / "usr/local/bin/klart").read_text()
+        self.assertIn("os.execv(command[0], command)", source)
+        self.assertNotIn('subprocess.call(["/usr/bin/python3"', source)
 
     def test_desktop_loads_the_file_windows_only_when_one_opens(self):
         source = (ROOT / "desktop/ui.py").read_text()

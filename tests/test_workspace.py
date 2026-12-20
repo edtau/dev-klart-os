@@ -89,7 +89,8 @@ class Workspace(unittest.TestCase):
 
     def test_launcher_routes_only_listed_desktop_actions(self):
         launch = runpy.run_path(str(ROOT / "live/config/includes.chroot/usr/local/bin/klart"))["main"]
-        with patch("subprocess.call", return_value=0) as call:
+        call = Mock(return_value=0)
+        with patch.dict(launch.__globals__, hand_over=call):
             for action in ("settings", "apps", "files", "desktop"):
                 self.assertEqual(launch(action), 0)
                 call.assert_called_with(["/usr/bin/python3", "-B", "/usr/share/klart/ui.py", action])

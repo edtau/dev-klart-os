@@ -254,10 +254,16 @@ def set_look(key, value, prefs=None, run=subprocess.run):
     return 0
 
 
+def hand_over(command):
+    """Become the window's program: no launcher process waits in memory beside it."""
+    sys.stdout.flush()
+    os.execv(command[0], command)
+
+
 def main(action, *rest):
     if action in ("desktop", "files", "settings", "apps", "trash"):
         extra = list(rest[:1]) if action == "files" else []
-        return subprocess.call(["/usr/bin/python3", "-B", "/usr/share/klart/ui.py", action, *extra])
+        return hand_over(["/usr/bin/python3", "-B", "/usr/share/klart/ui.py", action, *extra])
     if action in LOOKS and len(rest) == 1:
         sys.path.insert(0, "/usr/share/klart")
         return set_look(action, rest[0])
@@ -281,12 +287,12 @@ def main(action, *rest):
     if action in ("scratch", "notes", "writer", "calc", "impress", "search"):
         sys.path.insert(0, "/usr/share/klart")
     if action == "ai":
-        return subprocess.call(["/usr/bin/python3", "-B", "/usr/share/klart/aiwindow.py", *rest[:1]])
+        return hand_over(["/usr/bin/python3", "-B", "/usr/share/klart/aiwindow.py", *rest[:1]])
     if action == "scratch":
         program_style("scratch")
         return scratch()
     if action == "notes":
-        return subprocess.call(["/usr/bin/python3", "-B", "/usr/share/klart/notesapp.py", *rest[:1]])
+        return hand_over(["/usr/bin/python3", "-B", "/usr/share/klart/notesapp.py", *rest[:1]])
     if action in ("writer", "calc", "impress"):
         program_style("libreoffice")
         return subprocess.call(["libreoffice", "--" + action])
