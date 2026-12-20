@@ -50,6 +50,7 @@ d-i pkgsel/upgrade select none
 popularity-contest popularity-contest/participate boolean false
 d-i grub-installer/only_debian boolean true
 d-i grub-installer/bootdev string /dev/vda
+d-i preseed/early_command string sh -c 'tail -f /var/log/syslog | grep -E "grub-installer|apt-install|in-target|dpkg|E: |grub-install" | sed "s/^/DI_LOG /" > /dev/ttyS0' &
 d-i preseed/late_command string test -x /target/usr/bin/labwc && test -x /target/usr/bin/klart && test -e /target/usr/share/klart/ui.py && test -e /target/etc/xdg/labwc/rc.xml && grep -q '^testuser:' /target/etc/passwd && echo KLART_TARGET_OK >/dev/ttyS0
 d-i finish-install/reboot_in_progress note
 """
@@ -343,6 +344,8 @@ def run_guest(work, iso=None, timeout=600, *, password=None, uefi=False):
                     print("Installation verified labwc, launcher, configuration and test account.")
                     return
                 break
+        for line in re.findall(rb"DI_LOG [^\r\n]{1,240}", output)[-40:]:
+            print(re.sub(r"[^A-Za-z0-9 /:.,()_'=<>+~-]", "?", line.decode(errors="replace")), flush=True)
         raise RuntimeError("No verified guest result. Last serial output:\n"
                            + output[-2300:].decode(errors="replace"))
     finally:
@@ -414,6 +417,11 @@ def klart_install(work, iso, password, uefi=False):
                 done = re.search(rb"KLART_INSTALL_DONE_([0-9]+)\r?\n", tail)
                 if done:
                     if done[1] != b"0":
+                        # Only lines that look like errors, never the command with the plan.
+                        for line in re.findall(rb"[^\r\n]*(?:Traceback|Error|sudo:|E: |FEL )[^\r\n]*", tail)[-12:]:
+                            if b"password_hash" not in line:
+                                print("INSTALL-ERR", re.sub(r"[^A-Za-zÅÄÖåäö0-9 /:.,()_'=-]", "?",
+                                                            line.decode(errors="replace"))[:200], flush=True)
                         raise RuntimeError(f"klart-install stopped with code {int(done[1])}")
                     metric("vm_klart_install_s", f"{time.monotonic() - started:.0f}")
                     break

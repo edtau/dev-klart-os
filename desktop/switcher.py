@@ -22,7 +22,7 @@ SETTLE_MS = 700  # Picture the window in use once it has drawn itself.
 SHOW_MS = 1100  # Without the keyboard, the row stays this long after the last press.
 WATCH_MS = 40   # How often the row looks at the Alt key while it has the keyboard.
 ACTIVATE_MS = 60  # After the row has let go of the keyboard.
-FOCUS_MS = 350  # The row must have the keyboard by then, or it falls back to switching at once.
+FOCUS_MS = 600  # The row must have the keyboard by then, or it falls back to switching at once.
 ALT_KEYS = (Gdk.KEY_Alt_L, Gdk.KEY_Alt_R, Gdk.KEY_Meta_L, Gdk.KEY_Meta_R, Gdk.KEY_ISO_Level3_Shift)
 PER_ROW = 5
 
@@ -193,7 +193,7 @@ class Switcher:
         if self.choices:
             self.selected = (self.selected + step) % len(self.choices)
             if self.direct:
-                self.order.show(self.choices[self.selected])
+                self.bring_now(self.choices[self.selected])
                 if self.poll:
                     GLib.source_remove(self.poll)
                 self.poll = GLib.timeout_add(SHOW_MS, self.finish)
@@ -231,9 +231,12 @@ class Switcher:
             self.finish(True)
             return False
         if down is None and (GLib.get_monotonic_time() - self.started) / 1000 > FOCUS_MS:
-            # No keyboard for the row: switch at once and let the row fade, as before.
+            # No keyboard for the row (a slow computer, or the compositor said no): give up the
+            # keyboard first, then switch at once and let the row fade, as before.
             self.direct = True
-            self.order.show(self.choices[self.selected])
+            self.layer.set_keyboard_mode(self.panel, self.layer.KeyboardMode.NONE)
+            self.panel.get_display().flush()
+            GLib.timeout_add(ACTIVATE_MS, self.bring_now, self.choices[self.selected])
             self.poll = GLib.timeout_add(SHOW_MS, self.finish)
             return False
         return True
@@ -273,6 +276,12 @@ class Switcher:
                 # keyboard back to the window that had it, on top of the chosen one.
                 self.panel.get_display().flush()
                 GLib.timeout_add(ACTIVATE_MS, self.bring, chosen)
+        return False
+
+    def bring_now(self, chosen):
+        """The fallback while the row is still up: switch without waiting for Alt."""
+        if self.choices and chosen in self.windows():
+            self.order.show(chosen)
         return False
 
     def bring(self, chosen):
