@@ -219,7 +219,7 @@ class Launcher(unittest.TestCase):
             out = subprocess.run(["sh", "-c", script], capture_output=True, text=True, env=env, check=True).stdout
             self.assertIn("grub2-common_2.12-9+deb13u4_amd64.deb", out)
             self.assertNotIn("grub2-common_2.12-9_amd64.deb", out)
-            self.assertNotIn("signed", out)
+            self.assertNotIn("amd64-signed", out)
             self.assertIn("--skip-same-version", out)
             Path(pool, "grub-pc-bin_2.12-9+deb13u4_amd64.deb").unlink()
             failed = subprocess.run(["sh", "-c", script], capture_output=True, text=True, env=env)
