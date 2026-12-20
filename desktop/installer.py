@@ -362,9 +362,11 @@ def percent(line):
 KEEP = frozenset({"grub-pc-bin", "grub-efi-amd64-bin", "grub2-common", "efibootmgr"})
 MEDIUM_IN_TARGET = "/mnt/klart-medium"
 # grub-efi-amd64-bin needs grub-efi-amd64-unsigned of the same version in trixie.
-POOL_DEBS = ("grub2-common", "grub-pc-bin", "grub-efi-amd64-unsigned", "grub-efi-amd64-bin", "efibootmgr",
-             "libefiboot1t64", "libefivar1t64")
-# Runs inside the new system. Exactly one .deb of each name, newest first; no network.
+# apt picks what the new system lacks among these and keeps what it already has.
+POOL_DEBS = ("grub-common", "grub2-common", "grub-pc-bin", "grub-efi-amd64-unsigned", "grub-efi-amd64-bin",
+             "efibootmgr", "libefiboot1t64", "libefivar1t64", "libfuse3-4", "gettext-base")
+# Runs inside the new system. The newest .deb of each name in the pool; no network. apt (not dpkg)
+# so that dependencies are solved among these files and what is already installed.
 BOOT_PARTS = (
     "set -e; cd " + MEDIUM_IN_TARGET + "/pool; debs=; "
     "for name in " + " ".join(POOL_DEBS) + "; do "
@@ -373,7 +375,7 @@ BOOT_PARTS = (
     "if [ -n \"$deb\" ]; then debs=\"$debs $deb\"; fi; done; "
     "for name in grub2-common grub-pc-bin grub-efi-amd64-unsigned grub-efi-amd64-bin; do "
     "case \"$debs\" in *\"/${name}_\"*) ;; *) echo \"$name saknas på skivan\" >&2; exit 1;; esac; done; "
-    "DEBIAN_FRONTEND=noninteractive dpkg -i --skip-same-version $debs"
+    "DEBIAN_FRONTEND=noninteractive apt-get install -y -q --no-install-recommends --no-download $debs"
 )
 
 
