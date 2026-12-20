@@ -37,7 +37,7 @@ if [[ -n ${3:-} ]]; then
 fi
 if [[ -n ${2:-} ]]; then
   unsquashfs -cat "$tmp/root.sfs" var/lib/dpkg/status > "$2"
-  for package in klart-desktop hunspell-sv firefox-esr-l10n-sv-se bluez blueman libspa-0.2-bluetooth cups cups-filters system-config-printer mpv ristretto dpkg-repack libreoffice-writer libreoffice-calc libreoffice-gtk3 libreoffice-l10n-sv libreoffice-style-sifr geany zim mypaint pencil2d pitivi udisks2 qt5-gtk-platformtheme fs-uae vice dosbox-x mednafen blastem stella \
+  for package in klart-desktop hunspell-sv firefox-esr-l10n-sv-se bluez blueman libspa-0.2-bluetooth cups cups-filters system-config-printer mpv ristretto dpkg-repack libreoffice-writer libreoffice-calc libreoffice-gtk3 libreoffice-l10n-sv libreoffice-style-sifr geany zim mypaint pencil2d pitivi udisks2 qt5-gtk-platformtheme libqt5svg5 librsvg2-common fs-uae vice dosbox-x mednafen blastem stella \
     firmware-amd-graphics firmware-intel-graphics firmware-iwlwifi firmware-realtek firmware-sof-signed \
     firmware-nvidia-graphics firmware-mediatek firmware-atheros firmware-brcm80211 intel-microcode amd64-microcode; do
     grep -Fxq "Package: $package" "$2"
