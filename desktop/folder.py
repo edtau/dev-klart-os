@@ -120,9 +120,12 @@ class Folder(Gtk.Box):
         self.update_count()
 
     def chosen_paths(self):
+        if not self.alive:
+            return []  # The grid still reports its selection while the tab is destroyed.
         if self.views.get_visible_child_name() == "grid":
             return self.grid.get_selected_items()
-        return self.tree.get_selection().get_selected_rows()[1]
+        selection = self.tree.get_selection()
+        return selection.get_selected_rows()[1] if selection else []
 
     def select_path(self, path):
         if P["view"] == "grid":
@@ -364,6 +367,8 @@ class Folder(Gtk.Box):
             self.update_count()
 
     def update_count(self):
+        if not self.alive:
+            return
         n = len(self.store)
         if self.needle:
             text = f"{n} av {len(self.listing)} objekt" if n else "Inga träffar"
