@@ -136,10 +136,16 @@ class Session(Gtk.Application):
                 self.desktop.forget()
         for win in self.get_windows():
             mark(win, "compact", P["compact"])
-            if "hidden" in updates:
-                for page in win.tabs.get_children():
-                    if type(page).__name__ == "Folder":
-                        page.reload()
+            tabs = getattr(win, "tabs", None) if updates.keys() & {"hidden", "dark", "view"} else None
+            for page in tabs.get_children() if tabs else ():
+                if type(page).__name__ != "Folder":
+                    continue
+                if "hidden" in updates:
+                    page.reload()
+                elif "dark" in updates:
+                    page.render()  # The pictures follow light and dark.
+                if "view" in updates:
+                    page.set_view()
         return True
 
     def theme_programs(self):

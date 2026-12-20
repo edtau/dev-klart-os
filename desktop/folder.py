@@ -5,7 +5,8 @@ from pathlib import Path
 
 # widgets first: it selects GTK 3 before gi loads it.
 from widgets import HOME, P, add, box, button, label, launch, launch_context, mark, message, places, run_async, scroll
-from gi.repository import Gtk, Gdk, Gio, GLib, Pango
+from gi.repository import Gtk, Gdk, GdkPixbuf, Gio, GLib, Pango
+import icons
 import wallpapers
 from model import History, address_target, child, read_folder, transfer
 
@@ -50,8 +51,8 @@ class Folder(Gtk.Box):
         add(side, button("Program", lambda: win.page("apps"), side=True))
         add(side, button("Papperskorg", lambda: win.page("trash"), side=True))
         add(side, button("Inställningar", win.settings, side=True))
-        # Display name, weight, description, date, original filename.
-        self.listing = Gtk.ListStore(str, int, str, str, str, str)
+        # Display name, weight, description, date, original filename, search key, picture.
+        self.listing = Gtk.ListStore(str, int, str, str, str, str, GdkPixbuf.Pixbuf)
         self.store = self.listing.filter_new()
         self.needle = ""
         self.store.set_visible_func(self.matches)
@@ -74,8 +75,29 @@ class Folder(Gtk.Box):
             col.connect("clicked", lambda _, n=field: self.sort(n))
         tree.connect("row-activated", lambda _, pos, col: self.open_path(self.store[pos][4]))
         tree.connect("button-press-event", self.mouse)
+        # The grid: KLART's quiet folder and file pictures with the name below.
+        grid = self.grid = Gtk.IconView(model=self.store, pixbuf_column=6, item_width=96,
+                                        item_padding=6, row_spacing=6, column_spacing=6, margin=12)
+        grid.get_style_context().add_class("files")
+        grid.set_selection_mode(Gtk.SelectionMode.MULTIPLE)
+        for cell in grid.get_cells():
+            if isinstance(cell, Gtk.CellRendererText):
+                grid.clear_attributes(cell)
+        words = Gtk.CellRendererText(ellipsize=Pango.EllipsizeMode.MIDDLE, alignment=Pango.Alignment.CENTER,
+                                     xalign=.5, wrap_mode=Pango.WrapMode.WORD_CHAR, wrap_width=96)
+        grid.pack_end(words, False)
+        grid.add_attribute(words, "text", 0)
+        grid.add_attribute(words, "weight", 1)
+        grid.connect("item-activated", lambda _, pos: self.open_path(self.store[pos][4]))
+        grid.connect("button-press-event", self.mouse)
+        grid.connect("selection-changed", lambda *_: self.update_count())
+        self.pictures = icons.Pictures(icons.render_svg)
+        self.views = add(body, Gtk.Stack(transition_type=Gtk.StackTransitionType.NONE), True)
         # The full-width date column must not set the minimum width of every tab.
-        add(body, scroll(tree, Gtk.PolicyType.AUTOMATIC), True)
+        self.views.add_named(scroll(tree, Gtk.PolicyType.AUTOMATIC), "list")
+        self.views.add_named(scroll(grid, Gtk.PolicyType.NEVER), "grid")
+        self.views.show_all()
+        self.views.set_visible_child_name(P["view"])
         self.status = add(self, box(space=12, cls="status"))
         self.count = add(self.status, label("", limit=55), True)
         add(self.status, label("Ctrl+T  Ny flik", "small"))
@@ -83,6 +105,55 @@ class Folder(Gtk.Box):
         tree.get_selection().connect("changed", lambda *_: self.update_count())
         self.connect("size-allocate", self.resize_controls)
         self.load(path)
+
+    # One way to ask the list or the grid, whichever is shown.
+    def view(self):
+        return self.grid if P["view"] == "grid" else self.tree
+
+    def set_view(self):
+        """Show the list or the grid as the settings say, keeping the selection."""
+        selected = self.chosen_paths()
+        self.views.set_visible_child_name(P["view"])
+        self.unselect_all()
+        for path in selected:
+            self.select_path(path)
+        self.update_count()
+
+    def chosen_paths(self):
+        if self.views.get_visible_child_name() == "grid":
+            return self.grid.get_selected_items()
+        return self.tree.get_selection().get_selected_rows()[1]
+
+    def select_path(self, path):
+        if P["view"] == "grid":
+            self.grid.select_path(path)
+        else:
+            self.tree.get_selection().select_path(path)
+
+    def is_chosen(self, path):
+        if P["view"] == "grid":
+            return self.grid.path_is_selected(path)
+        return self.tree.get_selection().path_is_selected(path)
+
+    def select_all(self):
+        self.grid.select_all() if P["view"] == "grid" else self.tree.get_selection().select_all()
+
+    def unselect_all(self):
+        self.grid.unselect_all()
+        self.tree.get_selection().unselect_all()
+
+    def focus_first(self):
+        first = Gtk.TreePath.new_first()
+        if P["view"] == "grid":
+            self.grid.grab_focus()
+            self.grid.set_cursor(first, None, False)
+            self.grid.select_path(first)
+        else:
+            self.tree.grab_focus()
+            self.tree.set_cursor(first)
+
+    def has_view_focus(self):
+        return self.view().has_focus()
 
     def resize_controls(self, _, area):
         previous = (self.sidebar.get_visible(), self.search.get_visible(), self.address.get_visible())
@@ -187,7 +258,7 @@ class Folder(Gtk.Box):
     def reset_address(self):
         self.address.set_text(str(self.history.path))
         self.address.set_position(-1)
-        self.tree.grab_focus()
+        self.view().grab_focus()
         self.update_count()
 
     def reload(self):
@@ -216,7 +287,7 @@ class Folder(Gtk.Box):
                 if self.get_allocated_width() < 440:
                     self.search.hide()
                     self.address.show()
-                self.tree.get_selection().unselect_all()
+                self.unselect_all()
             self.history.go(folder, step)
             self.back.set_sensitive(self.history.index > 0)
             self.forward.set_sensitive(self.history.index + 1 < len(self.history.paths))
@@ -224,7 +295,7 @@ class Folder(Gtk.Box):
                 self.address.set_text(str(folder))
                 self.address.set_position(-1)
                 if self.address.has_focus() or self.search.has_focus():
-                    self.tree.grab_focus()
+                    self.view().grab_focus()
             self.address.set_tooltip_text(str(folder))
             self.win.caption(self, "Hem" if folder == HOME else folder.name or "/")
             for target, btn in (*self.links.items(), *self.drive_links.items()):
@@ -254,6 +325,7 @@ class Folder(Gtk.Box):
         if not self.alive:
             return
         selected = {p.name for p in self.selection()}
+        dark = P["dark"]
         self.needle = self.search.get_text().strip().casefold()
         self.listing.clear()
         rows = list(self.rows)
@@ -271,11 +343,12 @@ class Folder(Gtk.Box):
             weight = 600 if kind == "folder" else 400
             modified = datetime.fromtimestamp(stamp).strftime("%Y-%m-%d  %H:%M")
             idx = self.listing.append([text, weight, detail or GLib.format_size(size),
-                                       modified, name, name.casefold()])
+                                       modified, name, name.casefold(),
+                                       self.pictures.get(name, kind, dark, 48)])
             if name in selected:
                 valid, filtered = self.store.convert_child_iter_to_iter(idx)
                 if valid:
-                    self.tree.get_selection().select_iter(filtered)
+                    self.select_path(self.store.get_path(filtered))
         self.update_count()
 
     def matches(self, model, idx, *_):
@@ -296,14 +369,13 @@ class Folder(Gtk.Box):
             text = f"{n} av {len(self.listing)} objekt" if n else "Inga träffar"
         else:
             text = f"{n} objekt" if n else "Tom mapp"
-        selected = self.tree.get_selection().count_selected_rows()
+        selected = len(self.chosen_paths())
         if selected:
             text += f"  ·  {selected} markerade" if selected > 1 else "  ·  1 markerat"
         self.count.set_text(text)
 
     def selection(self):
-        model, rows = self.tree.get_selection().get_selected_rows()
-        return tuple(self.history.path / model[idx][4] for idx in rows)
+        return tuple(self.history.path / self.store[idx][4] for idx in self.chosen_paths())
 
     def selected(self):
         items = self.selection()
@@ -320,8 +392,7 @@ class Folder(Gtk.Box):
             return False
         self.refilter()
         if len(self.store):
-            self.tree.grab_focus()
-            self.tree.set_cursor(Gtk.TreePath.new_first())
+            self.focus_first()
         return True
 
     def find(self):
@@ -334,7 +405,7 @@ class Folder(Gtk.Box):
     def clear_search(self):
         self.search.set_text("")
         self.refilter()
-        self.tree.grab_focus()
+        self.view().grab_focus()
         if self.get_allocated_width() < 440:
             self.search.hide()
             self.address.show()
@@ -351,15 +422,24 @@ class Folder(Gtk.Box):
             except GLib.Error as err:
                 message(self.win, str(err))
 
-    def mouse(self, _, event):
+    def mouse(self, widget, event):
         if event.button != 3:
             return False
-        hit = self.tree.get_path_at_pos(int(event.x), int(event.y))
-        if hit:
-            if not self.tree.get_selection().path_is_selected(hit[0]):
-                self.tree.set_cursor(hit[0])
+        if widget is self.grid:
+            hit = self.grid.get_path_at_pos(int(event.x), int(event.y))
+            if hit is not None and not self.grid.path_is_selected(hit):
+                self.grid.unselect_all()
+                self.grid.set_cursor(hit, None, False)
+                self.grid.select_path(hit)
+            elif hit is None:
+                self.unselect_all()
         else:
-            self.tree.get_selection().unselect_all()
+            hit = self.tree.get_path_at_pos(int(event.x), int(event.y))
+            if hit:
+                if not self.tree.get_selection().path_is_selected(hit[0]):
+                    self.tree.set_cursor(hit[0])
+            else:
+                self.unselect_all()
         self.menu(event)
         return True
 
@@ -367,7 +447,7 @@ class Folder(Gtk.Box):
         targets = self.selection()
         target = targets[0] if len(targets) == 1 else None
         menu = Gtk.Menu()
-        menu.attach_to_widget(self.tree, None)
+        menu.attach_to_widget(self.view(), None)
         def item(title, action):
             entry = Gtk.MenuItem(label=title)
             entry.connect("activate", lambda *_: action())
@@ -383,7 +463,7 @@ class Folder(Gtk.Box):
             item("Kopiera   Ctrl+C", lambda: self.copy(targets))
             item("Klipp ut   Ctrl+X", lambda: self.copy(targets, move=True))
             item("Flytta till papperskorgen", lambda: self.trash(targets))
-        item("Markera alla   Ctrl+A", self.tree.get_selection().select_all)
+        item("Markera alla   Ctrl+A", self.select_all)
         if self.win.app.copied:
             item("Klistra in   Ctrl+V", self.paste)
         item("Ny mapp   Ctrl+Skift+N", self.mkdir)
@@ -395,6 +475,8 @@ class Folder(Gtk.Box):
                 item(title, lambda p=folder: self.load(p))
             item("Program", lambda: self.win.page("apps"))
             item("Papperskorg", lambda: self.win.page("trash"))
+        item("Visa som lista" if P["view"] == "grid" else "Visa som rutnät",
+             lambda: self.win.app.change(view="list" if P["view"] == "grid" else "grid"))
         item("Dölj dolda filer" if P["hidden"] else "Visa dolda filer", lambda: self.win.app.change(hidden=not P["hidden"]))
         item("Öppna terminal här", lambda: launch(self.win, "foot", "--working-directory=" + str(self.history.path)))
         item("Inställningar", self.win.settings)
@@ -402,7 +484,7 @@ class Folder(Gtk.Box):
         if event:
             menu.popup_at_pointer(event)
         else:
-            menu.popup_at_widget(self.tree, Gdk.Gravity.NORTH_EAST, Gdk.Gravity.NORTH_EAST, None)
+            menu.popup_at_widget(self.view(), Gdk.Gravity.NORTH_EAST, Gdk.Gravity.NORTH_EAST, None)
 
     def prompt(self, title, initial):
         dialog = Gtk.Dialog(title=title, transient_for=self.win, modal=True, destroy_with_parent=True)

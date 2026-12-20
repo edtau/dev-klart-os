@@ -21,6 +21,7 @@ from windows import Order, app_id, normal
 SETTLE_MS = 700  # Picture the window in use once it has drawn itself.
 SHOW_MS = 1100  # Without the keyboard, the row stays this long after the last press.
 WATCH_MS = 40   # How often the row looks at the Alt key while it has the keyboard.
+ACTIVATE_MS = 60  # After the row has let go of the keyboard.
 FOCUS_MS = 350  # The row must have the keyboard by then, or it falls back to switching at once.
 ALT_KEYS = (Gdk.KEY_Alt_L, Gdk.KEY_Alt_R, Gdk.KEY_Meta_L, Gdk.KEY_Meta_R, Gdk.KEY_ISO_Level3_Shift)
 PER_ROW = 5
@@ -263,13 +264,20 @@ class Switcher:
             self.poll = 0
         chosen = self.choices[self.selected] if self.choices else None
         direct, self.choices, self.direct = self.direct, [], False
-        self.panel.hide()
         self.layer.set_keyboard_mode(self.panel, self.layer.KeyboardMode.NONE)
-        if chosen is not None and chosen in self.windows():
-            if choose and not direct:
-                self.order.show(chosen)
-            if choose or direct:
-                self.order.front(chosen)
+        self.panel.hide()
+        if chosen is not None and (choose or direct):
+            self.order.front(chosen)
+            if not direct:
+                # Let the compositor drop the row's keyboard first. Otherwise Labwc hands the
+                # keyboard back to the window that had it, on top of the chosen one.
+                self.panel.get_display().flush()
+                GLib.timeout_add(ACTIVATE_MS, self.bring, chosen)
+        return False
+
+    def bring(self, chosen):
+        if not self.choices and chosen in self.windows():
+            self.order.show(chosen)
         return False
 
     def pick(self, index):

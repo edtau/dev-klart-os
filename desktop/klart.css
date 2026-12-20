@@ -75,3 +75,7 @@ textview.note text { font-size: 15px; }
 label.warning { background: alpha(@warn, 0.14); border: 1px solid @warn; border-radius: 0; padding: 12px 14px; color: @ink; }
 button.destructive-action { background: @danger; color: @paper; border-color: @danger; }
 button.destructive-action:disabled { background: alpha(@danger, 0.35); color: alpha(@paper, 0.8); }
+/* Utforskaren's grid: calm cells, the selection a soft tint with rounded corners. */
+iconview.files { background: @paper; color: @ink; }
+iconview.files:hover { background-color: transparent; }
+iconview.files:selected { background-color: @sel; color: @ink; border-radius: 8px; }

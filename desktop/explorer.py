@@ -101,7 +101,7 @@ class Explorer(Gtk.ApplicationWindow):
         self.tabs.set_tab_reorderable(page, True)
         self.tabs.set_current_page(self.tabs.page_num(page))
         if isinstance(page, (Folder, TrashPage)):
-            page.tree.grab_focus()
+            page.view().grab_focus()
         elif kind == "apps":
             page.search.grab_focus()
         return page
@@ -159,7 +159,7 @@ class Explorer(Gtk.ApplicationWindow):
                 page.find()
             elif k == Gdk.KEY_h: self.app.change(hidden=not P["hidden"])
             elif isinstance(self.get_focus(), Gtk.Entry): return False
-            elif k == Gdk.KEY_a: page.tree.get_selection().select_all()
+            elif k == Gdk.KEY_a: page.select_all()
             elif k in (Gdk.KEY_c, Gdk.KEY_x): page.copy(page.selection(), move=k == Gdk.KEY_x)
             elif k == Gdk.KEY_v: page.paste()
             else: return False
@@ -178,8 +178,8 @@ class Explorer(Gtk.ApplicationWindow):
                     page.clear_search()
             elif k == Gdk.KEY_F5: page.reload()
             elif isinstance(self.get_focus(), Gtk.Entry): return False
-            elif k == Gdk.KEY_Delete and self.get_focus() == page.tree: page.trash(page.selection())
-            elif k == Gdk.KEY_F2 and self.get_focus() == page.tree: page.rename(page.selected())
+            elif k == Gdk.KEY_Delete and page.has_view_focus(): page.trash(page.selection())
+            elif k == Gdk.KEY_F2 and page.has_view_focus(): page.rename(page.selected())
             else: return False
         else: return False
         return True

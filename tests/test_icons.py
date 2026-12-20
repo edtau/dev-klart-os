@@ -1,0 +1,52 @@
+import sys
+import unittest
+from pathlib import Path
+import xml.etree.ElementTree as ET
+
+sys.path.insert(0, str(Path(__file__).parents[1] / "desktop"))
+import icons  # noqa: E402
+import model  # noqa: E402
+
+
+class Pictures(unittest.TestCase):
+    def test_every_picture_is_valid_svg(self):
+        for dark in (False, True):
+            for kind in icons.KINDS:
+                root = ET.fromstring(icons.svg(kind, dark, "PDF"))
+                self.assertEqual(root.get("viewBox"), "0 0 48 48")
+
+    def test_folders_are_quiet_not_bright_blue(self):
+        for dark in (False, True):
+            fill = icons.tint(dark)["fill"].lstrip("#")
+            r, g, b = (int(fill[i:i + 2], 16) for i in (0, 2, 4))
+            self.assertLess(max(r, g, b) - min(r, g, b), 40, "a muted tint, not a saturated colour")
+
+    def test_letters_come_from_the_extension_and_are_escaped(self):
+        self.assertEqual(icons.label("rapport.pdf", "file"), "PDF")
+        self.assertEqual(icons.label("bild.jpeg", "file"), "JPEG")
+        self.assertEqual(icons.label("arkiv.tar.gz", "file"), "GZ")
+        self.assertEqual(icons.label("README", "file"), "")
+        self.assertEqual(icons.label("Bilder", "folder"), "")
+        self.assertEqual(icons.label("x.<b>", "file"), "")
+        self.assertNotIn("<script", icons.svg("file", False, "<scr"))
+
+    def test_each_picture_is_drawn_once(self):
+        made = []
+        pictures = icons.Pictures(lambda text, size: made.append(size) or object())
+        first = pictures.get("a.txt", "file", False, 48)
+        self.assertIs(pictures.get("b.txt", "file", False, 48), first)
+        self.assertIsNot(pictures.get("c.pdf", "file", False, 48), first)
+        self.assertIsNot(pictures.get("a.txt", "file", True, 48), first)
+        pictures.get("odd", "socket", False, 48)
+        self.assertEqual(len(made), 4)
+
+
+class View(unittest.TestCase):
+    def test_grid_is_the_default_and_only_two_choices(self):
+        self.assertEqual(model.DEFAULTS["view"], "grid")
+        self.assertTrue(model.valid("view", "list"))
+        self.assertFalse(model.valid("view", "tiles"))
+
+
+if __name__ == "__main__":
+    unittest.main()

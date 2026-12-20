@@ -64,6 +64,12 @@ def check():
     ready(home)
     assert all(isinstance(cell, Gtk.CellRendererText)
                for col in home.tree.get_columns() for cell in col.get_cells())
+    # The grid with KLART's own pictures is the first view; the list is one menu choice away.
+    assert home.views.get_visible_child_name() == "grid" and home.view() is home.grid
+    assert all(row[6] is not None and row[6].get_width() == 48 for row in home.store), "every item has a picture"
+    folder_picture = next(row[6] for row in home.store if row[0] == "Projekt")
+    file_picture = next(row[6] for row in home.store if row[0] == "Läs mig.txt")
+    assert folder_picture is not file_picture
     entries = {row[0]: (row[1], row[2]) for row in home.store}
     assert entries["Projekt"] == (600, "Mapp")
     assert entries["Läs mig.txt"][0] == 400
@@ -135,7 +141,7 @@ def check():
         work.search.set_text("ändr")
         wait(lambda: len(work.store) == 1, "search")
     assert base is work.listing and len(base) == 2
-    work.tree.get_selection().select_path(0)
+    work.select_path(Gtk.TreePath.new_first())
     assert work.selected() == changed
     work.sort(2)
     assert work.selected() == changed
@@ -175,12 +181,16 @@ def check():
     # Select a real file and a directory together, copy across tabs, then move.
     source_dir = folder / "Underlag"
     (source_dir / ".dold").write_text("ÅÄÖ")
-    selection = work.tree.get_selection()
-    selection.unselect_all()
+    work.unselect_all()
     for i, row in enumerate(work.store):
         if row[0] in ("Underlag", "Ändrad.txt"):
-            selection.select_path(i)
+            work.select_path(Gtk.TreePath.new_from_indices([i]))
     assert len(work.selection()) == 2 and work.selected() is None
+    # The selection survives a change between grid and list, both ways.
+    app.change(view="list")
+    assert work.view() is work.tree and set(work.selection()) == {changed, source_dir}
+    app.change(view="grid")
+    assert work.view() is work.grid and set(work.selection()) == {changed, source_dir}
     work.sort(0)
     assert set(work.selection()) == {changed, source_dir}
     work.copy(work.selection())

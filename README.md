@@ -10,7 +10,7 @@ Ett lokalt Linuxskrivbord för koncentrerat arbete. **Debian 13 (trixie) · amd6
 
 Logga in på GitHub och öppna körningen för den senaste ändringen på `main`. När den är grön finns förhandsversionen under **Releases**. Hämta båda ISO-delarna och `SHA256SUMS`. Sammanfattningen visar nedladdningslänk, Git-revision och ISO-filens SHA-256. Om bygget pågår, vänta på samma revision. [Bygge 16](docs/prov/16/README.md) är en separat, verifierad referens för 0.5.
 
-**Nytt i Alfa 16** är KLART:s eget installationsprogram på svenska: välj disk, skriv ditt namn och lösenord, bekräfta en tydlig varning och följ förloppet. Disken startar både med BIOS och UEFI. Debians installationsprogram finns kvar i startmenyn för avancerade val. Se [Installera](docs/INSTALLERA.md).
+**Nytt i Alfa 16** är KLART:s eget installationsprogram på svenska: välj disk, skriv ditt namn och lösenord, bekräfta en tydlig varning och följ förloppet. Disken startar både med BIOS och UEFI. Debians installationsprogram finns kvar i startmenyn för avancerade val. Se [Installera](docs/INSTALLERA.md). Utforskaren visar nu mappar och filer i ett rutnät med KLART:s egna, diskreta bilder; listan med kolumner finns kvar under Mer. Alt + Tab stannar så länge Alt hålls nere.
 
 **Nytt i Alfa 15** är snabbare start och mindre minne. Starten väntar inte längre på nätverket, och tjänster som de flesta sällan använder (skrivare, USB-diskar, Bluetooth-hjälpen, nätverksupptäckt) startar först när något behöver dem. ModemManager är borttaget och loggen hålls liten. Skrivbordet laddar Utforskaren först när ett fönster öppnas.
 
