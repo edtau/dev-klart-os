@@ -1,7 +1,7 @@
 """Inställningar → AI: what this computer has, which models KLART picks, and the downloads."""
 # widgets first: it selects GTK 3 before gi loads it.
 from widgets import P, add, box, button, label, launch, message, run_async
-from gi.repository import Gtk, GLib
+from gi.repository import Gtk, GLib, Pango
 import ai
 
 AUTO = "auto"
@@ -38,9 +38,12 @@ def fill(page):
     states = {}
     for mode, key, title in (("skriva", "ai_text", "Skriva och bilder"), ("kod", "ai_code", "Kod")):
         choice = Gtk.ComboBoxText()
+        for cell in choice.get_cells():  # Narrow windows must not scroll sideways.
+            cell.set_property("ellipsize", Pango.EllipsizeMode.END)
+            cell.set_property("width-chars", 16)
         choice.get_accessible().set_name("Modell för " + title)
         recommended = advice.text if mode == "skriva" else advice.code
-        choice.append(AUTO, f"{recommended} · rekommenderad")
+        choice.append(AUTO, f"{recommended} (rekommenderad)")
         family = "qwen2.5-coder" if mode == "kod" else "qwen3.5"
         for name, size in ai.SIZES.items():
             if name.startswith(family + ":") and name != recommended:
@@ -53,6 +56,8 @@ def fill(page):
         page.row(title, choice)
         state = states[mode] = add(page.content, box(space=8))
         state.text = add(state, label("Kontrollerar …", "small"), True)
+        state.text.set_line_wrap(True)
+        state.text.set_max_width_chars(30)
         state.action = add(state, button("Hämta", lambda m=mode: download(page, client, m, states)))
         state.action.hide()
         state.bar = add(state, Gtk.ProgressBar(valign=Gtk.Align.CENTER))
@@ -94,7 +99,7 @@ def show(page, client, states, models):
         add(page.downloaded, label("Inga ännu", "small"))
     for name, size in models:
         row = add(page.downloaded, box(space=10, cls="setting"))
-        add(row, label(name), True)
+        add(row, label(name, limit=24), True)
         add(row, label(ai.size_text(size / ai.GB), "small"))
         add(row, button("Ta bort", lambda n=name: remove(page, client, states, n)))
     page.downloaded.show_all()
