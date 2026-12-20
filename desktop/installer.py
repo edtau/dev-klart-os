@@ -375,7 +375,10 @@ BOOT_PARTS = (
     "if [ -n \"$deb\" ]; then debs=\"$debs $deb\"; fi; done; "
     "for name in grub2-common grub-pc-bin grub-efi-amd64-unsigned grub-efi-amd64-bin; do "
     "case \"$debs\" in *\"/${name}_\"*) ;; *) echo \"$name saknas på skivan\" >&2; exit 1;; esac; done; "
-    "DEBIAN_FRONTEND=noninteractive apt-get install -y -q --no-install-recommends --no-download $debs"
+    "export DEBIAN_FRONTEND=noninteractive; "
+    "apt-get install -y -q --no-install-recommends --no-download $debs || { "
+    "echo \"Saknas på skivan: $(apt-get install -s -q --no-install-recommends $debs | "
+    "sed -n 's/^Inst \\([^ ]*\\) .*/\\1/p' | tr '\\n' ' ')\" >&2; exit 1; }"
 )
 
 
