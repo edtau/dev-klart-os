@@ -148,6 +148,24 @@ def read_metrics(proc):
         print("NOTE klart matning was interrupted before the idle measurement", flush=True)
 
 
+def read_boot(proc):
+    """Where boot time goes: the slowest units and the chain to the desktop. Logged, not judged."""
+    proc.stdin.write(b'systemd-analyze blame --no-pager | head -20 | sed "s/^/BLAME /"; '
+                     b'systemd-analyze critical-chain graphical.target --no-pager | sed "s/^/CHAIN /"; '
+                     b'echo KLART_BOOT_""END\n')
+    deadline, data = time.monotonic() + 30, b""
+    while time.monotonic() < deadline and b"KLART_BOOT_END" not in data:
+        if select.select([proc.stdout], [], [], 1)[0]:
+            chunk = os.read(proc.stdout.fileno(), 4096)
+            if not chunk:
+                break
+            data += chunk
+    for line in data.decode(errors="replace").splitlines():
+        line = line.strip()
+        if line.startswith(("BLAME ", "CHAIN ")) and "sed" not in line:
+            print("BOOT", re.sub(r"[^A-Za-z0-9_ :./@+()\-\u2514\u2500]", "?", line)[:160], flush=True)
+
+
 def read_note(proc, password):
     expect_console(proc.stdout, b"login:", 180)
     proc.stdin.write(b"testuser\n")
@@ -186,6 +204,7 @@ def verify_second_boot(work, password, uefi, recovery=False):
         try:
             read_note(proc, password)
             read_metrics(proc)
+            read_boot(proc)
             if recovery:
                 recover_guest(proc, password)
             else:
