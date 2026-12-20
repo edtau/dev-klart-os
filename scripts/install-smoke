@@ -92,6 +92,34 @@ def save_note_and_shutdown(channel):
     send(channel, "system_powerdown")
 
 
+def read_for(stream, seconds):
+    """Whatever the console prints within the next few seconds."""
+    data, deadline = b"", time.monotonic() + seconds
+    while (remaining := deadline - time.monotonic()) > 0:
+        if select.select([stream], [], [], remaining)[0]:
+            chunk = os.read(stream.fileno(), 4096)
+            if not chunk:
+                break
+            data = (data + chunk)[-8192:]
+    return data
+
+
+def expect_any(stream, tokens, timeout):
+    """Wait for the first of several tokens and say which one came."""
+    deadline, tail = time.monotonic() + timeout, b""
+    while True:
+        remaining = deadline - time.monotonic()
+        if remaining <= 0 or not select.select([stream], [], [], remaining)[0]:
+            raise TimeoutError("The live console did not ask for a password or give a shell")
+        chunk = os.read(stream.fileno(), 4096)
+        if not chunk:
+            raise RuntimeError("The live console closed early")
+        tail = (tail + chunk)[-8192:]
+        for token in tokens:
+            if token in tail:
+                return token
+
+
 def expect_console(stream, token, timeout):
     deadline = time.monotonic() + timeout
     tail = b""
@@ -356,10 +384,14 @@ def klart_install(work, iso, password, uefi=False):
                 if select.select([proc.stdout], [], [], 1)[0]:
                     data = (data + os.read(proc.stdout.fileno(), 4096))[-4096:]
             if b"login:" in data:
-                proc.stdin.write(b"user\n")
-                expect_console(proc.stdout, b"Password:", 30)
-                proc.stdin.write(b"live\n")
-                expect_console(proc.stdout, b"$ ", 60)
+                # The live user may be logged in automatically right after the prompt.
+                data += read_for(proc.stdout, 4)
+                if b"automatic login" not in data and not data.rstrip().endswith(b"$"):
+                    proc.stdin.write(b"user\n")
+                    # The prompt follows the live locale: "Lösenord:" in Swedish.
+                    if expect_any(proc.stdout, (b"assword:", "Lösenord:".encode(), b"$ "), 30) != b"$ ":
+                        proc.stdin.write(b"live\n")
+                        expect_console(proc.stdout, b"$ ", 60)
             elif not data.rstrip().endswith(b"$"):
                 raise RuntimeError("The live system gave no shell on the serial port")
             started = time.monotonic()
