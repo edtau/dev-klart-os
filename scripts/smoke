@@ -35,6 +35,21 @@ def qmp(channel, command, **args):
             return reply["return"]
 
 
+def daylight_clock(now=None):
+    """QEMU clock options for a light desktop. KLART is dark from 19.00 to 07.00 Stockholm time,
+    and dark windows over dark windows hide what the screen checks look for. The clock only ever
+    moves forward, so nothing signed in this build looks as if it came from the future."""
+    from datetime import datetime, timedelta, timezone
+    from zoneinfo import ZoneInfo
+    zone = ZoneInfo("Europe/Stockholm")
+    now = (now or datetime.now(timezone.utc)).astimezone(zone)
+    if 8 <= now.hour < 17:
+        return []
+    day = now.date() + timedelta(days=1 if now.hour >= 17 else 0)
+    morning = datetime(day.year, day.month, day.day, 10, tzinfo=zone).astimezone(timezone.utc)
+    return ["-rtc", "base=" + morning.strftime("%Y-%m-%dT%H:%M:%S")]
+
+
 def arguments(iso, mode, monitor):
     if mode not in ("bios", "uefi"):
         raise ValueError(mode)
@@ -42,7 +57,7 @@ def arguments(iso, mode, monitor):
             "-machine", "q35,accel=kvm:tcg", "-vga", "std",
             "-nic", "none", "-display", "none", "-no-reboot",
             "-qmp", "unix:" + str(monitor) + ",server=on,wait=off",
-            "-boot", "d", "-cdrom", str(iso)]
+            "-boot", "d", "-cdrom", str(iso)] + daylight_clock()
     if mode == "uefi":
         args += ["-drive", "if=pflash,unit=0,format=raw,readonly=on,file=/usr/share/OVMF/OVMF_CODE_4M.fd",
                  "-drive", "if=pflash,unit=1,format=raw,snapshot=on,file=/usr/share/OVMF/OVMF_VARS_4M.fd"]
