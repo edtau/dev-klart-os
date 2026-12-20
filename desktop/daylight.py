@@ -60,20 +60,26 @@ def reading_light(prefs):
 
 
 def labwc_theme(dark):
-    """Title bars and menus in KLART's colours. The light one is also the system file."""
+    """Title bars and menus in KLART's colours. The light one is also the system file.
+
+    KLART LUFT: the title bar is part of the window, not a coloured band. The window in use is
+    told apart by its darker text and controls, monochrome and on the right.
+    """
     c = palette.colors(dark)
     frame = palette.FRAME if not dark else c["line"]
     return f"""# KLART: generated from desktop/palette.py ({'dark' if dark else 'light'}).
 border.width: 1
 window.titlebar.padding.height: 7
-window.active.border.color: {palette.NAV}
-window.inactive.border.color: {frame}
-window.active.title.bg.color: {palette.NAV}
+window.active.border.color: {frame}
+window.inactive.border.color: {c['line']}
+window.active.title.bg.color: {c['tabs']}
 window.inactive.title.bg.color: {c['tabs']}
-window.active.label.text.color: #ffffff
-window.inactive.label.text.color: {c['muted']}
-window.active.button.unpressed.image.color: #ffffff
-window.inactive.button.unpressed.image.color: {c['muted']}
+window.active.label.text.color: {c['ink']}
+window.inactive.label.text.color: {c['dim']}
+window.active.button.unpressed.image.color: {c['ink']}
+window.inactive.button.unpressed.image.color: {c['dim']}
+window.active.title.separator.color: {c['line']}
+window.inactive.title.separator.color: {c['line']}
 menu.border.color: {frame}
 menu.items.bg.color: {c['paper']}
 menu.items.text.color: {c['ink']}
@@ -82,8 +88,9 @@ menu.items.active.text.color: {c['ink']}
 menu.items.padding.x: 14
 menu.items.padding.y: 7
 menu.separator.color: {c['line']}
-osd.bg.color: {palette.NAV}
-osd.label.text.color: #ffffff
+osd.bg.color: {c['paper']}
+osd.border.color: {frame}
+osd.label.text.color: {c['ink']}
 """
 
 

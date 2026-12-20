@@ -1,14 +1,16 @@
 # KLART: generated from desktop/palette.py (light).
 border.width: 1
 window.titlebar.padding.height: 7
-window.active.border.color: #304e58
-window.inactive.border.color: #87959c
-window.active.title.bg.color: #304e58
+window.active.border.color: #87959c
+window.inactive.border.color: #dce1e3
+window.active.title.bg.color: #edf0f1
 window.inactive.title.bg.color: #edf0f1
-window.active.label.text.color: #ffffff
-window.inactive.label.text.color: #52616b
-window.active.button.unpressed.image.color: #ffffff
-window.inactive.button.unpressed.image.color: #52616b
+window.active.label.text.color: #202a30
+window.inactive.label.text.color: #627179
+window.active.button.unpressed.image.color: #202a30
+window.inactive.button.unpressed.image.color: #627179
+window.active.title.separator.color: #dce1e3
+window.inactive.title.separator.color: #dce1e3
 menu.border.color: #87959c
 menu.items.bg.color: #ffffff
 menu.items.text.color: #202a30
@@ -17,5 +19,6 @@ menu.items.active.text.color: #202a30
 menu.items.padding.x: 14
 menu.items.padding.y: 7
 menu.separator.color: #dce1e3
-osd.bg.color: #304e58
-osd.label.text.color: #ffffff
+osd.bg.color: #ffffff
+osd.border.color: #87959c
+osd.label.text.color: #202a30

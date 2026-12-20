@@ -29,7 +29,10 @@ class Palette(unittest.TestCase):
                          "Regenerate etc/xdg/labwc/themerc-override from daylight.labwc_theme(False)")
         dark = daylight.labwc_theme(True)
         self.assertIn(f"menu.items.bg.color: {palette.DARK['paper']}", dark)
-        self.assertIn(f"window.active.title.bg.color: {palette.NAV}", dark)
+        # KLART LUFT: no coloured title band; the title bar is part of the window.
+        self.assertIn(f"window.active.title.bg.color: {palette.DARK['tabs']}", dark)
+        self.assertIn(f"window.active.label.text.color: {palette.DARK['ink']}", dark)
+        self.assertNotIn(palette.NAV, daylight.labwc_theme(False))
 
     def test_search_looks_like_the_rest(self):
         light = palette.fuzzel_args(False, "Sök   ", "Program, filer och inställningar")
