@@ -3,3 +3,9 @@
 Package: firmware-marvell-prestera
 Pin: release *
 Pin-Priority: -1
+
+# Mobile broadband modems: NetworkManager recommends it, it runs on every boot. KLART computers
+# connect through Wi-Fi and cable. check-iso fails if it comes back.
+Package: modemmanager
+Pin: release *
+Pin-Priority: -1

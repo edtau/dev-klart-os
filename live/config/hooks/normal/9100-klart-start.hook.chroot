@@ -1,0 +1,26 @@
+#!/bin/sh
+# KLART OS: start what the desktop needs, nothing it does not wait for.
+# Services below start on demand instead (D-Bus or socket activation), so nothing is lost:
+# they cost boot time and memory on every start, though most computers never use them.
+set -e
+for unit in \
+  NetworkManager-wait-online.service \
+  networking.service \
+  avahi-daemon.service \
+  udisks2.service \
+  blueman-mechanism.service \
+  cups.service \
+  cups-browsed.service \
+  grub-common.service \
+  e2scrub_reap.service
+do
+  if systemctl cat "$unit" >/dev/null 2>&1; then
+    systemctl disable "$unit"
+  fi
+done
+# The on-demand doors stay open: avahi, CUPS and its watched spool start when asked.
+for unit in avahi-daemon.socket cups.socket cups.path; do
+  if systemctl cat "$unit" >/dev/null 2>&1; then
+    systemctl enable "$unit"
+  fi
+done

@@ -274,3 +274,12 @@ Provet på en HP Pavilion med 13-tums skärm visade för liten text, en kolumn s
 - [x] Super + Mellanslag: Mörkt läge, Ljust läge, Ljust och mörkt efter klockan, Läsläge.
 - [x] Wayland-provet byter till mörkt från sökningen och kontrollerar Anteckningar, GTK-inställningar och Labwc-temat.
 - [ ] Prova läsläget på riktig skärm (HP Pavilion, iMac 27).
+
+## 26. 0.5 Alfa 15 · Start och minne
+
+- [x] Startloggen i installationsprovet visar de långsammaste tjänsterna och kedjan till skrivbordet (`BOOT`-rader).
+- [x] Starten väntar inte på nätverket (NetworkManager-wait-online och ifupdown av).
+- [x] avahi, CUPS, udisks2 och blueman-mechanism startar vid behov via socket eller D-Bus. cups-browsed, grub-common och e2scrub_reap startar inte. check-iso kontrollerar det.
+- [x] ModemManager hålls ute ur ISO:n. Journalen är högst 48 MB i minnet och 200 MB på disk.
+- [x] Skrivbordsprocessen laddar Utforskaren och inställningarna först när ett fönster öppnas.
+- [ ] Mål: under 25 s från kärna till skrivbord och under 400 MiB i vila, i installationsprovet och på HP Pavilion.

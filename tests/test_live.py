@@ -169,3 +169,29 @@ class IsoCheck(TestCase):
                 self.assertNotIn(program, unwanted, program)
         for program in unwanted:
             self.assertNotIn(program, packages)
+
+
+class Start(TestCase):
+    """Step 8: boot waits for nothing the desktop does not need, and idle stays small."""
+    def test_on_demand_services_are_disabled_in_the_image(self):
+        hook = (LIVE / "hooks/normal/9100-klart-start.hook.chroot")
+        text = hook.read_text()
+        self.assertTrue(hook.stat().st_mode & 0o111)
+        for unit in ("NetworkManager-wait-online.service", "avahi-daemon.service", "udisks2.service",
+                     "blueman-mechanism.service", "cups.service", "cups-browsed.service"):
+            self.assertIn(unit, text)
+        for unit in ("avahi-daemon.socket", "cups.socket"):
+            self.assertIn(unit, text)
+        check = (ROOT / "scripts/check-iso").read_text()
+        self.assertIn("NetworkManager-wait-online networking avahi-daemon udisks2", check)
+
+    def test_modemmanager_stays_out_and_the_log_stays_small(self):
+        pins = (LIVE / "archives/klart.pref.chroot").read_text()
+        self.assertIn("Package: modemmanager\nPin: release *\nPin-Priority: -1", pins)
+        journal = (INC / "etc/systemd/journald.conf.d/klart.conf").read_text()
+        self.assertIn("RuntimeMaxUse=48M", journal)
+
+    def test_desktop_loads_the_file_windows_only_when_one_opens(self):
+        source = (ROOT / "desktop/ui.py").read_text()
+        top = [line for line in source.splitlines() if line.startswith(("import ", "from "))]
+        self.assertFalse(any("explorer" in line or "folder" in line for line in top), top)

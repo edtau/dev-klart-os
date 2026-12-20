@@ -11,8 +11,6 @@ import widgets  # noqa: F401  Sets GTK_CSD and the GTK version before anything e
 from gi.repository import Gtk, Gdk, Gio, GLib, GdkPixbuf
 import findex
 import wallpapers
-from explorer import Explorer
-from folder import Folder
 import daylight
 import display
 import switcher  # noqa: F401  Tests read switcher constants through ui.switcher.
@@ -140,7 +138,7 @@ class Session(Gtk.Application):
             mark(win, "compact", P["compact"])
             if "hidden" in updates:
                 for page in win.tabs.get_children():
-                    if isinstance(page, Folder):
+                    if type(page).__name__ == "Folder":
                         page.reload()
         return True
 
@@ -192,6 +190,7 @@ class Session(Gtk.Application):
         return False
 
     def window(self, kind, path=HOME):
+        from explorer import Explorer  # Loaded with the first window: the desktop alone stays small.
         win = Explorer(self)
         win.page(kind, path)
         win.show_all()
@@ -242,6 +241,18 @@ class Session(Gtk.Application):
             return 2
         return 0
 
+
+
+
+def __getattr__(name):
+    """ui.Explorer and ui.Folder for tests, without loading them when the desktop starts."""
+    if name == "Explorer":
+        from explorer import Explorer
+        return Explorer
+    if name == "Folder":
+        from folder import Folder
+        return Folder
+    raise AttributeError(name)
 
 if __name__ == "__main__":
     sys.exit(Session().run(sys.argv))
