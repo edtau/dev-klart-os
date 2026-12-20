@@ -155,3 +155,17 @@ class Desktop(TestCase):
             args = call.call_args[0][0]
             self.assertEqual(args[:3], ["swaylock", "-c", "1c2226"])
             self.assertIn("--font", args)
+
+
+class IsoCheck(TestCase):
+    def test_required_programs_are_in_the_package_lists(self):
+        """check-iso must not demand a program that the package lists no longer install."""
+        import re
+        check = (ROOT / "scripts/check-iso").read_text()
+        packages = set((LIVE / "package-lists/klart.list.chroot").read_text().split())
+        unwanted = set(re.search(r"polkit-kde-agent-1 ([^;]+); do", check).group(1).split())
+        for group in re.findall(r"usr/bin/\{([^}]+)\}", check):
+            for program in group.split(","):
+                self.assertNotIn(program, unwanted, program)
+        for program in unwanted:
+            self.assertNotIn(program, packages)
