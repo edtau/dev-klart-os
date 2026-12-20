@@ -376,9 +376,13 @@ BOOT_PARTS = (
     "for name in grub2-common grub-pc-bin grub-efi-amd64-unsigned grub-efi-amd64-bin; do "
     "case \"$debs\" in *\"/${name}_\"*) ;; *) echo \"$name saknas på skivan\" >&2; exit 1;; esac; done; "
     "export DEBIAN_FRONTEND=noninteractive; "
-    "apt-get install -y -q --no-install-recommends --no-download $debs || { "
-    "echo \"Saknas på skivan: $(apt-get install -s -q --no-install-recommends $debs | "
-    "sed -n 's/^Inst \\([^ ]*\\) .*/\\1/p' | tr '\\n' ' ')\" >&2; exit 1; }"
+    # No package lists: otherwise apt prefers the same version from the archive and wants to download it.
+    "mkdir -p /tmp/klart-lists/partial; "
+    "set -- -o Dir::State::Lists=/tmp/klart-lists -o Dir::Etc::SourceList=/dev/null "
+    "-o Dir::Etc::SourceParts=/dev/null -y -q --no-install-recommends; "
+    "apt-get install \"$@\" --no-download $debs || { "
+    "echo \"Saknas på skivan: $(apt-get install -s \"$@\" $debs 2>&1 | "
+    "sed -n 's/^Inst \\([^ ]*\\) .*/\\1/p;s/^ \\(.*Depends.*\\)/\\1/p' | tr '\\n' ' ')\" >&2; exit 1; }"
 )
 
 
