@@ -361,7 +361,9 @@ def percent(line):
 # Live-only packages that an installed KLART still needs to start and to take new kernels.
 KEEP = frozenset({"grub-pc-bin", "grub-efi-amd64-bin", "grub2-common", "efibootmgr"})
 MEDIUM_IN_TARGET = "/mnt/klart-medium"
-POOL_DEBS = ("grub2-common", "grub-pc-bin", "grub-efi-amd64-bin", "efibootmgr", "libefiboot1t64", "libefivar1t64")
+# grub-efi-amd64-bin needs grub-efi-amd64-unsigned of the same version in trixie.
+POOL_DEBS = ("grub2-common", "grub-pc-bin", "grub-efi-amd64-unsigned", "grub-efi-amd64-bin", "efibootmgr",
+             "libefiboot1t64", "libefivar1t64")
 # Runs inside the new system. Exactly one .deb of each name, newest first; no network.
 BOOT_PARTS = (
     "set -e; cd " + MEDIUM_IN_TARGET + "/pool; debs=; "
@@ -369,7 +371,7 @@ BOOT_PARTS = (
     "deb=$(find . -name \"${name}_*_amd64.deb\" | sed 's/_amd64[.]deb$//' | sort -V | tail -n 1); "
     "deb=${deb:+${deb}_amd64.deb}; "
     "if [ -n \"$deb\" ]; then debs=\"$debs $deb\"; fi; done; "
-    "for name in grub2-common grub-pc-bin grub-efi-amd64-bin; do "
+    "for name in grub2-common grub-pc-bin grub-efi-amd64-unsigned grub-efi-amd64-bin; do "
     "case \"$debs\" in *\"/${name}_\"*) ;; *) echo \"$name saknas på skivan\" >&2; exit 1;; esac; done; "
     "DEBIAN_FRONTEND=noninteractive dpkg -i --skip-same-version $debs"
 )

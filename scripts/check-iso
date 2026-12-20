@@ -10,7 +10,8 @@ trap 'rm -rf "$tmp"' EXIT
 xorriso -indev "$iso" -find / -type f -exec echo > "$tmp/files"
 # KLART's installer takes GRUB from the pool, like Debian's (desktop/installer.py BOOT_PARTS).
 for path in '/live/vmlinuz' '/live/initrd' '/install(\.amd)?/vmlinuz' '/install(\.amd)?/initrd\.gz' \
-  '/pool/.*/grub2-common_[^/]*_amd64\.deb' '/pool/.*/grub-pc-bin_[^/]*_amd64\.deb' '/pool/.*/grub-efi-amd64-bin_[^/]*_amd64\.deb'; do
+  '/pool/.*/grub2-common_[^/]*_amd64\.deb' '/pool/.*/grub-pc-bin_[^/]*_amd64\.deb' '/pool/.*/grub-efi-amd64-bin_[^/]*_amd64\.deb' \
+  '/pool/.*/grub-efi-amd64-unsigned_[^/]*_amd64\.deb'; do
   grep -Eq "$path" "$tmp/files" || { echo "Missing $path"; exit 1; }
 done
 xorriso -osirrox on -indev "$iso" -extract /live/filesystem.squashfs "$tmp/root.sfs"

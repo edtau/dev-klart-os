@@ -207,6 +207,7 @@ class Launcher(unittest.TestCase):
             pool.mkdir(parents=True)
             for name in ("grub2-common_2.12-9_amd64.deb", "grub2-common_2.12-9+deb13u4_amd64.deb",
                          "grub-pc-bin_2.12-9+deb13u4_amd64.deb", "grub-efi-amd64-bin_2.12-9+deb13u4_amd64.deb",
+                         "grub-efi-amd64-unsigned_2.12-9+deb13u4_amd64.deb",
                          "grub-efi-amd64-signed_1+2.12_amd64.deb"):
                 Path(pool, name).write_text("")
             bin_dir = Path(tmp, "bin")
