@@ -156,7 +156,7 @@ class SmokeTest(TestCase):
         header = b"P6\n100 100\n255\n"
         demo = bytearray([255] * 30000)
         empty = region(header + demo)
-        demo[:24*300] = bytes(24*300)
+        demo[:11*300] = bytes(11*300)  # Tab labels and the address bar.
         self.assertEqual(region(header + demo),empty)
-        demo[36*300:40*300] = bytes(4*300)
+        demo[16*300:20*300] = bytes(4*300)  # The grid's first row of folders.
         self.assertGreater(SMOKE["difference"](empty,region(header + demo)), .005)

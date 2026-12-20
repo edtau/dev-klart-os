@@ -152,13 +152,13 @@ def probe(channel, target, timeout, workspace=False, *, live=True):
 
 
 def listing_pixels(ppm):
-    # The first row can gain a focus highlight when switching tabs. Tab labels
-    # also change after navigation. Compare subsequent rows of the list.
+    # Below the tab labels and the address bar, right of most of the sidebar. Utforskaren's grid
+    # puts the folders at the top, so the compared area starts just under the toolbar.
     magic, dims, maximum, data = ppm.split(b"\n", 3)
     w, h = map(int, dims.split())
     if magic != b"P6" or maximum != b"255" or min(w, h) <= 0 or len(data) != 3*w*h:
         raise ValueError("Unexpected QEMU screenshot format")
-    return b"".join(data[(y*w+w//10)*3:(y+1)*w*3] for y in range(h//4,h*9//10))
+    return b"".join(data[(y*w+w//10)*3:(y+1)*w*3] for y in range(h*12//100, h*9//10))
 
 
 def keyboard_probe(channel, target):
