@@ -48,12 +48,18 @@ win = app.get_active_window()
 assert win.current == "start" and win.next.get_sensitive()
 shot("start")
 win.go_next()
-assert win.current == "disk" and not win.next.get_sensitive(), "a disk must be chosen first"
 assert [d.reason for d in win.disks] == ["", "Mindre än 16 GB"]
-shot("disk")
+# One usable disk is chosen already; with more, nothing is chosen until the user picks.
+assert win.current == "disk" and win.disk.path == "/dev/vdz" and win.next.get_sensitive()
+win.none_choice.set_active(True)
+assert win.disk is not None  # Unticking by the hidden choice does not clear a real pick...
+win.disk = None
+win.update()
+assert not win.next.get_sensitive(), "...but without a disk there is no next step"
 first = win.disk_list.get_children()[0].get_child().get_children()[0]
 first.set_active(True)
 assert win.disk.path == "/dev/vdz" and win.next.get_sensitive()
+shot("disk")
 win.go_next()
 win.fields["name"].set_text("Åsa Öberg")
 assert win.fields["user"].get_text() == "asa" and win.fields["host"].get_text() == "klart-asa"
