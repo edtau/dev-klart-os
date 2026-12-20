@@ -81,11 +81,6 @@ blastem
 stella
 python3-textual
 webp-pixbuf-loader
-# KLART:s installationsprogram: kopiera systemet, dela upp disken, starta från BIOS och UEFI.
-squashfs-tools
+# KLART:s installationsprogram: dela upp disken. Resten finns bara i livesystemet (installer.list.chroot_live).
 fdisk
 dosfstools
-grub-pc-bin
-grub-efi-amd64-bin
-grub2-common
-efibootmgr

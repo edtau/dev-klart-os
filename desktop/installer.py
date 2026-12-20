@@ -351,7 +351,11 @@ def percent(line):
     return int(line) if line.isdigit() and int(line) <= 100 else None
 
 
+# Live-only packages that an installed KLART still needs to start and to take new kernels.
+KEEP = frozenset({"grub-pc-bin", "grub-efi-amd64-bin", "grub2-common", "efibootmgr"})
+
+
 def removable_packages(text, installed):
     """Packages live-build lists for removal after install, if the image has them."""
     wanted = [name.strip() for name in text.split() if re.fullmatch(r"[a-z0-9][a-z0-9+.-]+", name.strip())]
-    return [name for name in wanted if name in installed]
+    return [name for name in wanted if name in installed and name not in KEEP]
