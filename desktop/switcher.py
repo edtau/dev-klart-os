@@ -3,9 +3,10 @@
 windows.py decides the order and thumbs.py which pictures may exist. This module draws a row
 of pictures above everything and never moves, resizes or hides a window.
 
-Labwc keeps Alt + Tab as its own key binding and sends every press here over D-Bus. Each
-press switches at once, so nothing depends on seeing the Alt key released, and the keyboard
-always stays with the window in use. The row disappears shortly after the last press.
+Labwc keeps Alt + Tab as its own key binding and sends every press here over D-Bus. The row
+takes the keyboard while it is shown, so it sees Alt being released: the marked window comes
+forward then, as in Windows. Escape keeps the window you were in. If the row never gets the
+keyboard, each press switches at once instead and the row goes away by itself.
 """
 import subprocess
 
@@ -18,7 +19,10 @@ from thumbs import WIDTH, Pictures, allowed, grim_args, region
 from windows import Order, app_id, normal
 
 SETTLE_MS = 700  # Picture the window in use once it has drawn itself.
-SHOW_MS = 1100  # The row of pictures stays this long after the last press.
+SHOW_MS = 1100  # Without the keyboard, the row stays this long after the last press.
+WATCH_MS = 40   # How often the row looks at the Alt key while it has the keyboard.
+FOCUS_MS = 350  # The row must have the keyboard by then, or it falls back to switching at once.
+ALT_KEYS = (Gdk.KEY_Alt_L, Gdk.KEY_Alt_R, Gdk.KEY_Meta_L, Gdk.KEY_Meta_R, Gdk.KEY_ISO_Level3_Shift)
 PER_ROW = 5
 
 
@@ -58,15 +62,17 @@ class Switcher:
         self.order = Order(self.activate)
         self.pictures = Pictures(self.grab_sync, allowed(P))
         self.settle = self.poll = 0
-        self.choices, self.selected = [], 0
+        self.choices, self.selected, self.started, self.direct = [], 0, 0, False
         self.panel = Gtk.Window()
         mark(self.panel, "switcher")
         self.panel.set_visual(self.panel.get_screen().get_rgba_visual())
         Layer.init_for_window(self.panel)
         Layer.set_namespace(self.panel, "klart-switcher")
         Layer.set_layer(self.panel, Layer.Layer.OVERLAY)
-        # No keyboard: typing goes to the window just chosen, even while the row is visible.
+        # The keyboard only while the row is shown, to see Alt released. Never otherwise.
         Layer.set_keyboard_mode(self.panel, Layer.KeyboardMode.NONE)
+        self.panel.connect("key-release-event", self.key_up)
+        self.panel.connect("key-press-event", self.key_down)
         self.grid = box(True, 12)  # Rows of up to PER_ROW pictures, left to right.
         frame = box(True, 0)
         mark(frame, "frame")
@@ -163,22 +169,33 @@ class Switcher:
     # ------------------------------------------------------------ switching
     def number(self, n):
         """Super + n: the window that opened as number n."""
-        self.finish()
+        self.finish(False)
         target = self.order.number(self.windows(), n)
         if target is None or target is self.front():
             return target
         self.capture()
         return self.order.show(target)
 
-    def switch(self, step):
-        """Alt + Tab, or Alt + Shift + Tab with step -1.
+    def held(self):
+        """Is Alt still down? Only true once the row has the keyboard, so it is up to date."""
+        if not self.panel.is_active():
+            return None
+        keymap = Gdk.Keymap.get_for_display(self.panel.get_display())
+        return bool(keymap.get_modifier_state() & Gdk.ModifierType.MOD1_MASK)
 
-        Each press switches at once, so a quick press needs nothing more and the keyboard
-        always belongs to the window in use. The row of pictures shows where you are and
-        disappears a moment after the last press.
+    def switch(self, step):
+        """Alt + Tab, or Alt + Shift + Tab with step -1: mark the next window in the row.
+
+        The window comes forward when Alt is released. A quick press and release does the
+        same at once, so Alt + Tab tapped is still "back to the previous window".
         """
         if self.choices:
             self.selected = (self.selected + step) % len(self.choices)
+            if self.direct:
+                self.order.show(self.choices[self.selected])
+                if self.poll:
+                    GLib.source_remove(self.poll)
+                self.poll = GLib.timeout_add(SHOW_MS, self.finish)
         else:
             windows = self.windows()
             listed = self.order.used(windows)
@@ -187,36 +204,79 @@ class Switcher:
             self.capture()
             self.choices = listed
             self.selected = self.order.start(windows, step)
-        target = self.choices[self.selected]
-        self.order.show(target)
-        if len(self.choices) > 1:
-            self.draw()
-            self.panel.resize(1, 1)  # Shrink to the pictures after a round with more windows.
-            self.panel.show_all()
-        if self.poll:
-            GLib.source_remove(self.poll)
-        self.poll = GLib.timeout_add(SHOW_MS, self.finish)
-        return target
+            self.direct = False
+            self.started = GLib.get_monotonic_time()
+            if len(listed) > 1:
+                self.draw()
+                self.panel.resize(1, 1)  # Shrink to the pictures after a round with more windows.
+                self.layer.set_keyboard_mode(self.panel, self.layer.KeyboardMode.EXCLUSIVE)
+                self.panel.show_all()
+            if self.poll:
+                GLib.source_remove(self.poll)
+            self.poll = GLib.timeout_add(WATCH_MS, self.watch)
+        self.highlight()
+        return self.choices[self.selected] if self.choices else None
 
-    def finish(self):
-        """End a round of Alt + Tab: the chosen window becomes the most recent."""
+    def watch(self):
+        """Every WATCH_MS while the row is up: Alt released means choose."""
+        if not self.choices:
+            self.poll = 0
+            return False
+        if self.direct:
+            return True
+        down = self.held()
+        if down is False:
+            self.poll = 0
+            self.finish(True)
+            return False
+        if down is None and (GLib.get_monotonic_time() - self.started) / 1000 > FOCUS_MS:
+            # No keyboard for the row: switch at once and let the row fade, as before.
+            self.direct = True
+            self.order.show(self.choices[self.selected])
+            self.poll = GLib.timeout_add(SHOW_MS, self.finish)
+            return False
+        return True
+
+    def key_up(self, _panel, event):
+        if self.choices and event.keyval in ALT_KEYS:
+            self.finish(True)
+        return True
+
+    def key_down(self, _panel, event):
+        if not self.choices:
+            return False
+        key = event.keyval
+        if key == Gdk.KEY_Escape:
+            self.finish(False)
+        elif key in (Gdk.KEY_Right, Gdk.KEY_Down, Gdk.KEY_Tab):
+            self.switch(1)
+        elif key in (Gdk.KEY_Left, Gdk.KEY_Up, Gdk.KEY_ISO_Left_Tab):
+            self.switch(-1)
+        elif key in (Gdk.KEY_Return, Gdk.KEY_KP_Enter, Gdk.KEY_space):
+            self.finish(True)
+        return True
+
+    def finish(self, choose=True):
+        """End a round of Alt + Tab. choose: bring the marked window forward."""
         if self.poll:
             GLib.source_remove(self.poll)
             self.poll = 0
-        if self.choices:
-            chosen = self.choices[self.selected]
-            self.choices = []
-            if chosen in self.windows():
-                self.order.front(chosen)
+        chosen = self.choices[self.selected] if self.choices else None
+        direct, self.choices, self.direct = self.direct, [], False
         self.panel.hide()
+        self.layer.set_keyboard_mode(self.panel, self.layer.KeyboardMode.NONE)
+        if chosen is not None and chosen in self.windows():
+            if choose and not direct:
+                self.order.show(chosen)
+            if choose or direct:
+                self.order.front(chosen)
         return False
 
     def pick(self, index):
         """A click on a picture."""
         if self.choices and 0 <= index < len(self.choices):
             self.selected = index
-            self.order.show(self.choices[index])
-        self.finish()
+        self.finish(True)
 
     # ------------------------------------------------------------ drawing
     def tiles(self):

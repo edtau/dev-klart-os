@@ -296,4 +296,5 @@ Provet på en HP Pavilion med 13-tums skärm visade för liten text, en kolumn s
 - [x] Fönstret provas sida för sida med falsk disk och falsk root-del (`tests/installer_probe.py`).
 - [x] CI installerar med KLART:s program i QEMU, BIOS och UEFI, och startar det installerade skrivbordet.
 - [ ] Installera på HP Pavilion.
+- [x] Alt + Tab: raden stannar så länge Alt hålls nere och fönstret byts när Alt släpps, som i Windows. Esc behåller fönstret, piltangenter flyttar. Ett snabbt tryck byter direkt.
 - [ ] Secure Boot (shim) och kryptering.

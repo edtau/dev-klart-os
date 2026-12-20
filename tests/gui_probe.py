@@ -318,15 +318,32 @@ def check():
     frame("private")
     desk.finish()
     assert app.change(thumbs=True)
-    # Alt + Tab switches at once; the row of pictures goes away by itself.
+    # Alt + Tab marks the next window; it comes forward when Alt is released.
     wait(lambda: active() is not None, "a window in use")
     desk.order.front(active())
     now, previous = desk.order.used(desk.windows())
+    real_held = desk.held
+    desk.held = lambda: True  # Alt is down for as long as the row lives.
     desk.switch(1)
-    wait(lambda: active() is previous, "Alt + Tab goes to the previous window")
-    assert desk.panel.get_visible() and len(desk.choices) == 2
-    desk.switch(1)  # Tab again while the row is visible: on to the next window.
-    wait(lambda: active() is now, "second Alt + Tab")
+    wait(lambda: desk.panel.get_visible() and len(desk.choices) == 2, "row shown while Alt is held")
+    for _ in range(20):
+        ui.Gtk.main_iteration_do(False)
+    assert active() is now and desk.choices, "nothing changes and nothing closes while Alt is held"
+    desk.switch(1)  # Tab again: back round to the window in use, then on.
+    desk.switch(1)
+    assert desk.choices[desk.selected] is previous
+    desk.held = lambda: False  # Alt released.
+    wait(lambda: active() is previous, "Alt released brings the marked window")
+    wait(lambda: not desk.panel.get_visible() and not desk.choices, "row hidden", 4)
+    assert desk.order.used(desk.windows())[0] is previous
+    desk.held = lambda: True
+    desk.switch(1)
+    desk.finish(False)  # Escape keeps the window in use.
+    wait(lambda: not desk.panel.get_visible(), "row hidden after Escape")
+    assert active() is previous
+    desk.held = real_held
+    desk.switch(1)  # A tap: Alt is already up when the row gets the keyboard.
+    wait(lambda: active() is now, "quick Alt + Tab")
     wait(lambda: not desk.panel.get_visible() and not desk.choices, "row hidden", 4)
     assert desk.order.used(desk.windows())[0] is now
     desk.number(2)
