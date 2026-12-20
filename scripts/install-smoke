@@ -326,7 +326,76 @@ def run_guest(work, iso=None, timeout=600, *, password=None, uefi=False):
                 proc.wait()
 
 
-def main(uefi=False, recovery=False):
+def klart_plan(password):
+    """The answers the window would send, with a hash instead of the password."""
+    hashed = subprocess.check_output(["openssl", "passwd", "-6", "-stdin"],
+                                     input=password + "\n", text=True).strip()
+    if not hashed.startswith("$6$") or "'" in hashed:
+        raise ValueError("Unexpected password hash")
+    return json.dumps({"disk": "/dev/vda", "confirm": "/dev/vda", "full_name": "VM Test",
+                       "user": "testuser", "hostname": "klart-test", "timezone": "Europe/Stockholm",
+                       "keyboard": "se", "locale": "sv_SE.UTF-8", "password_hash": hashed},
+                      separators=(",", ":"))
+
+
+def klart_install(work, iso, password, uefi=False):
+    """KLART's own installer from the live session's serial console, as the live user."""
+    args = vm_args(uefi=uefi)
+    index = args.index("-qmp")
+    del args[index:index + 2]
+    args[args.index("-serial") + 1] = "stdio"
+    args += ["-cdrom", str(iso), "-kernel", "live-vmlinuz", "-initrd", "live-initrd",
+             "-append", "boot=live components locales=sv_SE.UTF-8 keyboard-layouts=se "
+             "timezone=Europe/Stockholm console=ttyS0,115200n8"]
+    with subprocess.Popen(args, cwd=work, stdin=subprocess.PIPE, stdout=subprocess.PIPE, bufsize=0) as proc:
+        try:
+            # live-config may log the live user in on the serial port by itself.
+            data = b""
+            deadline = time.monotonic() + 240
+            while time.monotonic() < deadline and b"login:" not in data and not data.rstrip().endswith(b"$"):
+                if select.select([proc.stdout], [], [], 1)[0]:
+                    data = (data + os.read(proc.stdout.fileno(), 4096))[-4096:]
+            if b"login:" in data:
+                proc.stdin.write(b"user\n")
+                expect_console(proc.stdout, b"Password:", 30)
+                proc.stdin.write(b"live\n")
+                expect_console(proc.stdout, b"$ ", 60)
+            elif not data.rstrip().endswith(b"$"):
+                raise RuntimeError("The live system gave no shell on the serial port")
+            started = time.monotonic()
+            proc.stdin.write(("printf '%s' '" + klart_plan(password) + "' | sudo -n klart-install --yes --plan -; "
+                              "echo KLART_INSTALL_""DONE_$?\n").encode())
+            tail, shown = b"", set()
+            deadline = time.monotonic() + 1500
+            while time.monotonic() < deadline:
+                if not select.select([proc.stdout], [], [], 2)[0]:
+                    continue
+                chunk = os.read(proc.stdout.fileno(), 4096)
+                if not chunk:
+                    break
+                tail = (tail + chunk)[-8192:]
+                for line in re.findall(rb"(STEG [0-9]+/[0-9]+ [^\r\n]{1,60}|FEL [^\r\n]{1,200}|KLART)\r?\n", tail):
+                    if line not in shown:
+                        shown.add(line)
+                        print("INSTALL", re.sub(r"[^A-Za-zÅÄÖåäö0-9 /:.,()-]", "?", line.decode(errors="replace")), flush=True)
+                done = re.search(rb"KLART_INSTALL_DONE_([0-9]+)\r?\n", tail)
+                if done:
+                    if done[1] != b"0":
+                        raise RuntimeError(f"klart-install stopped with code {int(done[1])}")
+                    metric("vm_klart_install_s", f"{time.monotonic() - started:.0f}")
+                    break
+            else:
+                raise RuntimeError("klart-install did not finish in time")
+            proc.stdin.write(b"sudo -n poweroff\n")
+            proc.wait(timeout=120)
+            print("PASS KLART's own installer: whole disk, account, live parts removed, GRUB", flush=True)
+        finally:
+            if proc.poll() is None:
+                proc.kill()
+                proc.wait()
+
+
+def main(uefi=False, recovery=False, klart=False):
     iso = Path("dist/klart-os-trixie-amd64.iso").resolve(strict=True)
     subprocess.run(["sha256sum", "--check", "SHA256SUMS"], cwd=iso.parent, check=True)
     with tempfile.TemporaryDirectory() as temp:
@@ -345,6 +414,16 @@ def main(uefi=False, recovery=False):
             # One private NVRAM file survives both launches. Never write the host template.
             shutil.copyfile("/usr/share/OVMF/OVMF_VARS_4M.fd", work / "vars.fd")
         password = secrets.token_hex(12)
+        if klart:
+            for name, local in (("/live/vmlinuz", "live-vmlinuz"), ("/live/initrd.img", "live-initrd")):
+                run("xorriso", "-osirrox", "on", "-indev", str(iso), "-extract", name, local)
+            run("qemu-img", "create", "-f", "qcow2", "disk.qcow2", "32G")
+            klart_install(work, iso, password, uefi)
+            run("qemu-img", "check", "-f", "qcow2", "disk.qcow2")
+            run_guest(work, timeout=240, password=password, uefi=uefi)
+            verify_second_boot(work, password, uefi)
+            print("PASS", "UEFI" if uefi else "BIOS", "install with KLART's installer and disk-only desktop")
+            return
         (work / "preseed.cfg").write_text(test_answers(password, uefi))
         cpio = run("cpio", "-o", "-H", "newc", input=b"preseed.cfg\n",
                    stdout=subprocess.PIPE).stdout
@@ -366,5 +445,6 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--uefi", action="store_true")
     parser.add_argument("--recovery", action="store_true")
+    parser.add_argument("--klart", action="store_true", help="KLART's own installer instead of d-i")
     args = parser.parse_args()
-    main(args.uefi, args.recovery)
+    main(args.uefi, args.recovery, args.klart)

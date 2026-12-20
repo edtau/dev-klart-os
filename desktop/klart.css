@@ -72,3 +72,6 @@ entry.pagetitle { font-size: 24px; font-weight: 600; border: 0; background: @pap
 entry.pagetitle:focus { border: 0; box-shadow: inset 0 -2px @mark; }
 .bar scrolledwindow, .bar viewport { background: transparent; }
 textview.note text { font-size: 15px; }
+label.warning { background: alpha(@warn, 0.14); border: 1px solid @warn; border-radius: 0; padding: 12px 14px; color: @ink; }
+button.destructive-action { background: @danger; color: @paper; border-color: @danger; }
+button.destructive-action:disabled { background: alpha(@danger, 0.35); color: alpha(@paper, 0.8); }

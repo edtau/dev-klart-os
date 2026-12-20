@@ -47,7 +47,21 @@ Startar datorn inte från USB-minnet, stäng av Secure Boot i datorns inställni
 
 ## 5. Installera
 
-Starta om från USB-minnet och välj installationsvalet i startmenyn. Debian Installer frågar efter språk, användare och disk. **Den disk du väljer raderas.** Ta sedan ut USB-minnet och starta om.
+I livesystemet: sök efter **Installera KLART OS** med Super + Mellanslag, eller öppna **Inställningar → System → Installera KLART OS**. Installationen har fem steg:
+
+1. **Välkommen.** KLART OS tar en hel disk. Tar ungefär tio minuter.
+2. **Välj disk.** Diskar som inte går att använda står med orsaken, till exempel USB-minnet du startade från eller en disk under 16 GB.
+3. **Ditt konto.** Namn, användarnamn, lösenord två gånger och datorns namn. Användarnamn och datorns namn föreslås från ditt namn.
+4. **Språk och plats.** Svenska, svenskt tangentbord och Europe/Stockholm är förvalda.
+5. **Bekräfta.** Allt på disken visas, till exempel "Windows 120 GB". **Den raderas**, och knappen **Radera disken och installera** går först att trycka på när du kryssat i att du förstår det.
+
+Sedan visar ett förlopp vad som händer. Du kan använda livesystemet under tiden. Starta om, ta ut USB-minnet och logga in med ditt konto.
+
+Disken får en liten BIOS-del, en EFI-del och resten som ext4 med en växlingsfil på 2 GB. Den startar både på äldre datorer (BIOS) och nyare (UEFI), även om disken flyttas till en annan dator. Det som händer står i `/var/log/klart-install.log` (bara root kan läsa den).
+
+**Avancerad installation.** Vill du behålla Windows, kryptera disken eller dela upp den själv: starta om från USB-minnet och välj installationsvalet (Install) i startmenyn. Det är Debians installationsprogram, som frågar efter språk, användare och disk.
+
+KLART:s installation fungerar inte med Secure Boot påslaget. Den säger till innan något händer.
 
 ## 6. Efter installationen
 

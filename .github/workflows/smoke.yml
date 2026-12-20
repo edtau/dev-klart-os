@@ -37,11 +37,11 @@ jobs:
        github.event.workflow_run.event != 'pull_request' &&
        github.event.workflow_run.head_repository.full_name == github.repository)
     runs-on: ubuntu-24.04
-    timeout-minutes: 24
+    timeout-minutes: 40
     strategy:
       fail-fast: false
       matrix:
-        firmware: ${{ fromJSON(github.event_name == 'push' && contains(github.event.head_commit.message, '[test-bios]') && '["bios"]' || '["bios","uefi","install","install-uefi"]') }}
+        firmware: ${{ fromJSON(github.event_name == 'push' && contains(github.event.head_commit.message, '[test-bios]') && '["bios"]' || '["bios","uefi","install","install-uefi","klart-install","klart-install-uefi"]') }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -81,6 +81,12 @@ jobs:
       - name: Install using private UEFI variables and boot the installed desktop
         if: matrix.firmware == 'install-uefi'
         run: python3 scripts/install-smoke --uefi
+      - name: Install with KLART's own installer and boot the installed desktop
+        if: matrix.firmware == 'klart-install'
+        run: python3 scripts/install-smoke --klart
+      - name: Install with KLART's own installer on UEFI and boot the installed desktop
+        if: matrix.firmware == 'klart-install-uefi'
+        run: python3 scripts/install-smoke --klart --uefi
       - uses: actions/upload-artifact@v4
         # Evidence only. Test failures above remain fatal.
         continue-on-error: true

@@ -1,6 +1,6 @@
 # Kända begränsningar
 
-Gäller KLART OS 0.5 Alfa 15. Uppdateras med varje utgåva. Det som provas automatiskt står i [testprotokollet](TESTPROTOKOLL.md) och i [checklistan](../CHECKLIST.md).
+Gäller KLART OS 0.5 Alfa 16. Uppdateras med varje utgåva. Det som provas automatiskt står i [testprotokollet](TESTPROTOKOLL.md) och i [checklistan](../CHECKLIST.md).
 
 ## Hårdvara
 
@@ -34,6 +34,7 @@ Gäller KLART OS 0.5 Alfa 15. Uppdateras med varje utgåva. Det som provas autom
 - De minsta AI-modellerna gör fel, särskilt på svenska.
 - Ollama (`klart-ollama`) uppdateras med en ny ISO, inte genom uppdateringskanalen.
 - Utforskaren saknar massomdöpning, som Thunar hade.
+- KLART:s installationsprogram tar alltid en hel disk och krypterar inte. För att behålla Windows eller kryptera, använd Debians installationsprogram i startmenyn. Secure Boot måste vara avstängt.
 - ModemManager ingår inte, så mobilt bredband via inbyggt modem eller USB-modem fungerar inte. Wi-Fi, kabel och delning från telefonen fungerar.
 - Nätverksskrivare läggs inte till av sig själva (cups-browsed startar inte). Lägg till skrivaren under Inställningar → Skrivare.
 - Ljust och mörkt byter direkt i KLART:s egna program, men program som Firefox, Geany och LibreOffice byter först när de startas om.

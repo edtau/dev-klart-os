@@ -219,6 +219,8 @@ def search_entries():
             apps.setdefault(title, app)
     entries.update(sorted(apps.items(), key=lambda item: item[0].casefold()))
     entries.update(SETTINGS)
+    if Path("/run/live/medium").is_dir():  # Only the live system can install itself.
+        entries = {"Installera KLART OS" + SEP + "på den här datorn": ("klart", "install"), **entries}
     entries.update(file_choices(Path.home(), preferences()))
     return entries, apps
 
@@ -291,6 +293,8 @@ def main(action, *rest):
     if action == "scratch":
         program_style("scratch")
         return scratch()
+    if action == "install":
+        return hand_over(["/usr/bin/python3", "-B", "/usr/share/klart/installerapp.py"])
     if action == "notes":
         return hand_over(["/usr/bin/python3", "-B", "/usr/share/klart/notesapp.py", *rest[:1]])
     if action in ("writer", "calc", "impress"):

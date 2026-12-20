@@ -4,11 +4,12 @@ The workspace, the GTK theme for programs, Labwc's title bars, search, the lock 
 the terminal all take their colours from here, so the desktop looks like one thing.
 """
 
-NAMES = ("paper", "ink", "line", "muted", "panel", "tabs", "sel", "accent", "dim", "mark")
+# warn and danger are for warnings that must be read and for buttons that erase.
+NAMES = ("paper", "ink", "line", "muted", "panel", "tabs", "sel", "accent", "dim", "mark", "warn", "danger")
 LIGHT = dict(zip(NAMES, ("#ffffff", "#202a30", "#dce1e3", "#52616b", "#f6f8f8",
-                         "#edf0f1", "#dfeaed", "#274e5b", "#627179", "#376472")))
+                         "#edf0f1", "#dfeaed", "#274e5b", "#627179", "#376472", "#d08770", "#b0503a")))
 DARK = dict(zip(NAMES, ("#1c2226", "#ecf0f1", "#384349", "#b3c0c6", "#222b30",
-                        "#182025", "#344a52", "#b9dbe4", "#a6b3b8", "#97c5d1")))
+                        "#182025", "#344a52", "#b9dbe4", "#a6b3b8", "#97c5d1", "#d08770", "#c0614a")))
 NAV = "#304e58"  # Title bars and the sidebar marker, the same in light and dark.
 FRAME = "#87959c"  # Window and menu borders against white.
 SANS, MONO = "Inter", "JetBrains Mono"

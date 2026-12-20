@@ -1,0 +1,195 @@
+"""Installera KLART OS: disk choice, answers, and the exact steps, without touching a disk."""
+import json
+from pathlib import Path
+import runpy
+import sys
+import unittest
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "desktop"))
+import installer  # noqa: E402
+
+LSBLK = json.dumps({"blockdevices": [
+    {"name": "sda", "path": "/dev/sda", "type": "disk", "size": 256060514304, "model": "Samsung  SSD 860",
+     "rm": False, "ro": False, "children": [
+         {"name": "sda1", "path": "/dev/sda1", "type": "part", "size": 104857600, "fstype": "vfat", "label": None},
+         {"name": "sda3", "path": "/dev/sda3", "type": "part", "size": 120000000000, "fstype": "ntfs", "label": "Windows"}]},
+    {"name": "sdb", "path": "/dev/sdb", "type": "disk", "size": 32000000000, "model": "SanDisk", "rm": True,
+     "ro": False, "children": [{"name": "sdb1", "path": "/dev/sdb1", "type": "part", "size": 2000000000,
+                                "fstype": "iso9660", "label": "KLART_OS_13"}]},
+    {"name": "nvme0n1", "path": "/dev/nvme0n1", "type": "disk", "size": 8000000000, "model": "Tiny", "rm": False, "ro": False},
+    {"name": "loop0", "path": "/dev/loop0", "type": "loop", "size": 2000000000},
+    {"name": "sr0", "path": "/dev/sr0", "type": "rom", "size": 2000000000},
+]})
+
+
+def answers(**changes):
+    data = {"disk": "/dev/sda", "confirm": "/dev/sda", "full_name": "Eddie Test", "user": "eddie",
+            "hostname": "klart-eddie", "timezone": "Europe/Stockholm", "keyboard": "se",
+            "locale": "sv_SE.UTF-8", "password": "hemligt1"}
+    data.update(changes)
+    return data
+
+
+class Disks(unittest.TestCase):
+    def test_lists_whole_disks_with_reasons(self):
+        found = installer.disks(LSBLK, "/dev/sdb1")
+        self.assertEqual([d.path for d in found], ["/dev/sda", "/dev/nvme0n1", "/dev/sdb"])
+        sda, nvme, usb = found
+        self.assertEqual(sda.reason, "")
+        self.assertEqual(sda.contents, ["FAT 0,1 GB", "Windows 120 GB"])
+        self.assertEqual(sda.label, "Disk 256 GB · Samsung SSD 860  (/dev/sda)")
+        self.assertEqual(nvme.reason, "Mindre än 16 GB")
+        self.assertEqual(usb.reason, "KLART OS startar från den här")
+        self.assertTrue(usb.label.startswith("USB-disk 32 GB"))
+
+    def test_partition_names(self):
+        self.assertEqual(installer.partition("/dev/sda", 3), "/dev/sda3")
+        self.assertEqual(installer.partition("/dev/nvme0n1", 2), "/dev/nvme0n1p2")
+        self.assertEqual(installer.partition("/dev/mmcblk0", 1), "/dev/mmcblk0p1")
+        self.assertEqual(installer.partition("/dev/vda", 1), "/dev/vda1")
+
+    def test_secure_boot_reads_the_efi_variable(self):
+        self.assertTrue(installer.secure_boot(lambda p: b"\x06\x00\x00\x00\x01"))
+        self.assertFalse(installer.secure_boot(lambda p: b"\x06\x00\x00\x00\x00"))
+        self.assertFalse(installer.secure_boot(lambda p: (_ for _ in ()).throw(OSError())))
+
+
+class Answers(unittest.TestCase):
+    def test_suggestions(self):
+        self.assertEqual(installer.username_from("Åsa Öberg"), "asa")
+        self.assertEqual(installer.username_from("  Eddie T"), "eddie")
+        self.assertEqual(installer.username_from("2Pac"), "pac")
+        self.assertEqual(installer.hostname_from("asa"), "klart-asa")
+
+    def test_checks_speak_swedish(self):
+        self.assertEqual(installer.check_username("eddie"), "")
+        self.assertIn("små bokstäver", installer.check_username("Eddie"))
+        self.assertIn("används redan", installer.check_username("root"))
+        self.assertIn("används redan", installer.check_username("systemd-x"))
+        self.assertEqual(installer.check_hostname("klart-1"), "")
+        self.assertTrue(installer.check_hostname("-klart"))
+        self.assertIn("minst 6", installer.check_password("abc", "abc"))
+        self.assertIn("inte lika", installer.check_password("abcdef", "abcdeg"))
+
+    def test_plan_needs_the_disk_confirmed(self):
+        self.assertEqual(installer.plan_from(answers()).user, "eddie")
+        for bad in (answers(confirm="/dev/sdb"), answers(confirm=None), answers(disk="/dev/sda; rm"),
+                    answers(user="root"), answers(password="kort"), answers(full_name="a:b"),
+                    answers(keyboard="xx"), answers(timezone="../etc/passwd"), {"disk": "/dev/sda"}):
+            with self.assertRaises(ValueError):
+                installer.plan_from(bad)
+        with self.assertRaises(ValueError):
+            installer.plan_from(answers(timezone="Europe/Atlantis"), {"Europe/Stockholm"})
+        plan = installer.plan_from(answers(password="", password_hash="$6$salt$hash"))
+        self.assertEqual(plan.password_hash, "$6$salt$hash")
+
+    def test_time_zones_from_the_table(self):
+        tab = "# comment\nSE\t+5920+01803\tEurope/Stockholm\nUS\t+404251-0740023\tAmerica/New_York\tEastern\n"
+        self.assertEqual(installer.zones(tab), ["America/New_York", "Europe/Stockholm"])
+
+
+class Steps(unittest.TestCase):
+    def plan(self, **changes):
+        return installer.plan_from(answers(**changes))
+
+    def flat(self, steps):
+        return [a for _, _, actions in steps for a in actions]
+
+    def test_layout_boots_on_bios_and_uefi(self):
+        script = installer.sfdisk_script()
+        self.assertTrue(script.startswith("label: gpt\n"))
+        self.assertIn("size=1MiB, type=21686148-6449-6E6F-744E-656564454649", script)
+        self.assertIn("size=512MiB, type=C12A7328-F81F-11D2-BA4B-00A0C93EC93B", script)
+        flat = self.flat(installer.steps(self.plan(), uefi=False))
+        commands = [a for a in flat if isinstance(a, list)]
+        self.assertIn(["mkfs.vfat", "-F", "32", "-n", "EFI", "/dev/sda2"], commands)
+        self.assertIn(["mkfs.ext4", "-F", "-q", "-L", "KLART", "/dev/sda3"], commands)
+        grub = [c for c in commands if "grub-install" in c]
+        self.assertEqual(len(grub), 2)  # BIOS, and the removable EFI path for moving the disk.
+        self.assertIn("--target=i386-pc", grub[0])
+        self.assertIn("--removable", grub[1])
+        uefi = [c for c in self.flat(installer.steps(self.plan(), uefi=True)) if isinstance(c, list) and "grub-install" in c]
+        self.assertIn("--bootloader-id=klart", uefi[-1])
+
+    def test_order_copy_then_configure_then_boot(self):
+        titles = [title for title, _, _ in installer.steps(self.plan(), True)]
+        self.assertEqual(titles[0], "Förbereder disken")
+        self.assertLess(titles.index("Kopierar KLART OS"), titles.index("Skapar ditt konto"))
+        self.assertLess(titles.index("Tar bort livesystemets delar"), titles.index("Gör startfilen"))
+        self.assertEqual(titles[-2:], ["Installerar startmenyn", "Avslutar"])
+        self.assertEqual(sum(share for _, share, _ in installer.steps(self.plan(), True)), 100)
+
+    def test_files_for_the_new_system(self):
+        flat = self.flat(installer.steps(self.plan(keyboard="no", locale="en_US.UTF-8", timezone="Europe/Oslo"), True))
+        files = {a[1]: a[2] for a in flat if isinstance(a, tuple) and a[0] == "write"}
+        self.assertEqual(files["/etc/hostname"], "klart-eddie\n")
+        self.assertIn('XKBLAYOUT="no"', files["/etc/default/keyboard"])
+        self.assertEqual(files["/etc/default/locale"], "LANG=en_US.UTF-8\nLANGUAGE=en\n")
+        self.assertIn("en_US.UTF-8 UTF-8", files["/etc/locale.gen"])
+        self.assertEqual(files["/etc/machine-id"], "")
+        self.assertIn("GRUB_TIMEOUT=2", files["/etc/default/grub"])
+        self.assertIn("contrib", files["/etc/apt/sources.list.d/debian.sources"])
+        self.assertIn(["ln", "-sf", "/usr/share/zoneinfo/Europe/Oslo", installer.TARGET + "/etc/localtime"], flat)
+        self.assertIn(("fstab",), flat)
+        fstab = installer.fstab("root-uuid", "efi-uuid")
+        self.assertIn("UUID=root-uuid  /          ext4", fstab)
+        self.assertIn("/swapfile  none  swap", fstab)
+
+    def test_live_packages_are_removed_only_if_present(self):
+        remove = installer.removable_packages("live-boot\nlive-config\nlive-tools\n$(evil)\n", {"live-boot", "live-config"})
+        self.assertEqual(remove, ["live-boot", "live-config"])
+        flat = self.flat(installer.steps(self.plan(), True, remove=remove))
+        self.assertIn(["chroot", installer.TARGET, "apt-get", "-y", "-q", "purge", "live-boot", "live-config"], flat)
+        self.assertFalse(any(isinstance(a, list) and "purge" in a for a in self.flat(installer.steps(self.plan(), True))))
+
+    def test_password_goes_on_stdin_never_in_a_command(self):
+        commands = installer.account_commands(self.plan(), {"sudo", "audio", "users", "netdev"})
+        useradd, _ = commands[0]
+        self.assertEqual(useradd[-3:], ["-G", "sudo,audio,netdev,users", "eddie"])
+        self.assertIn("Eddie Test", useradd)
+        self.assertEqual(commands[1], (["chroot", installer.TARGET, "chpasswd"], "eddie:hemligt1\n"))
+        self.assertNotIn("hemligt1", json.dumps([c for c, _ in commands]))
+        hashed = installer.account_commands(self.plan(password="", password_hash="$6$s$h"), set())
+        self.assertEqual(hashed[1][0][-3:], ["-p", "$6$s$h", "eddie"])
+
+    def test_serial_console_is_kept(self):
+        self.assertEqual(installer.console_options("BOOT_IMAGE=/live/vmlinuz boot=live console=ttyS0,115200n8 quiet"),
+                         "console=ttyS0,115200n8")
+        self.assertEqual(installer.console_options("console=tty0 console=ttyS1 console=$(x)"), "console=tty0 console=ttyS1")
+        files = {a[1]: a[2] for a in self.flat(installer.steps(self.plan(), True, boot_options="console=ttyS0"))
+                 if isinstance(a, tuple) and a[0] == "write"}
+        self.assertIn('GRUB_CMDLINE_LINUX="console=ttyS0"', files["/etc/default/grub"])
+
+    def test_copy_progress(self):
+        self.assertEqual(installer.percent("42\n"), 42)
+        self.assertIsNone(installer.percent("Parallel unsquashfs: Using 2 processors"))
+        self.assertIsNone(installer.percent("140"))
+
+
+class Runner(unittest.TestCase):
+    def test_runner_refuses_without_yes_and_hides_the_hash_in_its_log(self):
+        R = runpy.run_path(str(ROOT / "packaging/klart-install"))
+        self.assertEqual(R["main"]([]), 2)
+        self.assertEqual(R["shown"](["chroot", "/t", "usermod", "-p", "$6$x$y", "eddie"]),
+                         "chroot /t usermod -p ••• eddie")
+
+
+if __name__ == "__main__":
+    unittest.main()
+
+
+class Launcher(unittest.TestCase):
+    def test_klart_install_opens_the_window(self):
+        from unittest.mock import Mock, patch
+        K = runpy.run_path(str(ROOT / "live/config/includes.chroot/usr/local/bin/klart"))
+        call = Mock(return_value=0)
+        with patch.dict(K["main"].__globals__, hand_over=call, shelf=lambda name: None):
+            K["main"]("install")
+        call.assert_called_once_with(["/usr/bin/python3", "-B", "/usr/share/klart/installerapp.py"])
+
+    def test_grub_is_renewed_after_kernel_updates(self):
+        hook = ROOT / "live/config/includes.chroot/etc/kernel/postinst.d/zz-klart-grub"
+        self.assertTrue(hook.stat().st_mode & 0o111)
+        self.assertIn("exec update-grub", hook.read_text())
+        self.assertEqual(hook.read_text(), (hook.parent.parent / "postrm.d/zz-klart-grub").read_text())

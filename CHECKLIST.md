@@ -285,3 +285,15 @@ Provet på en HP Pavilion med 13-tums skärm visade för liten text, en kolumn s
 - [x] `klart` byter till fönstrets program (exec) i stället för att vänta bredvid det: 18 MB mindre per KLART-fönster.
 - [x] Startmenyn visas i 2 sekunder i stället för 5. grub-common är maskerad.
 - [ ] Mål: under 25 s från kärna till skrivbord och under 400 MiB i vila, i installationsprovet och på HP Pavilion.
+
+## 27. 0.5 Alfa 16 · Installationsprogram
+
+- [x] Installera KLART OS: fem steg på svenska, disklista med orsak när en disk inte går att välja, förslag på användarnamn och datornamn, region med Svenska förvalt.
+- [x] Tydlig varning med diskens innehåll. Knappen Radera disken och installera kräver ett kryss. Root-delen kontrollerar allt igen och kräver bekräftad disk.
+- [x] Lösenordet går bara via standard in, aldrig på disk eller kommandorad. Loggen visar inte lösenordshashar.
+- [x] GPT med BIOS-boot, EFI och ext4. GRUB för både BIOS och UEFI (även flyttbar EFI-sökväg). Kärnuppdateringar förnyar startmenyn.
+- [x] Livepaket tas bort, initramfs görs om, seriekonsol följer med. `tests/test_installer.py`.
+- [x] Fönstret provas sida för sida med falsk disk och falsk root-del (`tests/installer_probe.py`).
+- [x] CI installerar med KLART:s program i QEMU, BIOS och UEFI, och startar det installerade skrivbordet.
+- [ ] Installera på HP Pavilion.
+- [ ] Secure Boot (shim) och kryptering.

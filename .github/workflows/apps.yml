@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['desktop/**', 'live/config/includes.chroot/**', 'tests/session_apps.py', '.github/workflows/apps.yml']
+    paths: ['desktop/**', 'live/config/includes.chroot/**', 'tests/session_apps.py', 'tests/installer_probe.py', '.github/workflows/apps.yml']
 permissions:
   contents: read
 jobs:
@@ -47,7 +47,7 @@ jobs:
         if: always()
         run: |
           cd evidence
-          for name in after-click typed entered compact anteckningar geany mypaint pencil2d pitivi papperskorg papperskorg-efter fel morkt; do
+          for name in after-click typed entered compact anteckningar geany mypaint pencil2d pitivi papperskorg papperskorg-efter fel morkt installer-disk installer-konto installer-bekrafta installer-klart; do
             if test -f "$name.png"; then
               base64 -w 2048 "$name.png" | sed "s/^/SHOT_$name /"
             fi

@@ -81,3 +81,11 @@ blastem
 stella
 python3-textual
 webp-pixbuf-loader
+# KLART:s installationsprogram: kopiera systemet, dela upp disken, starta från BIOS och UEFI.
+squashfs-tools
+fdisk
+dosfstools
+grub-pc-bin
+grub-efi-amd64-bin
+grub2-common
+efibootmgr

@@ -1,5 +1,6 @@
 """The settings tab. Every switch writes through Session.change, so all windows follow."""
 from datetime import datetime
+from pathlib import Path
 import shutil
 
 # widgets first: it selects GTK 3 before gi loads it.
@@ -246,7 +247,7 @@ class Settings(Gtk.Box):
             app("Bluetooth-enheter", "blueman-manager")
             app("Skrivare", "system-config-printer")
         else:
-            self.row("KLART OS", label("0.5 · Alfa 15"))
+            self.row("KLART OS", label("0.5 · Alfa 16"))
             self.row("Grundsystem", label(GLib.get_os_info("PRETTY_NAME") or "Linux"))
             self.row("Ledigt i hemkatalogen", label(GLib.format_size(shutil.disk_usage(HOME).free)))
             self.row("KLART-processens minne", button("Mät", self.measure))
@@ -254,6 +255,8 @@ class Settings(Gtk.Box):
             self.measurement.set_line_wrap(True)
             self.measurement.set_max_width_chars(44)
             app("Diagnostik på begäran", "foot", "top")
+            if Path("/run/live/medium").is_dir():
+                app("Installera KLART OS", "klart", "install")
             app("Hårdvarukontroll", "foot", "--hold", "klart-hardware")
             app("Uppdateringsstatus", "foot", "--hold", "/usr/sbin/klart-update", "status")
             app("Lås sessionen", "klart", "lock")

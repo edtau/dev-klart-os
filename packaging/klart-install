@@ -1,0 +1,160 @@
+#!/usr/bin/python3
+"""klart-install: put KLART OS on a whole disk. Runs as root, from the live system only.
+
+    printf '%s' "$plan" | sudo klart-install --yes --plan -
+
+The plan is JSON (see installer.plan_from). The password never touches the disk or the
+command line: it arrives on stdin and leaves on stdin to chpasswd. Progress lines:
+
+    STEG n/N text       a new step
+    PROCENT n           the whole installation, 0-100
+    KLART               done
+    FEL text            stopped; nothing more is changed
+"""
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+
+sys.path.insert(0, os.environ.get("KLART_SHARE", "/usr/share/klart"))
+import installer  # noqa: E402
+
+MEDIUM = Path("/run/live/medium")
+LOG = Path("/var/log/klart-install.log")
+
+
+def say(line):
+    print(line, flush=True)
+
+
+def log(text):
+    with LOG.open("a", encoding="utf-8") as out:
+        out.write(text + "\n")
+
+
+def shown(command):
+    """The command for the log, without a password hash."""
+    return " ".join("•••" if before == "-p" else part for before, part in zip(["", *command], command))
+
+
+def run(command, stdin=None):
+    log("$ " + shown(command))
+    done = subprocess.run(command, input=stdin, text=True, capture_output=True)
+    log(done.stdout[-4000:] + done.stderr[-4000:])
+    if done.returncode:
+        raise RuntimeError(f"{command[0]} {' '.join(command[1:3])} misslyckades: "
+                           f"{(done.stderr or done.stdout).strip().splitlines()[-1:] or ''}")
+    return done.stdout
+
+
+def live_device():
+    source = subprocess.run(["findmnt", "-n", "-o", "SOURCE", str(MEDIUM)],
+                            capture_output=True, text=True).stdout.strip()
+    if not source:
+        return None
+    parent = subprocess.run(["lsblk", "-n", "-o", "PKNAME", source], capture_output=True, text=True).stdout.strip()
+    return f"/dev/{parent}" if parent else source
+
+
+def unmount(disk, target):
+    """Anything of the chosen disk that is mounted or used as swap, and an old target."""
+    subprocess.run(["umount", "-R", target], capture_output=True)
+    listing = subprocess.run(["lsblk", "-n", "-r", "-o", "PATH,MOUNTPOINTS", disk],
+                             capture_output=True, text=True).stdout
+    for line in listing.splitlines():
+        parts = line.split(" ", 1)
+        if len(parts) == 2 and parts[1].strip():
+            subprocess.run(["swapoff", parts[0]], capture_output=True)
+            subprocess.run(["umount", "-l", parts[0]], capture_output=True)
+
+
+def main(argv):
+    if "--yes" not in argv or "--plan" not in argv:
+        print(__doc__.strip())
+        return 2
+    if os.geteuid() != 0:
+        say("FEL Installationen behöver root.")
+        return 1
+    source = argv[argv.index("--plan") + 1]
+    data = json.loads(sys.stdin.read() if source == "-" else Path(source).read_text())
+    target = installer.TARGET
+    try:
+        zones = installer.zones(Path("/usr/share/zoneinfo/zone1970.tab").read_text())
+        plan = installer.plan_from(data, set(zones) | {"UTC"})
+        if not (MEDIUM / installer.SQUASHFS).is_file():
+            raise ValueError("Installationen startar bara från KLART:s livesystem.")
+        listing = run(["lsblk", "-J", "-b", "-o", "NAME,PATH,TYPE,SIZE,MODEL,RM,RO,FSTYPE,LABEL,MOUNTPOINTS"])
+        choice = {d.path: d for d in installer.disks(listing, live_device())}.get(plan.disk)
+        if choice is None or choice.reason:
+            raise ValueError(f"{plan.disk} går inte att installera på: {choice.reason if choice else 'finns inte'}.")
+        uefi = Path("/sys/firmware/efi").is_dir()
+        if installer.secure_boot():
+            raise ValueError("Secure Boot är på. Stäng av det i datorns inställningar, "
+                             "eller välj Avancerad installation i startmenyn.")
+        removal = MEDIUM / "live/filesystem.packages-remove"
+        installed = set(run(["dpkg-query", "-W", "-f", "${Package}\\n"]).split())
+        remove = installer.removable_packages(removal.read_text() if removal.exists() else "", installed)
+        options = installer.console_options(Path("/proc/cmdline").read_text())
+        steps = installer.steps(plan, uefi, str(MEDIUM), target, remove, options)
+    except (ValueError, OSError, RuntimeError) as err:
+        say(f"FEL {err}")
+        return 1
+    LOG.write_text("", encoding="utf-8")
+    LOG.chmod(0o600)
+    total, done, uuids = sum(share for _, share, _ in steps), 0, {}
+    try:
+        unmount(plan.disk, target)
+        for number, (title, share, actions) in enumerate(steps, 1):
+            say(f"STEG {number}/{len(steps)} {title}")
+            for action in actions:
+                if isinstance(action, list):
+                    run(action)
+                elif action[0] == "sfdisk":
+                    run(["sfdisk", "--wipe", "always", "--wipe-partitions", "always", "-q", action[1]],
+                        installer.sfdisk_script())
+                elif action[0] == "uuid":
+                    uuids[action[1]] = run(["blkid", "-s", "UUID", "-o", "value", action[2]]).strip()
+                elif action[0] == "fstab":
+                    (Path(target) / "etc/fstab").write_text(installer.fstab(uuids["root"], uuids["efi"]))
+                elif action[0] == "write":
+                    path = Path(target) / action[1].lstrip("/")
+                    path.parent.mkdir(parents=True, exist_ok=True)
+                    path.write_text(action[2], encoding="utf-8")
+                    path.chmod(action[3])
+                elif action[0] == "copy":
+                    log("$ " + " ".join(action[1]))
+                    with subprocess.Popen(action[1], stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                                          text=True) as proc:
+                        for line in proc.stdout:
+                            value = installer.percent(line)
+                            if value is not None:
+                                say(f"PROCENT {(total and (done + share * value / 100) * 100 // total):.0f}")
+                        error = proc.stderr.read()
+                    if proc.returncode:
+                        log(error[-4000:])
+                        raise RuntimeError("Kopieringen misslyckades. Är USB-minnet helt?")
+                elif action[0] == "account":
+                    groups = {line.split(":")[0] for line in
+                              (Path(target) / "etc/group").read_text().splitlines() if line}
+                    for command, stdin in installer.account_commands(plan, groups, target):
+                        run(command, stdin)
+            done += share
+            say(f"PROCENT {done * 100 // total}")
+        try:
+            kept = Path(target) / "var/log/klart-install.log"
+            kept.write_text(LOG.read_text())
+            kept.chmod(0o600)
+        except OSError:
+            pass
+        say("KLART")
+        return 0
+    except (OSError, RuntimeError, KeyError) as err:
+        say(f"FEL {err}")
+        return 1
+    finally:
+        subprocess.run(["umount", "-R", target], capture_output=True)
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

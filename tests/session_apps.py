@@ -123,6 +123,8 @@ def exercise():
     assert not windows(), windows()
     looks()
     assert not windows(), windows()
+    sp.run(["python3", "-B", "tests/installer_probe.py"], check=True, timeout=120,
+           env={**os.environ, "EVIDENCE": "evidence"})
     base = shot()
     super_key("e")
     wait_title("Utforskaren")

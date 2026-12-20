@@ -1,0 +1,8 @@
+#!/bin/sh
+# KLART OS installs GRUB with grub-pc-bin and grub-efi-amd64-bin, without Debian's
+# platform packages, so it renews the boot menu itself when a kernel comes or goes.
+# The live system has no /boot/grub/grub.cfg and is left alone.
+set -e
+if [ -e /boot/grub/grub.cfg ] && command -v update-grub >/dev/null 2>&1; then
+    exec update-grub
+fi
