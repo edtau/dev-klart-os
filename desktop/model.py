@@ -203,8 +203,9 @@ def geany_settings(prefs, existing=""):
         "color_scheme": palette.GEANY[bool(prefs["dark"])],
         "editor_font": f"{palette.MONO} 11",
         "sidebar_visible": "false",
-        "pref_editor_show_white_space": "false",
-    }, keep=("editor_font", "sidebar_visible", "pref_editor_show_white_space"))
+        "msgwindow_visible": "false",
+        "pref_toolbar_show": "false",
+    }, keep=("editor_font", "sidebar_visible", "msgwindow_visible", "pref_toolbar_show"))
 
 
 def write_ini(path, make):

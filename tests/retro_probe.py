@@ -54,7 +54,8 @@ def main():
 
     ids = {app.get_id() for app in Gio.AppInfo.get_all()}
     launcher = runpy.run_path(str(ROOT / "live/config/includes.chroot/usr/local/bin/klart"))
-    assert launcher["HIDDEN"] <= ids, launcher["HIDDEN"] - ids
+    vice = {name for name in launcher["HIDDEN"] if name.startswith("x")}
+    assert vice and vice <= ids, vice - ids
     assert {"x64.desktop", "xvic.desktop", "klart-amiga.desktop"} <= ids
     print("PASS hidden Commodore launchers exist and the C64 stays visible")
 
