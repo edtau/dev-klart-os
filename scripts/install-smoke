@@ -409,7 +409,7 @@ def klart_install(work, iso, password, uefi=False):
                 if not chunk:
                     break
                 tail = (tail + chunk)[-8192:]
-                for line in re.findall(rb"(STEG [0-9]+/[0-9]+ [^\r\n]{1,60}|FEL [^\r\n]{1,200}|KLART)\r?\n", tail):
+                for line in re.findall(rb"(STEG [0-9]+/[0-9]+ [^\r\n]{1,60}|FEL [^\r\n]{1,900}|KLART)\r?\n", tail):
                     if line not in shown:
                         shown.add(line)
                         print("INSTALL", re.sub(r"[^A-Za-zÅÄÖåäö0-9 /:.,()-]", "?", line.decode(errors="replace")), flush=True)
@@ -420,7 +420,7 @@ def klart_install(work, iso, password, uefi=False):
                         for line in re.findall(rb"[^\r\n]*(?:Traceback|Error|sudo:|E: |FEL )[^\r\n]*", tail)[-12:]:
                             if b"password_hash" not in line:
                                 print("INSTALL-ERR", re.sub(r"[^A-Za-zÅÄÖåäö0-9 /:.,()_'=-]", "?",
-                                                            line.decode(errors="replace"))[:200], flush=True)
+                                                            line.decode(errors="replace"))[:900], flush=True)
                         raise RuntimeError(f"klart-install stopped with code {int(done[1])}")
                     metric("vm_klart_install_s", f"{time.monotonic() - started:.0f}")
                     break

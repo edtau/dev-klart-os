@@ -44,7 +44,7 @@ def run(command, stdin=None):
     log(done.stdout[-4000:] + done.stderr[-4000:])
     if done.returncode:
         raise RuntimeError(f"{command[0]} {' '.join(command[1:3])} misslyckades: "
-                           f"{(done.stderr or done.stdout).strip().splitlines()[-1:] or ''}")
+                           + " | ".join((done.stderr or done.stdout).strip().splitlines()[-6:]))
     return done.stdout
 
 
