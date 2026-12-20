@@ -197,7 +197,8 @@ def read_boot(proc):
 def read_note(proc, password):
     expect_console(proc.stdout, b"login:", 180)
     proc.stdin.write(b"testuser\n")
-    expect_console(proc.stdout, b"Password:", 30)
+    # KLART's installer sets Swedish for the whole system, so login asks "Lösenord:".
+    expect_any(proc.stdout, (b"assword:", "Lösenord:".encode()), 30)
     proc.stdin.write((password + "\n").encode())
     expect_console(proc.stdout, b"$ ", 45)
     # Only the host knows the expected digest. Echoing the command cannot pass.
