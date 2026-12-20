@@ -28,6 +28,7 @@ udisks2
 qt5-gtk-platformtheme
 qtwayland5
 libqt5svg5
+librsvg2-common
 firefox-esr
 xdg-utils
 xdg-user-dirs
