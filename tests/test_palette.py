@@ -64,3 +64,21 @@ class Palette(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class NoMacButtons(unittest.TestCase):
+    """KLART LUFT: monochrome controls on the right, never red/yellow/green traffic lights."""
+
+    def test_window_controls_are_monochrome_and_on_the_right(self):
+        import daylight
+        import model
+        rc = (ROOT / "live/config/includes.chroot/etc/xdg/labwc/rc.xml").read_text()
+        self.assertIn("<layout>:iconify,max,close</layout>", rc)
+        self.assertTrue(model.DECORATION.endswith("=:minimize,maximize,close"))
+        lights = ("#ff5f57", "#febc2e", "#28c840", "#ff605c", "#ffbd44", "#00ca4e")
+        for dark in (False, True):
+            theme = daylight.labwc_theme(dark).lower()
+            self.assertFalse([c for c in lights if c in theme])
+            for line in theme.splitlines():
+                if "button" in line and "image.color" in line:
+                    self.assertIn(line.split(": ")[1], (palette.colors(dark)["ink"], palette.colors(dark)["dim"]))
