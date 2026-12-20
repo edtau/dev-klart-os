@@ -52,7 +52,7 @@ def svg(kind, dark, letters=""):
 
 
 class Pictures:
-    """Pixbufs made once per kind, extension, size and theme."""
+    """Pixbufs made once per kind, extension, size and theme. Tiles are keyed by role."""
 
     def __init__(self, render):
         self.render = render  # (svg text, pixel size) -> pixbuf or None
@@ -64,6 +64,12 @@ class Pictures:
         key = (kind, letters, dark, size)
         if key not in self.cache:
             self.cache[key] = self.render(svg(kind, dark, letters), size)
+        return self.cache[key]
+
+    def tile(self, role, dark, size=64):
+        key = ("tile", role, dark, size)
+        if key not in self.cache:
+            self.cache[key] = self.render(tile_svg(role, dark), size)
         return self.cache[key]
 
     def forget(self):
@@ -81,3 +87,50 @@ def render_svg(text, size):
         return loader.get_pixbuf()
     except GLib.Error:
         return None
+
+
+# Utforskaren's Home: the folders everyone has, as quiet coloured tiles with a thin symbol.
+# The tint is only a hint; light mode is soft, dark mode almost monochrome.
+ROLES = ("documents", "pictures", "music", "videos", "downloads", "desktop", "projects", "games")
+TINTS = {
+    "documents": ("#dfe7ee", "#2c343b"), "pictures": ("#eee5da", "#353230"),
+    "music": ("#dfe8de", "#2e3530"), "videos": ("#e2e4ea", "#2f3238"),
+    "downloads": ("#e1e8e9", "#2c3536"), "desktop": ("#e5e6e8", "#303336"),
+    "projects": ("#e6e5e1", "#33332f"), "games": ("#e5e2ea", "#322f37"),
+}
+SYMBOLS = {
+    "documents": '<path d="M27 26h10M27 30h10M27 34h6"/>',
+    "pictures": '<rect x="24" y="24" width="16" height="13" rx="1.5"/><path d="M24 34l4.5-4 3.5 3 3-2.5 5 4"/>'
+                '<circle cx="35.5" cy="27.5" r="1.4"/>',
+    "music": '<path d="M30 36.5V25l8-1.8v11"/><circle cx="28" cy="36.5" r="2"/><circle cx="36" cy="34.2" r="2"/>',
+    "videos": '<rect x="24" y="25" width="16" height="12" rx="1.5"/><path d="M30 28.5v5l4.3-2.5z"/>',
+    "downloads": '<path d="M32 24v10M28 30.5l4 4 4-4M26 37.5h12"/>',
+    "desktop": '<rect x="24" y="24.5" width="16" height="10.5" rx="1.2"/><path d="M29 38h6M32 35v3"/>',
+    "projects": '<path d="M32 23.5l7 3.8v8l-7 3.9-7-3.9v-8zM25 27.3l7 3.8 7-3.8M32 31.1v8"/>',
+    "games": '<path d="M26.5 27h11a3.5 3.5 0 0 1 3.4 4.3l-.8 3.4a2.2 2.2 0 0 1-3.8.9l-1.8-2.1h-5l-1.8 2.1'
+             'a2.2 2.2 0 0 1-3.8-.9l-.8-3.4a3.5 3.5 0 0 1 3.4-4.3z"/><path d="M28 30v3M26.5 31.5h3"/>',
+}
+
+
+def tile_svg(role, dark):
+    """A 64 × 64 tile: soft tinted square, a thin folder and the folder's symbol."""
+    line = colors(dark)["dim"]
+    fill = TINTS[role][1 if dark else 0]
+    stroke = LINE.format(line=line)
+    return ('<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">'
+            f'<rect x="1" y="1" width="62" height="62" rx="10" fill="{fill}"/>'
+            f'<path d="M15 21a2.5 2.5 0 0 1 2.5-2.5h7l2.2 2.4h19.8a2.5 2.5 0 0 1 2.5 2.5v19.6a2.5 2.5 0 0 1-2.5 2.5'
+            f'h-29a2.5 2.5 0 0 1-2.5-2.5z" {stroke} opacity="0.55"/>'
+            f'<g transform="translate(0 1)" {stroke}>{SYMBOLS[role]}</g></svg>')
+
+
+def role_of(path, special, home):
+    """Which tile a folder in Home gets, or None. special: role -> path from the XDG user dirs."""
+    for role, folder in special.items():
+        if folder is not None and path == folder:
+            return role
+    if path.parent == home and path.name in ("Projekt", "Projects"):
+        return "projects"
+    if path.parent == home and path.name in ("Spel", "Games"):
+        return "games"
+    return None

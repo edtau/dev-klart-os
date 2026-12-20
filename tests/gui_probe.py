@@ -66,11 +66,16 @@ def check():
                for col in home.tree.get_columns() for cell in col.get_cells())
     # The grid with KLART's own pictures is the first view; the list is one menu choice away.
     assert home.views.get_visible_child_name() == "grid" and home.view() is home.grid
-    assert all(row[6] is not None and row[6].get_width() == 48 for row in home.store), "every item has a picture"
-    folder_picture = next(row[6] for row in home.store if row[0] == "Projekt")
-    file_picture = next(row[6] for row in home.store if row[0] == "Läs mig.txt")
+    assert all(row[6] is not None and row[6].get_width() == 48 for row in home.listing), "every item has a picture"
+    folder_picture = next(row[6] for row in home.listing if row[0] == "Projekt")
+    file_picture = next(row[6] for row in home.listing if row[0] == "Läs mig.txt")
+    # Home: Projekt is a tile above the user's own folders, and not listed twice.
+    tiles = [row[0] for row in home.tiles]
+    assert "Projekt" in tiles and home.system.get_visible() and home.system_title.get_visible(), tiles
+    assert "Projekt" not in [row[0] for row in home.store]
+    assert all(row[2] is not None and row[2].get_width() == 64 for row in home.tiles)
     assert folder_picture is not file_picture
-    entries = {row[0]: (row[1], row[2]) for row in home.store}
+    entries = {row[0]: (row[1], row[2]) for row in home.listing}
     assert entries["Projekt"] == (500, "Mapp")
     assert entries["Läs mig.txt"][0] == 400
     assert home.back.get_label() == "←" and "Bakåt" in home.back.get_accessible().get_name()
@@ -109,8 +114,9 @@ def check():
     assert home.count.get_text().startswith("1 av ")
     assert home.search_key(home.search, Mock(keyval=Gdk.KEY_Down))
     assert home.selected() == HOME / "Projekt"
+    assert not home.system.get_visible(), "a search shows matches only, tiles included"
     home.clear_search()
-    assert len(home.store) == len(home.listing)
+    assert len(home.store) + len(home.tiles) == len(home.listing) and home.system.get_visible()
     print("PASS address edit, invalid home, immediate Enter, Down and reset")
     win.duplicate()
     work = win.current()

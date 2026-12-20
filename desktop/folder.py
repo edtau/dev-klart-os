@@ -92,10 +92,29 @@ class Folder(Gtk.Box):
         grid.connect("button-press-event", self.mouse)
         grid.connect("selection-changed", lambda *_: self.update_count())
         self.pictures = icons.Pictures(icons.render_svg)
+        # Home in the grid: the folders everyone has as quiet tiles, the user's own below.
+        self.tiles = Gtk.ListStore(str, str, GdkPixbuf.Pixbuf)  # Title, filename, tile.
+        system = self.system = Gtk.IconView(model=self.tiles, pixbuf_column=2, item_width=88,
+                                            item_padding=6, row_spacing=6, column_spacing=10,
+                                            margin_start=12, margin_end=12)
+        system.get_style_context().add_class("files")
+        system.get_style_context().add_class("tiles")
+        system.set_selection_mode(Gtk.SelectionMode.SINGLE)
+        names = Gtk.CellRendererText(ellipsize=Pango.EllipsizeMode.END, alignment=Pango.Alignment.CENTER,
+                                     xalign=.5, wrap_width=88)
+        system.pack_end(names, False)
+        system.add_attribute(names, "text", 0)
+        system.connect("item-activated", lambda _, pos: self.open_path(self.tiles[pos][1]))
+        self.system_names = set()
+        page = box(True, cls="grid-page")
+        self.system_title = add(page, label("Systemmappar", "group"))
+        add(page, system)
+        self.own_title = add(page, label("Mappar", "group"))
+        add(page, grid, True)
         self.views = add(body, Gtk.Stack(transition_type=Gtk.StackTransitionType.NONE), True)
         # The full-width date column must not set the minimum width of every tab.
         self.views.add_named(scroll(tree, Gtk.PolicyType.AUTOMATIC), "list")
-        self.views.add_named(scroll(grid, Gtk.PolicyType.NEVER), "grid")
+        self.views.add_named(scroll(page, Gtk.PolicyType.NEVER), "grid")
         self.views.show_all()
         self.views.set_visible_child_name(P["view"])
         self.status = add(self, box(space=12, cls="status"))
@@ -112,11 +131,14 @@ class Folder(Gtk.Box):
 
     def set_view(self):
         """Show the list or the grid as the settings say, keeping the selection."""
-        selected = self.chosen_paths()
+        selected = {path.name for path in self.selection()}
         self.views.set_visible_child_name(P["view"])
         self.unselect_all()
-        for path in selected:
-            self.select_path(path)
+        self.store.refilter()  # Home's tiles take the place of their folders in the grid only.
+        self.show_tiles()
+        for i, row in enumerate(self.store):
+            if row[4] in selected:
+                self.select_path(Gtk.TreePath.new_from_indices([i]))
         self.update_count()
 
     def chosen_paths(self):
@@ -329,6 +351,7 @@ class Folder(Gtk.Box):
             return
         selected = {p.name for p in self.selection()}
         dark = P["dark"]
+        self.fill_tiles(dark)
         self.needle = self.search.get_text().strip().casefold()
         self.listing.clear()
         rows = list(self.rows)
@@ -352,10 +375,43 @@ class Folder(Gtk.Box):
                 valid, filtered = self.store.convert_child_iter_to_iter(idx)
                 if valid:
                     self.select_path(self.store.get_path(filtered))
+        self.show_tiles()
         self.update_count()
 
     def matches(self, model, idx, *_):
-        return not self.needle or self.needle in (model.get_value(idx, 5) or "")
+        if self.needle:
+            return self.needle in (model.get_value(idx, 5) or "")
+        # Home in the grid shows the folders everyone has as tiles above, not twice.
+        return not (self.system_names and P["view"] == "grid" and model.get_value(idx, 4) in self.system_names)
+
+    def fill_tiles(self, dark):
+        """The tiles above the user's own folders, only in Home and only without a search."""
+        special = {role: None for role in icons.ROLES}
+        if self.history.path == HOME:
+            for role, key in (("documents", "DOCUMENTS"), ("pictures", "PICTURES"), ("music", "MUSIC"),
+                              ("videos", "VIDEOS"), ("downloads", "DOWNLOAD"), ("desktop", "DESKTOP")):
+                found = GLib.get_user_special_dir(getattr(GLib.UserDirectory, "DIRECTORY_" + key))
+                special[role] = Path(found) if found and Path(found) != HOME else None
+        self.tiles.clear()
+        chosen = []
+        if self.history.path == HOME:
+            for name, kind, _size, _stamp in self.rows:
+                if kind != "folder":
+                    continue
+                role = icons.role_of(HOME / name, special, HOME)
+                if role:
+                    chosen.append((icons.ROLES.index(role), name, role))
+        chosen.sort()
+        for _order, name, role in chosen:
+            self.tiles.append([name, name, self.pictures.tile(role, dark)])
+        self.system_names = {name for _o, name, _r in chosen}
+        self.show_tiles()
+
+    def show_tiles(self):
+        shown = bool(self.system_names) and not self.needle
+        for widget in (self.system_title, self.system, self.own_title):
+            widget.set_visible(shown)
+        self.own_title.set_visible(shown and len(self.store) > 0)
 
     def refilter(self):
         if not self.alive:
@@ -364,12 +420,13 @@ class Folder(Gtk.Box):
         if needle != self.needle:
             self.needle = needle
             self.store.refilter()
+            self.show_tiles()
             self.update_count()
 
     def update_count(self):
         if not self.alive:
             return
-        n = len(self.store)
+        n = len(self.store) + (len(self.tiles) if self.system.get_visible() else 0)
         if self.needle:
             text = f"{n} av {len(self.listing)} objekt" if n else "Inga träffar"
         else:
