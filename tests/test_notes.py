@@ -18,7 +18,7 @@ class Store(unittest.TestCase):
     def test_first_run_makes_one_notebook_once(self):
         page = notes.first_run(self.base)
         self.assertEqual(page.relative_to(self.base).parts, ("Min anteckningsbok", "Allmänt", "Välkommen.md"))
-        self.assertIn("# Välkommen", notes.load(page))
+        self.assertIn("## Ordning", notes.load(page))
         self.assertIsNone(notes.first_run(self.base))
 
     def test_old_zim_files_at_the_top_are_not_notebooks(self):

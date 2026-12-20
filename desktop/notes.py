@@ -15,9 +15,7 @@ import tempfile
 
 EXTENSIONS = (".md", ".txt")
 PICTURES = ".bilder"
-WELCOME = """# Välkommen
-
-Anteckningar sparas som vanliga textfiler i mappen Anteckningar. Allt sparas medan du skriver.
+WELCOME = """Anteckningar sparas som vanliga textfiler i mappen Anteckningar. Allt sparas medan du skriver.
 
 ## Ordning
 
