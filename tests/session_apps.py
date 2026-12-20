@@ -31,6 +31,7 @@ def wait_title(title, absent=False, tries=100):
             time.sleep(.4)
             return
         time.sleep(.15)
+    shot().save("evidence/fel.png")
     raise RuntimeError(f"Window check {title}, absent={absent}, found {windows()}")
 
 
