@@ -1,7 +1,7 @@
-"""KLART's own pictures for folders and files in Utforskaren's grid.
+"""KLART's own symbols for folders and files in Utforskaren's grid.
 
-Quiet on purpose: a folder is a soft grey-green shape with a thin edge, not a bright blue one.
-The pictures are drawn from the same palette as the rest of KLART, so they follow light and dark.
+As the design system (docs/DESIGN.md) asks: thin monochrome lines in the text colour, no fill,
+no Mac-blue folders. They follow light and dark through the same palette as the rest of KLART.
 """
 from pathlib import PurePath
 import html
@@ -21,35 +21,33 @@ def label(name, kind):
 
 
 def tint(dark):
-    """Fill, edge, tab and text colours for the pictures."""
-    c = colors(dark)
-    if dark:
-        return {"fill": "#2b3a40", "edge": "#7f949c", "tab": "#344850", "page": c["panel"], "text": c["muted"]}
-    return {"fill": "#e3eaec", "edge": "#8a9ca3", "tab": "#d3dde0", "page": c["paper"], "text": c["dim"]}
+    """Line and letter colour: the quiet text colour of the palette."""
+    line = colors(dark)["dim"]
+    return {"line": line, "text": line}
+
+
+LINE = 'fill="none" stroke="{line}" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"'
 
 
 def svg(kind, dark, letters=""):
-    """A 48 × 48 picture as SVG text. kind is folder, link or file."""
+    """A 48 × 48 symbol as SVG text. kind is folder, link or file."""
     t = tint(dark)
+    stroke = LINE.format(line=t["line"])
     if kind == "folder":
-        shape = (
-            f'<path d="M6 13.5a3.5 3.5 0 0 1 3.5-3.5h9.2a3 3 0 0 1 2.2 1l2.6 2.8h15a3.5 3.5 0 0 1 3.5 3.5'
-            f'v19.2a3.5 3.5 0 0 1-3.5 3.5H9.5A3.5 3.5 0 0 1 6 36.5z" fill="{t["tab"]}" stroke="{t["edge"]}" stroke-width="1.4"/>'
-            f'<path d="M6 19.5a3 3 0 0 1 3-3h30a3 3 0 0 1 3 3v17a3.5 3.5 0 0 1-3.5 3.5h-29A3.5 3.5 0 0 1 6 36.5z" '
-            f'fill="{t["fill"]}" stroke="{t["edge"]}" stroke-width="1.4"/>')
+        shape = (f'<path d="M7 14a3 3 0 0 1 3-3h8.4a2.5 2.5 0 0 1 1.8.8l2.6 2.7h15.2a3 3 0 0 1 3 3v19'
+                 f'a3 3 0 0 1-3 3H10a3 3 0 0 1-3-3z" {stroke}/>'
+                 f'<path d="M7 19.5h34" {stroke}/>')
     else:
-        shape = (
-            f'<path d="M12.5 5.5h15.5l9.5 9.5v26a2.5 2.5 0 0 1-2.5 2.5h-22.5a2.5 2.5 0 0 1-2.5-2.5v-33'
-            f'a2.5 2.5 0 0 1 2.5-2.5z" fill="{t["page"]}" stroke="{t["edge"]}" stroke-width="1.4"/>'
-            f'<path d="M28 5.5v7a2.5 2.5 0 0 0 2.5 2.5h7" fill="{t["tab"]}" stroke="{t["edge"]}" stroke-width="1.4" '
-            f'stroke-linejoin="round"/>')
+        shape = (f'<path d="M13 6h15l9 9v25.5a2.5 2.5 0 0 1-2.5 2.5h-21a2.5 2.5 0 0 1-2.5-2.5v-32'
+                 f'a2.5 2.5 0 0 1 2.5-2.5z" {stroke}/>'
+                 f'<path d="M28 6v6.5a2.5 2.5 0 0 0 2.5 2.5H37" {stroke}/>')
         if kind == "link":  # A shortcut: the target may be a file or a folder.
-            shape += (f'<path d="M19 33l9-9m-6.5 0h6.5v6.5" fill="none" stroke="{t["edge"]}" '
-                      f'stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>')
+            shape += f'<path d="M19.5 33l8.5-8.5m-6 0h6v6" {stroke}/>'
         elif letters:
-            size = 8.5 if len(letters) <= 3 else 7
-            shape += (f'<text x="24" y="34" text-anchor="middle" font-family="Inter, sans-serif" font-weight="600" '
-                      f'font-size="{size}" letter-spacing="0.4" fill="{t["text"]}">{html.escape(letters)}</text>')
+            size = 8 if len(letters) <= 3 else 6.8
+            shape += (f'<text x="24.5" y="33.5" text-anchor="middle" font-family="Inter, sans-serif" '
+                      f'font-weight="500" font-size="{size}" letter-spacing="0.5" fill="{t["text"]}">'
+                      f'{html.escape(letters)}</text>')
     return f'<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 48 48">{shape}</svg>'
 
 

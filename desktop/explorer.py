@@ -100,8 +100,10 @@ class Explorer(Gtk.ApplicationWindow):
         self.tabs.append_page(page, tab)
         self.tabs.set_tab_reorderable(page, True)
         self.tabs.set_current_page(self.tabs.page_num(page))
-        if isinstance(page, (Folder, TrashPage)):
+        if isinstance(page, Folder):
             page.view().grab_focus()
+        elif isinstance(page, TrashPage):
+            page.tree.grab_focus()
         elif kind == "apps":
             page.search.grab_focus()
         return page

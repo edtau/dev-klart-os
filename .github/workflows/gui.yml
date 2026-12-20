@@ -24,7 +24,7 @@ jobs:
         run: |
           apt-get update -qq
           DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
-            labwc foot fuzzel swaybg dbus-daemon dbus-x11 python3-gi gir1.2-gtk-3.0 \
+            labwc foot fuzzel swaybg dbus-daemon dbus-x11 python3-gi gir1.2-gtk-3.0 librsvg2-common \
             gir1.2-gtklayershell-0.1 gir1.2-libxfce4windowing-0.0 adwaita-icon-theme \
             fonts-dejavu-core wtype wlrctl grim python3-pil xdg-user-dirs webp-pixbuf-loader systemd \
             swaylock fonts-inter fonts-jetbrains-mono

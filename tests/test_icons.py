@@ -15,11 +15,14 @@ class Pictures(unittest.TestCase):
                 root = ET.fromstring(icons.svg(kind, dark, "PDF"))
                 self.assertEqual(root.get("viewBox"), "0 0 48 48")
 
-    def test_folders_are_quiet_not_bright_blue(self):
+    def test_thin_lines_in_the_text_colour_without_fill(self):
+        from palette import colors
         for dark in (False, True):
-            fill = icons.tint(dark)["fill"].lstrip("#")
-            r, g, b = (int(fill[i:i + 2], 16) for i in (0, 2, 4))
-            self.assertLess(max(r, g, b) - min(r, g, b), 40, "a muted tint, not a saturated colour")
+            for kind in icons.KINDS:
+                picture = icons.svg(kind, dark, "TXT")
+                self.assertNotIn('fill="#', picture.replace(f'fill="{colors(dark)["dim"]}"', ""))
+                self.assertIn(f'stroke="{colors(dark)["dim"]}"', picture)
+                self.assertIn('stroke-width="1.5"', picture)
 
     def test_letters_come_from_the_extension_and_are_escaped(self):
         self.assertEqual(icons.label("rapport.pdf", "file"), "PDF")
