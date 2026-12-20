@@ -96,11 +96,14 @@ class InstallerTest(TestCase):
                 patch("os.read", side_effect=[b"log", b"in:", b"Password: ", b"user$ ",
                                                digest[:40], digest[40:]+b"  /home/testuser/",
                                                b'cat x; echo KLART_METRICS_""END\r\ncat x; echo KLART_METRICS_""END\r\nMETRIC sok_p95_ms 6.1\r\n'
-                                               b'METRIC bad;name 1\r\nKLART_METRICS_END\r\n']), \
+                                               b'METRIC bad;name 1\r\nKLART_METRICS_END\r\n',
+                                               b'BLAME 9.1s NetworkManager-wait-online.service\r\n'
+                                               b'CHAIN graphical.target @30.8s\r\nKLART_BOOT_END\r\n']), \
                 patch("builtins.print") as shown:
             D["verify_second_boot"](Path("/tmp"), "testonly", True)
         printed = [c.args[0] for c in shown.call_args_list if c.args]
         self.assertIn("METRIC vm_sok_p95_ms 6.1", printed)
+        self.assertIn("BOOT BLAME 9.1s NetworkManager-wait-online.service", printed)
         self.assertFalse(any("bad" in str(p) for p in printed))
         args = launch.call_args.args[0]
         self.assertIn("file=disk.qcow2,if=virtio,format=qcow2", args)

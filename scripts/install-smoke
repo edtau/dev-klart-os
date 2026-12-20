@@ -163,7 +163,7 @@ def read_boot(proc):
     for line in data.decode(errors="replace").splitlines():
         line = line.strip()
         if line.startswith(("BLAME ", "CHAIN ")) and "sed" not in line:
-            print("BOOT", re.sub(r"[^A-Za-z0-9_ :./@+()\-\u2514\u2500]", "?", line)[:160], flush=True)
+            print("BOOT " + re.sub(r"[^A-Za-z0-9_ :./@+()\-\u2514\u2500]", "?", line)[:160], flush=True)
 
 
 def read_note(proc, password):
