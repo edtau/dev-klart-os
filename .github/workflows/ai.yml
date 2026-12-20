@@ -1,0 +1,90 @@
+name: Local AI
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['desktop/ai*.py', 'desktop/hf.py', 'packaging/klart-ai', 'packaging/OLLAMA', 'scripts/ollama-deb', 'tests/ai_session.py', '.github/workflows/ai.yml']
+permissions:
+  contents: read
+jobs:
+  ollama:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    container: debian:trixie
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install build and desktop test dependencies
+        run: |
+          apt-get update -qq
+          DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends \
+            ca-certificates zstd dpkg-dev python3 python3-pil systemd \
+            labwc foot fuzzel dbus-daemon dbus-x11 python3-gi gir1.2-gtk-3.0 gir1.2-gtklayershell-0.1 \
+            gir1.2-libxfce4windowing-0.0 adwaita-icon-theme fonts-inter fonts-jetbrains-mono \
+            wtype wlrctl grim xdg-user-dirs > /tmp/apt.log
+      - name: Reuse the checked Ollama download
+        uses: actions/cache@v4
+        with:
+          path: .cache/ollama
+          key: ollama-${{ hashFiles('packaging/OLLAMA') }}
+      - name: Build klart-ollama like the ISO does
+        run: |
+          python3 scripts/ollama-deb --out /tmp/pkg --cache .cache/ollama
+          DEBIAN_FRONTEND=noninteractive apt-get install -y -qq /tmp/pkg/klart-ollama_*.deb
+          ollama --version || true
+          dpkg -L klart-ollama | grep -c . | sed 's/^/PASS files in klart-ollama: /'
+      - name: Ask a real model, with text and with a picture
+        run: |
+          useradd -m -s /bin/bash klart
+          ln -s "$PWD/desktop" /usr/share/klart
+          install -m755 packaging/klart-ai /usr/bin/klart-ai
+          mkdir -p evidence && chown klart:klart evidence
+          runuser -u klart -- bash -euc '
+            export HOME=/home/klart
+            mkdir -p ~/.config/klart
+            # The smallest model, the one KLART picks for a 4 GB computer.
+            echo "{\"ai_text\": \"qwen3.5:0.8b\", \"ai_code\": \"qwen2.5-coder:0.5b\"}" > ~/.config/klart/preferences.json
+            OLLAMA_HOST=127.0.0.1:11434 ollama serve > evidence/ollama.log 2>&1 &
+            klart-ai dator
+            start=$(date +%s)
+            klart-ai hamta > /dev/null
+            klart-ai hamta kod > /dev/null
+            echo "METRIC ai_hamta_s $(( $(date +%s) - start ))"
+            SECONDS=0
+            answer=$(klart-ai fraga "Vilken färg har gräs? Svara med ett ord.")
+            echo "METRIC ai_svar_s $SECONDS"
+            echo "ANSWER skriva: $answer"
+            test -n "$answer"
+            python3 -c "from PIL import Image; Image.new(\"RGB\", (128, 128), (220, 30, 30)).save(\"/tmp/rod.png\")"
+            answer=$(klart-ai fraga --bild /tmp/rod.png "Vilken färg har bilden? Svara med ett ord.")
+            echo "ANSWER bild: $answer"
+            test -n "$answer"
+            answer=$(klart-ai fraga --kod "Skriv en Python-funktion som returnerar summan av två tal.")
+            echo "ANSWER kod: $answer"
+            echo "$answer" | grep -q "def "
+            echo "PASS text, picture and code answered by local models"
+          '
+      - name: The AI window answers under Labwc
+        run: |
+          mkdir -p /tmp/seat && chown klart:klart /tmp/seat && chmod 700 /tmp/seat
+          runuser -u klart -- env HOME=/home/klart XDG_RUNTIME_DIR=/tmp/seat XDG_SESSION_TYPE=wayland \
+            WLR_BACKENDS=headless WLR_RENDERER=pixman WLR_LIBINPUT_NO_DEVICES=1 GDK_BACKEND=wayland \
+            NO_AT_BRIDGE=1 LANG=C.UTF-8 EVIDENCE="$PWD/evidence" \
+            dbus-run-session -- timeout 600 labwc -s "python3 -Bu $PWD/tests/ai_session.py"
+          grep -q "^kod" evidence/transcript.tsv
+      - name: Print the photos
+        if: always()
+        run: |
+          cd evidence
+          tail -20 ollama.log || true
+          python3 - <<'PY'
+          from PIL import Image
+          import glob, base64, io, textwrap
+          for name in sorted(glob.glob("*.png")):
+              frame = Image.open(name).convert("RGB")
+              data = io.BytesIO()
+              frame.save(data, format="JPEG", quality=88)
+              for line in textwrap.wrap(base64.b64encode(data.getvalue()).decode(), width=2048, break_on_hyphens=False):
+                  print("SHOT_" + name, line)
+          PY

@@ -9,16 +9,20 @@ import tempfile
 DEFAULTS = dict(dark=False, app_theme=True, hidden=False, compact=False, titles=True,
                 right=False, wallpaper="", flat=False, motion=False,
                 index_files=True, index_folders=[], thumbs=True, scale=0,
-                private_apps=["org.keepassxc.KeePassXC", "keepassxc"])
+                private_apps=["org.keepassxc.KeePassXC", "keepassxc"],
+                ai_text="", ai_code="")  # Empty: the model KLART recommends for this computer.
 FOLDERS = 32
 SCALES = (0, 100, 125, 150, 175, 200, 250, 300)  # Percent; 0 is automatic. Same as display.CHOICES.
 APP_ID = re.compile(r"[A-Za-z0-9._-]{1,128}")
+MODEL_NAME = re.compile(r"[A-Za-z0-9._:/-]{0,160}")
 
 
 def valid(key, value):
     default = DEFAULTS[key]
     if type(value) is not type(default):
         return False
+    if key.startswith("ai_"):
+        return bool(MODEL_NAME.fullmatch(value)) and ".." not in value
     if isinstance(value, str):
         return "\0" not in value
     if key == "scale":

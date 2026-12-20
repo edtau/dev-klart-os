@@ -7,7 +7,7 @@ export DEBIAN_FRONTEND=noninteractive LC_ALL=C.UTF-8
 apt-get update
 apt-get install -y live-build debootstrap ca-certificates debian-archive-keyring \
   squashfs-tools xorriso isolinux syslinux-common grub-efi-amd64-bin \
-  grub-pc-bin mtools dosfstools rsync python3
+  grub-pc-bin mtools dosfstools rsync python3 zstd
 mkdir /work
 cd /work
 lb config --mode debian --distribution trixie --architecture amd64 \
@@ -27,6 +27,9 @@ cp -a /src/live/config/. config/
 mkdir -p config/packages.chroot
 python3 /src/scripts/desktop-deb --out /work/pkg
 cp /work/pkg/klart-desktop_*.deb config/packages.chroot/
+# Ollama for local AI, checked against its release checksum. Cached between CI runs.
+python3 /src/scripts/ollama-deb --out /work/pkg --cache /src/.cache/ollama
+cp /work/pkg/klart-ollama_*.deb config/packages.chroot/
 rm config/includes.chroot/usr/local/bin/klart
 # klart-update restores this untouched package if the first update fails.
 install -D -m600 /work/pkg/klart-desktop_*.deb config/includes.chroot/var/lib/klart-update/installed.deb

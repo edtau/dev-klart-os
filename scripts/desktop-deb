@@ -15,7 +15,7 @@ CONF = ("etc/profile.d/klart.sh", "etc/xdg/labwc/autostart",
         "etc/xdg/labwc/themerc-override", "etc/xdg/labwc/menu.xml", "etc/xdg/labwc/rc.xml",
         "etc/fonts/conf.d/60-klart.conf")
 ASSETS = ("ui.py", "widgets.py", "folder.py", "settingspage.py", "explorer.py", "switcher.py", "windows.py",
-          "display.py", "thumbs.py", "palette.py", "foot.ini", "trash.py", "trashpage.py",
+          "display.py", "thumbs.py", "palette.py", "foot.ini", "trash.py", "trashpage.py", "ai.py", "hf.py", "aiwindow.py", "aisettings.py",
           "model.py", "findex.py", "retro.py", "wallpapers.py", "matning.py", "klart.css", "gryning.png",
           "kvall.jpg", "natt.jpg", "fjall.jpg")
 THEMES = {f"usr/share/themes/KLART/gtk-3.0/{name}": name
@@ -26,7 +26,7 @@ EXTRA = ("usr/sbin/klart-update", "usr/bin/klart-hardware",
          "usr/share/applications/labwc-mimeapps.list", "usr/bin/klart-spela",
          "usr/share/applications/klart-spela.desktop", "usr/share/applications/klart-amiga.desktop",
          "usr/share/mime/packages/klart-retro.xml", "usr/bin/emu", "usr/share/applications/klart-spel.desktop",
-         "usr/bin/klart-matning", "usr/share/applications/klart-utforskaren.desktop")
+         "usr/bin/klart-matning", "usr/share/applications/klart-utforskaren.desktop", "usr/bin/klart-ai")
 DEPENDS = ("hunspell-sv, firefox-esr-l10n-sv-se, ristretto, mpv, bluez, blueman, libspa-0.2-bluetooth, "
            "cups, cups-filters, system-config-printer, dpkg-repack, gpg, "
            "libreoffice-writer, libreoffice-calc, libreoffice-impress, libreoffice-l10n-sv, libreoffice-gtk3, libreoffice-style-sifr, "

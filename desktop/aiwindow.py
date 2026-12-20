@@ -1,0 +1,355 @@
+"""AI: local help with writing, code and pictures. Super + A.
+
+Everything runs on this computer through Ollama. The window starts Ollama when it opens and
+offers to download the model a mode needs, with its size, before the first question.
+"""
+import os
+from pathlib import Path
+import sys
+import tempfile
+import threading
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+# widgets first: it selects GTK 3 before gi loads it.
+from widgets import CSS, P, add, box, button, label, message, run_async, scroll, style
+from gi.repository import Gtk, Gdk, Gio, GLib, Pango
+import ai
+import palette
+
+GLib.set_prgname("se.klart.AI")
+TRANSCRIPT = os.environ.get("KLART_AI_TRANSCRIPT")  # Tests read finished answers here.
+PICTURES = ("image/png", "image/jpeg", "image/webp", "image/gif", "image/bmp")
+
+
+class Window(Gtk.ApplicationWindow):
+    def __init__(self, app):
+        super().__init__(application=app, title="AI")
+        self.set_default_size(760, 600)
+        self.client, self.advice = ai.Ollama(), ai.recommend(ai.read_hardware())
+        self.mode, self.ready, self.busy = "skriva", False, False
+        self.stop, self.closed = threading.Event(), threading.Event()  # Answer, window.
+        self.turns = {mode: [] for mode in ai.MODES}
+        self.picture = None
+        page = box(True)
+        self.add(page)
+
+        bar = add(page, box(space=6, cls="bar"))
+        self.tabs = {}
+        group = None
+        for mode, (title, _) in ai.MODES.items():
+            tab = Gtk.RadioButton.new_with_label_from_widget(group, title)
+            tab.set_mode(False)
+            group = group or tab
+            tab.connect("toggled", lambda t, m=mode: t.get_active() and self.switch(m))
+            self.tabs[mode] = add(bar, tab)
+        add(bar, box(), True)
+        self.model_label = add(bar, label("", "small"))
+        add(bar, button("Ny konversation · Ctrl+N", self.clear, glyph="+"))
+
+        self.view = Gtk.TextView(editable=False, cursor_visible=False, wrap_mode=Gtk.WrapMode.WORD_CHAR)
+        for side in ("left", "right"):
+            getattr(self.view, f"set_{side}_margin")(22)
+        self.view.set_top_margin(16)
+        self.view.set_bottom_margin(16)
+        self.text = self.view.get_buffer()
+        self.text.create_tag("who", weight=Pango.Weight.BOLD, pixels_above_lines=14, pixels_below_lines=2)
+        c = palette.colors(P["dark"])
+        self.text.create_tag("you", foreground=c["muted"])
+        self.text.create_tag("code", family=palette.MONO, paragraph_background=c["panel"],
+                             left_margin=34, pixels_above_lines=6, pixels_below_lines=6)
+        self.text.create_tag("note", style=Pango.Style.ITALIC, foreground=c["dim"])
+        self.answer_mark = None
+        self.scroller = add(page, scroll(self.view, Gtk.PolicyType.NEVER), True)
+
+        # Shown when the mode's model is not on this computer yet.
+        self.offer = add(page, box(space=10, cls="bar"))
+        self.offer_text = add(self.offer, label(""), True)
+        self.offer_text.set_line_wrap(True)
+        self.progress = add(self.offer, Gtk.ProgressBar(valign=Gtk.Align.CENTER))
+        self.progress.set_size_request(150, -1)
+        self.fetch = add(self.offer, button("Hämta", self.download))
+
+        compose = add(page, box(space=6, cls="bar"))
+        self.attach = add(compose, button("Bifoga bild", self.choose_picture))
+        self.attach.set_tooltip_text("Ctrl + O, dra in en bild eller klistra in med Ctrl + V")
+        self.chip = add(compose, button("", lambda: self.set_picture(None)))
+        self.chip.set_tooltip_text("Ta bort bilden")
+        self.entry = Gtk.TextView(wrap_mode=Gtk.WrapMode.WORD_CHAR, accepts_tab=False)
+        self.entry.set_left_margin(8)
+        self.entry.set_top_margin(6)
+        self.entry.set_bottom_margin(6)
+        self.entry.get_accessible().set_name("Fråga")
+        field = Gtk.ScrolledWindow(min_content_height=44, max_content_height=140, propagate_natural_height=True)
+        field.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
+        field.add(self.entry)
+        add(compose, field, True)
+        self.entry.connect("key-press-event", self.key)
+        self.send_button = add(compose, button("Skicka", self.send))
+
+        status = add(page, box(space=12, cls="status"))
+        self.status = add(status, label("Startar lokal AI …", limit=70), True)
+        hint = "Enter skickar · Skift + Enter ny rad · Esc stoppar"
+        add(status, label(hint, "small"))
+        if ai.live_session():
+            self.status.set_tooltip_text("I livesystemet hamnar modeller i arbetsminnet och försvinner vid omstart.")
+
+        targets = [Gtk.TargetEntry.new("text/uri-list", 0, 0)]
+        self.drag_dest_set(Gtk.DestDefaults.ALL, targets, Gdk.DragAction.COPY)
+        self.connect("drag-data-received", self.dropped)
+        self.connect("key-press-event", self.window_key)
+        self.connect("destroy", lambda *_: (self.stop.set(), self.closed.set()))
+        self.show_all()
+        self.offer.hide()
+        self.switch("skriva")
+        self.entry.grab_focus()
+        run_async(lambda: ai.start(self.client), self.started, self.failed)
+
+    # ------------------------------------------------------------------ state
+    def model(self):
+        return ai.model_for(self.mode, P, self.advice)
+
+    def started(self, version):
+        self.ready = True
+        self.status.set_text("Lokalt på den här datorn" + (" · livesystem" if ai.live_session() else ""))
+        self.check_model()
+
+    def failed(self, err):
+        self.status.set_text(str(err))
+        self.offer_text.set_text(f"Lokal AI kunde inte starta: {err}")
+        self.fetch.hide()
+        self.progress.hide()
+        self.offer.show()
+
+    def switch(self, mode):
+        self.mode = mode
+        self.tabs[mode].set_active(True)
+        self.attach.set_visible(mode == "bild")
+        self.set_picture(self.picture if mode == "bild" else None)
+        self.model_label.set_text(self.model())
+        self.render()
+        if self.ready:
+            self.check_model()
+        self.entry.grab_focus()
+
+    def check_model(self):
+        name = self.model()
+        run_async(lambda: self.client.has(name), lambda has: self.offer_model(name, has),
+                  lambda err: self.status.set_text(str(err)))
+
+    def offer_model(self, name, has):
+        if name != self.model():
+            return
+        if has:
+            self.offer.hide()
+            return
+        size = ai.SIZES.get(name)
+        what = {"skriva": "skriva", "kod": "kod", "bild": "bilder"}[self.mode]
+        self.offer_text.set_text(f"För {what} behövs {name}" + (f" ({ai.size_text(size)})" if size else "")
+                                 + ". Den hämtas en gång och körs sedan utan internet.")
+        self.progress.set_fraction(0)
+        self.progress.hide()
+        self.fetch.show()
+        self.fetch.set_sensitive(True)
+        self.offer.show()
+
+    def download(self):
+        name = self.model()
+        self.fetch.set_sensitive(False)
+        self.progress.show()
+
+        def progress(done, total, status):
+            GLib.idle_add(self.progress.set_fraction, done / total if total else 0)
+            GLib.idle_add(self.status.set_text, f"Hämtar {name} · {status}")
+        run_async(lambda: self.client.pull(name, progress, self.closed.is_set),
+                  lambda _: (self.status.set_text(f"{name} är hämtad"), self.check_model()),
+                  lambda err: (self.status.set_text(str(err)), self.fetch.set_sensitive(True)))
+
+    # ------------------------------------------------------------------ conversation
+    def render(self):
+        self.text.set_text("")
+        if not self.turns[self.mode]:
+            intro = {"skriva": "Skriv, förbättra, översätt eller sammanfatta text.",
+                     "kod": "Fråga om kod, be om ett exempel eller klistra in ett fel.",
+                     "bild": "Bifoga en bild, dra in den hit eller klistra in med Ctrl + V. Fråga sedan om den."}
+            self.text.insert_with_tags_by_name(self.text.get_end_iter(), intro[self.mode], "note")
+            return
+        for turn in self.turns[self.mode]:
+            self.show_turn(turn["role"], turn["content"], bool(turn.get("images")))
+
+    def show_turn(self, role, content, picture=False):
+        end = self.text.get_end_iter()
+        if self.text.get_char_count():
+            self.text.insert(end, "\n")
+        self.text.insert_with_tags_by_name(self.text.get_end_iter(), "Du\n" if role == "user" else "AI\n", "who")
+        if picture:
+            self.text.insert_with_tags_by_name(self.text.get_end_iter(), "[bild]\n", "note")
+        for code, piece in ai.blocks(content):
+            tags = ["code"] if code else (["you"] if role == "user" else [])
+            self.text.insert_with_tags_by_name(self.text.get_end_iter(), piece + "\n", *tags)
+
+    def scroll_down(self):
+        adj = self.scroller.get_vadjustment()
+        adj.set_value(adj.get_upper())
+        return False
+
+    def send(self):
+        if self.busy:
+            self.stop.set()
+            return
+        question = self.entry.get_buffer().get_property("text").strip()
+        if not question and not self.picture:
+            return
+        if not self.ready:
+            self.status.set_text("Lokal AI startar fortfarande …")
+            return
+        if self.offer.get_visible():
+            self.status.set_text("Hämta modellen först.")
+            return
+        if self.mode == "bild" and not self.picture and not any(t.get("images") for t in self.turns["bild"]):
+            self.status.set_text("Bifoga en bild först.")
+            return
+        mode, name = self.mode, self.model()
+        try:
+            turn = ai.message(mode, question or "Beskriv bilden.", [self.picture] if self.picture else [])
+        except OSError as err:
+            message(self, str(err))
+            return
+        if not self.turns[mode]:
+            self.text.set_text("")
+        self.turns[mode].append(turn)
+        self.show_turn("user", turn["content"], "images" in turn)
+        self.entry.get_buffer().set_text("")
+        self.set_picture(None)
+        self.text.insert_with_tags_by_name(self.text.get_end_iter(), "\nAI\n", "who")
+        start = self.text.get_end_iter().get_offset()
+        self.busy = True
+        self.stop.clear()
+        self.send_button.set_label("Stoppa")
+        self.status.set_text(f"{name} svarar …")
+        history = ai.conversation(mode, list(self.turns[mode]))
+
+        def piece(text):
+            GLib.idle_add(self.stream, mode, text)
+
+        def done(answer):
+            self.finish(mode, start, answer)
+
+        def failed(err):
+            self.finish(mode, start, "")
+            self.status.set_text(str(err))
+        run_async(lambda: self.client.chat(name, history, piece, self.stop.is_set), done, failed)
+        GLib.idle_add(self.scroll_down)
+
+    def stream(self, mode, text):
+        if mode == self.mode and self.busy:
+            self.text.insert(self.text.get_end_iter(), text)
+            GLib.idle_add(self.scroll_down)
+        return False
+
+    def finish(self, mode, start, answer):
+        self.busy = False
+        self.send_button.set_label("Skicka")
+        if answer:
+            self.turns[mode].append({"role": "assistant", "content": answer})
+            self.status.set_text("Lokalt på den här datorn")
+            if TRANSCRIPT:
+                with open(TRANSCRIPT, "a", encoding="utf-8") as out:
+                    out.write(f"{mode}\t{answer!r}\n")
+        elif self.turns[mode] and self.turns[mode][-1]["role"] == "user":
+            self.turns[mode].pop()  # Nothing came back: let the question be asked again.
+        if mode == self.mode:
+            self.render()
+            GLib.idle_add(self.scroll_down)
+
+    def clear(self):
+        if not self.busy:
+            self.turns[self.mode] = []
+            self.set_picture(None)
+            self.render()
+
+    # ------------------------------------------------------------------ pictures
+    def set_picture(self, path):
+        self.picture = path
+        self.chip.set_visible(bool(path))
+        if path:
+            self.chip.set_label(Path(path).name + "  ×")
+
+    def choose_picture(self):
+        picker = Gtk.FileChooserNative(title="Välj bild", transient_for=self, action=Gtk.FileChooserAction.OPEN)
+        images = Gtk.FileFilter()
+        images.set_name("Bilder")
+        for mime in PICTURES:
+            images.add_mime_type(mime)
+        picker.add_filter(images)
+        if picker.run() == Gtk.ResponseType.ACCEPT and picker.get_filename():
+            if self.mode != "bild":
+                self.switch("bild")
+            self.set_picture(picker.get_filename())
+        picker.destroy()
+
+    def dropped(self, _widget, _context, _x, _y, data, _info, _time):
+        for uri in data.get_uris():
+            path = Gio.File.new_for_uri(uri).get_path()
+            if path and Gio.content_type_guess(path, None)[0] in PICTURES:
+                self.switch("bild")
+                self.set_picture(path)
+                return
+
+    def paste_picture(self):
+        clipboard = Gtk.Clipboard.get(Gdk.SELECTION_CLIPBOARD)
+        if not clipboard.wait_is_image_available():
+            return False
+        image = clipboard.wait_for_image()
+        fd, path = tempfile.mkstemp(prefix="klart-ai-", suffix=".png")
+        os.close(fd)
+        image.savev(path, "png", [], [])
+        self.switch("bild")
+        self.set_picture(path)
+        return True
+
+    # ------------------------------------------------------------------ keys
+    def key(self, _view, event):
+        state = event.state & Gtk.accelerator_get_default_mod_mask()
+        if event.keyval in (Gdk.KEY_Return, Gdk.KEY_KP_Enter) and not state & Gdk.ModifierType.SHIFT_MASK:
+            self.send()
+            return True
+        if state == Gdk.ModifierType.CONTROL_MASK and Gdk.keyval_to_lower(event.keyval) == Gdk.KEY_v:
+            return self.paste_picture()
+        return False
+
+    def window_key(self, _window, event):
+        state = event.state & Gtk.accelerator_get_default_mod_mask()
+        key = Gdk.keyval_to_lower(event.keyval)
+        if key == Gdk.KEY_Escape and self.busy:
+            self.stop.set()
+        elif state == Gdk.ModifierType.CONTROL_MASK and key == Gdk.KEY_n:
+            self.clear()
+        elif state == Gdk.ModifierType.CONTROL_MASK and key == Gdk.KEY_o:
+            self.choose_picture()
+        elif state == Gdk.ModifierType.CONTROL_MASK and key in (Gdk.KEY_1, Gdk.KEY_2, Gdk.KEY_3):
+            self.switch(list(ai.MODES)[key - Gdk.KEY_1])
+        else:
+            return False
+        return True
+
+
+class App(Gtk.Application):
+    def __init__(self):
+        super().__init__(application_id="se.klart.AI", flags=Gio.ApplicationFlags.HANDLES_COMMAND_LINE)
+
+    def do_startup(self):
+        Gtk.Application.do_startup(self)
+        Gtk.StyleContext.add_provider_for_screen(Gdk.Screen.get_default(), CSS, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
+        style()
+
+    def do_command_line(self, line):
+        args = line.get_arguments()[1:]
+        win = self.get_active_window() or Window(self)
+        if args and args[0] in ai.MODES:
+            win.switch(args[0])
+        win.present()
+        return 0
+
+
+if __name__ == "__main__":
+    sys.exit(App().run(sys.argv))

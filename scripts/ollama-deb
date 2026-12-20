@@ -1,0 +1,210 @@
+#!/usr/bin/python3
+"""Build klart-ollama: Ollama's own Linux release, without the GPU vendor libraries.
+
+The official tarball is 1.4 GB, almost all of it CUDA, ROCm and MLX. KLART targets ordinary
+and older computers, so the package keeps the program and the CPU (and Vulkan, if present)
+backends. The download is checked against the release's sha256sum.txt before anything is
+unpacked. Ollama listens on 127.0.0.1 only and starts when the AI window asks for it.
+"""
+from pathlib import Path
+import argparse
+import hashlib
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tarfile
+import tempfile
+import urllib.request
+
+ROOT = Path(__file__).resolve().parents[1]
+ASSET = "ollama-linux-amd64.tar.zst"
+RELEASES = "https://github.com/ollama/ollama/releases/download"
+PREFIX = "usr/lib/klart-ollama"
+LIMIT = 450 * 1024 * 1024  # The ISO must stay small. Fail loudly if Ollama grows.
+GPU_VENDOR = re.compile(r"^(cuda|rocm|hip|mlx|jetpack)", re.IGNORECASE)
+
+SERVICE = """[Unit]
+Description=Ollama, lokal AI i KLART OS
+Documentation=https://github.com/ollama/ollama
+
+[Service]
+ExecStart=/usr/bin/ollama serve
+# Only this computer can reach it. Models are kept in ~/.ollama.
+Environment=OLLAMA_HOST=127.0.0.1:11434
+Environment=OLLAMA_KEEP_ALIVE=5m
+Environment=OLLAMA_NUM_PARALLEL=1
+Environment=OLLAMA_MAX_LOADED_MODELS=1
+Nice=5
+Restart=on-failure
+
+[Install]
+WantedBy=default.target
+"""
+
+COPYRIGHT = """Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/
+Upstream-Name: Ollama
+Source: https://github.com/ollama/ollama
+
+Files: *
+Copyright: Ollama
+License: MIT
+Comment: Ollama bundles ggml and llama.cpp by the ggml authors, also under the MIT license.
+ KLART OS repackages the official release {version} without its CUDA, ROCm and MLX
+ libraries. Nothing else is changed.
+
+License: MIT
+ Permission is hereby granted, free of charge, to any person obtaining a copy of this
+ software and associated documentation files (the "Software"), to deal in the Software
+ without restriction, including without limitation the rights to use, copy, modify, merge,
+ publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons
+ to whom the Software is furnished to do so, subject to the following conditions:
+ .
+ The above copyright notice and this permission notice shall be included in all copies or
+ substantial portions of the Software.
+ .
+ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED,
+ INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR
+ PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE
+ FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR
+ OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
+ DEALINGS IN THE SOFTWARE.
+"""
+
+
+def pinned():
+    """packaging/OLLAMA holds the one version KLART ships, such as v0.40.21."""
+    version = (ROOT / "packaging/OLLAMA").read_text().strip()
+    if not re.fullmatch(r"v\d+\.\d+\.\d+", version):
+        raise ValueError(f"Bad Ollama version {version!r}")
+    return version
+
+
+def expected_digest(sums, name=ASSET):
+    for line in sums.splitlines():
+        parts = line.split()
+        if len(parts) == 2 and parts[1].lstrip("*").lstrip("./") == name and re.fullmatch(r"[0-9a-f]{64}", parts[0]):
+            return parts[0]
+    raise ValueError(f"{name} is not in sha256sum.txt")
+
+
+def keep(member):
+    """bin/ollama and lib/ollama, minus the GPU vendor libraries."""
+    parts = Path(member).parts
+    parts = parts[1:] if parts and parts[0] == "." else parts
+    if not parts:
+        return False
+    if parts[0] == "bin":
+        return parts[1:] == ("ollama",) or len(parts) == 1
+    if parts[:2] == ("lib", "ollama"):
+        return not any(GPU_VENDOR.match(part) for part in parts[2:])
+    return parts == ("lib",)
+
+
+def fetch(url, dest):
+    with urllib.request.urlopen(url, timeout=120) as response, open(dest, "wb") as out:
+        shutil.copyfileobj(response, out, 1 << 20)
+
+
+def download(version, cache):
+    cache.mkdir(parents=True, exist_ok=True)
+    sums = (cache / f"sha256sum-{version}.txt")
+    if not sums.exists():
+        fetch(f"{RELEASES}/{version}/sha256sum.txt", sums)
+    digest = expected_digest(sums.read_text())
+    archive = cache / f"{version}-{ASSET}"
+    if archive.exists() and sha256(archive) == digest:
+        return archive
+    fetch(f"{RELEASES}/{version}/{ASSET}", archive)
+    found = sha256(archive)
+    if found != digest:
+        archive.unlink()
+        raise ValueError(f"SHA256 mismatch for {ASSET}: {found} != {digest}")
+    return archive
+
+
+def sha256(path):
+    h = hashlib.sha256()
+    with open(path, "rb") as f:
+        for block in iter(lambda: f.read(1 << 20), b""):
+            h.update(block)
+    return h.hexdigest()
+
+
+def unpack(archive, dest):
+    """zstd to tar on the fly, then only the kept members, never outside dest."""
+    zstd = subprocess.Popen(["zstd", "-dc", str(archive)], stdout=subprocess.PIPE)
+    with tarfile.open(fileobj=zstd.stdout, mode="r|") as tar:
+        for member in tar:
+            if keep(member.name) and (member.isfile() or member.issym() or member.isdir()):
+                tar.extract(member, dest, filter="data")
+    if zstd.wait():
+        raise RuntimeError("zstd failed")
+
+
+def build(version, out, archive):
+    out.mkdir(parents=True, exist_ok=True)
+    debversion = version.lstrip("v") + "-1klart"
+    deb = out / f"klart-ollama_{debversion}_amd64.deb"
+    with tempfile.TemporaryDirectory() as tmp:
+        root = Path(tmp) / "root"
+        target = root / PREFIX
+        target.mkdir(parents=True)
+        unpack(archive, target)
+        binary = target / "bin/ollama"
+        if not binary.is_file():
+            raise RuntimeError("bin/ollama is missing from the release")
+        binary.chmod(0o755)
+        files = [p for p in target.rglob("*") if p.is_file() and not p.is_symlink()]
+        size = sum(p.stat().st_size for p in files)
+        for p in sorted(files, key=lambda p: -p.stat().st_size)[:12]:
+            print(f"OLLAMA {p.stat().st_size // 1024:>8} KiB  {p.relative_to(target)}")
+        print(f"OLLAMA total {size // (1024 * 1024)} MiB in {len(files)} files")
+        if size > LIMIT:
+            raise RuntimeError(f"klart-ollama would be {size >> 20} MiB, over the {LIMIT >> 20} MiB limit")
+        (root / "usr/bin").mkdir(parents=True)
+        os.symlink(f"/{PREFIX}/bin/ollama", root / "usr/bin/ollama")
+        unit = root / "usr/lib/systemd/user/ollama.service"
+        unit.parent.mkdir(parents=True)
+        unit.write_text(SERVICE)
+        doc = root / "usr/share/doc/klart-ollama"
+        doc.mkdir(parents=True)
+        (doc / "copyright").write_text(COPYRIGHT.format(version=version))
+        vulkan = any("vulkan" in p.name.lower() for p in files)
+        depends = "libc6, libgcc-s1, libstdc++6" + (", libvulkan1" if vulkan else "")
+        meta = root / "DEBIAN"
+        meta.mkdir()
+        (meta / "control").write_text(f"""Package: klart-ollama
+Version: {debversion}
+Section: utils
+Priority: optional
+Architecture: amd64
+Maintainer: KLART OS <noreply@anthropic.com>
+Installed-Size: {size // 1024}
+Depends: {depends}
+Homepage: https://ollama.com
+Description: Ollama for KLART OS, CPU and Vulkan only
+ Runs language and vision models on this computer. Repackaged from the official
+ release {version} without the CUDA, ROCm and MLX libraries.
+""")
+        for path in root.rglob("*"):
+            if not path.is_symlink():
+                path.chmod(0o755 if path.is_dir() or os.access(path, os.X_OK) else 0o644)
+        subprocess.run(["dpkg-deb", "--build", "--root-owner-group", "-Zxz", str(root), str(deb)], check=True)
+    print(f"OLLAMA package {deb.name} {deb.stat().st_size >> 20} MiB")
+    return deb
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--out", type=Path, required=True)
+    parser.add_argument("--cache", type=Path, default=Path.home() / ".cache/klart-ollama")
+    args = parser.parse_args(argv)
+    version = pinned()
+    build(version, args.out, download(version, args.cache))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

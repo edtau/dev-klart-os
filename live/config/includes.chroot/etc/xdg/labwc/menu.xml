@@ -7,6 +7,7 @@
     <item label="Terminal"><action name="Execute" command="klart terminal"/></item>
     <item label="Anteckningar"><action name="Execute" command="klart notes"/></item>
     <item label="Snabbanteckning"><action name="Execute" command="klart scratch"/></item>
+    <item label="AI"><action name="Execute" command="klart ai"/></item>
     <item label="Inställningar"><action name="Execute" command="klart settings"/></item>
     <separator/>
     <item label="Nätverk"><action name="Execute" command="nm-connection-editor"/></item>

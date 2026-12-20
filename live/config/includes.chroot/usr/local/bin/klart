@@ -22,6 +22,7 @@ CORE = {
     "Terminal": ("klart", "terminal"),
     "Anteckningar" + SEP + "Zim": ("klart", "notes"),
     "Snabbanteckning": ("klart", "scratch"),
+    "AI" + SEP + "skriva, kod och bilder": ("klart", "ai"),
     "Writer" + SEP + "dokument": ("klart", "writer"),
     "Calc" + SEP + "kalkylblad": ("klart", "calc"),
     "Impress" + SEP + "presentation": ("klart", "impress"),
@@ -251,13 +252,15 @@ def main(action, *rest):
         except ImportError:
             args = ["-c", "1c2226"]
         return subprocess.call(["swaylock", *args])
-    if action in ("terminal", "notes", "writer", "calc", "impress", "search"):
+    if action in ("terminal", "notes", "writer", "calc", "impress", "search", "ai"):
         # Picture the window in use while nothing covers it yet, for Alt + Tab.
         shelf("capture")
     if action == "terminal":
         os.execvp("foot", ["foot"])
     if action in ("scratch", "notes", "writer", "calc", "impress", "search"):
         sys.path.insert(0, "/usr/share/klart")
+    if action == "ai":
+        return subprocess.call(["/usr/bin/python3", "-B", "/usr/share/klart/aiwindow.py", *rest[:1]])
     if action == "scratch":
         program_style("scratch")
         return scratch()
@@ -297,6 +300,6 @@ if __name__ == "__main__":
         # Letters only, so a test can type it on any keyboard layout.
         seconds = [a for a in sys.argv[2:3] if a.isdigit()]
         os.execv("/usr/bin/klart-matning", ["klart-matning", *seconds])
-    if sys.argv[1:2] == ["files"] and len(sys.argv) == 3:
-        sys.exit(main("files", sys.argv[2]))
+    if sys.argv[1:2] in (["files"], ["ai"]) and len(sys.argv) == 3:
+        sys.exit(main(sys.argv[1], sys.argv[2]))
     sys.exit(main(sys.argv[1] if len(sys.argv) == 2 else "search"))

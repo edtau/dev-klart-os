@@ -1,0 +1,87 @@
+#!/usr/bin/python3
+"""klart-ai: local AI from the terminal. The AI window (Super + A) does the same with buttons.
+
+  klart-ai dator                 what this computer has and which models KLART picks
+  klart-ai fraga TEXT            ask the writing model
+  klart-ai fraga --kod TEXT      ask the code model
+  klart-ai fraga --bild FIL TEXT ask about a picture
+  klart-ai hamta [skriva|kod]    download the recommended model
+  klart-ai hf ORD                GGUF models on Hugging Face that fit this computer
+"""
+import os
+from pathlib import Path
+import sys
+
+sys.path.insert(0, os.environ.get("KLART_SHARE", "/usr/share/klart"))
+import ai  # noqa: E402
+
+
+def preferences():
+    try:
+        from model import Preferences
+        base = os.environ.get("XDG_CONFIG_HOME") or str(Path.home() / ".config")
+        return Preferences(Path(base) / "klart/preferences.json").values
+    except Exception:
+        return {}
+
+
+def main(argv, out=print):
+    if not argv or argv[0] in ("-h", "--help", "hjalp"):
+        out(__doc__.strip())
+        return 0 if argv else 2
+    hw = ai.read_hardware()
+    advice = ai.recommend(hw)
+    prefs = preferences()
+    command, rest = argv[0], argv[1:]
+    if command == "dator":
+        out(f"Arbetsminne  {hw.ram_gb:.1f} GB")
+        out(f"Processor    {hw.cpu or 'okänd'}, {hw.cores} kärnor, AVX2 {'ja' if hw.avx2 else 'nej'}")
+        for maker, card, memory in hw.gpus:
+            out(f"Grafik       {maker} ({card})" + (f", {memory:.0f} GB" if memory else ""))
+        out(f"Ledigt       {hw.free_gb:.0f} GB")
+        out(f"Nivå         {advice.tier}")
+        out(f"Skriva, bild {advice.text} ({ai.size_text(ai.SIZES[advice.text])})")
+        out(f"Kod          {advice.code} ({ai.size_text(ai.SIZES[advice.code])})")
+        for note in advice.notes:
+            out(note)
+        return 0
+    client = ai.Ollama()
+    try:
+        if command == "hf":
+            import hf
+            for item in hf.search(" ".join(rest), hw.ram_gb):
+                out(f"{item['name']}  {ai.size_text(item['size_gb'])}")
+            return 0
+        ai.start(client)
+        if command == "hamta":
+            mode = "kod" if rest[:1] == ["kod"] else "skriva"
+            name = ai.model_for(mode, prefs, advice)
+            ai_progress = lambda done, total, status: print(
+                f"\r{status} {done * 100 // total if total else 0} %", end="", file=sys.stderr)
+            client.pull(name, ai_progress)
+            print(file=sys.stderr)
+            out(name)
+            return 0
+        if command == "fraga":
+            mode, images = "skriva", []
+            if rest[:1] == ["--kod"]:
+                mode, rest = "kod", rest[1:]
+            elif rest[:1] == ["--bild"] and len(rest) >= 2:
+                mode, images, rest = "bild", [rest[1]], rest[2:]
+            name = ai.model_for(mode, prefs, advice)
+            if not client.has(name):
+                print(f"Hämtar {name} …", file=sys.stderr)
+                client.pull(name)
+            turns = ai.conversation(mode, [ai.message(mode, " ".join(rest), images)])
+            client.chat(name, turns, lambda piece: print(piece, end="", flush=True))
+            print()
+            return 0
+    except ai.Unavailable as err:
+        print(f"klart-ai: {err}", file=sys.stderr)
+        return 1
+    out(__doc__.strip())
+    return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

@@ -1,0 +1,121 @@
+"""Inställningar → AI: what this computer has, which models KLART picks, and the downloads."""
+# widgets first: it selects GTK 3 before gi loads it.
+from widgets import P, add, box, button, label, launch, message, run_async
+from gi.repository import Gtk, GLib
+import ai
+
+AUTO = "auto"
+
+
+def note(page, text):
+    item = add(page.content, label(text, "small"))
+    item.set_line_wrap(True)
+    item.set_max_width_chars(52)
+    return item
+
+
+def fill(page):
+    """page is the Settings tab. Rows are built now; model state arrives when Ollama answers."""
+    hw = ai.read_hardware()
+    advice = ai.recommend(hw)
+    client = ai.Ollama()
+    note(page, "Allt körs på den här datorn. Ingenting skickas till internet, utom när du hämtar en modell.")
+    page.row("Öppna AI", button("Öppna · Super+A", lambda: launch(page.win, "klart", "ai")))
+
+    add(page.content, label("Den här datorn", "section"))
+    page.row("Arbetsminne", label(f"{hw.ram_gb:.1f} GB".replace(".", ",")))
+    page.row("Processor", label(f"{hw.cores} kärnor" + ("" if hw.avx2 else " · utan AVX2"), "small"))
+    for maker, card, memory in hw.gpus:
+        page.row("Grafik", label(maker + (f" · {memory:.0f} GB" if memory else ""), "small"))
+    page.row("Ledigt utrymme", label(ai.size_text(hw.free_gb)))
+    page.row("Nivå", label(advice.tier, "accent"))
+    for text in advice.notes:
+        note(page, text)
+    if ai.live_session():
+        note(page, "Livesystem: modeller hamnar i arbetsminnet och försvinner vid omstart.")
+
+    add(page.content, label("Modeller", "section"))
+    states = {}
+    for mode, key, title in (("skriva", "ai_text", "Skriva och bilder"), ("kod", "ai_code", "Kod")):
+        choice = Gtk.ComboBoxText()
+        choice.get_accessible().set_name("Modell för " + title)
+        recommended = advice.text if mode == "skriva" else advice.code
+        choice.append(AUTO, f"{recommended} · rekommenderad")
+        family = "qwen2.5-coder" if mode == "kod" else "qwen3.5"
+        for name, size in ai.SIZES.items():
+            if name.startswith(family + ":") and name != recommended:
+                choice.append(name, f"{name} · {ai.size_text(size)}")
+        current = P[key]
+        if current and current != recommended and not choice.set_active_id(current):
+            choice.append(current, current)
+        choice.set_active_id(current if current and current != recommended else AUTO)
+        choice.connect("changed", lambda c, k=key: change(page, k, c.get_active_id()))
+        page.row(title, choice)
+        state = states[mode] = add(page.content, box(space=8))
+        state.text = add(state, label("Kontrollerar …", "small"), True)
+        state.action = add(state, button("Hämta", lambda m=mode: download(page, client, m, states)))
+        state.action.hide()
+        state.bar = add(state, Gtk.ProgressBar(valign=Gtk.Align.CENTER))
+        state.bar.set_size_request(120, -1)
+
+    add(page.content, label("Hämtade modeller", "section"))
+    page.downloaded = add(page.content, box(True, space=4))
+    note(page, "Modellerna sparas i ~/.ollama. Svaren stannar på datorn.")
+    page.content.show_all()
+    for state in states.values():
+        state.action.hide()
+        state.bar.hide()
+    run_async(lambda: (ai.start(client), client.models())[1],
+              lambda models: show(page, client, states, models),
+              lambda err: [s.text.set_text(str(err)) for s in states.values()])
+
+
+def change(page, key, value):
+    page.win.app.change(**{key: "" if value == AUTO else value})
+
+
+def show(page, client, states, models):
+    if page.current != "AI":
+        return
+    advice = ai.recommend(ai.read_hardware())
+    have = {name for name, _ in models}
+    for mode, state in states.items():
+        name = ai.model_for(mode, P, advice)
+        if name in have or name + ":latest" in have:
+            state.text.set_text(f"{name} är hämtad")
+            state.action.hide()
+        else:
+            size = ai.SIZES.get(name)
+            state.text.set_text(f"{name} är inte hämtad" + (f" · {ai.size_text(size)}" if size else ""))
+            state.action.show()
+    for old in page.downloaded.get_children():
+        old.destroy()
+    if not models:
+        add(page.downloaded, label("Inga ännu", "small"))
+    for name, size in models:
+        row = add(page.downloaded, box(space=10, cls="setting"))
+        add(row, label(name), True)
+        add(row, label(ai.size_text(size / ai.GB), "small"))
+        add(row, button("Ta bort", lambda n=name: remove(page, client, states, n)))
+    page.downloaded.show_all()
+
+
+def download(page, client, mode, states):
+    state = states[mode]
+    name = ai.model_for(mode, P, ai.recommend(ai.read_hardware()))
+    state.action.set_sensitive(False)
+    state.bar.show()
+
+    def progress(done, total, status):
+        GLib.idle_add(state.bar.set_fraction, done / total if total else 0)
+        GLib.idle_add(state.text.set_text, f"Hämtar {name} · {status}")
+    run_async(lambda: (client.pull(name, progress), client.models())[1],
+              lambda models: (state.bar.hide(), state.action.set_sensitive(True), show(page, client, states, models)),
+              lambda err: (state.text.set_text(str(err)), state.action.set_sensitive(True)))
+
+
+def remove(page, client, states, name):
+    if message(page.win, f"Ta bort {name}? Den kan hämtas igen senare.", True):
+        run_async(lambda: (client.delete(name), client.models())[1],
+                  lambda models: show(page, client, states, models),
+                  lambda err: message(page.win, str(err)))

@@ -4,6 +4,7 @@ import shutil
 # widgets first: it selects GTK 3 before gi loads it.
 from widgets import HERE, HOME, P, add, box, button, label, launch, mark, message, scroll, wallpaper
 from gi.repository import Gtk, GLib, GdkPixbuf, Pango
+import aisettings
 import findex
 import wallpapers
 from model import FOLDERS, SCALES, memory_snapshot
@@ -18,6 +19,7 @@ PROGRAMS = (
     ("Film, musik och bilder", (("Pitivi · redigera film", "pitivi"),
                                 ("mpv · spela film och musik", "mpv", "--player-operation-mode=pseudo-gui", "--idle=yes"),
                                 ("Ristretto · bilder", "ristretto"))),
+    ("AI på datorn", (("AI · skriva, kod och bilder", "klart", "ai"),)),
     ("Webb och spel", (("Firefox ESR", "firefox-esr"), ("Spel", "emu", "gtk"))),
 )
 
@@ -37,7 +39,7 @@ class Settings(Gtk.Box):
         add(side, button("Till filer", win.files, side=True))
         add(side, Gtk.Separator())
         self.links = {}
-        for title in ("Skrivbord", "Fönster", "Filer", "Program", "Bildskärm", "Ljud", "Nätverk", "System"):
+        for title in ("Skrivbord", "Fönster", "Filer", "Program", "AI", "Bildskärm", "Ljud", "Nätverk", "System"):
             self.sections.append(title, title)
             self.links[title] = add(side, button(title, lambda name=title: self.select(name), side=True))
         self.sections.connect("changed", self.pick)
@@ -201,6 +203,8 @@ class Settings(Gtk.Box):
             note.set_line_wrap(True)
             note.set_max_width_chars(46)
             app("Placering och upplösning", "wdisplays")
+        elif title == "AI":
+            aisettings.fill(self)
         elif title == "Ljud":
             app("Volym, in- och utgångar", "pavucontrol")
             app("Bluetooth-enheter", "blueman-manager")
