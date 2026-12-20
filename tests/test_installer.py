@@ -200,6 +200,36 @@ class Launcher(unittest.TestCase):
             K["main"]("install")
         call.assert_called_once_with(["/usr/bin/python3", "-B", "/usr/share/klart/installerapp.py"])
 
+    def test_boot_parts_come_from_the_pool_newest_first(self):
+        import subprocess, tempfile
+        with tempfile.TemporaryDirectory() as tmp:
+            pool = Path(tmp, "pool/main/g")
+            pool.mkdir(parents=True)
+            for name in ("grub2-common_2.12-9_amd64.deb", "grub2-common_2.12-9+deb13u4_amd64.deb",
+                         "grub-pc-bin_2.12-9+deb13u4_amd64.deb", "grub-efi-amd64-bin_2.12-9+deb13u4_amd64.deb",
+                         "grub-efi-amd64-signed_1+2.12_amd64.deb"):
+                Path(pool, name).write_text("")
+            bin_dir = Path(tmp, "bin")
+            bin_dir.mkdir()
+            Path(bin_dir, "dpkg").write_text('#!/bin/sh\necho "$@"\n')
+            Path(bin_dir, "dpkg").chmod(0o755)
+            script = installer.BOOT_PARTS.replace(installer.MEDIUM_IN_TARGET, tmp)
+            env = {"PATH": f"{bin_dir}:/usr/bin:/bin"}
+            out = subprocess.run(["sh", "-c", script], capture_output=True, text=True, env=env, check=True).stdout
+            self.assertIn("grub2-common_2.12-9+deb13u4_amd64.deb", out)
+            self.assertNotIn("grub2-common_2.12-9_amd64.deb", out)
+            self.assertNotIn("signed", out)
+            self.assertIn("--skip-same-version", out)
+            Path(pool, "grub-pc-bin_2.12-9+deb13u4_amd64.deb").unlink()
+            failed = subprocess.run(["sh", "-c", script], capture_output=True, text=True, env=env)
+            self.assertNotEqual(failed.returncode, 0)
+            self.assertIn("grub-pc-bin saknas", failed.stderr)
+
+    def test_live_system_has_no_grub_parts_for_debians_installer(self):
+        listed = (ROOT / "live/config/package-lists/klart.list.chroot").read_text().split()
+        for name in installer.KEEP:
+            self.assertNotIn(name, listed, "Debian's installer fails on BIOS with GRUB parts in the live system")
+
     def test_grub_is_renewed_after_kernel_updates(self):
         hook = ROOT / "live/config/includes.chroot/etc/kernel/postinst.d/zz-klart-grub"
         self.assertTrue(hook.stat().st_mode & 0o111)

@@ -267,7 +267,14 @@ def steps(plan, uefi, medium="/run/live/medium", target=TARGET, remove=(), boot_
     chroot = ["chroot", t]
     locale_line = plan.locale.replace(".UTF-8", ".UTF-8 UTF-8")
     lang_short = plan.locale.split("_")[0]
-    grub = [chroot + ["grub-install", "--target=i386-pc", disk],
+    # The start parts come from the ISO's own package pool, the one Debian's installer uses.
+    # In the live system they would make Debian's installer fail on BIOS computers.
+    grub = [["mkdir", "-p", t + MEDIUM_IN_TARGET],
+            ["mount", "--bind", medium, t + MEDIUM_IN_TARGET],
+            chroot + ["sh", "-c", BOOT_PARTS],
+            ["umount", t + MEDIUM_IN_TARGET],
+            ["rmdir", t + MEDIUM_IN_TARGET],
+            chroot + ["grub-install", "--target=i386-pc", disk],
             chroot + ["grub-install", "--target=x86_64-efi", "--efi-directory=/boot/efi",
                       "--removable", "--no-nvram"]]
     if uefi:
@@ -353,6 +360,19 @@ def percent(line):
 
 # Live-only packages that an installed KLART still needs to start and to take new kernels.
 KEEP = frozenset({"grub-pc-bin", "grub-efi-amd64-bin", "grub2-common", "efibootmgr"})
+MEDIUM_IN_TARGET = "/mnt/klart-medium"
+POOL_DEBS = ("grub2-common", "grub-pc-bin", "grub-efi-amd64-bin", "efibootmgr", "libefiboot1t64", "libefivar1t64")
+# Runs inside the new system. Exactly one .deb of each name, newest first; no network.
+BOOT_PARTS = (
+    "set -e; cd " + MEDIUM_IN_TARGET + "/pool; debs=; "
+    "for name in " + " ".join(POOL_DEBS) + "; do "
+    "deb=$(find . -name \"${name}_*_amd64.deb\" | sed 's/_amd64[.]deb$//' | sort -V | tail -n 1); "
+    "deb=${deb:+${deb}_amd64.deb}; "
+    "if [ -n \"$deb\" ]; then debs=\"$debs $deb\"; fi; done; "
+    "for name in grub2-common grub-pc-bin grub-efi-amd64-bin; do "
+    "case \"$debs\" in *\"/${name}_\"*) ;; *) echo \"$name saknas på skivan\" >&2; exit 1;; esac; done; "
+    "DEBIAN_FRONTEND=noninteractive dpkg -i --skip-same-version $debs"
+)
 
 
 def removable_packages(text, installed):
