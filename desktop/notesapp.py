@@ -57,7 +57,9 @@ class Window(Gtk.ApplicationWindow):
         self.heading = add(editor, Gtk.Entry(has_frame=False))
         mark(self.heading, "pagetitle")
         self.heading.get_accessible().set_name("Sidans namn")
-        self.heading.connect("activate", lambda *_: (self.rename_page(), self.view.grab_focus()))
+        # Enter is handled here, not through "activate": key bindings are skipped by some
+        # input methods and virtual keyboards, the key event always arrives.
+        self.heading.connect("key-press-event", self.heading_key)
         self.heading.connect("focus-out-event", lambda *_: self.rename_page())
         self.meta = add(editor, label("", "small"))
         self.meta.set_margin_start(28)
@@ -276,6 +278,17 @@ class Window(Gtk.ApplicationWindow):
                 self.open(notes.new_page(notes.new_section(self.notebook, name)))
             except (OSError, ValueError) as err:
                 message(self, str(err))
+
+    def heading_key(self, _entry, event):
+        if event.keyval in (Gdk.KEY_Return, Gdk.KEY_KP_Enter, Gdk.KEY_Down):
+            self.rename_page()
+            self.view.grab_focus()
+            return True
+        if event.keyval == Gdk.KEY_Escape and self.page:
+            self.heading.set_text(self.page.stem)
+            self.view.grab_focus()
+            return True
+        return False
 
     def rename_page(self):
         if not self.page or self.heading.get_text() == self.page.stem:
