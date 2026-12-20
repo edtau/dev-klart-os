@@ -1,7 +1,9 @@
 #!/usr/bin/python3
 """Native KLART workspace for Labwc. One user session, multiple independent windows."""
+from datetime import datetime
 import os  # noqa: F401  Tests reach the session environment through ui.os.
 from pathlib import Path
+import shutil
 import subprocess
 import sys
 
@@ -11,6 +13,7 @@ import findex
 import wallpapers
 from explorer import Explorer
 from folder import Folder
+import daylight
 import display
 import switcher  # noqa: F401  Tests read switcher constants through ui.switcher.
 from switcher import Switcher
@@ -21,7 +24,7 @@ from widgets import CSS, HERE, HOME, P, PREFS, mark, message, run_async, style, 
 class Session(Gtk.Application):
     def __init__(self):
         super().__init__(application_id="se.klart.Workspace", flags=Gio.ApplicationFlags.HANDLES_COMMAND_LINE)
-        self.last = self.copied = self.desktop = self.bg = self.indexer = None
+        self.last = self.copied = self.desktop = self.bg = self.indexer = self.sunset = None
         self.transferring = False
 
     def do_startup(self):
@@ -35,6 +38,11 @@ class Session(Gtk.Application):
                              ("forget", lambda _v: self.desktop.forget())):
             item = Gio.SimpleAction.new(name, None)
             item.connect("activate", lambda _a, value, run=action: self.desktop and run(value))
+            self.add_action(item)
+        # Search and the launcher choose light, dark and the reading light through these.
+        for name, key in (("appearance", "appearance"), ("warm", "warm")):
+            item = Gio.SimpleAction.new(name, GLib.VariantType.new("s"))
+            item.connect("activate", lambda _a, value, k=key: self.change(**{k: value.get_string()}))
             self.add_action(item)
         for name, action in (("switch", lambda v: self.desktop.switch(1 if v.get_int32() > 0 else -1)),
                              ("window", lambda v: self.desktop.number(v.get_int32()))):
@@ -101,6 +109,7 @@ class Session(Gtk.Application):
     def do_shutdown(self):
         if self.indexer:
             self.indexer.cancel()
+        self.stop_reading_light()
         if self.bg and self.bg.poll() is None:
             self.bg.terminate()
         Gtk.Application.do_shutdown(self)
@@ -108,9 +117,13 @@ class Session(Gtk.Application):
     def change(self, **updates):
         try:
             PREFS.change(**updates)
-        except OSError as err:
+        except (OSError, ValueError) as err:
             message(self.last, str(err))
             return False
+        if updates.keys() & {"appearance", "light_from", "dark_from"} and "dark" not in updates:
+            self.follow_clock()
+        if self.desktop and updates.keys() & {"warm", "warm_k", "light_from", "dark_from"}:
+            self.reading_light()
         style()
         if "dark" in updates or "app_theme" in updates:
             self.theme_programs()
@@ -136,8 +149,35 @@ class Session(Gtk.Application):
             config = Path(GLib.get_user_config_dir())
             write_gtk_settings(P, config / "gtk-3.0/settings.ini")
             write_ini(config / "geany/geany.conf", lambda text: geany_settings(P, text))
+            # Title bars and menus: Labwc reads ~/.config/labwc before /etc/xdg/labwc.
+            write_ini(config / "labwc/themerc-override", lambda _old: daylight.labwc_theme(P["dark"]))
         except OSError:
             pass  # Programs keep their previous look; the desktop itself is unaffected.
+        if self.desktop and os.environ.get("LABWC_PID"):
+            subprocess.run(["labwc", "--reconfigure"], capture_output=True, timeout=5)
+
+    def follow_clock(self):
+        """Light or dark as the settings and the clock say. Checked every minute."""
+        want = daylight.wants_dark(P, datetime.now())
+        if want != P["dark"]:
+            self.change(dark=want)
+        return True
+
+    def reading_light(self):
+        """Warmer colours in the evening, or all the time. wlsunset sets the screen's gamma."""
+        self.stop_reading_light()
+        command = daylight.reading_light(P)
+        if command and shutil.which(command[0]):
+            self.sunset = subprocess.Popen(command, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+    def stop_reading_light(self):
+        if self.sunset and self.sunset.poll() is None:
+            self.sunset.terminate()
+            try:
+                self.sunset.wait(timeout=2)
+            except subprocess.TimeoutExpired:
+                self.sunset.kill()
+        self.sunset = None
 
     def scale_screens(self, *_):
         """Every screen at its scale, run again when a screen is connected."""
@@ -177,6 +217,10 @@ class Session(Gtk.Application):
                 self.scale_screens()
                 Gdk.Display.get_default().connect("monitor-added", self.scale_screens)
                 self.desktop = Switcher()
+                self.follow_clock()
+                self.theme_programs()
+                self.reading_light()
+                GLib.timeout_add_seconds(60, self.follow_clock)
                 self.start_index()
                 self.hold()
             return 0

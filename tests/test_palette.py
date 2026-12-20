@@ -24,13 +24,12 @@ class Palette(unittest.TestCase):
             self.assertEqual(found["chosen"], colours["sel"], name)
 
     def test_title_bars_and_menus_use_the_palette(self):
-        theme = dict(line.split(": ", 1) for line in (LAB / "themerc-override").read_text().splitlines()
-                     if ": " in line and not line.startswith("#"))
-        allowed = set(palette.LIGHT.values()) | {palette.NAV, palette.FRAME}
-        for key, value in theme.items():
-            if value.startswith("#"):
-                self.assertIn(value, allowed, key)
-        self.assertEqual(theme["window.active.title.bg.color"], palette.NAV)
+        import daylight
+        self.assertEqual((LAB / "themerc-override").read_text(), daylight.labwc_theme(False),
+                         "Regenerate etc/xdg/labwc/themerc-override from daylight.labwc_theme(False)")
+        dark = daylight.labwc_theme(True)
+        self.assertIn(f"menu.items.bg.color: {palette.DARK['paper']}", dark)
+        self.assertIn(f"window.active.title.bg.color: {palette.NAV}", dark)
 
     def test_search_looks_like_the_rest(self):
         light = palette.fuzzel_args(False, "Sök   ", "Program, filer och inställningar")

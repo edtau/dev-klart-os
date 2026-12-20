@@ -1,0 +1,99 @@
+"""Light by day, dark by night, and the reading light."""
+from datetime import datetime
+from pathlib import Path
+import runpy
+import sys
+import unittest
+from unittest.mock import patch
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "desktop"))
+import daylight  # noqa: E402
+
+M = runpy.run_path(str(ROOT / "desktop/model.py"))
+K = runpy.run_path(str(ROOT / "live/config/includes.chroot/usr/local/bin/klart"))
+
+
+def at(clock, day=20):
+    h, m = map(int, clock.split(":"))
+    return datetime(2026, 12, day, h, m)
+
+
+def prefs(**changes):
+    values = dict(M["DEFAULTS"])
+    values.update(changes)
+    return values
+
+
+class Clock(unittest.TestCase):
+    def test_day_and_night(self):
+        for clock, dark in (("06:59", True), ("07:00", False), ("12:00", False), ("18:59", False),
+                            ("19:00", True), ("23:59", True), ("00:00", True)):
+            self.assertEqual(daylight.dark_at(at(clock), "07:00", "19:00"), dark, clock)
+
+    def test_dark_part_of_the_day_and_equal_times(self):
+        # Someone who sleeps by day: dark from 08 to 16.
+        self.assertTrue(daylight.dark_at(at("12:00"), "16:00", "08:00"))
+        self.assertFalse(daylight.dark_at(at("20:00"), "16:00", "08:00"))
+        self.assertFalse(daylight.dark_at(at("20:00"), "07:00", "07:00"))
+
+    def test_choice_wins_over_the_clock(self):
+        self.assertTrue(daylight.wants_dark(prefs(), at("22:00")))
+        self.assertFalse(daylight.wants_dark(prefs(appearance="light"), at("22:00")))
+        self.assertTrue(daylight.wants_dark(prefs(appearance="dark"), at("12:00")))
+
+    def test_next_change_and_what_the_page_says(self):
+        self.assertEqual(daylight.next_change(at("12:10"), "07:00", "19:00"), at("19:00"))
+        self.assertEqual(daylight.next_change(at("22:00"), "07:00", "19:00"), at("07:00", 21))
+        self.assertIsNone(daylight.next_change(at("22:00"), "07:00", "07:00"))
+        self.assertEqual(daylight.describe(prefs(), at("12:10")), "Blir mörkt klockan 19.00.")
+        self.assertEqual(daylight.describe(prefs(), at("22:00")), "Blir ljust klockan 07.00 i morgon.")
+        self.assertEqual(daylight.describe(prefs(appearance="dark"), at("22:00")), "")
+
+
+class ReadingLight(unittest.TestCase):
+    def test_commands(self):
+        self.assertIsNone(daylight.reading_light(prefs(warm="off")))
+        auto = daylight.reading_light(prefs())
+        self.assertEqual(auto, ["wlsunset", "-t", "4000", "-T", "6500", "-S", "07:00", "-s", "19:00", "-d", "1800"])
+        always = daylight.reading_light(prefs(warm="on", warm_k=3400))
+        self.assertEqual(always[:5], ["wlsunset", "-t", "3400", "-T", "3401"])
+
+    def test_settings_accept_only_sensible_values(self):
+        valid = M["valid"]
+        for key, good, bad in (("appearance", "dark", "blue"), ("warm", "on", "yes"), ("light_from", "06:30", "6:30"),
+                               ("dark_from", "23:59", "24:00"), ("warm_k", 4500, 1000)):
+            self.assertTrue(valid(key, good), key)
+            self.assertFalse(valid(key, bad), key)
+
+
+class Search(unittest.TestCase):
+    def test_search_offers_light_dark_and_reading(self):
+        commands = {tuple(c) for c in K["SETTINGS"].values()}
+        for command in (("klart", "appearance", "dark"), ("klart", "appearance", "light"),
+                        ("klart", "appearance", "auto"), ("klart", "warm", "toggle")):
+            self.assertIn(command, commands)
+
+    def test_running_desktop_gets_it_over_dbus(self):
+        calls = []
+        run = lambda cmd, **kw: (calls.append(cmd), type("R", (), {"returncode": 0})())[1]
+        self.assertEqual(K["set_look"]("appearance", "dark", {}, run), 0)
+        self.assertEqual(calls[0][-6:], ["sava{sv}", "appearance", "1", "s", "dark", "0"])
+        K["set_look"]("warm", "toggle", {"warm": "on"}, run)
+        self.assertEqual(calls[1][-2], "auto")
+        K["set_look"]("warm", "toggle", {"warm": "auto"}, run)
+        self.assertEqual(calls[2][-2], "on")
+        self.assertEqual(K["set_look"]("warm", "blue", {}, run), 2)
+
+    def test_without_desktop_it_is_stored(self):
+        import tempfile
+        run = lambda cmd, **kw: type("R", (), {"returncode": 1})()
+        with tempfile.TemporaryDirectory() as tmp, patch.dict("os.environ", {"XDG_CONFIG_HOME": tmp}):
+            sys.path.insert(0, str(ROOT / "desktop"))
+            K["set_look"]("appearance", "dark", {}, run)
+            stored = (Path(tmp) / "klart/preferences.json").read_text()
+        self.assertIn('"appearance": "dark"', stored)
+
+
+if __name__ == "__main__":
+    unittest.main()

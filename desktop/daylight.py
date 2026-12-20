@@ -1,0 +1,99 @@
+"""Light by day, dark by night, and warmer screen colours in the evening. No GTK here.
+
+Appearance "auto" switches KLART between light and dark at two clock times. The reading
+light (wlsunset) lowers the colour temperature: "auto" from the dark time until the light
+time, "on" all the time. Labwc's title bars and menus follow through a themerc-override
+in ~/.config/labwc, which Labwc reads before the system one.
+"""
+from datetime import datetime, timedelta
+
+import palette
+
+DAY_K = 6500  # wlsunset's neutral daylight.
+FADE = 1800   # Seconds the reading light takes to come and go.
+
+
+def minutes(clock):
+    hours, mins = clock.split(":")
+    return int(hours) * 60 + int(mins)
+
+
+def dark_at(now, light_from, dark_from):
+    """Dark between dark_from and light_from, also across midnight. Equal times: never dark."""
+    t, light, dark = now.hour * 60 + now.minute, minutes(light_from), minutes(dark_from)
+    if light == dark:
+        return False
+    if dark > light:
+        return not light <= t < dark
+    return dark <= t < light
+
+
+def wants_dark(prefs, now):
+    if prefs["appearance"] == "auto":
+        return dark_at(now, prefs["light_from"], prefs["dark_from"])
+    return prefs["appearance"] == "dark"
+
+
+def next_change(now, light_from, dark_from):
+    """The next moment the auto appearance flips, for the settings page."""
+    for minute in range(1, 24 * 60 + 1):
+        later = (now + timedelta(minutes=minute)).replace(second=0, microsecond=0)
+        if dark_at(later, light_from, dark_from) != dark_at(now, light_from, dark_from):
+            return later
+    return None
+
+
+def reading_light(prefs):
+    """The wlsunset command for the reading light, or None when it is off.
+
+    wlsunset needs a lower night than day temperature; "on" sets them one kelvin apart,
+    which keeps the screen warm all day and night.
+    """
+    warm, kelvin = prefs["warm"], prefs["warm_k"]
+    if warm == "off":
+        return None
+    if warm == "on":
+        return ["wlsunset", "-t", str(kelvin), "-T", str(kelvin + 1), "-S", prefs["light_from"],
+                "-s", prefs["dark_from"], "-d", "60"]
+    return ["wlsunset", "-t", str(kelvin), "-T", str(DAY_K), "-S", prefs["light_from"],
+            "-s", prefs["dark_from"], "-d", str(FADE)]
+
+
+def labwc_theme(dark):
+    """Title bars and menus in KLART's colours. The light one is also the system file."""
+    c = palette.colors(dark)
+    frame = palette.FRAME if not dark else c["line"]
+    return f"""# KLART: generated from desktop/palette.py ({'dark' if dark else 'light'}).
+border.width: 1
+window.titlebar.padding.height: 7
+window.active.border.color: {palette.NAV}
+window.inactive.border.color: {frame}
+window.active.title.bg.color: {palette.NAV}
+window.inactive.title.bg.color: {c['tabs']}
+window.active.label.text.color: #ffffff
+window.inactive.label.text.color: {c['muted']}
+window.active.button.unpressed.image.color: #ffffff
+window.inactive.button.unpressed.image.color: {c['muted']}
+menu.border.color: {frame}
+menu.items.bg.color: {c['paper']}
+menu.items.text.color: {c['ink']}
+menu.items.active.bg.color: {c['sel']}
+menu.items.active.text.color: {c['ink']}
+menu.items.padding.x: 14
+menu.items.padding.y: 7
+menu.separator.color: {c['line']}
+osd.bg.color: {palette.NAV}
+osd.label.text.color: #ffffff
+"""
+
+
+def describe(prefs, now):
+    """One line for the settings page: what happens next."""
+    if prefs["appearance"] != "auto":
+        return ""
+    when = next_change(now, prefs["light_from"], prefs["dark_from"])
+    if when is None:
+        return "Samma tid för ljust och mörkt: KLART är ljust hela dygnet."
+    to = "ljust" if wants_dark(prefs, now) else "mörkt"
+    day = "" if when.date() == now.date() else " i morgon"
+    return f"Blir {to} klockan {when:%H.%M}{day}."

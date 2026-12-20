@@ -15,7 +15,7 @@ CONF = ("etc/profile.d/klart.sh", "etc/xdg/labwc/autostart",
         "etc/xdg/labwc/themerc-override", "etc/xdg/labwc/menu.xml", "etc/xdg/labwc/rc.xml",
         "etc/fonts/conf.d/60-klart.conf")
 ASSETS = ("ui.py", "widgets.py", "folder.py", "settingspage.py", "explorer.py", "switcher.py", "windows.py",
-          "display.py", "thumbs.py", "palette.py", "foot.ini", "trash.py", "trashpage.py", "notes.py", "notesapp.py", "ai.py", "hf.py", "aiwindow.py", "aisettings.py",
+          "display.py", "thumbs.py", "palette.py", "foot.ini", "trash.py", "trashpage.py", "notes.py", "notesapp.py", "daylight.py", "ai.py", "hf.py", "aiwindow.py", "aisettings.py",
           "model.py", "findex.py", "retro.py", "wallpapers.py", "matning.py", "klart.css", "gryning.png",
           "kvall.jpg", "natt.jpg", "fjall.jpg")
 THEMES = {f"usr/share/themes/KLART/gtk-3.0/{name}": name
@@ -31,7 +31,7 @@ DEPENDS = ("hunspell-sv, firefox-esr-l10n-sv-se, ristretto, mpv, bluez, blueman,
            "cups, cups-filters, system-config-printer, dpkg-repack, gpg, "
            "libreoffice-writer, libreoffice-calc, libreoffice-impress, libreoffice-l10n-sv, libreoffice-gtk3, libreoffice-style-sifr, "
            "gir1.2-gtklayershell-0.1, gir1.2-libxfce4windowing-0.0, adwaita-icon-theme, wdisplays, wlr-randr, gvfs, "
-           "fonts-inter, fonts-jetbrains-mono, geany, mypaint, pencil2d, pitivi, udisks2, "
+           "fonts-inter, fonts-jetbrains-mono, geany, mypaint, wlsunset, pencil2d, pitivi, udisks2, "
            "qt5-gtk-platformtheme, qtwayland5, libqt5svg5, librsvg2-common, "
            "firefox-esr, labwc, foot, fuzzel, swaybg, swaylock, python3, python3-gi, "
            "gir1.2-gtk-3.0, gir1.2-gtk-4.0, gir1.2-adw-1, webp-pixbuf-loader, xdg-utils, xdg-user-dirs, network-manager, network-manager-gnome, "

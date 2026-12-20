@@ -32,6 +32,7 @@ python3 -B tests/gui_scratch.py
 kill "$backdrop"
 mkdir -p "$HOME"/Dokument/{Ekonomi,Manus,Resor} "$HOME"/Projekt/{Design,Källkod,Tester}
 echo 'KLART OS' > "$HOME/Projekt/Planering.txt"
+mkdir -p "$HOME/.config/klart" && echo '{"appearance": "light"}' > "$HOME/.config/klart/preferences.json"  # Same photos day and night.
 (cd "$HOME" && exec klart desktop) >evidence/session.log 2>&1 &
 sleep 1
 klart files

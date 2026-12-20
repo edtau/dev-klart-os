@@ -49,6 +49,8 @@ Använd Ctrl eller Skift när du klickar för att välja flera objekt. Kopiering
 
 Inställningarna sparas i `~/.config/klart/preferences.json` eller under `$XDG_CONFIG_HOME`. En egen bakgrund kan vara PNG, JPEG eller WebP. Välj den under **Inställningar → Skrivbord → Välj bild …** eller högerklicka på bilden i Utforskaren och välj **Använd som bakgrund**. KLART kopierar bilden till `~/.local/share/klart/bakgrund`, så originalet kan flyttas eller tas bort. Bara den aktuella kopian sparas. Välj **Återställ** för att gå tillbaka till Gryning. De medföljande bakgrunderna Kväll, Natt och Fjäll är ritade av `scripts/make-wallpapers` och fria att använda. Ändringar i live-läge är tillfälliga.
 
+**Ljust och mörkt** väljs under **Inställningar → Skrivbord**: efter klockan (standard, ljust 07.00 och mörkt 19.00), alltid ljust eller alltid mörkt. Skrivbordet, sökningen, menyerna, fönsterlisterna och KLART:s egna program byter direkt. Andra program byter när de startas om. **Läsläge** tonar skärmen varmare med wlsunset, när det är mörkt eller hela tiden, i fyra styrkor. Super + Mellanslag har **Mörkt läge**, **Ljust läge**, **Ljust och mörkt efter klockan** och **Läsläge**, som slår på eller av. Samma sak finns som `klart appearance auto|light|dark` och `klart warm on|off|auto|toggle`.
+
 ![Mörkt läge i KLART](prov/14/dark.jpg)
 
 ## 3. Byta fönster

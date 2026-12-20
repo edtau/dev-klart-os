@@ -245,14 +245,16 @@ def check():
     wait(lambda: settings.sidebar.get_mapped() and not settings.quick.get_visible(), "full settings")
     print("PASS compact categories, saved theme toggle and narrow file search")
     settings.select("Skrivbord")
-    controls = [w for row in settings.content.get_children() if isinstance(row, Gtk.Box)
-                for w in row.get_children() if isinstance(w, Gtk.Switch)]
-    dark = next(w for w in controls if w.get_accessible().get_name().startswith("Mörkt"))
-    dark.set_active(True)
+    def look():
+        controls = [w for row in settings.content.get_children() if isinstance(row, Gtk.Box)
+                    for w in row.get_children() if isinstance(w, Gtk.ComboBoxText)]
+        return next(w for w in controls if w.get_accessible().get_name() == "Ljust och mörkt")
+    look().set_active_id("dark")
     wait(lambda: ui.P["dark"], "dark preference")
-    assert model.Preferences(ui.PREFS.path).values["dark"]
+    assert model.Preferences(ui.PREFS.path).values["appearance"] == "dark"
     frame("dark")
-    dark.set_active(False)
+    wait(lambda: look().get_active_id() == "dark", "settings page rebuilt")
+    look().set_active_id("light")
     wait(lambda: not ui.P["dark"], "reset")
     frame("light")
     editor = Mock()

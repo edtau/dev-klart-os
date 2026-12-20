@@ -4,11 +4,13 @@ Ett lokalt Linuxskrivbord för koncentrerat arbete. **Debian 13 (trixie) · amd6
 
 [Whitepaper](docs/WHITEPAPER.md) · [PDF, 12 sidor](docs/KLART_OS_Whitepaper.pdf) · [Checklista](CHECKLIST.md) · [Provprotokoll](docs/TESTPROTOKOLL.md) · [Byggloggar](https://github.com/edtau/dev-klart-os/actions/workflows/live.yml)
 
-## KLART OS 0.5 · Alfa 13
+## KLART OS 0.5 · Alfa 14
 
 **[Hämta ISO från GitHub Releases](https://github.com/edtau/dev-klart-os/releases)** · [Installationstester](https://github.com/edtau/dev-klart-os/actions/workflows/smoke.yml) · [Paketinventering](https://github.com/edtau/dev-klart-os/actions/workflows/inventory.yml) · [Återställning](https://github.com/edtau/dev-klart-os/actions/workflows/recovery-vm.yml)
 
 Logga in på GitHub och öppna körningen för den senaste ändringen på `main`. När den är grön finns förhandsversionen under **Releases**. Hämta båda ISO-delarna och `SHA256SUMS`. Sammanfattningen visar nedladdningslänk, Git-revision och ISO-filens SHA-256. Om bygget pågår, vänta på samma revision. [Bygge 16](docs/prov/16/README.md) är en separat, verifierad referens för 0.5.
+
+**Nytt i Alfa 14** är ljust och mörkt efter klockan och ett läsläge. KLART är ljust från 07.00 och mörkt från 19.00, eller alltid ljust eller mörkt. Allt byter direkt: skrivbordet, sökningen, fönsterlisterna, menyerna, Anteckningar och AI. Läsläget gör skärmen varmare på kvällen eller hela tiden. Båda finns under Inställningar → Skrivbord och i Super + Mellanslag.
 
 **Nytt i Alfa 13** är KLART Anteckningar i stil med OneNote: anteckningsböcker, avsnitt som flikar och sidor, sparade som vanliga Markdown-filer i `~/Anteckningar`. Formatering syns direkt, bockrutor klickas i, listor fortsätter, bilder klistras in och allt sparas medan du skriver. Ctrl + F söker i all text och Super + Mellanslag hittar sidor på namn. Zim är borttaget. Se [Anteckningar](docs/ANTECKNINGAR.md).
 

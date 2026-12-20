@@ -28,6 +28,7 @@ PY
 swaybg -i /usr/share/klart/gryning.png -m fill &
 python3 -B tests/gui_tour.py "$out"
 # The running desktop: background, minimized windows and the file index for search.
+mkdir -p "$HOME/.config/klart" && echo '{"appearance": "light"}' > "$HOME/.config/klart/preferences.json"  # Same photos day and night.
 (cd "$HOME" && exec klart desktop) > "$out/session.log" 2>&1 &
 for _ in $(seq 50); do test -s "$HOME/.cache/klart/filnamn.idx" && break; sleep 0.2; done
 sleep 1

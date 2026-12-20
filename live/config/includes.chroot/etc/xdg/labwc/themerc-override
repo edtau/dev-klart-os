@@ -1,4 +1,4 @@
-# KLART: colours from desktop/palette.py (NAV, FRAME and the light palette).
+# KLART: generated from desktop/palette.py (light).
 border.width: 1
 window.titlebar.padding.height: 7
 window.active.border.color: #304e58

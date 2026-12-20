@@ -1,10 +1,12 @@
 """The settings tab. Every switch writes through Session.change, so all windows follow."""
+from datetime import datetime
 import shutil
 
 # widgets first: it selects GTK 3 before gi loads it.
 from widgets import HERE, HOME, P, add, box, button, label, launch, mark, message, scroll, wallpaper
 from gi.repository import Gtk, GLib, GdkPixbuf, Pango
 import aisettings
+import daylight
 import findex
 import wallpapers
 from model import FOLDERS, SCALES, memory_snapshot
@@ -76,6 +78,19 @@ class Settings(Gtk.Box):
         widget.connect("state-set", lambda s, value: not self.win.app.change(**{key:value}))
         self.row(text, widget)
 
+    def choice(self, text, key, options):
+        """A drop-down for one setting. options: (value, label) pairs."""
+        widget = Gtk.ComboBoxText()
+        widget.get_accessible().set_name(text)
+        for value, title in options:
+            widget.append(str(value), title)
+        widget.set_active_id(str(P[key]))
+        kind = type(P[key])
+        widget.connect("changed", lambda w: self.win.app.change(**{key: kind(w.get_active_id())})
+                       and GLib.idle_add(self.select, self.current))
+        self.row(text, widget)
+        return widget
+
     def select(self, title):
         self.current = title
         self.sections.set_active_id(title)
@@ -122,7 +137,24 @@ class Settings(Gtk.Box):
             self.row("Ursprunglig bakgrund", button("Återställ", lambda: self.background("")))
             self.toggle("Enfärgad bakgrund", "flat")
             section("Utseende")
-            self.toggle("Mörkt läge i KLART", "dark")
+            self.choice("Ljust och mörkt", "appearance",
+                        (("auto", "Efter klockan"), ("light", "Alltid ljust"), ("dark", "Alltid mörkt")))
+            clock = [(f"{h:02d}:{m:02d}", f"{h:02d}.{m:02d}") for h in range(24) for m in (0, 30)]
+            if P["appearance"] == "auto":
+                self.choice("Ljust från", "light_from", clock)
+                self.choice("Mörkt från", "dark_from", clock)
+                when = add(self.content, label(daylight.describe(P, datetime.now()), "small"))
+                when.set_line_wrap(True)
+            section("Läsläge")
+            self.choice("Varmare färger", "warm", (("auto", "När det är mörkt"), ("on", "Alltid"), ("off", "Av")))
+            if P["warm"] != "off":
+                self.choice("Värme", "warm_k", ((5000, "Lätt"), (4500, "Lagom"), (4000, "Varm"), (3400, "Mycket varm")))
+            note = add(self.content, label("Läsläget tonar skärmen gulare så att den blir lugnare för ögonen på "
+                                           "kvällen. KLART:s egna fönster byter mellan ljust och mörkt direkt, "
+                                           "andra program när de startas om.", "small"))
+            note.set_line_wrap(True)
+            note.set_max_width_chars(52)
+            section("Rörelse")
             self.toggle("Animationer i KLART", "motion")
             section("Alt + Tab")
             self.toggle("Visa bilder av fönstren", "thumbs")
@@ -214,7 +246,7 @@ class Settings(Gtk.Box):
             app("Bluetooth-enheter", "blueman-manager")
             app("Skrivare", "system-config-printer")
         else:
-            self.row("KLART OS", label("0.5 · Alfa 13"))
+            self.row("KLART OS", label("0.5 · Alfa 14"))
             self.row("Grundsystem", label(GLib.get_os_info("PRETTY_NAME") or "Linux"))
             self.row("Ledigt i hemkatalogen", label(GLib.format_size(shutil.disk_usage(HOME).free)))
             self.row("KLART-processens minne", button("Mät", self.measure))

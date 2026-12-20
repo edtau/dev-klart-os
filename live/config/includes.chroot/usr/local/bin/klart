@@ -15,7 +15,12 @@ SETTINGS = {
     "Skrivare" + SEP + "inställning": ("system-config-printer",),
     "Hårdvara" + SEP + "inställning": ("foot", "--hold", "klart-hardware"),
     "Diagnostik" + SEP + "inställning": ("foot", "top"),
+    "Mörkt läge" + SEP + "utseende": ("klart", "appearance", "dark"),
+    "Ljust läge" + SEP + "utseende": ("klart", "appearance", "light"),
+    "Ljust och mörkt efter klockan" + SEP + "utseende": ("klart", "appearance", "auto"),
+    "Läsläge" + SEP + "varmare färger, på eller av": ("klart", "warm", "toggle"),
 }
+LOOKS = {"appearance": ("auto", "light", "dark"), "warm": ("auto", "on", "off", "toggle")}
 # KLART's own entries, in the order an empty search shows them.
 CORE = {
     "Utforskaren": ("klart", "files"),
@@ -233,10 +238,29 @@ def shelf(name, run=subprocess.run):
         pass
 
 
+def set_look(key, value, prefs=None, run=subprocess.run):
+    """Light, dark or the reading light. The running desktop applies it at once."""
+    if value not in LOOKS[key]:
+        return 2
+    if value == "toggle":
+        value = "auto" if (prefs or preferences())["warm"] == "on" else "on"
+    done = run(["busctl", "--user", "--timeout=2", "call", "se.klart.Workspace", "/se/klart/Workspace",
+                "org.gtk.Actions", "Activate", "sava{sv}", key, "1", "s", value, "0"],
+               stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=3).returncode == 0
+    if not done:  # No desktop: store it for the next session.
+        from model import Preferences
+        config = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config")
+        Preferences(config / "klart/preferences.json").change(**{key: value})
+    return 0
+
+
 def main(action, *rest):
     if action in ("desktop", "files", "settings", "apps", "trash"):
         extra = list(rest[:1]) if action == "files" else []
         return subprocess.call(["/usr/bin/python3", "-B", "/usr/share/klart/ui.py", action, *extra])
+    if action in LOOKS and len(rest) == 1:
+        sys.path.insert(0, "/usr/share/klart")
+        return set_look(action, rest[0])
     if action == "lock":
         shelf("forget")  # Window pictures never outlive an unlocked session.
         if Path("/run/live/medium").is_dir():
@@ -296,6 +320,6 @@ if __name__ == "__main__":
         # Letters only, so a test can type it on any keyboard layout.
         seconds = [a for a in sys.argv[2:3] if a.isdigit()]
         os.execv("/usr/bin/klart-matning", ["klart-matning", *seconds])
-    if sys.argv[1:2] in (["files"], ["ai"], ["notes"]) and len(sys.argv) == 3:
+    if sys.argv[1:2] in (["files"], ["ai"], ["notes"], ["appearance"], ["warm"]) and len(sys.argv) == 3:
         sys.exit(main(sys.argv[1], sys.argv[2]))
     sys.exit(main(sys.argv[1] if len(sys.argv) == 2 else "search"))

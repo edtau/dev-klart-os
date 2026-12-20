@@ -264,3 +264,13 @@ Provet på en HP Pavilion med 13-tums skärm visade för liten text, en kolumn s
 - [x] Autosparning helt eller inte alls. Ctrl + F söker i all text, Super + Mellanslag hittar sidor och öppnar dem i Anteckningar. `tests/test_notes.py`.
 - [x] Wayland-provet: Super + N, ny sida, lista som fortsätter, bockruta och sparad fil.
 - [ ] Prova med många sidor och stora bilder på riktig dator.
+
+## 25. 0.5 Alfa 14 · Ljust, mörkt och läsläge
+
+- [x] Ljust och mörkt efter klockan (07.00 och 19.00 som standard, går att ändra), alltid ljust eller alltid mörkt. Kontrolleras varje minut. `tests/test_daylight.py`.
+- [x] Fönsterlister och menyer i Labwc följer med via `~/.config/labwc/themerc-override` och `labwc --reconfigure`. Systemfilen är samma ljusa tema, genererat från paletten.
+- [x] Anteckningar och AI byter färger direkt. GTK-inställningar och Geany följer med för program som startas därefter.
+- [x] Läsläge med wlsunset: när det är mörkt, alltid eller av, i fyra styrkor.
+- [x] Super + Mellanslag: Mörkt läge, Ljust läge, Ljust och mörkt efter klockan, Läsläge.
+- [x] Wayland-provet byter till mörkt från sökningen och kontrollerar Anteckningar, GTK-inställningar och Labwc-temat.
+- [ ] Prova läsläget på riktig skärm (HP Pavilion, iMac 27).

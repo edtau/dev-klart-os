@@ -1,6 +1,6 @@
 # Kända begränsningar
 
-Gäller KLART OS 0.5 Alfa 13. Uppdateras med varje utgåva. Det som provas automatiskt står i [testprotokollet](TESTPROTOKOLL.md) och i [checklistan](../CHECKLIST.md).
+Gäller KLART OS 0.5 Alfa 14. Uppdateras med varje utgåva. Det som provas automatiskt står i [testprotokollet](TESTPROTOKOLL.md) och i [checklistan](../CHECKLIST.md).
 
 ## Hårdvara
 
@@ -34,6 +34,8 @@ Gäller KLART OS 0.5 Alfa 13. Uppdateras med varje utgåva. Det som provas autom
 - De minsta AI-modellerna gör fel, särskilt på svenska.
 - Ollama (`klart-ollama`) uppdateras med en ny ISO, inte genom uppdateringskanalen.
 - Utforskaren saknar massomdöpning, som Thunar hade.
+- Ljust och mörkt byter direkt i KLART:s egna program, men program som Firefox, Geany och LibreOffice byter först när de startas om.
+- Läsläget kräver att skärmen tillåter färgjustering (wlr-gamma-control). Det fungerar inte i virtuella maskiner utan riktig grafik.
 - Anteckningar visar Markdown med formatering men utan fri placering som i OneNote. Bilder visas i sidan men kan inte flyttas eller skalas där. Sidor sorteras på namn.
 - Papperskorgen visar filer från hemdisken och från monterade USB-diskar. Filer i papperskorgen på en disk som inte är ansluten visas inte.
 - Bilderna i Alt + Tab visar hela skärmen när fönstret var framme, eftersom Labwc 0.8 inte kan kopiera ett enskilt fönster. Byter du fönster med musen kan bilden vara några minuter gammal.

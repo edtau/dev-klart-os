@@ -79,11 +79,49 @@ def programs():
         print(f"PASS {title}", flush=True)
 
 
+def looks():
+    """Dark and light from search, applied at once to KLART's windows and Labwc's title bars."""
+    config = Path.home() / ".config"
+    sp.Popen(["klart", "notes"])
+    wait_title("Anteckningar", tries=300)
+    light = shot()
+    sp.run(["klart", "appearance", "dark"], check=True, timeout=10)
+    for _ in range(40):
+        theme = config / "labwc/themerc-override"
+        if theme.exists() and "#1c2226" in theme.read_text():
+            break
+        time.sleep(.25)
+    assert "#1c2226" in (config / "labwc/themerc-override").read_text()
+    assert "gtk-application-prefer-dark-theme=true" in (config / "gtk-3.0/settings.ini").read_text()
+    time.sleep(1.5)
+    dark = shot()
+    dark.save("evidence/morkt.png")
+    middle = (dark.width // 2, dark.height // 2)
+    assert sum(dark.getpixel(middle)[:3]) < sum(light.getpixel(middle)[:3]) - 200, (light.getpixel(middle), dark.getpixel(middle))
+    sp.run(["klart", "warm", "on"], check=True, timeout=10)
+    time.sleep(1)
+    prefs = (config / "klart/preferences.json").read_text()
+    assert '"warm": "on"' in prefs, prefs
+    started = sp.run(["pgrep", "-a", "wlsunset"], capture_output=True, text=True).stdout
+    print("wlsunset:", started.strip() or "exited (no gamma on the headless screen)", flush=True)
+    sp.run(["klart", "warm", "auto"], check=True, timeout=10)
+    sp.run(["klart", "appearance", "light"], check=True, timeout=10)
+    time.sleep(1.5)
+    assert "#ffffff" in (config / "labwc/themerc-override").read_text()
+    close("Anteckningar")
+    print("PASS dark and light from search reach Anteckningar, GTK settings and Labwc; reading light set", flush=True)
+
+
 def exercise():
+    prefs = Path.home() / ".config/klart/preferences.json"
+    prefs.parent.mkdir(parents=True, exist_ok=True)
+    prefs.write_text('{"appearance": "light"}')  # The test starts light, day or night.
     sp.Popen(["klart","desktop"])
     time.sleep(2)
     assert not windows(), windows()
     programs()
+    assert not windows(), windows()
+    looks()
     assert not windows(), windows()
     base = shot()
     super_key("e")

@@ -11,7 +11,7 @@ import threading
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 # widgets first: it selects GTK 3 before gi loads it.
-from widgets import CSS, P, add, box, button, label, message, run_async, scroll, style
+from widgets import CSS, P, add, box, button, follow, label, message, run_async, scroll, style
 from gi.repository import Gtk, Gdk, Gio, GLib, Pango
 import ai
 import palette
@@ -53,10 +53,8 @@ class Window(Gtk.ApplicationWindow):
         self.view.set_bottom_margin(16)
         self.text = self.view.get_buffer()
         self.text.create_tag("who", weight=Pango.Weight.BOLD, pixels_above_lines=14, pixels_below_lines=2)
-        c = palette.colors(P["dark"])
-        self.text.create_tag("you", foreground=c["muted"])
-        self.text.create_tag("code", family=palette.MONO, paragraph_background=c["panel"], left_margin=34)
-        self.text.create_tag("note", style=Pango.Style.ITALIC, foreground=c["dim"])
+        self.colors()
+        follow(self.colors)
         self.answer_mark = None
         self.scroller = add(page, scroll(self.view, Gtk.PolicyType.NEVER), True)
 
@@ -102,6 +100,16 @@ class Window(Gtk.ApplicationWindow):
         self.switch("skriva")
         self.entry.grab_focus()
         run_async(lambda: ai.start(self.client), self.started, self.failed)
+
+    def colors(self):
+        """Text colours from the palette, again when the desktop switches light and dark."""
+        c, table = palette.colors(P["dark"]), self.text.get_tag_table()
+        for name, props in (("you", {"foreground": c["muted"]}),
+                            ("code", {"family": palette.MONO, "paragraph-background": c["panel"], "left-margin": 34}),
+                            ("note", {"style": Pango.Style.ITALIC, "foreground": c["dim"]})):
+            tag = table.lookup(name) or self.text.create_tag(name)
+            for key, value in props.items():
+                tag.set_property(key, value)
 
     # ------------------------------------------------------------------ state
     def model(self):

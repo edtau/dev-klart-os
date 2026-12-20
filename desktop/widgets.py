@@ -8,7 +8,7 @@ os.environ["GTK_CSD"] = "0"
 import gi
 gi.require_version("Gtk", "3.0")
 gi.require_version("Gdk", "3.0")
-from gi.repository import Gtk, Gdk, GLib, Pango
+from gi.repository import Gtk, Gdk, Gio, GLib, Pango
 # GTK 3 takes the Wayland app id from the program name, which would be "ui.py".
 # Focus mode groups windows by app id, so every KLART window shares this one.
 GLib.set_prgname("se.klart.Workspace")
@@ -27,6 +27,28 @@ def style():
     data = "".join(f"@define-color {key} {value};\n" for key, value in palette.colors(P["dark"]).items())
     CSS.load_from_data((data + f"@define-color nav {palette.NAV};\n" + (HERE / "klart.css").read_text()).encode())
     Gtk.Settings.get_default().set_property("gtk-enable-animations", P["motion"])
+
+
+_WATCH = []
+
+
+def follow(changed):
+    """For KLART's own programs: switch light and dark when the desktop does.
+
+    The workspace writes the preferences file; this reads it again and restyles. changed()
+    runs after the CSS, for colours a program sets in code (text tags).
+    """
+    monitor = Gio.File.new_for_path(str(PREFS.path)).monitor_file(Gio.FileMonitorFlags.WATCH_MOVES, None)
+
+    def reload(*_):
+        dark = P["dark"]
+        PREFS.reload()
+        if P["dark"] != dark:
+            style()
+            changed()
+    monitor.connect("changed", reload)
+    _WATCH.append(monitor)  # Kept alive as long as the program runs.
+    return monitor
 
 
 def mark(widget, cls, enabled=True):

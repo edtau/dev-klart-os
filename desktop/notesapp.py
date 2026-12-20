@@ -7,7 +7,7 @@ import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 # widgets first: it selects GTK 3 before gi loads it.
-from widgets import CSS, HOME, P, add, box, button, label, launch, mark, message, scroll, style
+from widgets import CSS, HOME, P, add, box, button, follow, label, launch, mark, message, scroll, style
 from gi.repository import Gtk, Gdk, GdkPixbuf, Gio, GLib, Pango
 import notes
 import palette
@@ -72,6 +72,7 @@ class Window(Gtk.ApplicationWindow):
         mark(self.view, "note")
         self.text = self.view.get_buffer()
         self.make_tags()
+        follow(self.make_tags)
         self.text.connect("changed", self.changed)
         self.view.connect("key-press-event", self.key)
         self.view.connect("button-release-event", self.click)
@@ -96,7 +97,12 @@ class Window(Gtk.ApplicationWindow):
     # ------------------------------------------------------------------ look
     def make_tags(self):
         c = palette.colors(P["dark"])
-        make = self.text.create_tag
+        table = self.text.get_tag_table()
+
+        def make(name, **props):  # Called again on light/dark: the tags keep their place.
+            tag = table.lookup(name) or self.text.create_tag(name)
+            for key, value in props.items():
+                tag.set_property(key.replace("_", "-"), value)
         make("h1", scale=1.55, weight=Pango.Weight.BOLD, pixels_above_lines=10, pixels_below_lines=4)
         make("h2", scale=1.28, weight=Pango.Weight.BOLD, pixels_above_lines=8, pixels_below_lines=2)
         make("h3", scale=1.1, weight=Pango.Weight.BOLD, pixels_above_lines=6)
