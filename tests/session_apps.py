@@ -144,7 +144,7 @@ def exercise():
     send("Inköp")
     send("-k", "Return")
     wait_title("Inköp  ·  Anteckningar")
-    send("- mjölk")
+    send("--", "- mjölk")
     send("-k", "Return")
     send("bröd")
     send("-M", "ctrl", "-k", "l", "-m", "ctrl")
