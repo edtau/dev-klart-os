@@ -163,6 +163,8 @@ class Explorer(Gtk.ApplicationWindow):
             elif k in (Gdk.KEY_c, Gdk.KEY_x): page.copy(page.selection(), move=k == Gdk.KEY_x)
             elif k == Gdk.KEY_v: page.paste()
             else: return False
+        elif isinstance(page, TrashPage) and not state:
+            return page.key(page, event)
         elif isinstance(page, Folder):
             if state == alt and k in (Gdk.KEY_Left, Gdk.KEY_Right):
                 page.step(1 if k == Gdk.KEY_Right else -1)

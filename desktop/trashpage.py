@@ -20,6 +20,7 @@ class TrashPage(Gtk.Box):
         super().__init__(orientation=Gtk.Orientation.VERTICAL)
         self.win, self.items, self.alive, self.monitor, self.timer = win, [], True, None, 0
         self.connect("destroy", self.dispose_page)
+        self.connect("map", lambda *_: GLib.idle_add(self.focus))
         bar = add(self, box(space=6, cls="bar"))
         self.restore_button = add(bar, button("Återställ", self.restore))
         self.delete_button = add(bar, button("Radera för alltid", self.delete))
@@ -36,7 +37,7 @@ class TrashPage(Gtk.Box):
         tree.get_selection().set_mode(Gtk.SelectionMode.MULTIPLE)
         tree.get_selection().connect("changed", lambda *_: self.update())
         tree.connect("row-activated", lambda *_: self.restore())
-        tree.connect("key-press-event", self.key)
+
         self.empty_label = label("Papperskorgen är tom", "small")
         stack = self.stack = Gtk.Stack()
         stack.add_named(scroll(tree, Gtk.PolicyType.AUTOMATIC), "list")
@@ -89,8 +90,13 @@ class TrashPage(Gtk.Box):
         if items and not self.tree.get_selection().count_selected_rows():
             # The newest item is ready for Enter, and the keys work without a click first.
             self.tree.set_cursor(Gtk.TreePath.new_first())
-            self.tree.grab_focus()
+        self.focus()
         self.update()
+
+    def focus(self):
+        if self.alive and self.items and self.get_mapped():
+            self.tree.grab_focus()
+        return False
 
     def update(self):
         chosen = self.tree.get_selection().count_selected_rows()
@@ -143,8 +149,14 @@ class TrashPage(Gtk.Box):
             self.work(lambda item: trash.purge([item]), list(self.items))
 
     def key(self, _, event):
+        """Enter restores and Delete deletes, wherever the focus is in the tab."""
         from gi.repository import Gdk
-        if event.keyval == Gdk.KEY_Delete:
+        if isinstance(self.win.get_focus(), Gtk.Button):
+            return False  # Enter on a button presses that button.
+        if event.keyval in (Gdk.KEY_Return, Gdk.KEY_KP_Enter):
+            self.restore()
+        elif event.keyval == Gdk.KEY_Delete:
             self.delete()
-            return True
-        return False
+        else:
+            return False
+        return True
