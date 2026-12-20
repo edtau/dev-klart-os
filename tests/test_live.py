@@ -83,7 +83,8 @@ class Desktop(TestCase):
     def test_dependencies(self):
         packages = set((LIVE / "package-lists/klart.list.chroot").read_text().split())
         self.assertTrue({"labwc", "foot", "live-config-systemd", "fuzzel", "python3-gi", "udisks2",
-                         "geany", "zim", "mypaint", "pencil2d", "pitivi"} <= packages)
+                         "geany", "mypaint", "pencil2d", "pitivi"} <= packages)
+        self.assertNotIn("zim", packages)
         self.assertFalse({"thunar", "mousepad"} & packages)
 
     def test_no_automatic_root_session(self):

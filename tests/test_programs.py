@@ -14,7 +14,7 @@ import palette  # noqa: E402
 M = runpy.run_path(str(ROOT / "desktop/model.py"))
 K = runpy.run_path(str(ROOT / "live/config/includes.chroot/usr/local/bin/klart"))
 D = runpy.run_path(str(ROOT / "scripts/desktop-deb"))
-NEW = ("geany", "zim", "mypaint", "pencil2d", "pitivi")
+NEW = ("geany", "mypaint", "pencil2d", "pitivi")
 
 
 class Programs(unittest.TestCase):
@@ -24,7 +24,7 @@ class Programs(unittest.TestCase):
         commands = set(re.findall(r'\("[^"]+", "([a-z0-9-]+)"', block))
         depends = {d.strip() for d in D["DEPENDS"].split(",")}
         installed = depends | {"klart", "foot", "firefox-esr", "emu"}
-        self.assertTrue(set(NEW) - {"zim"} <= commands)  # Zim starts through klart notes.
+        self.assertTrue(set(NEW) <= commands)
         self.assertEqual(commands - installed, set())
 
     def test_thunar_and_mousepad_are_gone_everywhere(self):
@@ -55,25 +55,34 @@ class Programs(unittest.TestCase):
 
 
 class Notes(unittest.TestCase):
-    def test_notebook_is_made_once_and_kept(self):
+    def test_super_n_starts_klart_anteckningar(self):
+        with patch("subprocess.call", return_value=0) as call, \
+                patch.dict(K["main"].__globals__, shelf=lambda name: None):
+            K["main"]("notes")
+            call.assert_called_once_with(["/usr/bin/python3", "-B", "/usr/share/klart/notesapp.py"])
+            K["main"]("notes", "/home/e/Anteckningar/B/A/S.md")
+            self.assertEqual(call.call_args[0][0][-1], "/home/e/Anteckningar/B/A/S.md")
+
+    def test_pages_are_found_by_name_in_search(self):
+        page = K["note_page"]
+        home = Path("/home/e")
+        self.assertEqual(page("/home/e/Anteckningar/Jobb/Möten/Planering.md", home), "Planering  ·  anteckning i Jobb")
+        self.assertEqual(page("/home/e/Anteckningar/Jobb/Möten/lista.txt", home), "lista  ·  anteckning i Jobb")
+        for other in ("/home/e/Anteckningar/Jobb/Möten/.bilder/x.png", "/home/e/Anteckningar/Jobb/x.md",
+                      "/home/e/Anteckningar/Jobb/Möten/bild.png", "/home/e/Dokument/x.md", "/home/e/AnteckningarX/a/b/c.md"):
+            self.assertIsNone(page(other, home), other)
+
+    def test_search_opens_pages_in_anteckningar(self):
         with tempfile.TemporaryDirectory() as tmp:
             home = Path(tmp)
-            folder = K["notebook"](home)
-            self.assertEqual(folder, home / "Anteckningar")
-            self.assertIn("name=Anteckningar", (folder / "notebook.zim").read_text())
-            self.assertIn("====== Start ======", (folder / "Start.txt").read_text())
-            (folder / "Start.txt").write_text("min egen")
-            K["notebook"](home)
-            self.assertEqual((folder / "Start.txt").read_text(), "min egen")
-
-    def test_super_n_starts_zim_with_the_notebook(self):
-        main = K["main"]
-        with tempfile.TemporaryDirectory() as tmp, \
-                patch.object(Path, "home", return_value=Path(tmp)), \
-                patch.dict(main.__globals__, shelf=lambda name: None, program_style=lambda name: None), \
-                patch("subprocess.call", return_value=0) as call:
-            main("notes")
-            call.assert_called_once_with(["zim", str(Path(tmp) / "Anteckningar")])
+            page = home / "Anteckningar/Bok/Avsnitt/Idé.md"
+            page.parent.mkdir(parents=True)
+            page.write_text("x")
+            (home / "Dokument").mkdir()
+            (home / "Dokument/brev.md").write_text("x")
+            found = K["file_choices"](home, {"index_files": True}, {"XDG_CACHE_HOME": str(home / "cache")})
+        self.assertEqual(found["Idé  ·  anteckning i Bok"], ("klart", "notes", str(page)))
+        self.assertEqual(found["brev.md  ·  Dokument"][0], "xdg-open")
 
     def test_utforskaren_opens_a_given_folder(self):
         with patch("subprocess.call", return_value=0) as call:

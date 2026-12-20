@@ -255,3 +255,12 @@ Provet på en HP Pavilion med 13-tums skärm visade för liten text, en kolumn s
 - [x] CI hämtar qwen3.5:0.8b och qwen2.5-coder:0.5b och får svar på text, bild och kod, även i fönstret under Labwc.
 - [ ] Mät svarstid på HP Pavilion, FX 8350 och iMac 27.
 - [ ] Prova Vulkan (`OLLAMA_VULKAN=1`) på AMD- och Intel-grafik.
+
+## 24. 0.5 Alfa 13 · Anteckningar
+
+- [x] KLART Anteckningar: anteckningsböcker, avsnitt som flikar och sidor som Markdown-filer i `~/Anteckningar`. Zim är borttaget och får inte finnas i ISO:n.
+- [x] Formatering syns direkt: rubriker, fet, kursiv, kod, citat, länkar och bockrutor som klickas i. Listor fortsätter med Enter, Tab drar in.
+- [x] Bilder klistras in med Ctrl + V, sparas i avsnittets `.bilder` och visas i sidan.
+- [x] Autosparning helt eller inte alls. Ctrl + F söker i all text, Super + Mellanslag hittar sidor och öppnar dem i Anteckningar. `tests/test_notes.py`.
+- [x] Wayland-provet: Super + N, ny sida, lista som fortsätter, bockruta och sparad fil.
+- [ ] Prova med många sidor och stora bilder på riktig dator.

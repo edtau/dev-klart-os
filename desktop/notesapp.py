@@ -1,0 +1,581 @@
+"""KLART Anteckningar: notebooks, section tabs and pages, like OneNote, saved as Markdown files.
+
+Super + N opens it at the last page. Everything is saved while you write.
+"""
+from pathlib import Path
+import sys
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+# widgets first: it selects GTK 3 before gi loads it.
+from widgets import CSS, HOME, P, add, box, button, label, launch, mark, message, scroll, style
+from gi.repository import Gtk, Gdk, GdkPixbuf, Gio, GLib, Pango
+import notes
+import palette
+
+GLib.set_prgname("se.klart.Notes")
+LAST = Path(GLib.get_user_config_dir()) / "klart/anteckningar-senast"
+OBJECT = "\ufffc"  # How GTK counts a picture in the text.
+PICTURE_WIDTH = 520
+
+
+class Window(Gtk.ApplicationWindow):
+    def __init__(self, app, base):
+        super().__init__(application=app, title="Anteckningar")
+        self.set_default_size(1000, 660)
+        self.base, self.notebook, self.section, self.page = base, None, None, None
+        self.loading, self.save_timer, self.style_timer = False, 0, 0
+        page = box(True)
+        self.add(page)
+
+        bar = add(page, box(space=6, cls="bar"))
+        self.books = add(bar, Gtk.ComboBoxText())
+        self.books.get_accessible().set_name("Anteckningsbok")
+        self.books_signal = self.books.connect("changed", self.book_chosen)
+        tabs_scroll = Gtk.ScrolledWindow(hexpand=True)
+        tabs_scroll.set_policy(Gtk.PolicyType.AUTOMATIC, Gtk.PolicyType.NEVER)
+        self.tabs = box(space=2)
+        tabs_scroll.add(self.tabs)
+        add(bar, tabs_scroll, True)
+        add(bar, button("Nytt avsnitt · Ctrl+Skift+N", self.add_section, glyph="+"))
+        self.search = add(bar, Gtk.SearchEntry(placeholder_text="Sök i alla", width_chars=16))
+        self.search.get_accessible().set_name("Sök i alla anteckningar")
+        self.search.connect("search-changed", lambda *_: self.fill_pages())
+        self.search.connect("activate", self.open_first_hit)
+        self.search.connect("stop-search", lambda *_: (self.search.set_text(""), self.view.grab_focus()))
+
+        body = add(page, box(), True)
+        side = self.side = add(body, box(True, cls="side"))
+        side.set_size_request(230, -1)
+        add(side, button("Ny sida · Ctrl+N", self.add_page, side=True))
+        add(side, Gtk.Separator())
+        self.list = Gtk.ListBox()
+        self.list.connect("row-activated", lambda _, row: self.open(row.path))
+        self.list.connect("button-press-event", self.list_menu)
+        add(side, scroll(self.list, Gtk.PolicyType.NEVER), True)
+
+        editor = add(body, box(True), True)
+        self.heading = add(editor, Gtk.Entry(has_frame=False))
+        mark(self.heading, "pagetitle")
+        self.heading.get_accessible().set_name("Sidans namn")
+        self.heading.connect("activate", lambda *_: (self.rename_page(), self.view.grab_focus()))
+        self.heading.connect("focus-out-event", lambda *_: self.rename_page())
+        self.meta = add(editor, label("", "small"))
+        self.meta.set_margin_start(28)
+        self.view = Gtk.TextView(wrap_mode=Gtk.WrapMode.WORD_CHAR, pixels_below_lines=3, pixels_inside_wrap=2)
+        for side_name in ("left", "right"):
+            getattr(self.view, f"set_{side_name}_margin")(28)
+        self.view.set_top_margin(12)
+        self.view.set_bottom_margin(40)
+        self.view.get_accessible().set_name("Anteckning")
+        self.text = self.view.get_buffer()
+        self.make_tags()
+        self.text.connect("changed", self.changed)
+        self.view.connect("key-press-event", self.key)
+        self.view.connect("button-release-event", self.click)
+        self.editor_scroll = add(editor, scroll(self.view, Gtk.PolicyType.NEVER), True)
+
+        status = add(page, box(space=12, cls="status"))
+        self.status = add(status, label("", limit=60), True)
+        add(status, label("Ctrl+N ny sida · Ctrl+F sök · Ctrl+L bockruta", "small"))
+
+        self.connect("key-press-event", self.window_key)
+        self.connect("delete-event", lambda *_: (self.flush(), False)[1])
+        self.connect("focus-in-event", lambda *_: self.refresh_lists())
+        self.connect("size-allocate", self.narrow)
+        self.show_all()
+
+    def narrow(self, _window, area):
+        wide = area.width >= 640  # A narrow window keeps the page; Ctrl+F finds the others.
+        if self.side.get_visible() != wide:
+            self.side.set_visible(wide)
+            GLib.idle_add(self.queue_resize)
+
+    # ------------------------------------------------------------------ look
+    def make_tags(self):
+        c = palette.colors(P["dark"])
+        make = self.text.create_tag
+        make("h1", scale=1.55, weight=Pango.Weight.BOLD, pixels_above_lines=10, pixels_below_lines=4)
+        make("h2", scale=1.28, weight=Pango.Weight.BOLD, pixels_above_lines=8, pixels_below_lines=2)
+        make("h3", scale=1.1, weight=Pango.Weight.BOLD, pixels_above_lines=6)
+        make("marker", foreground=c["dim"])
+        make("check", foreground=c["mark"], family=palette.MONO)
+        make("done", strikethrough=True, foreground=c["dim"])
+        make("quote", style=Pango.Style.ITALIC, foreground=c["muted"], left_margin=44)
+        make("code", family=palette.MONO, paragraph_background=c["panel"])
+        make("bold", weight=Pango.Weight.BOLD)
+        make("italic", style=Pango.Style.ITALIC)
+        make("link", foreground=c["accent"], underline=Pango.Underline.SINGLE)
+        make("picture", foreground=c["dim"], scale=0.85)
+
+    def restyle(self):
+        self.style_timer = 0
+        start, end = self.text.get_bounds()
+        self.text.remove_all_tags(start, end)
+        source = self.text.get_slice(start, end, True).replace(OBJECT, " ")
+        for tag, a, b in notes.spans(source):
+            self.text.apply_tag_by_name(tag, self.text.get_iter_at_offset(a), self.text.get_iter_at_offset(b))
+        return False
+
+    # ------------------------------------------------------------------ navigation
+    def start(self, target=None):
+        notes.first_run(self.base)
+        if target is None:
+            try:
+                remembered = self.base / LAST.read_text(encoding="utf-8").strip()
+                target = remembered if remembered.is_file() and remembered.is_relative_to(self.base) else None
+            except (OSError, ValueError):
+                target = None
+        if target is None:
+            book = notes.notebooks(self.base)[0]
+            section = notes.sections(book)[0] if notes.sections(book) else notes.new_section(book, "Allmänt")
+            found = notes.pages(section)
+            target = found[0] if found else notes.new_page(section)
+        self.open(Path(target))
+
+    def open(self, page):
+        if page == self.page:
+            self.view.grab_focus()
+            return
+        self.flush()
+        try:
+            parts = page.relative_to(self.base).parts
+        except ValueError:
+            return
+        if len(parts) != 3:
+            return
+        self.notebook, self.section, self.page = self.base / parts[0], self.base / parts[0] / parts[1], page
+        self.refresh_lists()
+        self.loading = True
+        try:
+            text = notes.load(page)
+        except OSError as err:
+            text = ""
+            message(self, str(err))
+        self.text.set_text(text)
+        for line, picture in reversed(notes.pictures(page, text)):
+            self.show_picture(self.text.get_iter_at_line(line), picture)
+        self.text.place_cursor(self.text.get_start_iter())
+        self.loading = False
+        self.restyle()
+        self.heading.set_text(notes.title(page))
+        self.set_title(f"{notes.title(page)}  ·  Anteckningar")
+        self.update_meta("Sparad")
+        self.remember()
+        self.view.grab_focus()
+
+    def remember(self):
+        try:
+            LAST.parent.mkdir(parents=True, exist_ok=True)
+            LAST.write_text(str(self.page.relative_to(self.base)), encoding="utf-8")
+        except OSError:
+            pass
+
+    def refresh_lists(self, *_):
+        if not self.notebook:
+            return False
+        self.books.handler_block(self.books_signal)
+        self.books.remove_all()
+        for book in notes.notebooks(self.base):
+            self.books.append(str(book), book.name)
+        self.books.append("ny", "Ny anteckningsbok …")
+        self.books.set_active_id(str(self.notebook))
+        self.books.handler_unblock(self.books_signal)
+        for old in self.tabs.get_children():
+            old.destroy()
+        group = None
+        for section in notes.sections(self.notebook):
+            tab = Gtk.RadioButton.new_with_label_from_widget(group, section.name)
+            tab.set_mode(False)
+            mark(tab, "flat")
+            group = group or tab
+            tab.set_active(section == self.section)
+            tab.connect("toggled", lambda t, s=section: t.get_active() and self.open_section(s))
+            tab.connect("button-press-event", lambda w, e, s=section: self.section_menu(e, s))
+            self.tabs.pack_start(tab, False, False, 0)
+        self.tabs.show_all()
+        self.fill_pages()
+        return False
+
+    def fill_pages(self):
+        for old in self.list.get_children():
+            old.destroy()
+        query = self.search.get_text().strip()
+        if query:
+            entries = [(hit.page, notes.where(self.base, hit.page), hit.line) for hit in notes.search(self.base, query)]
+            if not entries:
+                self.list.add(Gtk.Label(label="Inga träffar", margin=16))
+        else:
+            entries = [(page, "", "") for page in notes.pages(self.section)] if self.section else []
+        for page, place, line in entries:
+            row = Gtk.ListBoxRow()
+            row.path = page
+            lines = box(True, space=1)
+            lines.set_border_width(8)
+            add(lines, label(notes.title(page), limit=26))
+            for extra in (place, line):
+                if extra:
+                    add(lines, label(extra, "small", 30))
+            row.add(lines)
+            self.list.add(row)
+            if page == self.page:
+                self.list.select_row(row)
+        self.list.show_all()
+
+    def open_section(self, section):
+        if section == self.section:
+            return
+        found = notes.pages(section)
+        self.open(found[0] if found else notes.new_page(section))
+
+    def book_chosen(self, combo):
+        chosen = combo.get_active_id()
+        if chosen == "ny":
+            name = self.ask("Ny anteckningsbok", "Anteckningsbok")
+            if name:
+                try:
+                    book = notes.new_notebook(self.base, name)
+                    self.open(notes.new_page(book / "Allmänt"))
+                    return
+                except (OSError, ValueError) as err:
+                    message(self, str(err))
+            self.refresh_lists()
+        elif chosen and Path(chosen) != self.notebook:
+            book = Path(chosen)
+            sections = notes.sections(book) or [notes.new_section(book, "Allmänt")]
+            self.open_section(sections[0])
+
+    def open_first_hit(self, *_):
+        row = self.list.get_row_at_index(0)
+        if row is not None and hasattr(row, "path"):
+            self.open(row.path)
+
+    # ------------------------------------------------------------------ changes
+    def ask(self, title, initial):
+        dialog = Gtk.Dialog(title=title, transient_for=self, modal=True, destroy_with_parent=True)
+        dialog.add_buttons("Avbryt", Gtk.ResponseType.CANCEL, "Spara", Gtk.ResponseType.OK)
+        dialog.set_default_response(Gtk.ResponseType.OK)
+        field = Gtk.Entry(text=initial, width_chars=32, margin=16, activates_default=True)
+        dialog.get_content_area().add(field)
+        dialog.show_all()
+        ok = dialog.run() == Gtk.ResponseType.OK
+        name = field.get_text()
+        dialog.destroy()
+        return name if ok else None
+
+    def add_page(self):
+        if self.section:
+            self.search.set_text("")
+            self.open(notes.new_page(self.section))
+            self.heading.grab_focus()
+            self.heading.select_region(0, -1)
+
+    def add_section(self):
+        name = self.ask("Nytt avsnitt", "Nytt avsnitt")
+        if name and self.notebook:
+            try:
+                self.open(notes.new_page(notes.new_section(self.notebook, name)))
+            except (OSError, ValueError) as err:
+                message(self, str(err))
+
+    def rename_page(self):
+        if not self.page or self.heading.get_text() == self.page.stem:
+            return False
+        self.flush()
+        try:
+            new = notes.rename(self.page, self.heading.get_text())
+        except (OSError, ValueError) as err:
+            self.heading.set_text(self.page.stem)
+            self.status.set_text(str(err))
+            return False
+        self.page = new
+        self.heading.set_text(new.stem)
+        self.set_title(f"{new.stem}  ·  Anteckningar")
+        self.remember()
+        self.fill_pages()
+        return False
+
+    def changed(self, _buffer):
+        if self.loading:
+            return
+        self.update_meta("Ändrad")
+        if self.save_timer:
+            GLib.source_remove(self.save_timer)
+        self.save_timer = GLib.timeout_add(600, self.flush)
+        if not self.style_timer:
+            self.style_timer = GLib.timeout_add(120, self.restyle)
+
+    def contents(self):
+        start, end = self.text.get_bounds()
+        return self.text.get_slice(start, end, True).replace(OBJECT, "")
+
+    def flush(self):
+        if self.save_timer:
+            GLib.source_remove(self.save_timer)
+            self.save_timer = 0
+        if self.page and self.meta.get_text().startswith("Ändrad"):
+            try:
+                notes.save(self.page, self.contents())
+                self.update_meta("Sparad")
+            except OSError as err:
+                self.update_meta("Kunde inte spara")
+                self.status.set_text(str(err))
+        return False
+
+    def update_meta(self, state):
+        if not self.page:
+            return
+        count = notes.words(self.contents())
+        self.meta.set_text(f"{state}  ·  {count} ord")
+        self.status.set_text(notes.where(self.base, self.page))
+
+    def remove(self, path, what):
+        if not message(self, f"Flytta {what} ”{path.stem if path.is_file() else path.name}” till papperskorgen?", True):
+            return
+        self.flush()
+        try:
+            Gio.File.new_for_path(str(path)).trash(None)
+        except GLib.Error as err:
+            message(self, err.message)
+            return
+        if path == self.page:
+            self.page = None
+            found = notes.pages(self.section)
+            self.open(found[0] if found else notes.new_page(self.section))
+        elif path == self.section:
+            self.page = self.section = None
+            sections = notes.sections(self.notebook) or [notes.new_section(self.notebook, "Allmänt")]
+            self.open_section(sections[0])
+        else:
+            self.refresh_lists()
+
+    def list_menu(self, _list, event):
+        if event.button != 3:
+            return False
+        row = self.list.get_row_at_y(int(event.y))
+        if row is None or not hasattr(row, "path"):
+            return False
+        menu = Gtk.Menu()
+        for title, action in (("Öppna", lambda: self.open(row.path)),
+                              ("Byt namn", lambda: (self.open(row.path), self.heading.grab_focus())),
+                              ("Visa i Utforskaren", lambda: launch(self, "klart", "files", str(row.path.parent))),
+                              ("Ta bort sida", lambda: self.remove(row.path, "sidan"))):
+            item = Gtk.MenuItem(label=title)
+            item.connect("activate", lambda _i, a=action: a())
+            menu.append(item)
+        menu.attach_to_widget(self.list, None)
+        menu.show_all()
+        menu.popup_at_pointer(event)
+        return True
+
+    def section_menu(self, event, section):
+        if event.button != 3:
+            return False
+        menu = Gtk.Menu()
+
+        def rename():
+            name = self.ask("Byt namn på avsnitt", section.name)
+            if name:
+                try:
+                    moved = notes.rename(section, name)
+                except (OSError, ValueError) as err:
+                    message(self, str(err))
+                    return
+                if self.section == section:
+                    self.flush()
+                    self.section, self.page = moved, moved / self.page.name if self.page else None
+                self.refresh_lists()
+        for title, action in (("Byt namn", rename), ("Ta bort avsnitt", lambda: self.remove(section, "avsnittet"))):
+            item = Gtk.MenuItem(label=title)
+            item.connect("activate", lambda _i, a=action: a())
+            menu.append(item)
+        menu.attach_to_widget(self.tabs, None)
+        menu.show_all()
+        menu.popup_at_pointer(event)
+        return True
+
+    # ------------------------------------------------------------------ editing
+    def line_at_cursor(self):
+        cursor = self.text.get_iter_at_mark(self.text.get_insert())
+        start = cursor.copy()
+        start.set_line_offset(0)
+        end = start.copy()
+        if not end.ends_line():
+            end.forward_to_line_end()
+        return start, end, cursor
+
+    def replace_line(self, change):
+        start, end, cursor = self.line_at_cursor()
+        old = self.text.get_slice(start, end, True)
+        new = change(old)
+        column = cursor.get_line_offset() + len(new) - len(old)
+        self.text.begin_user_action()
+        self.text.delete(start, end)
+        self.text.insert(start, new)
+        self.text.end_user_action()
+        _, end, _ = self.line_at_cursor()
+        place = end.copy()
+        place.set_line_offset(max(0, min(column, end.get_line_offset())))
+        self.text.place_cursor(place)
+
+    def wrap(self, marker):
+        bounds = self.text.get_selection_bounds()
+        self.text.begin_user_action()
+        if bounds:
+            start, end = bounds
+            inner = self.text.get_slice(start, end, True)
+            self.text.delete(start, end)
+            self.text.insert(start, marker + inner + marker)
+        else:
+            self.text.insert_at_cursor(marker * 2)
+            cursor = self.text.get_iter_at_mark(self.text.get_insert())
+            cursor.backward_chars(len(marker))
+            self.text.place_cursor(cursor)
+        self.text.end_user_action()
+
+    def key(self, _view, event):
+        state = event.state & Gtk.accelerator_get_default_mod_mask()
+        ctrl, shift = Gdk.ModifierType.CONTROL_MASK, Gdk.ModifierType.SHIFT_MASK
+        key = Gdk.keyval_to_lower(event.keyval)
+        if key in (Gdk.KEY_Return, Gdk.KEY_KP_Enter) and not state and not self.text.get_has_selection():
+            start, end, cursor = self.line_at_cursor()
+            if cursor.ends_line():
+                follow = notes.continuation(self.text.get_slice(start, end, True))
+                if follow == "":
+                    self.text.delete(start, end)  # An empty item ends the list.
+                    return True
+                if follow:
+                    self.text.insert_at_cursor("\n" + follow)
+                    return True
+            return False
+        if key in (Gdk.KEY_Tab, Gdk.KEY_ISO_Left_Tab):
+            start, end, _ = self.line_at_cursor()
+            if notes.continuation(self.text.get_slice(start, end, True)) is None:
+                return False
+            if state & shift or key == Gdk.KEY_ISO_Left_Tab:
+                self.replace_line(lambda line: line[2:] if line.startswith("  ") else line)
+            else:
+                self.replace_line(lambda line: "  " + line)
+            return True
+        if state != ctrl:
+            return False
+        if key == Gdk.KEY_b:
+            self.wrap("**")
+        elif key == Gdk.KEY_i:
+            self.wrap("*")
+        elif key == Gdk.KEY_l:
+            self.replace_line(notes.toggle_check)
+        elif key in (Gdk.KEY_1, Gdk.KEY_2, Gdk.KEY_3):
+            self.replace_line(lambda line, n=key - Gdk.KEY_0: notes.heading(line, n))
+        elif key == Gdk.KEY_v:
+            return self.paste_picture()
+        else:
+            return False
+        return True
+
+    def click(self, view, event):
+        """A click on [ ] or [x] ticks the box."""
+        if event.button != 1 or self.text.get_has_selection():
+            return False
+        x, y = view.window_to_buffer_coords(Gtk.TextWindowType.TEXT, int(event.x), int(event.y))
+        found, where = view.get_iter_at_location(x, y)
+        if not found:
+            return False
+        start = where.copy()
+        start.set_line_offset(0)
+        end = start.copy()
+        if not end.ends_line():
+            end.forward_to_line_end()
+        line = self.text.get_slice(start, end, True)
+        box_match = notes.CHECK.match(line)
+        if box_match and box_match.start(2) - 1 <= where.get_line_offset() <= box_match.start(2) + 1:
+            self.text.begin_user_action()
+            self.text.delete(start, end)
+            self.text.insert(start, notes.toggle_check(line))
+            self.text.end_user_action()
+            return True
+        return False
+
+    def show_picture(self, line_start, path):
+        end = line_start.copy()
+        if not end.ends_line():
+            end.forward_to_line_end()
+        try:
+            pixbuf = GdkPixbuf.Pixbuf.new_from_file(str(path))
+        except GLib.Error:
+            return
+        if pixbuf.get_width() > PICTURE_WIDTH:
+            height = pixbuf.get_height() * PICTURE_WIDTH // pixbuf.get_width()
+            pixbuf = pixbuf.scale_simple(PICTURE_WIDTH, max(1, height), GdkPixbuf.InterpType.BILINEAR)
+        self.text.insert_pixbuf(end, pixbuf)  # Not saved: contents() drops it.
+
+    def paste_picture(self):
+        clipboard = Gtk.Clipboard.get(Gdk.SELECTION_CLIPBOARD)
+        if not self.page or not clipboard.wait_is_image_available():
+            return False
+        image = clipboard.wait_for_image()
+        if image is None:
+            return False
+        try:
+            target = notes.picture_path(self.page)
+            image.savev(str(target), "png", [], [])
+        except (OSError, GLib.Error) as err:
+            self.status.set_text(f"Bilden kunde inte sparas: {err}")
+            return True
+        start, end, cursor = self.line_at_cursor()
+        prefix = "" if cursor.starts_line() else "\n"
+        self.text.insert_at_cursor(prefix + notes.picture_link(self.page, target))
+        _, end, _ = self.line_at_cursor()
+        line = end.copy()
+        line.set_line_offset(0)
+        self.show_picture(line, target)
+        return True
+
+    def window_key(self, _window, event):
+        state = event.state & Gtk.accelerator_get_default_mod_mask()
+        ctrl, shift = Gdk.ModifierType.CONTROL_MASK, Gdk.ModifierType.SHIFT_MASK
+        key = Gdk.keyval_to_lower(event.keyval)
+        if state == ctrl and key == Gdk.KEY_n:
+            self.add_page()
+        elif state == ctrl | shift and key == Gdk.KEY_n:
+            self.add_section()
+        elif state == ctrl and key == Gdk.KEY_f:
+            self.search.grab_focus()
+            self.search.select_region(0, -1)
+        elif state == ctrl and key == Gdk.KEY_s:
+            self.flush()
+        elif key == Gdk.KEY_Escape and self.search.has_focus():
+            self.search.set_text("")
+            self.view.grab_focus()
+        else:
+            return False
+        return True
+
+
+class App(Gtk.Application):
+    def __init__(self, base):
+        super().__init__(application_id="se.klart.Notes", flags=Gio.ApplicationFlags.HANDLES_COMMAND_LINE)
+        self.base = base
+
+    def do_startup(self):
+        Gtk.Application.do_startup(self)
+        Gtk.StyleContext.add_provider_for_screen(Gdk.Screen.get_default(), CSS, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
+        style()
+
+    def do_command_line(self, line):
+        args = line.get_arguments()[1:]
+        win = self.get_active_window()
+        target = Path(args[0]).expanduser().resolve() if args else None
+        if target is not None and not (target.is_file() and target.is_relative_to(self.base.resolve())):
+            target = None
+        if win is None:
+            self.base.mkdir(exist_ok=True)
+            win = Window(self, self.base.resolve())
+            win.start(target)
+        elif target is not None:
+            win.open(target)
+        win.present()
+        return 0
+
+
+if __name__ == "__main__":
+    sys.exit(App(notes.root(HOME)).run(sys.argv))

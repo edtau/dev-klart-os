@@ -60,7 +60,7 @@ function program() {
   kill "$pid" 2>/dev/null || true; sleep 0.5
 }
 program 3 40-geany geany "$HOME/Projekt/Källkod/hej.py"
-program 3 41-zim klart notes
+program 3 41-anteckningar klart notes
 program 5 42-mypaint mypaint
 program 5 43-pencil2d pencil2d
 program 9 44-pitivi pitivi

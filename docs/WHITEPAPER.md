@@ -100,7 +100,7 @@ Anteckningen ligger i ~/.local/share/klart/scratch.txt med filrättigheten 0600.
 | Kommando | Första versionens beteende |
 |---|---|
 | Super + T | Öppna Foot. |
-| Super + N | Öppna anteckningsboken i Zim (`~/Anteckningar`). |
+| Super + N | Öppna KLART Anteckningar (`~/Anteckningar`). |
 | Super + S | Öppna eller återvänd till snabbanteckningen. |
 | Super + I | Öppna den separata inställningsmenyn. |
 

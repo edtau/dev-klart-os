@@ -4,11 +4,13 @@ Ett lokalt Linuxskrivbord för koncentrerat arbete. **Debian 13 (trixie) · amd6
 
 [Whitepaper](docs/WHITEPAPER.md) · [PDF, 12 sidor](docs/KLART_OS_Whitepaper.pdf) · [Checklista](CHECKLIST.md) · [Provprotokoll](docs/TESTPROTOKOLL.md) · [Byggloggar](https://github.com/edtau/dev-klart-os/actions/workflows/live.yml)
 
-## KLART OS 0.5 · Alfa 12
+## KLART OS 0.5 · Alfa 13
 
 **[Hämta ISO från GitHub Releases](https://github.com/edtau/dev-klart-os/releases)** · [Installationstester](https://github.com/edtau/dev-klart-os/actions/workflows/smoke.yml) · [Paketinventering](https://github.com/edtau/dev-klart-os/actions/workflows/inventory.yml) · [Återställning](https://github.com/edtau/dev-klart-os/actions/workflows/recovery-vm.yml)
 
 Logga in på GitHub och öppna körningen för den senaste ändringen på `main`. När den är grön finns förhandsversionen under **Releases**. Hämta båda ISO-delarna och `SHA256SUMS`. Sammanfattningen visar nedladdningslänk, Git-revision och ISO-filens SHA-256. Om bygget pågår, vänta på samma revision. [Bygge 16](docs/prov/16/README.md) är en separat, verifierad referens för 0.5.
+
+**Nytt i Alfa 13** är KLART Anteckningar i stil med OneNote: anteckningsböcker, avsnitt som flikar och sidor, sparade som vanliga Markdown-filer i `~/Anteckningar`. Formatering syns direkt, bockrutor klickas i, listor fortsätter, bilder klistras in och allt sparas medan du skriver. Ctrl + F söker i all text och Super + Mellanslag hittar sidor på namn. Zim är borttaget. Se [Anteckningar](docs/ANTECKNINGAR.md).
 
 **Nytt i Alfa 12** är lokal AI med Ollama. **Super + A** öppnar ett fönster för att skriva, programmera och fråga om bilder. KLART väljer de minsta modeller som passar datorns minne och processor, och allt körs på datorn. Se [Lokal AI](docs/AI.md).
 
@@ -61,7 +63,7 @@ Har du redan en Codespace, spara arbetet och stäng gästen. Kör `git pull --ff
 | Bas | Debian live-build, Debian Installer i live-läge, svensk liveprofil | Manuell installation och fysisk dator |
 | Skrivbord | Labwc, valbar bakgrund, automatisk skalning, Inter och JetBrains Mono | Flera skärmar |
 | Sök | Fuzzel, GIO och händelsestyrt filnamnsindex med valbara mappar | Svarstid på fysisk dator och flera skärmar |
-| Filer och text | Egen GTK-utforskare med papperskorg och USB-diskar, Foot, Geany, Zim, snabbanteckning | Stora överföringar och svarstid på fysisk dator |
+| Filer och text | Egen GTK-utforskare med papperskorg och USB-diskar, Foot, Geany, Anteckningar, snabbanteckning | Stora överföringar och svarstid på fysisk dator |
 | Program | Writer, Calc, Impress, MyPaint, Pencil2D, Pitivi, Ristretto, mpv, svenska menyer och KLART-tema | Hög DPI och kontrast i mörkt läge |
 | Retrospel | FS-UAE, VICE, DOSBox-X, Mednafen, BlastEm, Stella, `klart-spela` och spelfönstret emu | Handkontroller och skalning på fysisk dator |
 | Fönster | Alt + Tab med bilder, Super + 1–9, halvor, helskärm | Prov med externa skärmar |
@@ -128,7 +130,7 @@ Super är vanligtvis tangenten med en Windows-symbol.
 |---|---|
 | Super + Space | Sök i program, lokala filer och inställningar |
 | Super + Escape | Systemmeny, även via högerklick på skrivbordet |
-| Super + E / T / N | KLART Utforskaren / Foot / Anteckningar i Zim |
+| Super + E / T / N | KLART Utforskaren / Foot / KLART Anteckningar |
 | Super + S | Snabbanteckning. Escape sparar och stänger. |
 | Super + A | Lokal AI: skriva, kod och bilder |
 | Super + I | Inställningar i Utforskaren |

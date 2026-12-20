@@ -74,7 +74,7 @@ Dra sedan tillbaka token på GitHub.
 
 ### KLART OS 0.5 Alfa 1
 
-[Hämta aktuell testavbildning](../README.md) för en ny virtuell maskin. En ny ISO uppdaterar inte en befintlig installation. Se **Inställningar → System → Uppdateringsstatus** och kontrollera installerad version med `dpkg-query -W klart-desktop`. Under 0.5 Alfa 1 är paketversionen `0.5.0~alpha1`, under Alfa 2 `0.5.0~alpha2` , under Alfa 3 `0.5.0~alpha3`, under Alfa 4 `0.5.0~alpha4`, under Alfa 5 `0.5.0~alpha5`, under Alfa 6 `0.5.0~alpha6`, under Alfa 7 `0.5.0~alpha7` , under Alfa 8 `0.5.0~alpha8` under Alfa 9 `0.5.0~alpha9`, under Alfa 10 `0.5.0~alpha10` under Alfa 11 `0.5.0~alpha11` och under Alfa 12 `0.5.0~alpha12`.
+[Hämta aktuell testavbildning](../README.md) för en ny virtuell maskin. En ny ISO uppdaterar inte en befintlig installation. Se **Inställningar → System → Uppdateringsstatus** och kontrollera installerad version med `dpkg-query -W klart-desktop`. Under 0.5 Alfa 1 är paketversionen `0.5.0~alpha1`, under Alfa 2 `0.5.0~alpha2` , under Alfa 3 `0.5.0~alpha3`, under Alfa 4 `0.5.0~alpha4`, under Alfa 5 `0.5.0~alpha5`, under Alfa 6 `0.5.0~alpha6`, under Alfa 7 `0.5.0~alpha7` , under Alfa 8 `0.5.0~alpha8` under Alfa 9 `0.5.0~alpha9`, under Alfa 10 `0.5.0~alpha10` under Alfa 11 `0.5.0~alpha11` under Alfa 12 `0.5.0~alpha12` och under Alfa 13 `0.5.0~alpha13`.
 
 [Återställningsprovet för bygge 16](https://github.com/edtau/dev-klart-os/actions/runs/50274940307) använde en signerad testuppdatering i en isolerad gäst. Provet omfattade avbruten installation, återställning och grafisk omstart. Det ger ingen publik uppdateringskanal. Anvisningarna nedan gäller äldre versioner.
 

@@ -1,0 +1,28 @@
+# KLART Anteckningar
+
+Tryck **Super + N**. Anteckningar öppnar sidan du hade senast.
+
+## Ordning som i OneNote
+
+- **Anteckningsbok** väljs i listan uppe till vänster. Där gör du också en ny.
+- **Avsnitt** är flikarna i raden överst. **+** gör ett nytt, högerklick byter namn eller tar bort.
+- **Sidor** listas till vänster. Ctrl + N gör en ny sida. Skriv namnet överst och tryck Enter.
+
+Allt är vanliga filer: `~/Anteckningar/<anteckningsbok>/<avsnitt>/<sida>.md`. Bilder ligger i avsnittets dolda mapp `.bilder`. Säkerhetskopiera eller synka mappen som vilken mapp som helst. Borttagna sidor och avsnitt hamnar i papperskorgen.
+
+## Skriva
+
+| Gör | Så här |
+|---|---|
+| Rubrik | Ctrl + 1, 2 eller 3, eller `#` först på raden |
+| Fet, kursiv | Ctrl + B, Ctrl + I |
+| Bockruta | Ctrl + L, eller `- [ ] ` först på raden. Klicka i rutan för att bocka av. |
+| Lista | `- ` eller `1. ` först på raden. Enter fortsätter, Enter på tom punkt avslutar, Tab drar in. |
+| Bild | Klistra in med Ctrl + V |
+| Kod | `` `kod` `` på raden eller ``` runt flera rader |
+
+Allt sparas medan du skriver. Markdown-tecknen syns men är nedtonade, så filen ser likadan ut i Geany och på andra datorer.
+
+## Hitta
+
+Ctrl + F söker i namn och text i alla anteckningsböcker. Sidor där namnet träffar kommer först. Super + Mellanslag hittar sidor på namn och öppnar dem i Anteckningar.

@@ -187,7 +187,7 @@ class Workspace(unittest.TestCase):
     def test_theme_scope_and_opt_out(self):
         env = M["app_environment"]
         prefs = M["DEFAULTS"].copy()
-        for app in ("/usr/bin/geany", "zim", "mypaint", "pitivi"):
+        for app in ("/usr/bin/geany", "mypaint", "pitivi"):
             self.assertEqual(env(app, prefs), {"GTK_THEME": "KLART"}, app)
         self.assertEqual(env("pencil2d", prefs), {})  # Qt: themed through QT_QPA_PLATFORMTHEME instead.
         self.assertEqual(env("firefox-esr", prefs), {})
@@ -195,7 +195,7 @@ class Workspace(unittest.TestCase):
         prefs["dark"] = True
         self.assertEqual(env("libreoffice", prefs), {"GTK_THEME": "KLART:office-dark", "SAL_USE_VCLPLUGIN": "gtk3"})
         prefs["app_theme"] = False
-        for app in ("libreoffice", "scratch", "geany", "zim"):
+        for app in ("libreoffice", "scratch", "geany", "mypaint"):
             self.assertEqual(env(app, prefs), {})
 
     def test_measure_memory_and_missing_procfs(self):

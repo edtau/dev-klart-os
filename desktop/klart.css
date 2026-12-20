@@ -68,3 +68,5 @@ switch:focus, treeview:focus, list row:focus, .switcher button:focus {
 tooltip, tooltip.background { background: @ink; color: @paper; border-radius: 0; }
 tooltip label { color: @paper; }
 combobox button { border-radius: 0; background: @paper; color: @ink; }
+entry.pagetitle { font-size: 24px; font-weight: 600; border: 0; background: @paper; padding: 18px 26px 2px; }
+entry.pagetitle:focus { border: 0; box-shadow: inset 0 -2px @mark; }

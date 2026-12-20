@@ -20,7 +20,7 @@ SETTINGS = {
 CORE = {
     "Utforskaren": ("klart", "files"),
     "Terminal": ("klart", "terminal"),
-    "Anteckningar" + SEP + "Zim": ("klart", "notes"),
+    "Anteckningar": ("klart", "notes"),
     "Snabbanteckning": ("klart", "scratch"),
     "AI" + SEP + "skriva, kod och bilder": ("klart", "ai"),
     "Writer" + SEP + "dokument": ("klart", "writer"),
@@ -36,9 +36,9 @@ POWER = {"Vänteläge": ("systemctl", "suspend"), "Starta om": ("systemctl", "re
 
 
 # VICE installs a launcher per Commodore model. Search keeps the C64 and VIC-20.
-# Zim opens through "Anteckningar", which picks the notebook. Utforskaren is in the list already.
+# Utforskaren is in the list already.
 HIDDEN = frozenset({"x128.desktop", "xcbm2.desktop", "xpet.desktop", "xplus4.desktop",
-                    "zim.desktop", "org.zim_wiki.Zim.desktop", "klart-utforskaren.desktop"})
+                    "klart-utforskaren.desktop"})
 
 
 def look(title, placeholder=""):
@@ -82,6 +82,17 @@ def file_entries(home, limit=2000):
             return
 
 
+def note_page(name, home):
+    """A page in KLART Anteckningar gets its own label and opens there, not in an editor."""
+    base = str(home).rstrip("/") + "/Anteckningar/"
+    if not name.startswith(base):
+        return None
+    parts = name[len(base):].split("/")
+    if len(parts) != 3 or parts[2].startswith(".") or not parts[2].endswith((".md", ".txt")):
+        return None
+    return parts[2].rsplit(".", 1)[0] + SEP + "anteckning i " + parts[0]
+
+
 def file_choices(home, values, env=os.environ):
     """Names from the local index. A small bounded walk is used only before the first index."""
     if not values.get("index_files", True):
@@ -90,11 +101,16 @@ def file_choices(home, values, env=os.environ):
     import retro
     files = findex.read(findex.index_path(home, env))
     if files is None:
-        return dict(file_entries(home))
+        found = dict(file_entries(home))
+        return {note_page(c[1], home) or title: (("klart", "notes", c[1]) if note_page(c[1], home) else c)
+                for title, c in found.items()}
     entries = {}
     for title, name in findex.labels(files, home).items():
         system = retro.game(name)
-        if system:
+        page = note_page(name, home)
+        if page:
+            entries[page] = ("klart", "notes", name)
+        elif system:
             entries[title.split(SEP, 1)[0] + SEP + system.name] = ("klart-spela", name)
         else:
             entries[title] = ("xdg-open", name)
@@ -217,25 +233,6 @@ def shelf(name, run=subprocess.run):
         pass
 
 
-def notebook(home):
-    """~/Anteckningar as a Zim notebook, made on first use so Zim never asks where to save."""
-    folder = home / "Anteckningar"
-    folder.mkdir(exist_ok=True)
-    config = folder / "notebook.zim"
-    if not config.exists():
-        config.write_text("[Notebook]\nversion=0.4\nname=Anteckningar\ninterwiki=\nhome=Start\n"
-                          "icon=\ndocument_root=\nshared=True\nendofline=unix\ndisable_trash=False\n"
-                          "profile=\n", encoding="utf-8")
-        start = folder / "Start.txt"
-        if not start.exists():
-            start.write_text("Content-Type: text/x-zim-wiki\nWiki-Format: zim 0.6\n\n"
-                             "====== Start ======\n\n"
-                             "Dina anteckningar sparas som vanliga textfiler i mappen Anteckningar.\n\n"
-                             "* **Ctrl + N** ny sida\n* **Ctrl + L** länk till en annan sida\n"
-                             "* **Ctrl + F** sök på sidan, **Ctrl + Skift + F** sök i alla\n", encoding="utf-8")
-    return folder
-
-
 def main(action, *rest):
     if action in ("desktop", "files", "settings", "apps", "trash"):
         extra = list(rest[:1]) if action == "files" else []
@@ -265,8 +262,7 @@ def main(action, *rest):
         program_style("scratch")
         return scratch()
     if action == "notes":
-        program_style("zim")
-        return subprocess.call(["zim", str(notebook(Path.home()))])
+        return subprocess.call(["/usr/bin/python3", "-B", "/usr/share/klart/notesapp.py", *rest[:1]])
     if action in ("writer", "calc", "impress"):
         program_style("libreoffice")
         return subprocess.call(["libreoffice", "--" + action])
@@ -300,6 +296,6 @@ if __name__ == "__main__":
         # Letters only, so a test can type it on any keyboard layout.
         seconds = [a for a in sys.argv[2:3] if a.isdigit()]
         os.execv("/usr/bin/klart-matning", ["klart-matning", *seconds])
-    if sys.argv[1:2] in (["files"], ["ai"]) and len(sys.argv) == 3:
+    if sys.argv[1:2] in (["files"], ["ai"], ["notes"]) and len(sys.argv) == 3:
         sys.exit(main(sys.argv[1], sys.argv[2]))
     sys.exit(main(sys.argv[1] if len(sys.argv) == 2 else "search"))

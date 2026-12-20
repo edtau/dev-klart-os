@@ -135,11 +135,24 @@ def exercise():
     close("foot")
     print("PASS settings tab and system search to terminal", flush=True)
     super_key("n")
-    wait_title("Anteckningar", tries=300)
-    assert (Path.home() / "Anteckningar/notebook.zim").is_file()
-    shot().save("evidence/zim.png")
+    wait_title("Välkommen  ·  Anteckningar", tries=300)
+    section = Path.home() / "Anteckningar/Min anteckningsbok/Allmänt"
+    assert (section / "Välkommen.md").is_file()
+    send("-M", "ctrl", "-k", "n", "-m", "ctrl")
+    wait_title("Ny sida  ·  Anteckningar")
+    send("Inköp")
+    send("-k", "Return")
+    wait_title("Inköp  ·  Anteckningar")
+    send("- mjölk")
+    send("-k", "Return")
+    send("bröd")
+    send("-M", "ctrl", "-k", "l", "-m", "ctrl")
+    time.sleep(1.5)
+    shot().save("evidence/anteckningar.png")
+    page = section / "Inköp.md"
+    assert page.read_text() == "- mjölk\n- [ ] bröd", repr(page.read_text())
     close("Anteckningar")
-    print("PASS Super+N opens Zim with the Anteckningar notebook", flush=True)
+    print("PASS Super+N opens Anteckningar: new page, list that continues, check box, autosave", flush=True)
     # Utforskaren's own trash: something trashed shows up and comes back.
     import gi
     gi.require_version("Gio", "2.0")

@@ -11,7 +11,7 @@ from model import FOLDERS, SCALES, memory_snapshot
 
 
 PROGRAMS = (
-    ("Skriva", (("Writer", "klart", "writer"), ("Anteckningar · Zim", "klart", "notes"),
+    ("Skriva", (("Writer", "klart", "writer"), ("Anteckningar", "klart", "notes"),
                 ("Snabbanteckning", "klart", "scratch"))),
     ("Räkna och presentera", (("Calc", "klart", "calc"), ("Impress", "klart", "impress"))),
     ("Programmera", (("Geany", "geany"), ("Terminal", "foot"))),
@@ -214,7 +214,7 @@ class Settings(Gtk.Box):
             app("Bluetooth-enheter", "blueman-manager")
             app("Skrivare", "system-config-printer")
         else:
-            self.row("KLART OS", label("0.5 · Alfa 12"))
+            self.row("KLART OS", label("0.5 · Alfa 13"))
             self.row("Grundsystem", label(GLib.get_os_info("PRETTY_NAME") or "Linux"))
             self.row("Ledigt i hemkatalogen", label(GLib.format_size(shutil.disk_usage(HOME).free)))
             self.row("KLART-processens minne", button("Mät", self.measure))
