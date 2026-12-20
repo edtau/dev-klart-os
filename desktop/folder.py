@@ -343,7 +343,7 @@ class Folder(Gtk.Box):
             if text != name:
                 continue
             detail = {"folder": "Mapp", "link": "Länk"}.get(kind)
-            weight = 600 if kind == "folder" else 400
+            weight = 500 if kind == "folder" else 400
             modified = datetime.fromtimestamp(stamp).strftime("%Y-%m-%d  %H:%M")
             idx = self.listing.append([text, weight, detail or GLib.format_size(size),
                                        modified, name, name.casefold(),

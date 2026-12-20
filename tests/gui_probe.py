@@ -71,7 +71,7 @@ def check():
     file_picture = next(row[6] for row in home.store if row[0] == "Läs mig.txt")
     assert folder_picture is not file_picture
     entries = {row[0]: (row[1], row[2]) for row in home.store}
-    assert entries["Projekt"] == (600, "Mapp")
+    assert entries["Projekt"] == (500, "Mapp")
     assert entries["Läs mig.txt"][0] == 400
     assert home.back.get_label() == "←" and "Bakåt" in home.back.get_accessible().get_name()
     assert home.links[HOME].get_child().get_text() == "Hem"
