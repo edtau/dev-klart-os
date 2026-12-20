@@ -212,15 +212,15 @@ class Launcher(unittest.TestCase):
                 Path(pool, name).write_text("")
             bin_dir = Path(tmp, "bin")
             bin_dir.mkdir()
-            Path(bin_dir, "apt-get").write_text('#!/bin/sh\necho "$@"\n')
-            Path(bin_dir, "apt-get").chmod(0o755)
+            Path(bin_dir, "dpkg").write_text('#!/bin/sh\necho "$@"\n')
+            Path(bin_dir, "dpkg").chmod(0o755)
             script = installer.BOOT_PARTS.replace(installer.MEDIUM_IN_TARGET, tmp)
             env = {"PATH": f"{bin_dir}:/usr/bin:/bin"}
             out = subprocess.run(["sh", "-c", script], capture_output=True, text=True, env=env, check=True).stdout
             self.assertIn("grub2-common_2.12-9+deb13u4_amd64.deb", out)
             self.assertNotIn("grub2-common_2.12-9_amd64.deb", out)
             self.assertNotIn("amd64-signed", out)
-            self.assertIn("--no-download", out)
+            self.assertIn("--skip-same-version", out)
             self.assertIn(f" {tmp}/pool/main/g/grub-pc-bin_", out)  # Absolute: apt installs the file itself.
             Path(pool, "grub-pc-bin_2.12-9+deb13u4_amd64.deb").unlink()
             failed = subprocess.run(["sh", "-c", script], capture_output=True, text=True, env=env)

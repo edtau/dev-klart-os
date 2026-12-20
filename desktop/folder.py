@@ -110,11 +110,13 @@ class Folder(Gtk.Box):
         self.system_title = add(page, label("Systemmappar", "group"))
         add(page, system)
         self.own_title = add(page, label("Mappar", "group"))
-        add(page, grid, True)
+        # The grid scrolls by itself, as a Scrollable directly in its window: an IconView inside a
+        # viewport took the whole Utforskaren down on the first keyboard navigation in the VM.
+        add(page, scroll(grid, Gtk.PolicyType.NEVER), True)
         self.views = add(body, Gtk.Stack(transition_type=Gtk.StackTransitionType.NONE), True)
         # The full-width date column must not set the minimum width of every tab.
         self.views.add_named(scroll(tree, Gtk.PolicyType.AUTOMATIC), "list")
-        self.views.add_named(scroll(page, Gtk.PolicyType.NEVER), "grid")
+        self.views.add_named(page, "grid")
         self.views.show_all()
         self.views.set_visible_child_name(P["view"])
         self.status = add(self, box(space=12, cls="status"))
