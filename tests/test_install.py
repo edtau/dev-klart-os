@@ -115,7 +115,10 @@ class InstallerTest(TestCase):
         writes = launch.return_value.__enter__.return_value.stdin.write.call_args_list
         self.assertEqual([x.args[0] for x in writes], [
             b"testuser\n", b"testonly\n", b'sha256sum "$HOME/.local/share/klart/scratch.txt"\n',
-            b'cat "$HOME/.cache/klart/matning.txt"; echo KLART_METRICS_""END\n'])
+            b'cat "$HOME/.cache/klart/matning.txt"; echo KLART_METRICS_""END\n',
+            b'systemd-analyze blame --no-pager | head -20 | sed "s/^/BLAME /"; '
+            b'systemd-analyze critical-chain graphical.target --no-pager | sed "s/^/CHAIN /"; '
+            b'echo KLART_BOOT_""END\n'])
 
     def test_missing_note_and_timeout_must_fail_without_logging_console(self):
         from unittest.mock import patch, Mock
