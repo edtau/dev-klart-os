@@ -57,9 +57,32 @@ def region(name, left, right, base):
     assert abs(edges[0]-left) < .035 and abs(edges[1]-right) < .035, name
 
 
+def programs():
+    """Each program of the set starts under Labwc and closes with Alt+F4."""
+    for command, title in ((["geany"], "Geany"), (["mypaint"], "MyPaint"),
+                           (["pencil2d"], "Pencil2D"), (["pitivi"], "Pitivi")):
+        log = open(f"evidence/{command[0]}.log", "w")
+        proc = sp.Popen(command, stdout=log, stderr=sp.STDOUT)
+        try:
+            wait_title(title, tries=400)
+            shot().save(f"evidence/{command[0]}.png")
+            close(title)
+        except RuntimeError:
+            log.flush()
+            print(Path(log.name).read_text()[-3000:], flush=True)
+            raise
+        finally:
+            if proc.poll() is None:
+                proc.terminate()
+            log.close()
+        print(f"PASS {title}", flush=True)
+
+
 def exercise():
     sp.Popen(["klart","desktop"])
     time.sleep(2)
+    assert not windows(), windows()
+    programs()
     assert not windows(), windows()
     base = shot()
     super_key("e")
@@ -117,18 +140,6 @@ def exercise():
     shot().save("evidence/zim.png")
     close("Anteckningar")
     print("PASS Super+N opens Zim with the Anteckningar notebook", flush=True)
-    # Each program of the set starts under Labwc and closes with Alt+F4.
-    for command, title in ((["geany"], "Geany"), (["mypaint"], "MyPaint"),
-                           (["pencil2d"], "Pencil2D"), (["pitivi"], "Pitivi")):
-        proc = sp.Popen(command, stdout=sp.DEVNULL, stderr=sp.DEVNULL)
-        try:
-            wait_title(title, tries=400)
-            shot().save(f"evidence/{command[0]}.png")
-            close(title)
-        finally:
-            if proc.poll() is None:
-                proc.terminate()
-        print(f"PASS {title}", flush=True)
     # Utforskaren's own trash: something trashed shows up and comes back.
     import gi
     gi.require_version("Gio", "2.0")
