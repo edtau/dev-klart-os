@@ -55,8 +55,7 @@ class Window(Gtk.ApplicationWindow):
         self.text.create_tag("who", weight=Pango.Weight.BOLD, pixels_above_lines=14, pixels_below_lines=2)
         c = palette.colors(P["dark"])
         self.text.create_tag("you", foreground=c["muted"])
-        self.text.create_tag("code", family=palette.MONO, paragraph_background=c["panel"],
-                             left_margin=34, pixels_above_lines=6, pixels_below_lines=6)
+        self.text.create_tag("code", family=palette.MONO, paragraph_background=c["panel"], left_margin=34)
         self.text.create_tag("note", style=Pango.Style.ITALIC, foreground=c["dim"])
         self.answer_mark = None
         self.scroller = add(page, scroll(self.view, Gtk.PolicyType.NEVER), True)

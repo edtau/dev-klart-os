@@ -4,11 +4,13 @@ Ett lokalt Linuxskrivbord för koncentrerat arbete. **Debian 13 (trixie) · amd6
 
 [Whitepaper](docs/WHITEPAPER.md) · [PDF, 12 sidor](docs/KLART_OS_Whitepaper.pdf) · [Checklista](CHECKLIST.md) · [Provprotokoll](docs/TESTPROTOKOLL.md) · [Byggloggar](https://github.com/edtau/dev-klart-os/actions/workflows/live.yml)
 
-## KLART OS 0.5 · Alfa 11
+## KLART OS 0.5 · Alfa 12
 
 **[Hämta ISO från GitHub Releases](https://github.com/edtau/dev-klart-os/releases)** · [Installationstester](https://github.com/edtau/dev-klart-os/actions/workflows/smoke.yml) · [Paketinventering](https://github.com/edtau/dev-klart-os/actions/workflows/inventory.yml) · [Återställning](https://github.com/edtau/dev-klart-os/actions/workflows/recovery-vm.yml)
 
 Logga in på GitHub och öppna körningen för den senaste ändringen på `main`. När den är grön finns förhandsversionen under **Releases**. Hämta båda ISO-delarna och `SHA256SUMS`. Sammanfattningen visar nedladdningslänk, Git-revision och ISO-filens SHA-256. Om bygget pågår, vänta på samma revision. [Bygge 16](docs/prov/16/README.md) är en separat, verifierad referens för 0.5.
+
+**Nytt i Alfa 12** är lokal AI med Ollama. **Super + A** öppnar ett fönster för att skriva, programmera och fråga om bilder. KLART väljer de minsta modeller som passar datorns minne och processor, och allt körs på datorn. Se [Lokal AI](docs/AI.md).
 
 **Nytt i Alfa 11** är ett slimmat programurval med ett program per uppgift. Geany för kod och text, Zim för anteckningar, MyPaint för att rita, Pencil2D för att animera och Pitivi för att redigera film. Thunar och Mousepad är borta: Utforskaren har fått en egen papperskorg, flyttar mellan diskar och visar USB-diskar med Mata ut.
 
@@ -128,6 +130,7 @@ Super är vanligtvis tangenten med en Windows-symbol.
 | Super + Escape | Systemmeny, även via högerklick på skrivbordet |
 | Super + E / T / N | KLART Utforskaren / Foot / Anteckningar i Zim |
 | Super + S | Snabbanteckning. Escape sparar och stänger. |
+| Super + A | Lokal AI: skriva, kod och bilder |
 | Super + I | Inställningar i Utforskaren |
 | Alt + Tab / Alt + Skift + Tab | Byt fönster. Håll Alt för att se bilder av alla fönster |
 | Super + 1–9 | Gå direkt till fönster 1–9, i den ordning de öppnades |

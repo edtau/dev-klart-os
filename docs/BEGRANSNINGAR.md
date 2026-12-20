@@ -1,6 +1,6 @@
 # Kända begränsningar
 
-Gäller KLART OS 0.5 Alfa 11. Uppdateras med varje utgåva. Det som provas automatiskt står i [testprotokollet](TESTPROTOKOLL.md) och i [checklistan](../CHECKLIST.md).
+Gäller KLART OS 0.5 Alfa 12. Uppdateras med varje utgåva. Det som provas automatiskt står i [testprotokollet](TESTPROTOKOLL.md) och i [checklistan](../CHECKLIST.md).
 
 ## Hårdvara
 
@@ -30,7 +30,9 @@ Gäller KLART OS 0.5 Alfa 11. Uppdateras med varje utgåva. Det som provas autom
 - Spelfönstret använder libadwaita och följer inte KLART:s tema.
 - Pencil2D är ett Qt-program. Det tar färger och typsnitt från KLART-temat genom `QT_QPA_PLATFORMTHEME=gtk3`, men knappar och menyer ser inte exakt ut som i GTK-programmen.
 - Synfig Studio finns inte i Debian 13 och ingår därför inte. Pencil2D används för animering.
-- llama.cpp finns inte i Debian 13. Lokal AI kommer i ett senare steg.
+- Lokal AI räknar på processorn. Grafikkort används inte än, och att skapa bilder ingår inte. Se [Lokal AI](AI.md).
+- De minsta AI-modellerna gör fel, särskilt på svenska.
+- Ollama (`klart-ollama`) uppdateras med en ny ISO, inte genom uppdateringskanalen.
 - Utforskaren saknar massomdöpning, som Thunar hade.
 - Papperskorgen visar filer från hemdisken och från monterade USB-diskar. Filer i papperskorgen på en disk som inte är ansluten visas inte.
 - Bilderna i Alt + Tab visar hela skärmen när fönstret var framme, eftersom Labwc 0.8 inte kan kopiera ett enskilt fönster. Byter du fönster med musen kan bilden vara några minuter gammal.

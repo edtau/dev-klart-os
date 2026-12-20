@@ -53,7 +53,7 @@ jobs:
           for table in inventory/*.tsv; do
             gzip -nc "$table" | base64 -w 2048 | sed "s/^/TABLE-$(basename "$table") /"
           done
-          for command in labwc foot fuzzel firefox-esr geany zim mypaint pencil2d pitivi libreoffice nm-connection-editor nmtui pavucontrol wdisplays swaybg swaylock klart; do
+          for command in labwc foot fuzzel firefox-esr geany zim mypaint pencil2d pitivi ollama klart-ai libreoffice nm-connection-editor nmtui pavucontrol wdisplays swaybg swaylock klart; do
             test -x "root/usr/bin/$command" || test -L "root/usr/bin/$command" || { echo "Missing $command"; exit 1; }
           done
           test -x root/usr/bin/lxpolkit && test -x root/usr/bin/grim

@@ -244,3 +244,14 @@ Provet på en HP Pavilion med 13-tums skärm visade för liten text, en kolumn s
 - [x] Wayland-provet startar alla nya program och återställer en fil ur papperskorgen.
 - [ ] Prova USB-disk, Mata ut och papperskorg på USB-disk på riktig dator.
 - [ ] Prova MyPaint med ritplatta och Pitivi med en riktig film.
+
+## 23. 0.5 Alfa 12 · Lokal AI
+
+- [x] `klart-ollama` byggs från Ollamas officiella utgåva, kontrollerad mot SHA256, utan CUDA, ROCm och MLX (23 MB). Lyssnar bara på 127.0.0.1.
+- [x] Modellval efter arbetsminne, AVX2 och ledigt utrymme: qwen3.5 för skriva och bilder, qwen2.5-coder för kod. `tests/test_ai.py`.
+- [x] AI-fönstret (Super + A) med Skriva, Kod och Bild, strömmande svar, bifoga, dra in eller klistra in bild, hämta modell med förlopp.
+- [x] Inställningar → AI: datorn, nivå, val av modell, hämta och ta bort.
+- [x] `klart-ai` i terminalen. Sökning på Hugging Face efter GGUF som ryms är förberedd (`klart-ai hf`).
+- [x] CI hämtar qwen3.5:0.8b och qwen2.5-coder:0.5b och får svar på text, bild och kod, även i fönstret under Labwc.
+- [ ] Mät svarstid på HP Pavilion, FX 8350 och iMac 27.
+- [ ] Prova Vulkan (`OLLAMA_VULKAN=1`) på AMD- och Intel-grafik.
