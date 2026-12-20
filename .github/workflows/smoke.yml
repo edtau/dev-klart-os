@@ -64,7 +64,14 @@ jobs:
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y --no-install-recommends qemu-system-x86 ovmf acl python3-pil cpio xorriso qemu-utils
-          if test -c /dev/kvm; then sudo setfacl -m "u:$(id -un):rw" /dev/kvm; fi
+          # Installing QEMU starts qemu-kvm.service, whose udev rule can reset /dev/kvm after
+          # the ACL is set. Without KVM the guest is too slow and the install test times out.
+          if test -c /dev/kvm; then
+            sudo udevadm settle || true
+            sudo setfacl -m "u:$(id -un):rw" /dev/kvm
+            test -r /dev/kvm -a -w /dev/kvm || sudo chmod 666 /dev/kvm
+            test -w /dev/kvm && echo "KVM available"
+          fi
       - name: Boot the ISO without a disk or network
         if: matrix.firmware == 'bios' || matrix.firmware == 'uefi'
         run: python3 scripts/smoke ${{ matrix.firmware }}
