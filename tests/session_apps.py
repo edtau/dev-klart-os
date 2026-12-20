@@ -158,6 +158,9 @@ def exercise():
         if note.exists():
             break
         time.sleep(.25)
+    if not note.exists():
+        shot().save("evidence/papperskorg-efter.png")
+        print(windows(), flush=True)
     assert note.read_text() == "tillbaka", "Restore from trash"
     close("Utforskaren")
     sp.Popen(["klart", "files", str(note.parent)])

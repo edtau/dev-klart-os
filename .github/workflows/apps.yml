@@ -47,7 +47,7 @@ jobs:
         if: always()
         run: |
           cd evidence
-          for name in after-click typed entered compact zim geany mypaint pencil2d pitivi papperskorg; do
+          for name in after-click typed entered compact zim geany mypaint pencil2d pitivi papperskorg papperskorg-efter; do
             if test -f "$name.png"; then
               base64 -w 2048 "$name.png" | sed "s/^/SHOT_$name /"
             fi

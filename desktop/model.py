@@ -1,4 +1,5 @@
 """KLART file navigation and settings. This module does not import GTK."""
+import errno
 import json
 import os
 from pathlib import Path
@@ -293,7 +294,12 @@ def rename_new(source, dest):
     rename.restype = ctypes.c_int
     if rename(-100, os.fsencode(source), -100, os.fsencode(dest), 1):
         err = ctypes.get_errno()
-        raise OSError(err, os.strerror(err), str(dest))
+        if err not in (errno.EINVAL, errno.ENOSYS):
+            raise OSError(err, os.strerror(err), str(dest))
+        # Some file systems (older FAT drivers, some FUSE disks) lack no-replace renames.
+        if os.path.lexists(dest):
+            raise FileExistsError(errno.EEXIST, os.strerror(errno.EEXIST), str(dest))
+        os.rename(source, dest)
 
 
 def move_across(src, meta, dest):

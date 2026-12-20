@@ -111,3 +111,25 @@ class AcrossDisks(TestCase):
             transfer([note], self.there, True)
         self.assertEqual(note.read_text(), "original")
         self.assertEqual((self.there / "not.txt").read_text(), "annan")
+
+
+class NoReplaceFallback(TestCase):
+    def test_file_systems_without_renameat2_flags_still_refuse_to_replace(self):
+        import ctypes, errno
+        work = tempfile.TemporaryDirectory()
+        self.addCleanup(work.cleanup)
+        root = Path(work.name)
+        (root / "a").write_text("a")
+        (root / "b").write_text("b")
+        fake = type("Libc", (), {})()
+        def renameat2(*args):
+            ctypes.set_errno(errno.EINVAL)
+            return -1
+        fake.renameat2 = renameat2
+        rename_new = model["rename_new"]
+        with patch("ctypes.CDLL", return_value=fake):
+            with self.assertRaises(FileExistsError):
+                rename_new(root / "a", root / "b")
+            rename_new(root / "a", root / "c")
+        self.assertEqual((root / "c").read_text(), "a")
+        self.assertEqual((root / "b").read_text(), "b")
