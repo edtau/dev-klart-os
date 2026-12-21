@@ -187,3 +187,34 @@ def geany_scheme(dark):
              "1.29;1.30;1.31;1.32;1.33;1.34;1.35;1.36;1.37;1.38;2.0", "", "[named_styles]"]
     lines += [f"{key}={value}" for key, value in styles.items()]
     return "\n".join(lines) + "\n"
+
+
+GTK4_MARK = "/* KLART: generated from desktop/palette.py. Remove this line to keep your own changes. */"
+
+
+def gtk4_css(dark, tint=None):
+    """libadwaita and GTK 4 programs (the game library, among others) in KLART's colours:
+    one restrained accent instead of Adwaita blue, the same surfaces and lines as KLART."""
+    c = tinted(dark, tint)
+    names = {
+        "accent_color": c["mark"], "accent_bg_color": c["accent"] if not dark else c["mark"],
+        "accent_fg_color": c["paper"],
+        "window_bg_color": c["paper"], "window_fg_color": c["ink"],
+        "view_bg_color": c["paper"], "view_fg_color": c["ink"],
+        "headerbar_bg_color": c["tabs"], "headerbar_fg_color": c["ink"],
+        "headerbar_backdrop_color": c["tabs"], "headerbar_border_color": c["line"],
+        "sidebar_bg_color": c["panel"], "sidebar_fg_color": c["ink"], "sidebar_backdrop_color": c["panel"],
+        "card_bg_color": c["panel"], "card_fg_color": c["ink"],
+        "popover_bg_color": c["paper"], "popover_fg_color": c["ink"],
+        "dialog_bg_color": c["paper"], "dialog_fg_color": c["ink"],
+        "borders": c["line"], "warning_color": c["warn"], "error_color": c["danger"],
+        "destructive_bg_color": c["danger"],
+    }
+    lines = [GTK4_MARK] + [f"@define-color {name} {value};" for name, value in names.items()]
+    lines += [
+        "* { font-family: Inter, sans-serif; }",
+        f"row:selected, .navigation-sidebar > row:selected {{ background-color: {c['sel']}; color: {c['ink']}; }}",
+        f"row:selected:hover {{ background-color: {c['sel']}; }}",
+        "",
+    ]
+    return "\n".join(lines)

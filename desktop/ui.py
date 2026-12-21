@@ -159,6 +159,17 @@ class Session(Gtk.Application):
             write_ini(config / "geany/geany.conf", lambda text: geany_settings(P, text))
             # Title bars and menus: Labwc reads ~/.config/labwc before /etc/xdg/labwc.
             write_ini(config / "labwc/themerc-override", lambda _old: daylight.labwc_theme(P["dark"], wallpaper_tint()))
+            # GTK 4 and libadwaita programs (the game library): KLART's colours, never over the
+            # user's own gtk.css (only a file KLART wrote is replaced or removed).
+            mine = config / "gtk-4.0/gtk.css"
+            try:
+                ours = not mine.exists() or mine.read_text().startswith(palette.GTK4_MARK)
+            except OSError:
+                ours = False
+            if ours and P["app_theme"]:
+                write_ini(mine, lambda _old: palette.gtk4_css(P["dark"], wallpaper_tint()))
+            elif ours:
+                mine.unlink(missing_ok=True)
             # Wayfire rereads its file by itself when it changes.
             wayfire.write(config / "klart/wayfire.ini", P["dark"], wallpaper_tint(), P["glass"])
         except OSError:

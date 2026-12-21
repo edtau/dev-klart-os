@@ -121,3 +121,15 @@ class WallpaperTint(unittest.TestCase):
         import daylight
         theme = daylight.labwc_theme(False, "#e8794a")
         self.assertIn(f"window.active.title.bg.color: {palette.tinted(False, '#e8794a')['tabs']}", theme)
+
+
+class Gtk4(unittest.TestCase):
+    def test_libadwaita_programs_get_klart_colours_not_adwaita_blue(self):
+        for dark in (False, True):
+            css = palette.gtk4_css(dark, "#e8794a")
+            self.assertTrue(css.startswith(palette.GTK4_MARK))
+            c = palette.tinted(dark, "#e8794a")
+            self.assertIn(f"@define-color window_bg_color {c['paper']};", css)
+            self.assertIn(f"@define-color accent_color {c['mark']};", css)
+            self.assertIn(f"background-color: {c['sel']}", css)
+            self.assertNotIn("#3584e4", css.lower())
