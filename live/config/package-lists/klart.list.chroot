@@ -4,6 +4,7 @@ live-config
 live-config-systemd
 systemd-sysv
 libpam-systemd
+systemd-timesyncd
 dbus-user-session
 sudo
 locales

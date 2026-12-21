@@ -303,5 +303,7 @@ Provet på en HP Pavilion med 13-tums skärm visade för liten text, en kolumn s
 - [x] Utforskaren enligt mockupen (KLART_OS_Utforskaren_Mockups.pdf): sex systemmappar som höga kort med färgad mapp och tunn symbol, Hämtade filer och Skrivbord bland egna mappar, foton som stående kort beskurna från mitten. `tests/test_icons.py` (Mockup).
 - [x] Ingen Skrivbord-mapp: en tom tas bort och XDG pekas på hemmappen, en med filer lämnas orörd. Sidopanelen i Hem visar inte mappar som redan är kort. `tests/test_icons.py` (Desktop), `tests/gui_probe.py`.
 - [ ] Prova mockupens Utforskare i ljust och mörkt läge på riktig dator och jämför med PDF:en.
+- [x] Klockan ställs efter nätet med systemd-timesyncd (i ISO:n och som beroende till klart-desktop). Utan den gick gamla HP:ns klocka fel och Firefox vägrade HTTPS. `tests/test_desktop_deb.py`.
+- [ ] Prova på HP:n att klockan blir rätt och att Firefox öppnar HTTPS-sidor.
 - [x] Alt + Tab: raden stannar så länge Alt hålls nere och fönstret byts när Alt släpps, som i Windows. Esc behåller fönstret, piltangenter flyttar. Ett snabbt tryck byter direkt.
 - [ ] Secure Boot (shim) och kryptering.

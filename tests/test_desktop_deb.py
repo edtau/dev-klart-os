@@ -37,6 +37,14 @@ class DesktopPackage(TestCase):
             with self.assertRaises(ValueError):
                 D["build"](version, ROOT)
 
+    def test_the_clock_follows_the_network(self):
+        # Without time sync an old computer's clock drifts and every HTTPS page fails (HP Pavilion).
+        self.assertIn("systemd-timesyncd", D["DEPENDS"].split(", "))
+        listed = (ROOT / "live/config/package-lists/klart.list.chroot").read_text().split()
+        self.assertIn("systemd-timesyncd", listed)
+        hook = (ROOT / "live/config/hooks/normal/9100-klart-start.hook.chroot").read_text()
+        self.assertNotIn("systemd-timesyncd", hook, "the start hook must not switch time sync off")
+
     def test_theme_and_office_assets(self):
         import xml.etree.ElementTree as ET
         tree = ET.parse(ROOT / "applications/klart.xcd")
