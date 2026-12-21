@@ -7,7 +7,9 @@ jobs:
   probe:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
-    container: debian:trixie
+    container:
+      image: debian:trixie
+      options: --privileged
     steps:
       - uses: actions/checkout@v4
         with:
@@ -23,8 +25,15 @@ jobs:
           apt-cache policy wayfire wayfire-plugins-extra wf-shell | grep -E "^[a-z]|Candidate"
           ls /usr/lib/x86_64-linux-gnu/wayfire/
           ls /usr/share/wayfire/metadata/
+      - name: A DRM device for GL without a GPU
+        run: |
+          apt-get install -y --no-install-recommends kmod >/dev/null
+          ls -la /dev/dri 2>&1 || true
+          modprobe vkms 2>&1 || nsenter -t 1 -m -- modprobe vkms 2>&1 || true
+          sleep 1; ls -la /dev/dri 2>&1 || true
       - name: Plugin options
         run: |
+          sed -n '/decoration/,$p' /usr/share/wayfire/metadata/decoration.xml | head -80
           for m in blur decoration core foreign-toplevel wm-actions grid command place session-lock; do
             f=/usr/share/wayfire/metadata/$m.xml
             [ -f "$f" ] && { echo "== $m"; grep -oE 'option name="[^"]+"|<default>[^<]*' "$f" | paste - - | head -60; } || echo "== $m missing"
@@ -63,16 +72,23 @@ jobs:
           EOF
           sed -i 's/^          //' /tmp/glass.py
           chown klart /tmp/wf.ini /tmp/glass.py
-          su klart -c 'export XDG_RUNTIME_DIR=/tmp/seat WLR_BACKENDS=headless WLR_LIBINPUT_NO_DEVICES=1 WLR_RENDERER=gles2 WLR_HEADLESS_OUTPUTS=1
-            dbus-run-session -- sh -c "
-            wayfire -c /tmp/wf.ini > /tmp/wf.log 2>&1 &
-            sleep 4; ls /tmp/seat; export WAYLAND_DISPLAY=\$(ls /tmp/seat | grep -m1 ^wayland | sed s/.lock//)
-            echo display \$WAYLAND_DISPLAY
-            python3 /tmp/glass.py > /tmp/glass.log 2>&1 &
-            sleep 4; wlrctl toplevel list || true
-            grim /tmp/shot.png && echo shot ok
-            swaylock --help >/dev/null 2>&1; echo swaylock \$?
-            "' || true
+          chmod 666 /dev/dri/* || true
+          card=$(ls /dev/dri/card* 2>/dev/null | head -1); echo "card $card"
+          cat > /tmp/run.sh <<EOF
+          export XDG_RUNTIME_DIR=/tmp/seat WLR_BACKENDS=headless WLR_LIBINPUT_NO_DEVICES=1
+          export WLR_RENDERER=gles2 WLR_HEADLESS_OUTPUTS=1 WLR_RENDER_DRM_DEVICE=$card
+          wayfire -c /tmp/wf.ini > /tmp/wf.log 2>&1 &
+          sleep 5
+          export WAYLAND_DISPLAY=\$(ls /tmp/seat | grep -m1 '^wayland-[0-9]*\$')
+          echo "display \$WAYLAND_DISPLAY"
+          python3 /tmp/glass.py > /tmp/glass.log 2>&1 &
+          foot -o colors.alpha=0.6 > /dev/null 2>&1 &
+          sleep 5
+          wlrctl toplevel list || true
+          grim /tmp/shot.png && echo shot ok
+          EOF
+          chown klart /tmp/run.sh
+          su klart -c 'dbus-run-session -- sh /tmp/run.sh' || true
           tail -30 /tmp/wf.log; cat /tmp/glass.log
           python3 - <<'EOF'
           import base64
