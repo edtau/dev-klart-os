@@ -264,7 +264,7 @@ def cli(mode):
         logfile = STATE / "console.log"
         # Keep GitHub credentials out of the web service and QEMU.
         env = {k: os.environ[k] for k in ("PATH", "HOME", "LANG", "CODESPACE_NAME",
-               "GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN") if k in os.environ}
+               "GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN", "KLART_TEST_DAYLIGHT") if k in os.environ}
         with logfile.open("w") as log:
             proc = subprocess.Popen([sys.executable, "-B", __file__, "_serve", mode, str(iso), str(runtime)],
                                     env=env, stdin=subprocess.DEVNULL, stdout=log, stderr=log,
