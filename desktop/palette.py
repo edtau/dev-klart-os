@@ -193,30 +193,38 @@ GTK4_MARK = "/* KLART: generated from desktop/palette.py. Remove this line to ke
 
 
 def _gtk4_names(c, dark):
+    """libadwaita's colour variables (1.6 and later), KLART's values."""
     return {
-        "accent_color": c["mark"], "accent_bg_color": c["mark"] if dark else c["accent"],
-        "accent_fg_color": c["paper"],
-        "window_bg_color": c["paper"], "window_fg_color": c["ink"],
-        "view_bg_color": c["paper"], "view_fg_color": c["ink"],
-        "headerbar_bg_color": c["tabs"], "headerbar_fg_color": c["ink"],
-        "headerbar_backdrop_color": c["tabs"], "headerbar_border_color": c["line"],
-        "sidebar_bg_color": c["panel"], "sidebar_fg_color": c["ink"], "sidebar_backdrop_color": c["panel"],
-        "card_bg_color": c["panel"], "card_fg_color": c["ink"],
-        "popover_bg_color": c["paper"], "popover_fg_color": c["ink"],
-        "dialog_bg_color": c["paper"], "dialog_fg_color": c["ink"],
-        "borders": c["line"], "warning_color": c["warn"], "error_color": c["danger"],
-        "destructive_bg_color": c["danger"],
+        "accent-color": c["mark"], "accent-bg-color": c["mark"] if dark else c["accent"],
+        "accent-fg-color": c["paper"],
+        "window-bg-color": c["paper"], "window-fg-color": c["ink"],
+        "view-bg-color": c["paper"], "view-fg-color": c["ink"],
+        "headerbar-bg-color": c["tabs"], "headerbar-fg-color": c["ink"],
+        "headerbar-backdrop-color": c["tabs"], "headerbar-border-color": c["line"],
+        "sidebar-bg-color": c["panel"], "sidebar-fg-color": c["ink"], "sidebar-backdrop-color": c["panel"],
+        "secondary-sidebar-bg-color": c["panel"], "secondary-sidebar-fg-color": c["ink"],
+        "card-bg-color": c["panel"], "card-fg-color": c["ink"],
+        "popover-bg-color": c["paper"], "popover-fg-color": c["ink"],
+        "dialog-bg-color": c["paper"], "dialog-fg-color": c["ink"],
+        "warning-color": c["warn"], "error-color": c["danger"], "destructive-bg-color": c["danger"],
+        "klart-sel": c["sel"], "klart-ink": c["ink"],
     }
 
 
-def gtk4_css(dark, tint=None):
+def gtk4_css(tint=None):
     """libadwaita and GTK 4 programs (the game library, among others) in KLART's colours:
     one restrained accent instead of Adwaita blue, the same surfaces and lines as KLART.
-    libadwaita reads gtk.css when light and gtk-dark.css when dark, so both are written."""
-    c = tinted(dark, tint)
-    lines = [GTK4_MARK] + [f"@define-color {name} {value};" for name, value in _gtk4_names(c, dark).items()]
-    lines += [f"row:selected, .navigation-sidebar > row:selected {{ background-color: {c['sel']}; "
-              f"color: {c['ink']}; }}",
-              f"row:selected:hover {{ background-color: {c['sel']}; }}",
-              "* { font-family: Inter, sans-serif; }", ""]
-    return "\n".join(lines)
+    One file for light and dark: the program's own light/dark switch picks the block."""
+    def root(dark):
+        values = _gtk4_names(tinted(dark, tint), dark)
+        return ":root { " + " ".join(f"--{name}: {value};" for name, value in values.items()) + " }"
+    return "\n".join([
+        GTK4_MARK,
+        root(False),
+        "@media (prefers-color-scheme: dark) { " + root(True) + " }",
+        "row:selected, .navigation-sidebar > row:selected { background-color: var(--klart-sel); "
+        "color: var(--klart-ink); }",
+        "row:selected:hover { background-color: var(--klart-sel); }",
+        "* { font-family: Inter, sans-serif; }",
+        "",
+    ])
