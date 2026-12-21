@@ -1,0 +1,49 @@
+name: CSD probe
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    container: debian:trixie
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install native Wayland test dependencies
+        run: |
+          apt-get update -qq
+          DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+            labwc foot fuzzel swaybg dbus-daemon dbus-x11 python3-gi gir1.2-gtk-3.0 librsvg2-common \
+            gir1.2-gtklayershell-0.1 gir1.2-libxfce4windowing-0.0 adwaita-icon-theme \
+            fonts-dejavu-core wtype wlrctl grim python3-pil xdg-user-dirs webp-pixbuf-loader systemd \
+            swaylock fonts-inter fonts-jetbrains-mono
+      - name: KLART windows drawing their own title bars
+        run: |
+          useradd -m -s /bin/bash klart
+          mkdir -p /tmp/seat && chown klart /tmp/seat && chmod 700 /tmp/seat
+          ln -s "$PWD/desktop" /usr/share/klart
+          cat > /tmp/run.sh <<EOF
+          cd $PWD
+          XDG_CURRENT_DESKTOP=wayfire python3 desktop/notesapp.py > /tmp/notes.log 2>&1 &
+          sleep 6
+          grim /tmp/shot.png
+          echo grim \$?
+          EOF
+          cat > /tmp/labwc-rc/autostart 2>/dev/null || true
+          mkdir -p /tmp/lab && : > /tmp/lab/autostart
+          printf '<labwc_config><theme><dropShadows>no</dropShadows></theme></labwc_config>' > /tmp/lab/rc.xml
+          chown -R klart /tmp/lab /tmp/run.sh
+          export XDG_RUNTIME_DIR=/tmp/seat HOME=/home/klart WLR_BACKENDS=headless WLR_RENDERER=pixman WLR_LIBINPUT_NO_DEVICES=1
+          runuser -p -u klart -- dbus-run-session -- timeout 60 labwc -C /tmp/lab -s "bash /tmp/run.sh" || true
+          cat /tmp/notes.log | tail -20
+          python3 - <<'PY'
+          import base64
+          from PIL import Image
+          im = Image.open("/tmp/shot.png").convert("RGB"); im.save("/tmp/s.jpg", quality=88)
+          d = base64.b64encode(open("/tmp/s.jpg", "rb").read()).decode()
+          for i in range(0, len(d), 4000):
+              print("SHOT_csd", d[i:i + 4000])
+          PY
