@@ -92,6 +92,7 @@ class Folder(Gtk.Box):
         grid.connect("button-press-event", self.mouse)
         grid.connect("selection-changed", lambda *_: self.update_count())
         self.pictures = icons.Pictures(icons.render_svg)
+        self.previews = {}  # (name, size, mtime) -> pixbuf of the photo itself.
         # Home in the grid: the folders everyone has as quiet tiles, the user's own below.
         self.tiles = Gtk.ListStore(str, str, GdkPixbuf.Pixbuf)  # Title, filename, tile.
         system = self.system = Gtk.IconView(model=self.tiles, pixbuf_column=2, item_width=88,
@@ -353,6 +354,7 @@ class Folder(Gtk.Box):
             return
         selected = {p.name for p in self.selection()}
         dark = P["dark"]
+        wanted = []
         self.fill_tiles(dark)
         self.needle = self.search.get_text().strip().casefold()
         self.listing.clear()
@@ -370,15 +372,47 @@ class Folder(Gtk.Box):
             detail = {"folder": "Mapp", "link": "Länk"}.get(kind)
             weight = 500 if kind == "folder" else 400
             modified = datetime.fromtimestamp(stamp).strftime("%Y-%m-%d  %H:%M")
+            key = (name, size, stamp)
+            picture = self.previews.get(key)
+            if picture is None:
+                picture = self.pictures.get(name, kind, dark, 48)
+                if kind == "file" and icons.is_photo(name, size):
+                    wanted.append(key)
             idx = self.listing.append([text, weight, detail or GLib.format_size(size),
-                                       modified, name, name.casefold(),
-                                       self.pictures.get(name, kind, dark, 48)])
+                                       modified, name, name.casefold(), picture])
             if name in selected:
                 valid, filtered = self.store.convert_child_iter_to_iter(idx)
                 if valid:
                     self.select_path(self.store.get_path(filtered))
         self.show_tiles()
         self.update_count()
+        self.load_previews(wanted[:icons.PREVIEWS_PER_FOLDER])
+
+    def load_previews(self, keys):
+        """Photos show themselves, small, as the design system allows for real content."""
+        if not keys:
+            return
+        folder, serial = self.history.path, self.serial
+
+        def work():
+            made = {}
+            for key in keys:
+                try:
+                    made[key] = GdkPixbuf.Pixbuf.new_from_file_at_scale(
+                        str(folder / key[0]), icons.PREVIEW, icons.PREVIEW, True)
+                except GLib.Error:
+                    continue
+            return made
+
+        def done(made):
+            if not self.alive or serial != self.serial or folder != self.history.path:
+                return
+            self.previews.update(made)
+            for row in self.listing:
+                found = next((p for (name, *_rest), p in made.items() if name == row[4]), None)
+                if found is not None:
+                    row[6] = found
+        run_async(work, done, lambda _err: None)
 
     def matches(self, model, idx, *_):
         if self.needle:

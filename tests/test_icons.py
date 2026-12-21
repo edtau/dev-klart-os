@@ -44,6 +44,15 @@ class Pictures(unittest.TestCase):
         self.assertEqual(len(made), 4)
 
 
+class Photos(unittest.TestCase):
+    def test_photos_get_previews_within_limits(self):
+        self.assertTrue(icons.is_photo("Sjö.JPG", 2_000_000))
+        self.assertTrue(icons.is_photo("a.webp", 1))
+        self.assertFalse(icons.is_photo("a.webp", 0))
+        self.assertFalse(icons.is_photo("panorama.tif", icons.PREVIEW_LIMIT + 1))
+        self.assertFalse(icons.is_photo("rapport.pdf", 100))
+
+
 class View(unittest.TestCase):
     def test_grid_is_the_default_and_only_two_choices(self):
         self.assertEqual(model.DEFAULTS["view"], "grid")
