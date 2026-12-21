@@ -45,6 +45,12 @@ plastic materials and exaggerated glassmorphism.
 The result should resemble softly frosted architectural
 glass illuminated by natural daylight.
 
+In KLART (palette.GLASS): the window surface is 88 % opaque
+in light mode and 86 % in dark mode, reading surfaces 96 %,
+buttons and fields 92 %. That keeps WCAG AA (4.5:1 for text,
+3:1 for symbols) over a black or a white backdrop. The blur
+covers the window's own area only; tests check both.
+
 WINDOW DESIGN
 
 Use clean, lightweight window frames.

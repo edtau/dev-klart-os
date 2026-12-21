@@ -6,9 +6,9 @@ window.inactive.border.color: #dce1e3
 window.active.title.bg.color: #edf0f1
 window.inactive.title.bg.color: #edf0f1
 window.active.label.text.color: #202a30
-window.inactive.label.text.color: #627179
+window.inactive.label.text.color: #56656d
 window.active.button.unpressed.image.color: #202a30
-window.inactive.button.unpressed.image.color: #627179
+window.inactive.button.unpressed.image.color: #56656d
 window.active.title.separator.color: #dce1e3
 window.inactive.title.separator.color: #dce1e3
 menu.border.color: #87959c

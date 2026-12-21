@@ -231,8 +231,10 @@ INLINE = (
 def spans(text):
     """(tag, start, end) character ranges to style. The Markdown stays in the text, quiet.
 
-    Tags: h1 h2 h3, marker (the # - [ ] ** signs, dimmed), check, done (ticked line),
-    quote, code (inline and fenced), bold, italic, link, picture.
+    Tags: h1 h2 h3, marker (list dashes and code fences, always shown, dimmed), syntax (the
+    # ** * ` > and link signs: hidden except on the line being written, so the page reads as
+    formatted text), check, done (ticked line), quote, code (inline and fenced), bold, italic,
+    link, picture.
     """
     out, offset, fenced = [], 0, False
     for line in text.split("\n"):
@@ -248,7 +250,7 @@ def spans(text):
             if heading:
                 level = len(heading.group(1))
                 out.append((f"h{level}", offset, end))
-                out.append(("marker", offset, offset + heading.end()))
+                out.append(("syntax", offset, offset + heading.end()))
             elif check:
                 out.append(("check", offset, offset + check.end()))
                 if check.group(2) in "xX":
@@ -257,17 +259,25 @@ def spans(text):
                 out.append(("marker", offset, offset + BULLET.match(line).end()))
             elif QUOTE.match(line):
                 out.append(("quote", offset, end))
-                out.append(("marker", offset, offset + 2))
+                out.append(("syntax", offset, offset + 2))
             if IMAGE.fullmatch(line.strip()):
                 out.append(("picture", offset, end))
             else:
                 for tag, pattern in INLINE:
                     for match in pattern.finditer(line):
                         out.append((tag, offset + match.start(2), offset + match.end(2)))
-                        out.append(("marker", offset + match.start(1), offset + match.end(1)))
-                        out.append(("marker", offset + match.start(3), offset + match.end(3)))
+                        out.append(("syntax", offset + match.start(1), offset + match.end(1)))
+                        out.append(("syntax", offset + match.start(3), offset + match.end(3)))
         offset = end + 1
     return out
+
+
+def visible_syntax(found, text, cursor):
+    """The syntax ranges on the line holding the cursor: those show; the rest are hidden."""
+    start = text.rfind("\n", 0, cursor) + 1
+    end = text.find("\n", cursor)
+    end = len(text) if end < 0 else end
+    return [(a, b) for tag, a, b in found if tag == "syntax" and start <= a <= end]
 
 
 def continuation(line):

@@ -86,8 +86,8 @@ class Formatting(unittest.TestCase):
     def test_headings_lists_and_boxes(self):
         tags = self.tags("# Titel\n- punkt\n- [x] klar\n- [ ] kvar\n> citat")
         self.assertIn(("h1", "# Titel"), tags)
-        self.assertIn(("marker", "# "), tags)
-        self.assertIn(("marker", "- "), tags)
+        self.assertIn(("syntax", "# "), tags)  # Hidden away from the cursor's line.
+        self.assertIn(("marker", "- "), tags)  # List dashes always show.
         self.assertIn(("check", "- [x] "), tags)
         self.assertIn(("done", "klar"), tags)
         self.assertNotIn(("done", "kvar"), tags)
@@ -99,6 +99,15 @@ class Formatting(unittest.TestCase):
             self.assertIn(pair, tags)
         self.assertNotIn(("italic", "y"), tags)  # Nothing inside a code block is formatted.
         self.assertNotIn(("italic", "*fet*"), tags)
+        self.assertIn(("syntax", "**"), tags)
+        self.assertIn(("syntax", "](https://x)"), tags)
+
+    def test_hidden_signs_show_on_the_cursor_line_only(self):
+        text = "# Titel\n**fet** text"
+        shown = notes.visible_syntax(notes.spans(text), text, len("# Ti"))
+        self.assertEqual([text[a:b] for a, b in shown], ["# "])
+        shown = notes.visible_syntax(notes.spans(text), text, len(text))
+        self.assertEqual([text[a:b] for a, b in shown], ["**", "**"])
 
     def test_offsets_cover_unicode_and_many_lines(self):
         text = "å\n## Rubrik med ö"

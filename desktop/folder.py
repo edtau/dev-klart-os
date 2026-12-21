@@ -1,5 +1,6 @@
 """One folder tab in Utforskaren: listing, search, navigation and file operations."""
 from datetime import datetime
+import math
 import os
 from pathlib import Path
 
@@ -95,21 +96,19 @@ class Folder(Gtk.Box):
         self.previews = {}  # (name, size, mtime) -> pixbuf of the photo itself.
         # Home in the grid: the folders everyone has as quiet tiles, the user's own below.
         self.tiles = Gtk.ListStore(str, str, GdkPixbuf.Pixbuf)  # Title, filename, tile.
-        system = self.system = Gtk.IconView(model=self.tiles, pixbuf_column=2, item_width=88,
-                                            item_padding=6, row_spacing=6, column_spacing=10,
-                                            margin_start=12, margin_end=12)
+        # Cards with the name inside (KLART LUFT mockup): the picture carries the title.
+        system = self.system = Gtk.IconView(model=self.tiles, pixbuf_column=2, item_width=icons.TILE_W,
+                                            item_padding=4, row_spacing=10, column_spacing=10,
+                                            margin_start=14, margin_end=14, tooltip_column=0)
         system.get_style_context().add_class("files")
         system.get_style_context().add_class("tiles")
         system.set_selection_mode(Gtk.SelectionMode.SINGLE)
-        names = Gtk.CellRendererText(ellipsize=Pango.EllipsizeMode.END, alignment=Pango.Alignment.CENTER,
-                                     xalign=.5, wrap_width=88)
-        system.pack_end(names, False)
-        system.add_attribute(names, "text", 0)
         system.connect("item-activated", lambda _, pos: self.open_path(self.tiles[pos][1]))
         self.system_names = set()
         page = box(True, cls="grid-page")
         self.system_title = add(page, label("Systemmappar", "group"))
         add(page, system)
+        self.own_line = add(page, mark(Gtk.Separator(), "groupline"))
         self.own_title = add(page, label("Mappar", "group"))
         # The grid scrolls by itself, as a Scrollable directly in its window: an IconView inside a
         # viewport took the whole Utforskaren down on the first keyboard navigation in the VM.
@@ -427,6 +426,7 @@ class Folder(Gtk.Box):
         def done(made):
             if not self.alive or serial != self.serial or folder != self.history.path:
                 return
+            made = {key: rounded(picture) for key, picture in made.items()}
             self.previews.update(made)
             for row in self.listing:
                 found = next((p for (name, *_rest), p in made.items() if name == row[4]), None)
@@ -461,7 +461,7 @@ class Folder(Gtk.Box):
                     chosen.append((icons.ROLES.index(role), name, role))
         chosen.sort()
         for _order, name, role in chosen:
-            self.tiles.append([name, name, self.pictures.tile(role, dark)])
+            self.tiles.append([name, name, self.pictures.tile(role, dark, name)])
         self.system.set_model(self.tiles)
         self.system_names = {name for _o, name, _r in chosen}
         self.show_tiles()
@@ -471,6 +471,7 @@ class Folder(Gtk.Box):
         for widget in (self.system_title, self.system, self.own_title):
             widget.set_visible(shown)
         self.own_title.set_visible(shown and len(self.store) > 0)
+        self.own_line.set_visible(shown and len(self.store) > 0)
 
     def refilter(self):
         if not self.alive:
@@ -679,3 +680,23 @@ class Folder(Gtk.Box):
             if error is not None:
                 message(self.win if self.alive else None, str(error))
         run_async(lambda: transfer(items, folder, move), lambda _: finish(), finish)
+
+
+def rounded(picture, radius=8):
+    """A photo with soft corners, as in KLART LUFT: the picture is the content, no frame."""
+    try:
+        import cairo
+    except ImportError:
+        return picture
+    width, height = picture.get_width(), picture.get_height()
+    surface = cairo.ImageSurface(cairo.FORMAT_ARGB32, width, height)
+    cr = cairo.Context(surface)
+    r = min(radius, width / 2, height / 2)
+    cr.new_sub_path()
+    for x, y, start in ((width - r, r, -90), (width - r, height - r, 0), (r, height - r, 90), (r, r, 180)):
+        cr.arc(x, y, r, math.radians(start), math.radians(start + 90))
+    cr.close_path()
+    cr.clip()
+    Gdk.cairo_set_source_pixbuf(cr, picture, 0, 0)
+    cr.paint()
+    return Gdk.pixbuf_get_from_surface(surface, 0, 0, width, height) or picture

@@ -11,7 +11,7 @@ import threading
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 # widgets first: it selects GTK 3 before gi loads it.
-from widgets import CSS, P, add, glass, box, button, follow, label, message, Notice, run_async, scroll, style
+from widgets import CSS, P, add, glass, box, button, follow, label, mark, message, Notice, run_async, scroll, style
 from gi.repository import Gtk, Gdk, Gio, GLib, Pango
 import ai
 import palette
@@ -30,6 +30,7 @@ class Window(Gtk.ApplicationWindow):
         self.mode, self.ready, self.busy = "skriva", False, False
         self.stop, self.closed = threading.Event(), threading.Event()  # Answer, window.
         self.turns = {mode: [] for mode in ai.MODES}
+        self.has = {}  # Model name -> on this computer (True/False), once checked.
         self.picture = None
         page = box(True)
         self.add(page)
@@ -57,7 +58,11 @@ class Window(Gtk.ApplicationWindow):
         self.colors()
         follow(self.colors)
         self.answer_mark = None
-        self.scroller = add(page, scroll(self.view, Gtk.PolicyType.NEVER), True)
+        # Before the first question: a short guide and the model, instead of an empty page.
+        self.pages = add(page, Gtk.Stack(), True)
+        self.pages.add_named(self.guide_page(), "guide")
+        self.scroller = scroll(self.view, Gtk.PolicyType.NEVER)
+        self.pages.add_named(self.scroller, "chat")
 
         # Shown when the mode's model is not on this computer yet.
         self.offer = add(page, box(space=10, cls="bar"))
@@ -104,6 +109,44 @@ class Window(Gtk.ApplicationWindow):
         self.entry.grab_focus()
         run_async(lambda: ai.start(self.client), self.started, self.failed)
 
+    def guide_page(self):
+        outer = box(True, cls="reading")
+        inner = add(outer, box(True, space=10), True)
+        inner.set_halign(Gtk.Align.CENTER)
+        inner.set_valign(Gtk.Align.CENTER)
+        inner.set_size_request(460, -1)
+        add(inner, label("Lokal AI på den här datorn", "guide-title"))
+        note = add(inner, label("Allt körs här. Ingenting skickas till internet, utom när du hämtar en modell.", "small"))
+        note.set_line_wrap(True)
+        self.guide_rows = {}
+        for mode, (title, _) in ai.MODES.items():
+            row = mark(Gtk.Button(), "guide-row")
+            inside = box(True, space=2)
+            add(inside, label(f"{title}  ·  Ctrl + {list(ai.MODES).index(mode) + 1}", "guide-name"))
+            text = add(inside, label(ai.GUIDE[mode], "small"))
+            text.set_line_wrap(True)
+            row.add(inside)
+            row.connect("clicked", lambda _b, m=mode: self.switch(m))
+            self.guide_rows[mode] = add(inner, row)
+        self.guide_model = add(inner, label(""))
+        self.guide_model.set_line_wrap(True)
+        line = add(inner, box(space=10))
+        self.guide_progress = add(line, Gtk.ProgressBar(valign=Gtk.Align.CENTER), True)
+        self.guide_fetch = add(line, mark(button("Hämta", self.download), "suggested-action"))
+        self.guide_progress.set_no_show_all(True)
+        self.guide_fetch.set_no_show_all(True)
+        return outer
+
+    def update_guide(self, error=None):
+        name = self.model()
+        has = self.has.get(name)
+        for mode, row in self.guide_rows.items():
+            mark(row, "current", mode == self.mode)
+        self.guide_model.set_text(error or ai.model_status(self.mode, name, has))
+        size = ai.SIZES.get(name)
+        self.guide_fetch.set_label(f"Hämta {name}" + (f" · {ai.size_text(size)}" if size else ""))
+        self.guide_fetch.set_visible(has is False and not error)
+
     def colors(self):
         """Text colours from the palette, again when the desktop switches light and dark."""
         c, table = palette.colors(P["dark"]), self.text.get_tag_table()
@@ -129,6 +172,7 @@ class Window(Gtk.ApplicationWindow):
         self.fetch.hide()
         self.progress.hide()
         self.offer.show()
+        self.update_guide(f"Lokal AI kunde inte starta: {err}")
 
     def switch(self, mode):
         self.mode = mode
@@ -148,10 +192,12 @@ class Window(Gtk.ApplicationWindow):
                   lambda err: self.status.set_text(str(err)))
 
     def offer_model(self, name, has):
+        self.has[name] = has
         if name != self.model():
             return
-        if has:
-            self.offer.hide()
+        self.update_guide()
+        if has or self.pages.get_visible_child_name() == "guide":
+            self.offer.hide()  # The guide offers the model itself.
             return
         size = ai.SIZES.get(name)
         what = {"skriva": "skriva", "kod": "kod", "bild": "bilder"}[self.mode]
@@ -165,25 +211,37 @@ class Window(Gtk.ApplicationWindow):
 
     def download(self):
         name = self.model()
-        self.fetch.set_sensitive(False)
+        for fetch in (self.fetch, self.guide_fetch):
+            fetch.set_sensitive(False)
         self.progress.show()
+        self.guide_progress.show()
 
         def progress(done, total, status):
-            GLib.idle_add(self.progress.set_fraction, done / total if total else 0)
+            for bar in (self.progress, self.guide_progress):
+                GLib.idle_add(bar.set_fraction, done / total if total else 0)
             GLib.idle_add(self.status.set_text, f"Hämtar {name} · {status}")
-        run_async(lambda: self.client.pull(name, progress, self.closed.is_set),
-                  lambda _: (self.status.set_text(f"{name} är hämtad"), self.check_model()),
-                  lambda err: (self.status.set_text(str(err)), self.fetch.set_sensitive(True)))
+
+        def fetched(_):
+            self.status.set_text(f"{name} är hämtad")
+            self.guide_progress.hide()
+            self.guide_fetch.set_sensitive(True)
+            self.check_model()
+
+        def failed(err):
+            self.status.set_text(str(err))
+            for fetch in (self.fetch, self.guide_fetch):
+                fetch.set_sensitive(True)
+        run_async(lambda: self.client.pull(name, progress, self.closed.is_set), fetched, failed)
 
     # ------------------------------------------------------------------ conversation
     def render(self):
         self.text.set_text("")
         if not self.turns[self.mode]:
-            intro = {"skriva": "Skriv, förbättra, översätt eller sammanfatta text.",
-                     "kod": "Fråga om kod, be om ett exempel eller klistra in ett fel.",
-                     "bild": "Bifoga en bild, dra in den hit eller klistra in med Ctrl + V. Fråga sedan om den."}
-            self.text.insert_with_tags_by_name(self.text.get_end_iter(), intro[self.mode], "note")
+            self.pages.set_visible_child_name("guide")
+            self.update_guide()
+            self.offer.hide()
             return
+        self.pages.set_visible_child_name("chat")
         for turn in self.turns[self.mode]:
             self.show_turn(turn["role"], turn["content"], bool(turn.get("images")))
 
@@ -213,7 +271,7 @@ class Window(Gtk.ApplicationWindow):
         if not self.ready:
             self.status.set_text("Lokal AI startar fortfarande …")
             return
-        if self.offer.get_visible():
+        if self.has.get(self.model()) is False:
             self.status.set_text("Hämta modellen först.")
             return
         if self.mode == "bild" and not self.picture and not any(t.get("images") for t in self.turns["bild"]):
@@ -227,6 +285,7 @@ class Window(Gtk.ApplicationWindow):
             return
         if not self.turns[mode]:
             self.text.set_text("")
+            self.pages.set_visible_child_name("chat")
         self.turns[mode].append(turn)
         self.show_turn("user", turn["content"], "images" in turn)
         self.entry.get_buffer().set_text("")

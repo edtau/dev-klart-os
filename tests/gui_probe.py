@@ -14,6 +14,7 @@ faulthandler.dump_traceback_later(60, exit=True)
 from ui import GLib, Gtk, HOME, Gdk
 import contextlib
 import explorer
+import icons
 import folder
 import icons
 import settingspage
@@ -74,7 +75,7 @@ def check():
     tiles = [row[0] for row in home.tiles]
     assert "Projekt" in tiles and home.system.get_visible() and home.system_title.get_visible(), tiles
     assert "Projekt" not in [row[0] for row in home.store]
-    assert all(row[2] is not None and row[2].get_width() == 64 for row in home.tiles)
+    assert all(row[2] is not None and row[2].get_width() == icons.TILE_W for row in home.tiles)
     assert folder_picture is not file_picture
     entries = {row[0]: (row[1], row[2]) for row in home.listing}
     assert entries["Projekt"] == (500, "Mapp")

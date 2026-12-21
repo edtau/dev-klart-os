@@ -20,8 +20,8 @@ class Pictures(unittest.TestCase):
         for dark in (False, True):
             for kind in icons.KINDS:
                 picture = icons.svg(kind, dark, "TXT")
-                self.assertNotIn('fill="#', picture.replace(f'fill="{colors(dark)["dim"]}"', ""))
-                self.assertIn(f'stroke="{colors(dark)["dim"]}"', picture)
+                self.assertNotIn('fill="#', picture.replace(f'fill="{colors(dark)["muted"]}"', ""))
+                self.assertIn(f'stroke="{colors(dark)["muted"]}"', picture)
                 self.assertIn('stroke-width="1.5"', picture)
 
     def test_letters_come_from_the_extension_and_are_escaped(self):
@@ -62,3 +62,14 @@ class View(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class Tiles(unittest.TestCase):
+    def test_a_card_with_the_name_inside_in_both_modes(self):
+        for dark in (False, True):
+            card = icons.tile_svg("pictures", dark, "Bilder")
+            self.assertIn(f'width="{icons.TILE_W}" height="{icons.TILE_H}"', card)
+            self.assertIn(">Bilder</text>", card)
+            self.assertIn(f'fill="{icons.colors(dark)["ink"]}"', card)
+        self.assertIn("Hämtningarna…", icons.tile_svg("downloads", False, "Hämtningarna här"))
+        self.assertIn("&amp;", icons.tile_svg("games", False, "A & B"))

@@ -122,30 +122,29 @@ window.glass viewport, window.glass scrolledwindow, window.glass treeview, windo
 window.glass row, window.glass notebook, window.glass stack, window.glass .paper,
 window.glass .grid-page, window.glass iconview.files, window.glass treeview header button,
 window.glass .status { background: transparent; }
-window.glass .bar, window.glass .side, window.glass notebook > header { background: alpha(@panel, 0.18); }
-window.glass notebook > header > tabs > tab:checked { background: alpha(@paper, 0.45); }
-window.glass textview text { background: alpha(@paper, %(reading)s); }
-window.glass .reading { background: alpha(@paper, %(reading)s); }
+window.glass .bar, window.glass .side, window.glass notebook > header { background: alpha(@panel, %(panel)s); }
+window.glass notebook > header > tabs > tab:checked { background: alpha(@paper, %(reading)s); }
+window.glass textview text, window.glass .reading { background: alpha(@paper, %(reading)s); }
 window.glass .reading textview text, window.glass .reading entry.pagetitle { background: transparent; }
-window.glass headerbar, window.glass .titlebar { background: alpha(@tabs, 0.30); }
+window.glass headerbar, window.glass .titlebar { background: alpha(@tabs, %(title)s); }
+window.glass headerbar:backdrop, window.glass .titlebar:backdrop { background: alpha(@panel, %(title)s); }
 window.glass headerbar button.titlebutton { background: transparent; border: 0; }
-window.glass headerbar button.titlebutton:hover { background: alpha(@sel, 0.85); }
-window.glass entry, window.glass button { background: alpha(@paper, 0.50); border-color: alpha(@line, 0.8); }
+window.glass headerbar button.titlebutton:hover { background: alpha(@sel, 0.95); }
+window.glass entry, window.glass button { background: alpha(@paper, %(control)s); border-color: @line; }
 window.glass button.flat, window.glass .side button { background: transparent; }
 window.glass row:selected, window.glass treeview:selected, window.glass button:hover,
-window.glass row:hover { background: alpha(@sel, 0.80); }
-window.glass iconview.files:selected { background-color: alpha(@sel, 0.80); }
-window.glass separator { background: alpha(@line, 0.7); }
+window.glass row:hover { background: alpha(@sel, 0.95); }
+window.glass iconview.files:selected { background-color: alpha(@sel, 0.95); }
+window.glass separator { background: @line; }
 window.glass.switcher .frame { background: alpha(@panel, %(window)s); }
 """
 
 
 def style():
     data = "".join(f"@define-color {key} {value};\n" for key, value in colors().items())
-    # Frosted: the window lets the blurred desktop through; where you read and write it is
-    # more opaque (about 0.75 in all). Text never takes any transparency.
-    glassy = GLASS_CSS % ({"window": "0.52", "reading": "0.50"} if P["dark"] else
-                          {"window": "0.40", "reading": "0.58"})
+    # Frosted: the blurred desktop shows faintly through the window; text, lists and buttons
+    # lie on layers opaque enough for WCAG AA contrast whatever is behind (palette.GLASS).
+    glassy = GLASS_CSS % palette.GLASS[P["dark"]]
     CSS.load_from_data((data + f"@define-color nav {palette.NAV};\n" + (HERE / "klart.css").read_text()
                         + glassy).encode())
     for window in Gtk.Window.list_toplevels():

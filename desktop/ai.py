@@ -30,6 +30,24 @@ SIZES = {
     "qwen2.5-coder:7b": 4.7, "qwen2.5-coder:14b": 9.0,
 }
 
+# The AI window's first page: what each mode does, in one line.
+GUIDE = {"skriva": "Skriv, förbättra, översätt eller sammanfatta text.",
+         "kod": "Förklara kod, få ett exempel eller hitta felet i ett felmeddelande.",
+         "bild": "Bifoga en bild: AI beskriver den, läser av text och svarar på frågor."}
+WHAT = {"skriva": "skriva", "kod": "kod", "bild": "bilder"}
+
+
+def model_status(mode, name, has):
+    """One line about the mode's model: not checked yet (None), here (True) or missing (False)."""
+    size = SIZES.get(name)
+    sized = f"{name} ({size_text(size)})" if size else name
+    if has is None:
+        return f"Modell: {sized} · kontrollerar …"
+    if has:
+        return f"{name} finns på datorn. Skriv din fråga i fältet nedan."
+    return f"För {WHAT[mode]} behövs {sized}. Den hämtas en gång och körs sedan utan internet."
+
+
 # (name, least memory in GB, text and pictures, code). Smallest first.
 TIERS = (
     ("Lätt", 0, "qwen3.5:0.8b", "qwen2.5-coder:0.5b"),

@@ -6,7 +6,7 @@ no Mac-blue folders. They follow light and dark through the same palette as the 
 from pathlib import PurePath
 import html
 
-from palette import colors
+from palette import colors, mix
 
 KINDS = ("folder", "link", "file")
 PHOTOS = (".jpg", ".jpeg", ".png", ".webp", ".gif", ".bmp", ".tif", ".tiff")
@@ -29,8 +29,8 @@ def label(name, kind):
 
 
 def tint(dark):
-    """Line and letter colour: the quiet text colour of the palette."""
-    line = colors(dark)["dim"]
+    """Line and letter colour: the palette's secondary text colour, 3:1 or more on glass."""
+    line = colors(dark)["muted"]
     return {"line": line, "text": line}
 
 
@@ -74,10 +74,10 @@ class Pictures:
             self.cache[key] = self.render(svg(kind, dark, letters), size)
         return self.cache[key]
 
-    def tile(self, role, dark, size=64):
-        key = ("tile", role, dark, size)
+    def tile(self, role, dark, title=""):
+        key = ("tile", role, dark, title)
         if key not in self.cache:
-            self.cache[key] = self.render(tile_svg(role, dark), size)
+            self.cache[key] = self.render(tile_svg(role, dark, title), (TILE_W, TILE_H))
         return self.cache[key]
 
     def forget(self):
@@ -85,11 +85,13 @@ class Pictures:
 
 
 def render_svg(text, size):
-    """Pixbuf through gdk-pixbuf's SVG loader (librsvg). None if it is missing."""
+    """Pixbuf through gdk-pixbuf's SVG loader (librsvg). None if it is missing.
+    size: pixels for a square picture, or (width, height)."""
     from gi.repository import GdkPixbuf, GLib
+    width, height = size if isinstance(size, tuple) else (size, size)
     try:
         loader = GdkPixbuf.PixbufLoader.new_with_type("svg")
-        loader.set_size(size, size)
+        loader.set_size(width, height)
         loader.write(text.encode())
         loader.close()
         return loader.get_pixbuf()
@@ -120,16 +122,27 @@ SYMBOLS = {
 }
 
 
-def tile_svg(role, dark):
-    """A 64 × 64 tile: soft tinted square, a thin folder and the folder's symbol."""
-    line = colors(dark)["dim"]
-    fill = TINTS[role][1 if dark else 0]
+TILE_W, TILE_H = 112, 92  # A system folder's card: picture and name together.
+
+
+def tile_svg(role, dark, title=""):
+    """A card for a folder everyone has: a soft tinted rounded square, a filled folder with the
+    folder's symbol, and the name inside the card. Light is soft, dark almost monochrome."""
+    c = colors(dark)
+    line, fill = c["muted"], TINTS[role][1 if dark else 0]
+    body = mix(fill, line, 0.16)  # The folder: a shade of the card's own tint.
     stroke = LINE.format(line=line)
-    return ('<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">'
-            f'<rect x="1" y="1" width="62" height="62" rx="10" fill="{fill}"/>'
+    name = html.escape(title if len(title) <= 14 else title[:13].rstrip() + "…")
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" width="{TILE_W}" height="{TILE_H}" '
+            f'viewBox="0 0 {TILE_W} {TILE_H}">'
+            f'<rect x="0.5" y="0.5" width="{TILE_W - 1}" height="{TILE_H - 1}" rx="10" fill="{fill}" '
+            f'stroke="{line}" stroke-opacity="0.18"/>'
+            f'<g transform="translate(24 -6)">'
             f'<path d="M15 21a2.5 2.5 0 0 1 2.5-2.5h7l2.2 2.4h19.8a2.5 2.5 0 0 1 2.5 2.5v19.6a2.5 2.5 0 0 1-2.5 2.5'
-            f'h-29a2.5 2.5 0 0 1-2.5-2.5z" {stroke} opacity="0.55"/>'
-            f'<g transform="translate(0 1)" {stroke}>{SYMBOLS[role]}</g></svg>')
+            f'h-29a2.5 2.5 0 0 1-2.5-2.5z" fill="{body}"/>'
+            f'<g transform="translate(0 1)" {stroke}>{SYMBOLS[role]}</g></g>'
+            f'<text x="{TILE_W / 2}" y="{TILE_H - 13}" text-anchor="middle" font-family="Inter, sans-serif" '
+            f'font-size="12" fill="{c["ink"]}">{name}</text></svg>')
 
 
 def role_of(path, special, home):

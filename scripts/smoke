@@ -243,8 +243,7 @@ def tour(channel, target):
     type_text("clear ; pgrep -a wayfire ; pgrep -a labwc ; ls /run/user/1000", where="console")
     shot("01-fonsterhanterare", 1)
     send("ctrl-alt-f1", 3)
-    send("meta_l-t", 3)
-    type_text("lscpu")  # Text behind every window, for the glass to hide.
+    # No terminal behind the windows: the pictures show each program alone on the desktop.
     for mode, suffix in (("light", ""), ("dark", "-morkt")):
         if mode == "dark":
             send("ctrl-alt-f2", 3)

@@ -75,6 +75,7 @@ class Window(Gtk.ApplicationWindow):
         self.make_tags()
         follow(self.make_tags)
         self.text.connect("changed", self.changed)
+        self.text.connect("mark-set", lambda text, _where, mark: mark == text.get_insert() and self.show_syntax())
         self.view.connect("key-press-event", self.key)
         self.view.connect("button-release-event", self.click)
         self.editor_scroll = add(editor, scroll(self.view, Gtk.PolicyType.NEVER), True)
@@ -107,7 +108,9 @@ class Window(Gtk.ApplicationWindow):
         make("h2", scale=1.28, weight=Pango.Weight.BOLD, pixels_above_lines=8, pixels_below_lines=2)
         make("h3", scale=1.1, weight=Pango.Weight.BOLD, pixels_above_lines=6)
         make("marker", foreground=c["dim"])
-        make("check", foreground=c["mark"], family=palette.MONO)
+        make("syntax", invisible=True)  # Shown again on the line being written.
+        make("syntax-here", foreground=c["dim"])
+        make("check", foreground=c["mark"], family=palette.MONO, weight=Pango.Weight.BOLD)
         make("done", strikethrough=True, foreground=c["dim"])
         make("quote", style=Pango.Style.ITALIC, foreground=c["muted"], left_margin=44)
         make("code", family=palette.MONO, paragraph_background=c["panel"])
@@ -121,9 +124,33 @@ class Window(Gtk.ApplicationWindow):
         start, end = self.text.get_bounds()
         self.text.remove_all_tags(start, end)
         source = self.text.get_slice(start, end, True).replace(OBJECT, " ")
-        for tag, a, b in notes.spans(source):
+        self.found, self.source = notes.spans(source), source
+        for tag, a, b in self.found:
             self.text.apply_tag_by_name(tag, self.text.get_iter_at_offset(a), self.text.get_iter_at_offset(b))
+        self.here = None
+        self.show_syntax()
         return False
+
+    def show_syntax(self, *_):
+        """Markdown signs show only on the line with the cursor; elsewhere the page reads as
+        formatted text: headings without #, bold without **."""
+        found = getattr(self, "found", None)
+        if found is None or self.style_timer:
+            return  # Restyled shortly, with offsets that match the text.
+        cursor = self.text.get_iter_at_mark(self.text.get_insert())
+        line = cursor.get_line()
+        if line == getattr(self, "here", None):
+            return
+        self.here = line
+        start, end = self.text.get_bounds()
+        self.text.remove_tag_by_name("syntax-here", start, end)
+        for tag, a, b in found:
+            if tag == "syntax":
+                self.text.apply_tag_by_name("syntax", self.text.get_iter_at_offset(a), self.text.get_iter_at_offset(b))
+        for a, b in notes.visible_syntax(found, self.source, cursor.get_offset()):
+            first, last = self.text.get_iter_at_offset(a), self.text.get_iter_at_offset(b)
+            self.text.remove_tag_by_name("syntax", first, last)
+            self.text.apply_tag_by_name("syntax-here", first, last)
 
     # ------------------------------------------------------------------ navigation
     def start(self, target=None):

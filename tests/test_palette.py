@@ -7,6 +7,7 @@ import unittest
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "desktop"))
 import palette  # noqa: E402
+import icons  # noqa: E402
 
 LAB = ROOT / "live/config/includes.chroot/etc/xdg/labwc"
 
@@ -50,7 +51,7 @@ class Palette(unittest.TestCase):
         self.assertNotIn("--placeholder", dark)
         self.assertIn(palette.DARK["paper"][1:] + "f0", dark)
         frosted = dict(zip(*[iter(palette.fuzzel_args(False, "Sök   ", glass=True))] * 2))
-        self.assertEqual(frosted["--background-color"], "ffffffb4")
+        self.assertEqual(frosted["--background-color"], "ffffffe0")
         sunset = dict(zip(*[iter(palette.fuzzel_args(False, "Sök   ", tint="#e8794a"))] * 2))
         self.assertEqual(sunset["--background-color"], palette.tinted(False, "#e8794a")["paper"][1:] + "f0")
 
@@ -135,3 +136,36 @@ class Gtk4(unittest.TestCase):
             self.assertIn(f"--accent-color: {c['mark']};", css)
             self.assertIn(f"--klart-sel: {c['sel']};", css)
             self.assertNotIn("#3584e4", css.lower())
+
+
+class GlassContrast(unittest.TestCase):
+    """Frosted glass keeps WCAG AA: text 4.5:1 and symbols 3:1 on the window layer, over the
+    darkest and the lightest backdrop the blur can show."""
+
+    @staticmethod
+    def luminance(color):
+        def channel(v):
+            v /= 255
+            return v / 12.92 if v <= 0.03928 else ((v + 0.055) / 1.055) ** 2.4
+        r, g, b = (channel(v) for v in palette._rgb(color))
+        return 0.2126 * r + 0.7152 * g + 0.0722 * b
+
+    def ratio(self, a, b):
+        high, low = sorted((self.luminance(a), self.luminance(b)), reverse=True)
+        return (high + 0.05) / (low + 0.05)
+
+    def test_text_and_symbols_on_glass_over_any_backdrop(self):
+        for dark in (False, True):
+            c, glass = palette.colors(dark), palette.GLASS[dark]
+            for backdrop in ("#000000", "#ffffff", "#f05a2c", "#1c2226"):
+                surface = palette.mix(backdrop, c["paper"], glass["window"])
+                for name in ("ink", "muted", "dim", "accent"):
+                    with self.subTest(dark=dark, backdrop=backdrop, text=name):
+                        self.assertGreaterEqual(self.ratio(c[name], surface), 4.5)
+                with self.subTest(dark=dark, backdrop=backdrop, symbol="icons"):
+                    self.assertGreaterEqual(self.ratio(icons.tint(dark)["line"], surface), 3)
+
+    def test_reading_and_controls_are_more_opaque_than_the_window(self):
+        for glass in palette.GLASS.values():
+            self.assertGreater(glass["reading"], glass["window"])
+            self.assertGreater(glass["control"], glass["window"])
