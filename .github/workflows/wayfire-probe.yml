@@ -77,7 +77,8 @@ jobs:
           cat > /tmp/run.sh <<EOF
           export XDG_RUNTIME_DIR=/tmp/seat WLR_BACKENDS=headless WLR_LIBINPUT_NO_DEVICES=1
           export WLR_RENDERER=gles2 WLR_HEADLESS_OUTPUTS=1 WLR_RENDER_DRM_DEVICE=$card
-          wayfire -c /tmp/wf.ini > /tmp/wf.log 2>&1 &
+          export LIBGL_ALWAYS_SOFTWARE=1 MESA_LOADER_DRIVER_OVERRIDE=kms_swrast EGL_LOG_LEVEL=debug
+          WAYLAND_DEBUG=0 wayfire -d -c /tmp/wf.ini > /tmp/wf.log 2>&1 &
           sleep 5
           export WAYLAND_DISPLAY=\$(ls /tmp/seat | grep -m1 '^wayland-[0-9]*\$')
           echo "display \$WAYLAND_DISPLAY"
@@ -89,7 +90,7 @@ jobs:
           EOF
           chown klart /tmp/run.sh
           su klart -c 'dbus-run-session -- sh /tmp/run.sh' || true
-          tail -30 /tmp/wf.log; cat /tmp/glass.log
+          grep -v "^EE .*#[0-9]" /tmp/wf.log | head -60; cat /tmp/glass.log
           python3 - <<'EOF'
           import base64
           from PIL import Image
