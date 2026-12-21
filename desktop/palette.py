@@ -192,12 +192,9 @@ def geany_scheme(dark):
 GTK4_MARK = "/* KLART: generated from desktop/palette.py. Remove this line to keep your own changes. */"
 
 
-def gtk4_css(dark, tint=None):
-    """libadwaita and GTK 4 programs (the game library, among others) in KLART's colours:
-    one restrained accent instead of Adwaita blue, the same surfaces and lines as KLART."""
-    c = tinted(dark, tint)
-    names = {
-        "accent_color": c["mark"], "accent_bg_color": c["accent"] if not dark else c["mark"],
+def _gtk4_names(c, dark):
+    return {
+        "accent_color": c["mark"], "accent_bg_color": c["mark"] if dark else c["accent"],
         "accent_fg_color": c["paper"],
         "window_bg_color": c["paper"], "window_fg_color": c["ink"],
         "view_bg_color": c["paper"], "view_fg_color": c["ink"],
@@ -210,11 +207,22 @@ def gtk4_css(dark, tint=None):
         "borders": c["line"], "warning_color": c["warn"], "error_color": c["danger"],
         "destructive_bg_color": c["danger"],
     }
-    lines = [GTK4_MARK] + [f"@define-color {name} {value};" for name, value in names.items()]
-    lines += [
-        "* { font-family: Inter, sans-serif; }",
-        f"row:selected, .navigation-sidebar > row:selected {{ background-color: {c['sel']}; color: {c['ink']}; }}",
-        f"row:selected:hover {{ background-color: {c['sel']}; }}",
-        "",
-    ]
+
+
+def gtk4_css(tint=None):
+    """libadwaita and GTK 4 programs (the game library, among others) in KLART's colours:
+    one restrained accent instead of Adwaita blue, the same surfaces and lines as KLART.
+    Light and dark both, so the programs follow their own light/dark switch at once."""
+    lines = [GTK4_MARK]
+    for dark in (False, True):
+        c = tinted(dark, tint)
+        block = [f"@define-color {name} {value};" for name, value in _gtk4_names(c, dark).items()]
+        block += [f"row:selected, .navigation-sidebar > row:selected {{ background-color: {c['sel']}; "
+                  f"color: {c['ink']}; }}",
+                  f"row:selected:hover {{ background-color: {c['sel']}; }}"]
+        if dark:
+            lines += ["@media (prefers-color-scheme: dark) {"] + ["  " + line for line in block] + ["}"]
+        else:
+            lines += block
+    lines += ["* { font-family: Inter, sans-serif; }", ""]
     return "\n".join(lines)
