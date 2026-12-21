@@ -12,6 +12,7 @@ DARK = dict(zip(NAMES, ("#1c2226", "#ecf0f1", "#384349", "#b3c0c6", "#222b30",
                         "#182025", "#344a52", "#b9dbe4", "#a6b3b8", "#97c5d1", "#d08770", "#c0614a")))
 NAV = "#304e58"  # Title bars and the sidebar marker, the same in light and dark.
 FRAME = "#87959c"  # Window and menu borders against white.
+FLAT = "#29485b"  # The plain background when no picture is wanted.
 SANS, MONO = "Inter", "JetBrains Mono"
 
 # The terminal is always dark: a quiet palette built from the same blue-green.
@@ -27,6 +28,50 @@ TERMINAL = {
 
 def colors(dark):
     return DARK if dark else LIGHT
+
+
+# KLART LUFT: the wallpaper's light colours the surfaces a little, like frosted glass would,
+# without real blur (Labwc has none, and it costs on old graphics). Text, accent and warnings
+# keep their colours, so contrast never changes. How much of the wallpaper each surface takes:
+TINT = {"paper": .04, "panel": .10, "tabs": .12, "line": .10, "sel": .10}
+
+
+def _rgb(color):
+    color = color.lstrip("#")
+    return tuple(int(color[i:i + 2], 16) for i in (0, 2, 4))
+
+
+def mix(base, other, amount):
+    """base with amount (0–1) of other, as #rrggbb."""
+    a, b = _rgb(base), _rgb(other)
+    return "#" + "".join(f"{round(x + (y - x) * amount):02x}" for x, y in zip(a, b))
+
+
+def calm(tint, dark):
+    """The wallpaper's average colour, softened: less saturated, and at the surface's lightness,
+    so a red sunset gives a warm hint and never a red window."""
+    r, g, b = _rgb(tint)
+    grey = (r + g + b) / 3
+    soft = [grey + (c - grey) * .3 for c in (r, g, b)]
+    target = 40 if dark else 225
+    shift = target - sum(soft) / 3
+    return "#" + "".join(f"{max(0, min(255, round(c + shift))):02x}" for c in soft)
+
+
+def tinted(dark, tint=None):
+    """The palette for light or dark, coloured a little by the wallpaper's average colour."""
+    base = colors(dark)
+    if not tint:
+        return base
+    soft = calm(tint, dark)
+    return {name: mix(value, soft, TINT[name]) if name in TINT else value for name, value in base.items()}
+
+
+def average(pixels, channels):
+    """Average #rrggbb of raw RGB(A) bytes, for a small picture of the wallpaper."""
+    count = len(pixels) // channels or 1
+    sums = [sum(pixels[i::channels]) for i in range(3)]
+    return "#" + "".join(f"{round(total / count):02x}" for total in sums)
 
 
 def hex8(color, alpha="ff"):

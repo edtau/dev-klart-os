@@ -386,6 +386,9 @@ class Folder(Gtk.Box):
                     wanted.append(key)
             self.listing.append([text, weight, detail or GLib.format_size(size),
                                        modified, name, name.casefold(), picture])
+        # A folder of photos gets wide cells so the pictures are large; others stay compact.
+        photos = sum(1 for name, kind, size, _s in rows if kind == "file" and icons.is_photo(name, size))
+        self.grid.set_item_width(icons.PREVIEW + 8 if photos * 2 >= max(1, len(rows)) else 96)
         self.grid.set_model(self.store)
         if selected:
             for i, row in enumerate(self.store):

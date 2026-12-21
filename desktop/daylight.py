@@ -59,13 +59,13 @@ def reading_light(prefs):
             "-s", prefs["dark_from"], "-d", str(FADE)]
 
 
-def labwc_theme(dark):
+def labwc_theme(dark, tint=None):
     """Title bars and menus in KLART's colours. The light one is also the system file.
 
     KLART LUFT: the title bar is part of the window, not a coloured band. The window in use is
     told apart by its darker text and controls, monochrome and on the right.
     """
-    c = palette.colors(dark)
+    c = palette.tinted(dark, tint)
     frame = palette.FRAME if not dark else c["line"]
     return f"""# KLART: generated from desktop/palette.py ({'dark' if dark else 'light'}).
 border.width: 1

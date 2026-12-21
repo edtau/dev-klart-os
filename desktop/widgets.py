@@ -8,7 +8,7 @@ os.environ["GTK_CSD"] = "0"
 import gi
 gi.require_version("Gtk", "3.0")
 gi.require_version("Gdk", "3.0")
-from gi.repository import Gtk, Gdk, Gio, GLib, Pango
+from gi.repository import Gtk, Gdk, GdkPixbuf, Gio, GLib, Pango
 # GTK 3 takes the Wayland app id from the program name, which would be "ui.py".
 # Focus mode groups windows by app id, so every KLART window shares this one.
 GLib.set_prgname("se.klart.Workspace")
@@ -23,8 +23,39 @@ P = PREFS.values
 CSS = Gtk.CssProvider()
 
 
+_TINT = {}
+
+
+def wallpaper_tint():
+    """Average colour of the wallpaper, or None when the setting is off. Read once per picture."""
+    if not P["tint"]:
+        return None
+    if P["flat"]:
+        return palette.FLAT
+    path = wallpaper()
+    try:
+        key = (str(path), path.stat().st_mtime_ns)
+    except OSError:
+        return None
+    if key not in _TINT:
+        _TINT.clear()
+        try:
+            small = GdkPixbuf.Pixbuf.new_from_file_at_scale(str(path), 32, 18, False)
+            n, stride, raw = small.get_n_channels(), small.get_rowstride(), small.get_pixels()
+            rows = b"".join(raw[y * stride:y * stride + small.get_width() * n] for y in range(small.get_height()))
+            _TINT[key] = palette.average(rows, n)
+        except GLib.Error:
+            _TINT[key] = None
+    return _TINT[key]
+
+
+def colors():
+    """The palette in use: light or dark, coloured a little by the wallpaper (KLART LUFT)."""
+    return palette.tinted(P["dark"], wallpaper_tint())
+
+
 def style():
-    data = "".join(f"@define-color {key} {value};\n" for key, value in palette.colors(P["dark"]).items())
+    data = "".join(f"@define-color {key} {value};\n" for key, value in colors().items())
     CSS.load_from_data((data + f"@define-color nav {palette.NAV};\n" + (HERE / "klart.css").read_text()).encode())
     Gtk.Settings.get_default().set_property("gtk-enable-animations", P["motion"])
 

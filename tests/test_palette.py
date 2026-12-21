@@ -82,3 +82,37 @@ class NoMacButtons(unittest.TestCase):
             for line in theme.splitlines():
                 if "button" in line and "image.color" in line:
                     self.assertIn(line.split(": ")[1], (palette.colors(dark)["ink"], palette.colors(dark)["dim"]))
+
+
+class WallpaperTint(unittest.TestCase):
+    """KLART LUFT: the wallpaper colours the surfaces a little; text and warnings never change."""
+
+    def test_surfaces_take_a_hint_and_text_keeps_its_colour(self):
+        for dark in (False, True):
+            plain = palette.colors(dark)
+            sunset = palette.tinted(dark, "#e8794a")
+            self.assertEqual(palette.tinted(dark, None), plain)
+            for name in ("ink", "accent", "dim", "muted", "warn", "danger", "mark"):
+                self.assertEqual(sunset[name], plain[name])
+            for name in palette.TINT:
+                self.assertNotEqual(sunset[name], plain[name], name)
+                a, b = palette._rgb(sunset[name]), palette._rgb(plain[name])
+                self.assertLess(max(abs(x - y) for x, y in zip(a, b)), 14, "a hint, not a colour")
+
+    def test_a_loud_wallpaper_never_gives_a_loud_window(self):
+        for loud in ("#ff0000", "#00ff00", "#0000ff", "#ffffff", "#000000"):
+            for dark in (False, True):
+                for name in palette.TINT:
+                    base = palette._rgb(palette.colors(dark)[name])
+                    hint = palette._rgb(palette.tinted(dark, loud)[name])
+                    spread = lambda c: max(c) - min(c)
+                    self.assertLessEqual(spread(hint), spread(base) + 8, (loud, dark, name))
+
+    def test_average_of_raw_pixels(self):
+        self.assertEqual(palette.average(bytes([255, 0, 0, 0, 0, 255]), 3), "#800080")
+        self.assertEqual(palette.average(bytes([10, 20, 30, 255]), 4), "#0a141e")
+
+    def test_title_bars_follow_the_tint(self):
+        import daylight
+        theme = daylight.labwc_theme(False, "#e8794a")
+        self.assertIn(f"window.active.title.bg.color: {palette.tinted(False, '#e8794a')['tabs']}", theme)

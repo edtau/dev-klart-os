@@ -14,11 +14,12 @@ from gi.repository import Gtk, Gdk, Gio, GLib, GdkPixbuf
 import findex
 import wallpapers
 import daylight
+import palette
 import display
 import switcher  # noqa: F401  Tests read switcher constants through ui.switcher.
 from switcher import Switcher
 from model import geany_settings, seed, write_gtk_settings, write_ini
-from widgets import CSS, HERE, HOME, P, PREFS, mark, message, run_async, style, wallpaper
+from widgets import CSS, HERE, HOME, P, PREFS, mark, message, run_async, style, wallpaper, wallpaper_tint
 
 
 class Session(Gtk.Application):
@@ -51,7 +52,7 @@ class Session(Gtk.Application):
             self.add_action(item)
 
     def set_background(self):
-        args = ["-c", "#29485b"] if P["flat"] else ["-i", str(wallpaper()), "-m", "fill"]
+        args = ["-c", palette.FLAT] if P["flat"] else ["-i", str(wallpaper()), "-m", "fill"]
         previous = self.bg
         self.bg = subprocess.Popen(["swaybg", *args])
         if previous and previous.poll() is None:
@@ -125,7 +126,7 @@ class Session(Gtk.Application):
         if self.desktop and updates.keys() & {"warm", "warm_k", "light_from", "dark_from"}:
             self.reading_light()
         style()
-        if "dark" in updates or "app_theme" in updates:
+        if updates.keys() & {"dark", "app_theme", "tint", "wallpaper", "flat"}:
             self.theme_programs()
         if "scale" in updates:
             self.scale_screens()
@@ -156,7 +157,7 @@ class Session(Gtk.Application):
             write_gtk_settings(P, config / "gtk-3.0/settings.ini")
             write_ini(config / "geany/geany.conf", lambda text: geany_settings(P, text))
             # Title bars and menus: Labwc reads ~/.config/labwc before /etc/xdg/labwc.
-            write_ini(config / "labwc/themerc-override", lambda _old: daylight.labwc_theme(P["dark"]))
+            write_ini(config / "labwc/themerc-override", lambda _old: daylight.labwc_theme(P["dark"], wallpaper_tint()))
         except OSError:
             pass  # Programs keep their previous look; the desktop itself is unaffected.
         if self.desktop and os.environ.get("LABWC_PID"):

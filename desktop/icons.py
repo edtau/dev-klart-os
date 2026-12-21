@@ -10,7 +10,7 @@ from palette import colors
 
 KINDS = ("folder", "link", "file")
 PHOTOS = (".jpg", ".jpeg", ".png", ".webp", ".gif", ".bmp", ".tif", ".tiff")
-PREVIEW = 96  # Longest side of a photo in the grid.
+PREVIEW = 156  # Longest side of a photo in the grid: in a picture folder the pictures are the content.
 PREVIEWS_PER_FOLDER = 400
 PREVIEW_LIMIT = 40 * 1024 * 1024  # Larger files keep their symbol: reading them would be slow.
 

@@ -48,6 +48,17 @@ shot("10-utforskaren")
 home.load(HOME / "Projekt")
 wait(lambda: home.monitor is not None and len(home.store) > 0, "folder")
 shot("11-utforskaren-projekt")
+# A picture folder: the pictures are the content (KLART LUFT), so they show large.
+pictures = HOME / "Bilder"
+pictures.mkdir(exist_ok=True)
+for name, title in (("gryning.png", "Gryning.png"), ("kvall.jpg", "Kväll.jpg"), ("natt.jpg", "Natt.jpg"),
+                    ("fjall.jpg", "Fjäll.jpg")):
+    (pictures / title).write_bytes((ui.HERE / name).read_bytes())
+home.load(pictures)
+wait(lambda: home.monitor is not None and len(home.store) >= 4, "picture folder")
+wait(lambda: all(row[6].get_width() == 156 for row in home.listing if row[4].endswith(("png", "jpg"))),
+     "previews", 15)
+shot("11-utforskaren-bilder")
 win.page("apps")
 shot("12-program")
 win.close_page(win.current())

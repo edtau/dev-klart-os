@@ -15,6 +15,7 @@ from ui import GLib, Gtk, HOME, Gdk
 import contextlib
 import explorer
 import folder
+import icons
 import settingspage
 import model
 
@@ -228,13 +229,13 @@ def check():
     assert app.copied is None and not (HOME / "Underlag").exists()
     assert (HOME / "Bilder/Underlag/.dold").read_text() == "ÅÄÖ"
     assert (HOME / "Bilder/Ändrad.txt").read_text() == "Behåll"
-    # A photo shows itself in the grid, at most 96 px, instead of the file symbol.
+    # A photo shows itself in the grid instead of the file symbol.
     from gi.repository import GdkPixbuf
     photo = GdkPixbuf.Pixbuf.new(GdkPixbuf.Colorspace.RGB, False, 8, 400, 300)
     photo.fill(0x6a8fa8ff)
     photo.savev(str(HOME / "Bilder/Sjö.png"), "png", [], [])
     destination.reload()
-    wait(lambda: any(row[4] == "Sjö.png" and row[6] is not None and row[6].get_width() == 96
+    wait(lambda: any(row[4] == "Sjö.png" and row[6] is not None and row[6].get_width() == icons.PREVIEW
                      for row in destination.listing), "photo preview")
     win.close_page(destination)
     print("PASS multiple selection, sort, copy directory with hidden data, cut and paste")
