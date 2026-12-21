@@ -344,6 +344,11 @@ def show_log(lines=45):
     except OSError:
         text = ["Ingen logg än: " + str(SESSION_LOG)]
     print("\n".join(text))
+    try:  # Which window manager runs, and why Wayfire stopped if it did.
+        wayfire_log = (SESSION_LOG.parent / "wayfire.log").read_text(errors="replace").splitlines()
+        print("Wayfire: " + ("; ".join(l[-90:] for l in wayfire_log if " EE " in l)[-400:] or "inga fel"))
+    except OSError:
+        print("Wayfire: ingen logg")
     for command in (["journalctl", "-k", "-b", "--no-pager", "-q", "-o", "cat"],
                     ["sudo", "-n", "journalctl", "-k", "-b", "--no-pager", "-q", "-o", "cat"]):
         try:

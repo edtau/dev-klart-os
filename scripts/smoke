@@ -177,6 +177,67 @@ def show_desktop_log(send, capture):
     capture("logg")
 
 
+def print_shot(path, name):
+    """A full-size JPEG of the guest screen for people to look at (tour)."""
+    import base64
+    import io
+    try:
+        from PIL import Image
+    except ImportError:
+        return
+    with Image.open(path) as image:
+        output = io.BytesIO()
+        image.convert("RGB").save(output, "JPEG", quality=88)
+    data = base64.b64encode(output.getvalue()).decode("ascii")
+    for start in range(0, len(data), 4000):
+        print(f"SHOT_{name} " + data[start:start + 4000], flush=True)
+
+
+def tour(channel, target):
+    """The whole desktop as it really runs (Wayfire and glass when the guest can draw them),
+    one picture per program. Only keys; nothing from the host."""
+    def send(keys, delay=1.0):
+        qmp(channel, "human-monitor-command", **{"command-line": "sendkey " + keys})
+        time.sleep(delay)
+
+    def shot(name, wait=3.0):
+        time.sleep(wait)
+        path = target / ("tour-" + name + ".ppm")
+        qmp(channel, "screendump", filename=str(path))
+        print_shot(path, name)
+
+    def close():
+        send("alt-f4", 2)
+
+    shot("01-skrivbord", 1)
+    send("meta_l-e", 1)
+    shot("10-utforskaren", 4)
+    send("ctrl-l", .5)
+    for key in ("shift-b", "i", "l", "d", "e", "r", "ret"):
+        send(key, .15)
+    shot("11-bilder", 4)
+    close()
+    send("meta_l-i", 1)
+    shot("20-installningar", 5)
+    close()
+    send("meta_l-n", 1)
+    shot("30-anteckningar", 5)
+    close()
+    send("meta_l-a", 1)
+    shot("40-ai", 5)
+    close()
+    send("meta_l-spc", 1)
+    shot("50-sok", 2)
+    send("esc", 1)
+    send("meta_l-e", 1)
+    send("meta_l-t", 2)
+    send("alt-tab", .3)
+    shot("60-alt-tab", .2)
+    time.sleep(2)
+    shot("61-tva-fonster", 1)
+    show_desktop_log(lambda keys, delay=1: send(keys, delay), lambda name: shot("90-" + name, 1))
+
+
 def keyboard_probe(channel, target):
     """Use QEMU keyboard events in the Swedish live session, with no host input."""
     def send(keys, delay=1):
@@ -249,6 +310,8 @@ def main(mode):
                     probe(stream, target, 75, desktop)
                     if mode == 'bios' and desktop:
                         keyboard_probe(stream, target)
+                    if mode == 'uefi' and desktop:
+                        tour(stream, target)
         finally:
             proc.terminate()
             try:
