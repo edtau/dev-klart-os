@@ -83,3 +83,15 @@ iconview.files:selected { background-color: @sel; color: @ink; border-radius: 8p
 .grid-page { background: @paper; }
 .grid-page label.group { color: @muted; font-size: 12px; margin: 16px 18px 4px; }
 iconview.tiles { font-size: 12px; }
+/* Title bars that GTK draws itself (under Wayfire): part of the window, title centred,
+   monochrome buttons on the right, small corners, a soft shadow. Never coloured circles. */
+headerbar, .titlebar { background: @tabs; border: 0; border-bottom: 1px solid @line; box-shadow: none;
+  min-height: 30px; padding: 0 4px; border-radius: 6px 6px 0 0; }
+headerbar .title { font-size: 12px; font-weight: 600; color: @ink; }
+headerbar:backdrop .title { color: @dim; }
+headerbar button.titlebutton { background: transparent; border: 0; box-shadow: none; min-width: 26px;
+  min-height: 24px; padding: 0; margin: 0 1px; color: @dim; border-radius: 4px; }
+headerbar button.titlebutton:hover { background: @sel; color: @ink; }
+headerbar button.titlebutton.close:hover { background: alpha(@danger, 0.16); color: @ink; }
+window.csd > decoration { border-radius: 6px 6px 0 0; box-shadow: 0 3px 14px alpha(black, 0.20), 0 0 0 1px alpha(black, 0.10); }
+window.csd > decoration:backdrop { box-shadow: 0 2px 8px alpha(black, 0.12), 0 0 0 1px alpha(black, 0.08); }

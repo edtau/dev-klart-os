@@ -54,7 +54,7 @@ class Window(Gtk.ApplicationWindow):
         self.list.connect("button-press-event", self.list_menu)
         add(side, scroll(self.list, Gtk.PolicyType.NEVER), True)
 
-        editor = add(body, box(True), True)
+        editor = add(body, box(True, cls="reading"), True)
         self.heading = add(editor, Gtk.Entry(has_frame=False))
         mark(self.heading, "pagetitle")
         self.heading.get_accessible().set_name("Sidans namn")

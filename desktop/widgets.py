@@ -4,7 +4,9 @@ import os
 from pathlib import Path
 import subprocess
 
-os.environ["GTK_CSD"] = "0"
+# Labwc draws KLART's title bars itself. Under Wayfire GTK draws them (headerbar in klart.css),
+# so they can be glass with the window and keep monochrome buttons on the right.
+os.environ["GTK_CSD"] = "1" if os.environ.get("XDG_CURRENT_DESKTOP", "").lower() == "wayfire" else "0"
 import gi
 gi.require_version("Gtk", "3.0")
 gi.require_version("Gdk", "3.0")
@@ -123,6 +125,9 @@ window.glass .status { background: transparent; }
 window.glass .bar, window.glass .side, window.glass notebook > header { background: alpha(@panel, 0.30); }
 window.glass notebook > header > tabs > tab:checked { background: alpha(@paper, 0.55); }
 window.glass textview text { background: alpha(@paper, %(reading)s); }
+window.glass .reading { background: alpha(@paper, %(reading)s); }
+window.glass .reading textview text, window.glass .reading entry.pagetitle { background: transparent; }
+window.glass headerbar, window.glass .titlebar { background: alpha(@tabs, 0.50); }
 window.glass entry, window.glass button { background: alpha(@paper, 0.62); }
 window.glass button.flat, window.glass .side button { background: transparent; }
 window.glass row:selected, window.glass treeview:selected, window.glass button:hover,
