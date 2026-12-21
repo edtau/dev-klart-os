@@ -364,6 +364,20 @@ def show_log(lines=45):
     return 0
 
 
+def list_windows():
+    """klart fonster: the windows in the session on screen 1, also from a text console."""
+    runtime = Path(os.environ.get("XDG_RUNTIME_DIR") or f"/run/user/{os.getuid()}")
+    sockets = sorted(p.name for p in runtime.glob("wayland-*") if not p.name.endswith(".lock"))
+    if not sockets:
+        print("Ingen skrivbordssession.")
+        return 1
+    env = dict(os.environ, WAYLAND_DISPLAY=sockets[0])
+    found = subprocess.run(["wlrctl", "toplevel", "list"], env=env, capture_output=True, text=True)
+    print(f"{sockets[0]} · {os.environ.get('XDG_CURRENT_DESKTOP', '')}")
+    print(found.stdout.strip() or found.stderr.strip() or "Inga fönster.")
+    return 0
+
+
 def software_glass():
     """klart glas: frosted glass even without a graphics driver, drawn by the processor (slow).
     The session on screen 1 ends and starts again with Wayfire. "klart glas av" undoes it."""
@@ -382,6 +396,8 @@ def software_glass():
 if __name__ == "__main__":
     if sys.argv[1:2] == ["logg"]:
         sys.exit(show_log())
+    if sys.argv[1:2] == ["fonster"]:
+        sys.exit(list_windows())
     if sys.argv[1:2] == ["glas"]:
         sys.exit(software_glass())
     if sys.argv[1:2] == ["matning"]:

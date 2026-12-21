@@ -207,9 +207,12 @@ def tour(channel, target):
         qmp(channel, "screendump", filename=str(path))
         print_shot(path, name)
 
+    # The guest keyboard is Swedish: these keys give these characters there.
+    swedish = {" ": "spc", "-": "slash", "=": "shift-0", "/": "shift-7", ".": "dot", "_": "shift-slash"}
+
     def type_text(text, enter=True):
         for c in text:
-            send({" ": "spc"}.get(c, "shift-" + c.lower() if c.isupper() else c), .1)
+            send(swedish.get(c, "shift-" + c.lower() if c.isupper() else c), .1)
         if enter:
             send("ret", 1.5)
 
@@ -233,6 +236,13 @@ def tour(channel, target):
             type_text("klart appearance dark")
             time.sleep(2)
         run("klart files", "10-utforskaren" + suffix)
+        if mode == "light":  # Which windows are left after the first close, from screen 2.
+            send("ctrl-alt-f2", 3)
+            type_text("WAYLAND_DISPLAY=wayland-1 wlrctl toplevel list")
+            type_text("WAYLAND_DISPLAY=wayland-0 wlrctl toplevel list")
+            type_text("tail -5 .local/state/klart/wayfire.log")
+            shot("15-fonster-efter-stang", 1)
+            send("ctrl-alt-f1", 3)
         run("klart files Bilder", "11-bilder" + suffix)
         run("klart trash", "12-papperskorg" + suffix)
         run("klart apps", "13-program" + suffix)
