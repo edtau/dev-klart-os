@@ -218,6 +218,7 @@ def tour(channel, target):
         shot(name, wait)
         if close:
             send("alt-f4", 2)
+            send("meta_l-1", 1.5)  # Back to the terminal, the first window still open.
 
     # The guest has no graphics driver: "klart glas" lets Wayfire draw the glass with the
     # processor, as it would with a real graphics card. Screen 1 restarts with Wayfire.
@@ -243,6 +244,7 @@ def tour(channel, target):
         send("meta_l-spc", 1)
         shot("50-sok" + suffix, 2)
         send("esc", 1)
+        send("meta_l-1", 1)
         run("emu gtk", "60-spel" + suffix, 7)
         run("geany", "70-geany" + suffix, 6)
         send("meta_l-e", 3)
@@ -250,6 +252,7 @@ def tour(channel, target):
         shot("80-alt-tab" + suffix, .2)
         time.sleep(2)
         send("alt-f4", 2)
+        send("meta_l-1", 1.5)
     show_desktop_log(lambda keys, delay=1: send(keys, delay), lambda name: shot("90-" + name, 1))
 
 
