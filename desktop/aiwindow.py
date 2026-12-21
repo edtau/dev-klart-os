@@ -123,7 +123,7 @@ class Window(Gtk.ApplicationWindow):
         self.check_model()
 
     def failed(self, err):
-        self.status.set_text(str(err))
+        self.status.set_text("")  # Said once, in the bar above the field.
         self.offer_text.set_text(f"Lokal AI kunde inte starta: {err}")
         self.fetch.hide()
         self.progress.hide()
