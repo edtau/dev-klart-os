@@ -1,0 +1,4 @@
+# KLART: GTK programs that draw their own title bars put monochrome buttons on the right,
+# minimise, maximise and close, like the rest of KLART. Never on the left, never coloured.
+[org.gnome.desktop.wm.preferences]
+button-layout=':minimize,maximize,close'

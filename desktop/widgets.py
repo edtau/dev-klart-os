@@ -147,7 +147,10 @@ def style():
         if getattr(window, "klart_glass", False):
             context = window.get_style_context()
             (context.add_class if P["glass"] else context.remove_class)("glass")
-    Gtk.Settings.get_default().set_property("gtk-enable-animations", P["motion"])
+    settings = Gtk.Settings.get_default()
+    settings.set_property("gtk-enable-animations", P["motion"])
+    # Title bars GTK draws itself (Wayfire): minimise, maximise and close on the right.
+    settings.set_property("gtk-decoration-layout", ":minimize,maximize,close")
 
 
 _WATCH = []

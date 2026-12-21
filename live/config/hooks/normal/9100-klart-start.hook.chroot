@@ -26,3 +26,8 @@ for unit in avahi-daemon.socket cups.socket cups.path; do
     systemctl enable "$unit"
   fi
 done
+
+# KLART's GSettings defaults (title bar buttons) need the compiled schemas.
+if command -v glib-compile-schemas >/dev/null; then
+    glib-compile-schemas /usr/share/glib-2.0/schemas
+fi
