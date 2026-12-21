@@ -72,7 +72,7 @@ emu gtk > "$out/emu.log" 2>&1 &
 for _ in $(seq 40); do wlrctl toplevel find app_id:se.edtau.Emu 2>/dev/null && break; sleep 0.5; done
 photo 50-spel 2
 kill %emu 2>/dev/null || pkill -f 'emu gtk' || true; sleep 1
-python3 -B -c 'import sys; sys.path.insert(0, "/usr/share/klart"); from model import Preferences; from pathlib import Path; Preferences(Path.home() / ".config/klart/preferences.json").change(dark=True)'
+klart appearance dark; sleep 1.5  # Through the desktop, as Inställningar and the clock do.
 emu gtk >> "$out/emu.log" 2>&1 &
 for _ in $(seq 40); do wlrctl toplevel find app_id:se.edtau.Emu 2>/dev/null && break; sleep 0.5; done
 photo 51-spel-morkt 2

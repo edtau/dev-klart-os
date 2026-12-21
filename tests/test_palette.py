@@ -125,12 +125,11 @@ class WallpaperTint(unittest.TestCase):
 
 class Gtk4(unittest.TestCase):
     def test_libadwaita_programs_get_klart_colours_not_adwaita_blue(self):
-        css = palette.gtk4_css("#e8794a")
-        self.assertTrue(css.startswith(palette.GTK4_MARK))
-        light, dark = css.split("@media (prefers-color-scheme: dark)")
-        for part, is_dark in ((light, False), (dark, True)):
-            c = palette.tinted(is_dark, "#e8794a")
-            self.assertIn(f"--window-bg-color: {c['paper']};", part)
-            self.assertIn(f"--accent-color: {c['mark']};", part)
-            self.assertIn(f"--klart-sel: {c['sel']};", part)
-        self.assertNotIn("#3584e4", css.lower())
+        for dark in (False, True):
+            css = palette.gtk4_css(dark, "#e8794a")
+            self.assertTrue(css.startswith(palette.GTK4_MARK))
+            c = palette.tinted(dark, "#e8794a")
+            self.assertIn(f"--window-bg-color: {c['paper']};", css)
+            self.assertIn(f"--accent-color: {c['mark']};", css)
+            self.assertIn(f"--klart-sel: {c['sel']};", css)
+            self.assertNotIn("#3584e4", css.lower())

@@ -211,17 +211,14 @@ def _gtk4_names(c, dark):
     }
 
 
-def gtk4_css(tint=None):
+def gtk4_css(dark, tint=None):
     """libadwaita and GTK 4 programs (the game library, among others) in KLART's colours:
     one restrained accent instead of Adwaita blue, the same surfaces and lines as KLART.
-    One file for light and dark: the program's own light/dark switch picks the block."""
-    def root(dark):
-        values = _gtk4_names(tinted(dark, tint), dark)
-        return ":root { " + " ".join(f"--{name}: {value};" for name, value in values.items()) + " }"
+    Written again when KLART turns light or dark; programs started after that follow."""
+    values = _gtk4_names(tinted(dark, tint), dark)
     return "\n".join([
         GTK4_MARK,
-        root(False),
-        "@media (prefers-color-scheme: dark) { " + root(True) + " }",
+        ":root { " + " ".join(f"--{name}: {value};" for name, value in values.items()) + " }",
         "row:selected, .navigation-sidebar > row:selected { background-color: var(--klart-sel); "
         "color: var(--klart-ink); }",
         "row:selected:hover { background-color: var(--klart-sel); }",

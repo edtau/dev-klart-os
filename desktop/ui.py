@@ -168,7 +168,7 @@ class Session(Gtk.Application):
                 except OSError:
                     ours = False
                 if ours and P["app_theme"] and not dark:
-                    write_ini(mine, lambda _old: palette.gtk4_css(wallpaper_tint()))
+                    write_ini(mine, lambda _old: palette.gtk4_css(P["dark"], wallpaper_tint()))
                 elif ours:
                     mine.unlink(missing_ok=True)
             # Wayfire rereads its file by itself when it changes.
