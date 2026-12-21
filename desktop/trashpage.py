@@ -43,6 +43,8 @@ class TrashPage(Gtk.Box):
         stack.add_named(scroll(tree, Gtk.PolicyType.AUTOMATIC), "list")
         holder = box(True)
         self.empty_label.set_vexpand(True)
+        self.empty_label.set_xalign(.5)  # In the middle of the empty page, not in a corner.
+        self.empty_label.set_hexpand(True)
         add(holder, self.empty_label, True)
         stack.add_named(holder, "empty")
         add(self, stack, True)

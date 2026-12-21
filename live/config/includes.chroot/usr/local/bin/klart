@@ -393,6 +393,17 @@ def software_glass():
     return 0
 
 
+WITH_ARGUMENT = ("files", "settings", "ai", "notes", "appearance", "warm")
+
+
+def command(args):
+    """The action and its one argument: "klart settings natverk" opens Nätverk. Anything else
+    unknown, or nothing at all, opens search."""
+    if len(args) == 2 and args[0] in WITH_ARGUMENT:
+        return args
+    return args[:1] if len(args) == 1 else ["search"]
+
+
 if __name__ == "__main__":
     if sys.argv[1:2] == ["logg"]:
         sys.exit(show_log())
@@ -404,6 +415,4 @@ if __name__ == "__main__":
         # Letters only, so a test can type it on any keyboard layout.
         seconds = [a for a in sys.argv[2:3] if a.isdigit()]
         os.execv("/usr/bin/klart-matning", ["klart-matning", *seconds])
-    if sys.argv[1:2] in (["files"], ["ai"], ["notes"], ["appearance"], ["warm"]) and len(sys.argv) == 3:
-        sys.exit(main(sys.argv[1], sys.argv[2]))
-    sys.exit(main(sys.argv[1] if len(sys.argv) == 2 else "search"))
+    sys.exit(main(*command(sys.argv[1:])))

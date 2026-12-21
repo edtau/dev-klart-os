@@ -245,20 +245,6 @@ def tour(channel, target):
     send("ctrl-alt-f1", 3)
     send("meta_l-t", 3)
     type_text("lscpu")  # Text behind every window, for the glass to hide.
-    # Why Settings ends the session under Wayfire: its log and settings file before and after.
-    send("ctrl-alt-f2", 2)
-    type_text("tail -F .local/state/klart/wayfire.log > wf.txt &", where="console")
-    type_text("cp .config/klart/wayfire.ini a.ini", where="console")
-    run("klart settings", "19-prov", 6, close=False)
-    send("ctrl-alt-f2", 2)
-    type_text("clear", where="console")
-    type_text("diff a.ini .config/klart/wayfire.ini | head -n 20 ; pgrep -a wayfire ; pgrep -a labwc", where="console")
-    type_text("grep -v II wf.txt | cut -c 1-170 | head -n 30", where="console")
-    shot("91-wayfire", 2)
-    type_text("clear ; klart logg | tail -n 40", where="console")
-    shot("92-logg", 3)
-    send("ctrl-alt-f1", 2)
-    shot("93-efter", 15)
     for mode, suffix in (("light", ""), ("dark", "-morkt")):
         if mode == "dark":
             send("ctrl-alt-f2", 3)
@@ -281,9 +267,9 @@ def tour(channel, target):
         send("ctrl-alt-f2", 3)
         type_text("klart files &", where="console")
         send("ctrl-alt-f1", 4)
-        send("alt-tab", .3)
-        shot("80-alt-tab" + suffix, .2)
-        time.sleep(2)
+        send("alt-tab 3000", 1.2)  # Alt held three seconds: the switcher stays up for the picture.
+        shot("80-alt-tab" + suffix, 0)
+        time.sleep(2.5)
         send("alt-f4", 2)
     show_desktop_log(lambda keys, delay=1: send(keys, delay), lambda name: shot("90-" + name, 1))
 

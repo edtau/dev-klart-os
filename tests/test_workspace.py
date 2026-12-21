@@ -98,6 +98,14 @@ class Workspace(unittest.TestCase):
                 self.assertEqual(launch(gone), 2)
             self.assertEqual(call.call_count, 4)
 
+    def test_one_argument_reaches_the_action_and_the_rest_opens_search(self):
+        command = runpy.run_path(str(ROOT / "live/config/includes.chroot/usr/local/bin/klart"))["command"]
+        self.assertEqual(command(["settings", "natverk"]), ["settings", "natverk"])
+        self.assertEqual(command(["files", "Bilder"]), ["files", "Bilder"])
+        self.assertEqual(command(["settings"]), ["settings"])
+        self.assertEqual(command([]), ["search"])
+        self.assertEqual(command(["terminal", "extra"]), ["search"])
+
     def test_every_search_entry_for_klart_is_an_action_the_launcher_knows(self):
         launcher = runpy.run_path(str(ROOT / "live/config/includes.chroot/usr/local/bin/klart"))
         source = (ROOT / "live/config/includes.chroot/usr/local/bin/klart").read_text()
