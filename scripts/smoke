@@ -245,6 +245,20 @@ def tour(channel, target):
     shot("60-alt-tab", .2)
     time.sleep(2)
     shot("61-tva-fonster", 1)
+    send("meta_l-spc", 1)
+    for key in "geany":
+        send(key, .15)
+    send("ret", 1)
+    shot("70-geany", 6)
+    close()
+    # Evening: the same desktop in dark mode, set from screen 2 over the session's D-Bus.
+    send("ctrl-alt-f2", 3)
+    type_text("klart appearance dark")
+    send("ctrl-alt-f1", 4)
+    send("meta_l-e", 1)
+    shot("80-morkt-utforskaren", 4)
+    send("meta_l-n", 1)
+    shot("81-morkt-anteckningar", 5)
     show_desktop_log(lambda keys, delay=1: send(keys, delay), lambda name: shot("90-" + name, 1))
 
 
