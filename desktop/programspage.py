@@ -123,13 +123,14 @@ class Programs(Gtk.Box):
         row.set_header(head)
 
     def count(self):
-        found, offers = catalog.counts(self.rows, self.search.get_text())
-        self.numbers[ALL].set_text(str(sum(found.values()) - offers))
+        # The numbers count what is on the computer; Hämta fler counts what can be installed.
+        installed, present, offers = catalog.counts(self.rows, self.search.get_text())
+        self.numbers[ALL].set_text(str(sum(installed.values())))
         self.numbers[STORE].set_text(str(offers))
         for key in catalog.KEYS:
-            self.numbers[key].set_text(str(found[key]) if found[key] else "")
+            self.numbers[key].set_text(str(installed[key]) if installed[key] else "")
             # An empty category is not a place to go: it hides while the search leaves it empty.
-            self.links[key].set_visible(bool(found[key]) or self.category == key)
+            self.links[key].set_visible(key in present or self.category == key)
 
     def refilter(self):
         self.list.invalidate_filter()

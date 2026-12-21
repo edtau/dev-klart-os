@@ -116,11 +116,14 @@ class Rows(unittest.TestCase):
         self.assertTrue(any(r.text == "Kart racing, alone or together." for r in rows))
         games = [r.name for r in rows if catalog.matches(r, "games")]
         self.assertEqual(set(games), {"Spel", "SuperTuxKart"})
-        found, offers = catalog.counts(rows)
-        self.assertEqual(found["games"], 2)
+        installed, present, offers = catalog.counts(rows)
+        self.assertEqual(installed["games"], 1)  # Spel; SuperTuxKart is in the store.
+        self.assertEqual(installed["office"], 1)
+        self.assertIn("internet", present)  # Only Thunderbird, from the store: still a place to go.
+        self.assertEqual(installed["internet"], 0)
         self.assertEqual(offers, sum(not r.installed for r in rows))
-        found, offers = catalog.counts(rows, "zzz")
-        self.assertEqual((sum(found.values()), offers), (0, 0))
+        installed, present, offers = catalog.counts(rows, "zzz")
+        self.assertEqual((sum(installed.values()), present, offers), (0, set(), 0))
         self.assertEqual([r.name for r in rows if catalog.matches(r, "", store=True, category="games")], ["SuperTuxKart"])
 
 

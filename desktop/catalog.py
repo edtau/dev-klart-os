@@ -179,11 +179,13 @@ def matches(entry, query, category=None, store=False):
 
 
 def counts(rows, query=""):
-    """How many rows each category has for a search, and how many offers there are."""
-    found = {key: 0 for key in KEYS}
-    offers = 0
+    """For a search: installed programs per category, which categories have any row at all
+    (installed or in the store), and how many offers there are."""
+    installed = {key: 0 for key in KEYS}
+    present, offers = set(), 0
     for row in rows:
         if matches(row, query):
-            found[row.category] += 1
+            present.add(row.category)
+            installed[row.category] += row.installed
             offers += not row.installed
-    return found, offers
+    return installed, present, offers
