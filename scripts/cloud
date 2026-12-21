@@ -126,6 +126,10 @@ def build_args(mode, iso, disk, vnc, control):
         if disk.is_symlink() or not disk.is_file():
             raise ValueError("Ingen virtuell disk. Kör make cloud-install först.")
         args += ["-drive", "file=" + str(disk).replace(",", ",,") + ",if=virtio,format=qcow2"]
+    if os.environ.get("KLART_TEST_DAYLIGHT") == "1":
+        # Only the automatic browser test: light windows whatever the hour (scripts/smoke).
+        import runpy
+        args += runpy.run_path(str(Path(__file__).with_name("smoke")))["daylight_clock"]()
     return args
 
 

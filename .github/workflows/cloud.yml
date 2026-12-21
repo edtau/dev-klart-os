@@ -42,7 +42,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           EXPECTED_RUN: ${{ github.event.workflow_run.id }}
         run: |
-          docker exec -e GH_TOKEN lab make cloud-start
+          docker exec -e GH_TOKEN -e KLART_TEST_DAYLIGHT=1 lab make cloud-start
           docker exec lab make cloud-status
           docker exec lab cat build/cloud/image/SHA256SUMS
           if test -n "$EXPECTED_RUN"; then
