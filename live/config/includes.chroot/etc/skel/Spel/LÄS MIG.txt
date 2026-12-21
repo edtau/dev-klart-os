@@ -7,7 +7,7 @@ till exempel "amiga" eller "nes". Du kan också dubbelklicka på filen.
 
 Fönstret Spel (Super + Mellanslag, skriv "Spel") visar allt i den här
 mappen. Första gången skapas undermappar per system: amiga, c64, nes,
-snes, gb, gba, megadrive, atari2600 och dos. Ett DOS-spel är en egen
+snes, gb, gba, megadrive, atari2600, psx och dos. Ett DOS-spel är en egen
 mapp under dos. Flerdiskspel som "Spel (Disk 1 of 3).adf" blir ett spel.
 Fönstret kan också hämta fritt distribuerade spel från Aminet och GitHub.
 Inställningar: ~/.config/emu/config.toml
@@ -21,9 +21,11 @@ System och filer
   Game Boy Advance  .gba                    Mednafen
   Mega Drive        .gen .smd .md           BlastEm
   Atari 2600        .a26                    Stella
+  PlayStation       .cue .ccd .toc          Mednafen
   DOS               mapp, .exe .com .bat    DOSBox-X
 
-Kassettfiler (.tap), C64-moduler (.crt), DOS-program och .md-filer
+Kassettfiler (.tap), C64-moduler (.crt), PlayStation-skivor (.cue),
+DOS-program och .md-filer
 öppnas med Öppna med → Spela med KLART, eftersom ändelserna också
 betyder annat.
 
@@ -33,5 +35,9 @@ Fast programvara (ROM)
   Commodore 64 kräver ROM-filerna kernal, basic och chargen. Lägg dem
   i ~/.local/share/vice/C64. Diskettstationen 1541 vill ha dos1541
   i ~/.local/share/vice/DRIVES.
+  PlayStation kräver konsolens BIOS i samma region som skivan:
+  scph5500.bin (Japan), scph5501.bin (Nordamerika) eller scph5502.bin
+  (Europa). Lägg den i ~/.mednafen/firmware. Skivan läggs som .cue med
+  sin .bin bredvid, gärna i mappen psx.
   KLART OS får inte följa med dessa filer. Använd bara ROM och spel
   som du har rätt att använda.

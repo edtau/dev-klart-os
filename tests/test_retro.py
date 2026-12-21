@@ -75,6 +75,15 @@ class Commands(TestCase):
         roms(self.shared / "C64")
         self.assertEqual(self.run_for("giana.d64")[0], "x64sc")
 
+    def test_playstation_needs_the_bios_that_klart_cannot_ship(self):
+        with self.assertRaisesRegex(retro.Missing, r"scph5502.bin \(Europa\).*~/.mednafen/firmware"):
+            self.run_for("spel.cue")
+        firmware = self.home / ".mednafen/firmware"
+        firmware.mkdir(parents=True)
+        (firmware / "SCPH5502.BIN").touch()
+        self.assertEqual(self.run_for("spel.cue"), ["mednafen", f"{self.home}/spel.cue"])
+        self.assertIsNone(retro.game("album.cue"))  # Music rips use .cue too.
+
     def test_missing_programs_and_files_are_explained(self):
         with self.assertRaisesRegex(retro.Missing, "sudo apt install fs-uae"):
             self.run_for("a.adf", which=lambda name, path=None: None)

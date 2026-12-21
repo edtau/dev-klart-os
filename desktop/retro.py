@@ -33,10 +33,10 @@ class System:
         return [self.program, *self.args, str(path)]
 
 
-def Mednafen(name, extensions):
-    """One small emulator for the Nintendo handhelds and consoles. Replaced RetroArch in 0.5 Alfa 8,
-    which needed 450 MB of menu graphics and fonts."""
-    return System(name, "mednafen", "mednafen", extensions)
+def Mednafen(name, extensions, game=True):
+    """One small emulator for the Nintendo handhelds and consoles, and the first PlayStation.
+    Replaced RetroArch in 0.5 Alfa 8, which needed 450 MB of menu graphics and fonts."""
+    return System(name, "mednafen", "mednafen", extensions, game=game)
 
 
 SYSTEMS = (
@@ -51,6 +51,9 @@ SYSTEMS = (
     System("Mega Drive", "blastem", "blastem", ("gen", "smd")),
     System("Mega Drive", "blastem", "blastem", ("md",), game=False),
     System("Atari 2600", "stella", "stella", ("a26",)),
+    # PlayStation: a disc image's .cue/.ccd/.toc file (beside its .bin). .cue also describes music
+    # rips, so other programs keep it; klart-spela and the game library still start it.
+    Mednafen("PlayStation", ("cue", "ccd", "toc"), game=False),
     System("DOS", "dosbox-x", "dosbox-x", ("exe", "com", "bat"), ("-fastlaunch",), game=False),
 )
 BY_EXTENSION = {ext: system for system in SYSTEMS for ext in system.extensions}
@@ -90,6 +93,18 @@ def has_c64_roms(home, shared=Path("/usr/share/vice")):
     return False
 
 
+PSX_BIOS = ("scph5500.bin", "scph5501.bin", "scph5502.bin")  # Japan, North America, Europe
+
+
+def has_psx_bios(home):
+    """Mednafen looks for the console's own BIOS in ~/.mednafen/firmware."""
+    try:
+        names = {p.name.lower() for p in (home / ".mednafen/firmware").iterdir() if p.is_file()}
+    except OSError:
+        return False
+    return bool(names & set(PSX_BIOS))
+
+
 def command(path, home=Path.home(), which=None, shared=Path("/usr/share/vice")):
     path = Path(path)
     system = system_for(path)
@@ -102,6 +117,10 @@ def command(path, home=Path.home(), which=None, shared=Path("/usr/share/vice")):
     if system.package == "vice" and not has_c64_roms(home, shared):
         raise Missing("Commodore 64 behöver ROM-filerna kernal, basic och chargen. "
                       "Lägg dem i ~/.local/share/vice/C64. KLART får inte följa med dem.")
+    if system.name == "PlayStation" and not has_psx_bios(home):
+        raise Missing("PlayStation behöver konsolens BIOS: scph5500.bin (Japan), scph5501.bin "
+                      "(Nordamerika) eller scph5502.bin (Europa), samma region som skivan. Lägg den i "
+                      "~/.mednafen/firmware. Den tillhör Sony, så KLART får inte följa med den.")
     return system.command(path.resolve())
 
 
@@ -126,7 +145,7 @@ def main(argv, run=os.execvp, tell=print, show=print):
 
 # ---------------------------------------------------------------- emu, the game library window
 # Folder names follow emu's system ids, so the window sorts games without any setup.
-LIBRARY = ("amiga", "c64", "nes", "snes", "gb", "gba", "megadrive", "atari2600", "dos")
+LIBRARY = ("amiga", "c64", "nes", "snes", "gb", "gba", "megadrive", "atari2600", "psx", "dos")
 EMU_CONFIG = """# Skapad av KLART OS. Ändra fritt; KLART skriver aldrig över filen.
 # Fler inställningar: /usr/share/klart/vendor/emu/config.example.toml
 library = ["~/Spel"]

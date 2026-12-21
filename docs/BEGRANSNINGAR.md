@@ -26,6 +26,7 @@ Gäller KLART OS 0.5 Alfa 16. Uppdateras med varje utgåva. Det som provas autom
 ## Program och gränssnitt
 
 - NES, SNES, Game Boy och Game Boy Advance körs i Mednafen. Famicom Disk System kräver BIOS-filen `disksys.rom` i `~/.mednafen/firmware`.
+- PlayStation (den första) körs också i Mednafen. Den kräver konsolens BIOS (`scph5500.bin`, `scph5501.bin` eller `scph5502.bin`, samma region som skivan) i `~/.mednafen/firmware`. Skivor öppnas som `.cue`, `.ccd` eller `.toc`. CHD och PBP stöds inte än.
 - Commodore 64 kräver egna ROM-filer. Amiga startar med den fria AROS-ROM:en. Många spel kräver en riktig Kickstart.
 - Spelfönstret använder libadwaita och följer inte KLART:s tema.
 - Pencil2D är ett Qt-program. Det tar färger och typsnitt från KLART-temat genom `QT_QPA_PLATFORMTHEME=gtk3`, men knappar och menyer ser inte exakt ut som i GTK-programmen.
