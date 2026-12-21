@@ -41,6 +41,8 @@ Gäller KLART OS 0.5 Alfa 16. Uppdateras med varje utgåva. Det som provas autom
 - Läsläget kräver att skärmen tillåter färgjustering (wlr-gamma-control). Det fungerar inte i virtuella maskiner utan riktig grafik.
 - Anteckningar visar Markdown med formatering men utan fri placering som i OneNote. Bilder visas i sidan men kan inte flyttas eller skalas där. Sidor sorteras på namn.
 - Papperskorgen visar filer från hemdisken och från monterade USB-diskar. Filer i papperskorgen på en disk som inte är ansluten visas inte.
+- Frostat glas kräver en grafikdrivrutin. Utan en startar KLART med Labwc, ogenomskinligt; `klart glas` ger glas ändå, ritat av processorn och därför långsamt. Program som ritar sina fönster med X11 får en enkel fönsterlist från Wayfire, ännu inte i KLART:s färger.
+- Program med GTK 4 som redan är öppna byter till KLART:s ljusa eller mörka färger först när de startas om.
 - Bilderna i Alt + Tab visar hela skärmen när fönstret var framme, eftersom Labwc 0.8 inte kan kopiera ett enskilt fönster. Byter du fönster med musen kan bilden vara några minuter gammal.
 - Med skalor som 125 % och 150 % ritar GTK 3-program i dubbel storlek som sedan förminskas, vilket kan göra texten något mjukare än i Firefox och terminalen.
 - Flera skärmar är inte provade med Alt + Tab och den automatiska skalningen.

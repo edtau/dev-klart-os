@@ -296,6 +296,9 @@ Provet på en HP Pavilion med 13-tums skärm visade för liten text, en kolumn s
 - [x] Fönstret provas sida för sida med falsk disk och falsk root-del (`tests/installer_probe.py`).
 - [x] CI installerar med KLART:s program i QEMU, BIOS och UEFI, och startar det installerade skrivbordet.
 - [ ] Installera på HP Pavilion.
+- [x] KLART LUFT: Wayfire med frostat glas bakom KLART:s fönster, sök och Alt + Tab; Labwc som reserv utan grafik; `klart glas`; inställningarna Frostat glas och Låt bakgrunden färga fönstren.
+- [x] GTK-fönsterlister under Wayfire: titel i mitten, minimera, maximera, stäng till höger, svartvita.
+- [x] GTK 4/libadwaita (spelbiblioteket) i KLART:s färger, ljust och mörkt.
 - [x] Utforskaren: rutnät med KLART:s egna mapp- och filbilder, dämpade och följer ljust/mörkt. Mer → Visa som lista byter, markeringen följer med.
 - [x] Alt + Tab: raden stannar så länge Alt hålls nere och fönstret byts när Alt släpps, som i Windows. Esc behåller fönstret, piltangenter flyttar. Ett snabbt tryck byter direkt.
 - [ ] Secure Boot (shim) och kryptering.

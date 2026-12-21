@@ -1,6 +1,6 @@
 # KLART OS
 
-Ett lokalt Linuxskrivbord för koncentrerat arbete. **Debian 13 (trixie) · amd64 · Wayland · labwc**.
+Ett lokalt Linuxskrivbord för koncentrerat arbete. **Debian 13 (trixie) · amd64 · Wayland · Wayfire (Labwc som reserv)**.
 
 [Whitepaper](docs/WHITEPAPER.md) · [PDF, 12 sidor](docs/KLART_OS_Whitepaper.pdf) · [Checklista](CHECKLIST.md) · [Provprotokoll](docs/TESTPROTOKOLL.md) · [Byggloggar](https://github.com/edtau/dev-klart-os/actions/workflows/live.yml)
 
@@ -10,7 +10,9 @@ Ett lokalt Linuxskrivbord för koncentrerat arbete. **Debian 13 (trixie) · amd6
 
 Logga in på GitHub och öppna körningen för den senaste ändringen på `main`. När den är grön finns förhandsversionen under **Releases**. Hämta båda ISO-delarna och `SHA256SUMS`. Sammanfattningen visar nedladdningslänk, Git-revision och ISO-filens SHA-256. Om bygget pågår, vänta på samma revision. [Bygge 16](docs/prov/16/README.md) är en separat, verifierad referens för 0.5.
 
-**Nytt i Alfa 16** är KLART:s eget installationsprogram på svenska: välj disk, skriv ditt namn och lösenord, bekräfta en tydlig varning och följ förloppet. Disken startar både med BIOS och UEFI. Debians installationsprogram finns kvar i startmenyn för avancerade val. Se [Installera](docs/INSTALLERA.md). Utforskaren visar nu mappar och filer i ett rutnät med KLART:s egna, diskreta bilder; listan med kolumner finns kvar under Mer. Alt + Tab stannar så länge Alt hålls nere.
+**Nytt i Alfa 16: frostat glas.** KLART följer designsystemet [KLART LUFT](docs/DESIGN.md). Wayfire gör bakgrunden suddig bakom KLART:s egna fönster, sökrutan och Alt + Tab; text och knappar är alltid helt täckande, och ytor där du läser och skriver är mer täckande än verktygsraderna. Bakgrundsbilden färgar ytorna en aning. Fönsterlisterna hör till fönstret: titeln i mitten, svartvita knappar till höger, små rundade hörn. Saknar datorn grafikdrivrutin startar KLART med Labwc, utan glas; `klart glas` slår på glaset ändå (processorn ritar, långsamt). Inställningar → Skrivbord har **Frostat glas** och **Låt bakgrunden färga fönstren**. Program med GTK 4 och libadwaita, som spelbiblioteket, får KLART:s färger i stället för Adwaitas blå.
+
+Också i Alfa 16 är KLART:s eget installationsprogram på svenska: välj disk, skriv ditt namn och lösenord, bekräfta en tydlig varning och följ förloppet. Disken startar både med BIOS och UEFI. Debians installationsprogram finns kvar i startmenyn för avancerade val. Se [Installera](docs/INSTALLERA.md). Utforskaren visar nu mappar och filer i ett rutnät med KLART:s egna, diskreta bilder; listan med kolumner finns kvar under Mer. Alt + Tab stannar så länge Alt hålls nere.
 
 **Nytt i Alfa 15** är snabbare start och mindre minne. Starten väntar inte längre på nätverket, och tjänster som de flesta sällan använder (skrivare, USB-diskar, Bluetooth-hjälpen, nätverksupptäckt) startar först när något behöver dem. ModemManager är borttaget och loggen hålls liten. Skrivbordet laddar Utforskaren först när ett fönster öppnas.
 
@@ -67,7 +69,7 @@ Har du redan en Codespace, spara arbetet och stäng gästen. Kör `git pull --ff
 | Område | Nuvarande kod | Fortsatt utveckling |
 |---|---|---|
 | Bas | Debian live-build, Debian Installer i live-läge, svensk liveprofil | Manuell installation och fysisk dator |
-| Skrivbord | Labwc, valbar bakgrund, automatisk skalning, Inter och JetBrains Mono | Flera skärmar |
+| Skrivbord | Wayfire med frostat glas (Labwc utan grafikdrivrutin), valbar bakgrund, automatisk skalning, Inter och JetBrains Mono | Flera skärmar |
 | Sök | Fuzzel, GIO och händelsestyrt filnamnsindex med valbara mappar | Svarstid på fysisk dator och flera skärmar |
 | Filer och text | Egen GTK-utforskare med papperskorg och USB-diskar, Foot, Geany, Anteckningar, snabbanteckning | Stora överföringar och svarstid på fysisk dator |
 | Program | Writer, Calc, Impress, MyPaint, Pencil2D, Pitivi, Ristretto, mpv, svenska menyer och KLART-tema | Hög DPI och kontrast i mörkt läge |
