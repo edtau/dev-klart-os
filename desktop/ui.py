@@ -257,10 +257,12 @@ class Session(Gtk.Application):
             self.window(mode, target if target.is_dir() else HOME)
         elif mode in ("settings", "apps", "trash"):
             if self.last in self.get_windows():
-                self.last.page(mode)
+                page = self.last.page(mode)
                 self.last.present()
             else:
-                self.window(mode)
+                page = self.window(mode).page(mode)
+            if mode == "settings" and len(args) > 1 and hasattr(page, "open_named"):
+                page.open_named(args[1])
         else:
             return 2
         return 0

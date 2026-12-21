@@ -79,7 +79,7 @@ def hex8(color, alpha="ff"):
     return color.lstrip("#") + alpha
 
 
-def fuzzel_args(dark, prompt, placeholder="", tint=None):
+def fuzzel_args(dark, prompt, placeholder="", tint=None, glass=False):
     """Search and menus (KLART LUFT): the workspace's colours, tinted by the wallpaper like the
     windows, a surface that lets a little of the desktop through, small corners, airy rows, no
     icons. The text stays fully opaque."""
@@ -88,7 +88,8 @@ def fuzzel_args(dark, prompt, placeholder="", tint=None):
         "--font", f"{SANS}:size=12",
         "--line-height", "28",
         "--prompt", prompt,
-        "--background-color", hex8(c["paper"], "f0"),
+        # Frosted where Wayfire blurs behind it; nearly opaque where nothing does.
+        "--background-color", hex8(c["paper"], "b4" if glass else "f0"),
         "--text-color", hex8(c["ink"]),
         "--prompt-color", hex8(c["muted"]),
         "--input-color", hex8(c["ink"]),

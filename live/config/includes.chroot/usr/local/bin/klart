@@ -59,7 +59,8 @@ def look(title, placeholder=""):
                 tint = (cache / "klart/tint").read_text().strip() or None
             except OSError:
                 tint = None
-        return palette.fuzzel_args(values["dark"], title + "   ", placeholder, tint)
+        glass = values.get("glass", True) and os.environ.get("XDG_CURRENT_DESKTOP", "").lower() == "wayfire"
+        return palette.fuzzel_args(values["dark"], title + "   ", placeholder, tint, glass)
     except (ImportError, OSError, KeyError, ValueError):
         return ["--prompt", title + "   "]
 
@@ -272,7 +273,7 @@ def hand_over(command):
 
 def main(action, *rest):
     if action in ("desktop", "files", "settings", "apps", "trash"):
-        extra = list(rest[:1]) if action == "files" else []
+        extra = list(rest[:1]) if action in ("files", "settings") else []
         return hand_over(["/usr/bin/python3", "-B", "/usr/share/klart/ui.py", action, *extra])
     if action in LOOKS and len(rest) == 1:
         sys.path.insert(0, "/usr/share/klart")

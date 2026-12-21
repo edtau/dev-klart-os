@@ -49,6 +49,8 @@ class Palette(unittest.TestCase):
         self.assertIn("--placeholder", light)
         self.assertNotIn("--placeholder", dark)
         self.assertIn(palette.DARK["paper"][1:] + "f0", dark)
+        frosted = dict(zip(*[iter(palette.fuzzel_args(False, "Sök   ", glass=True))] * 2))
+        self.assertEqual(frosted["--background-color"], "ffffffb4")
         sunset = dict(zip(*[iter(palette.fuzzel_args(False, "Sök   ", tint="#e8794a"))] * 2))
         self.assertEqual(sunset["--background-color"], palette.tinted(False, "#e8794a")["paper"][1:] + "f0")
 

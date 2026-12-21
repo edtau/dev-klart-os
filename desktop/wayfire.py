@@ -40,7 +40,7 @@ GLASS_VIEWS = ('app_id contains "se.klart" | app_id is "fuzzel" | app_id is "lau
 def title_colors(dark, tint, glass):
     """Active and inactive title bar colours as #rrggbbaa: part of the window, lightly frosted."""
     c = palette.tinted(dark, tint)
-    alpha = "d8" if glass else "ff"
+    alpha = "b0" if glass else "ff"
     return "#" + c["tabs"][1:] + alpha, "#" + c["tabs"][1:] + alpha
 
 
@@ -75,10 +75,12 @@ def config(dark=False, tint=None, glass=True, layout="se"):
         "",
         "[blur]",
         "method = kawase",
-        "kawase_iterations = 2",
-        "kawase_offset = 2.5",
-        "kawase_degrade = 3",
-        "saturation = 1.0",
+        # Strong enough that text behind a window cannot be read; brightened colours, like
+        # frosted architectural glass in daylight.
+        "kawase_iterations = 3",
+        "kawase_offset = 4.0",
+        "kawase_degrade = 2",
+        "saturation = 1.15",
         f"blur_by_default = {GLASS_VIEWS if glass else 'none'}",
         "",
         "[command]",

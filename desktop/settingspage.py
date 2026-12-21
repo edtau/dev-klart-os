@@ -92,6 +92,15 @@ class Settings(Gtk.Box):
         self.row(text, widget)
         return widget
 
+    def open_named(self, name):
+        """A section by name, also typed without å, ä and ö: "klart settings natverk"."""
+        plain = name.casefold().translate(str.maketrans("åäö", "aao"))
+        for title in self.links:
+            if title.casefold().translate(str.maketrans("åäö", "aao")) == plain:
+                self.select(title)
+                return True
+        return False
+
     def select(self, title):
         self.current = title
         self.sections.set_active_id(title)
