@@ -1,6 +1,7 @@
 from pathlib import Path
 import hashlib
 import json
+import subprocess
 import runpy
 import tempfile
 from unittest import TestCase
@@ -90,13 +91,14 @@ class BrowserLab(TestCase):
         entries[2]["headSha"] = "old"
         responses = ["abc", json.dumps(entries), "abc", "abc"]
 
-        def download(cmd, check):
+        def download(cmd):
             self.assertEqual(cmd[3], "2")
             folder = Path(cmd[-1])
             folder.mkdir()
             (folder / C["ISO"]).write_bytes(b"test")
             (folder / "SHA256SUMS").write_bytes(self.checksum.read_bytes())
             (folder / "build.txt").write_text("git=abc\n")
+            return subprocess.CompletedProcess(cmd, 0)
 
         get = C["get_artifact"]
         with patch.dict(get.__globals__, ROOT=self.root, STATE=self.root), \
@@ -105,6 +107,28 @@ class BrowserLab(TestCase):
             self.assertEqual(get(), self.root / "image" / C["ISO"])
             self.assertEqual(get(), self.root / "image" / C["ISO"])
             self.assertEqual(fetch.call_count, 1)
+
+    def test_a_run_without_an_iso_is_skipped_for_the_next(self):
+        rows = [dict(databaseId=9, number=9, event="push", headSha="abc"),
+                dict(databaseId=8, number=8, event="workflow_dispatch", headSha="abc")]
+
+        def download(cmd):
+            if cmd[3] == "9":
+                return subprocess.CompletedProcess(cmd, 1)  # "release not found"
+            folder = Path(cmd[-1])
+            folder.mkdir()
+            (folder / C["ISO"]).write_bytes(b"test")
+            (folder / "SHA256SUMS").write_bytes(self.checksum.read_bytes())
+            (folder / "build.txt").write_text("git=abc\n")
+            return subprocess.CompletedProcess(cmd, 0)
+
+        get = C["get_artifact"]
+        with patch.dict(get.__globals__, ROOT=self.root, STATE=self.root), \
+                patch("subprocess.check_output", side_effect=["abc", json.dumps(rows), "abc"]), \
+                patch("subprocess.run", side_effect=download) as fetch:
+            self.assertEqual(get(), self.root / "image" / C["ISO"])
+        self.assertEqual([c.args[0][3] for c in fetch.call_args_list], ["9", "8"])
+        self.assertEqual((self.root / "image" / "run").read_text(), "8")
 
     def test_stale_cache_is_preserved_but_never_started(self):
         image = self.root / "image"
