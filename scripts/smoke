@@ -209,6 +209,16 @@ def tour(channel, target):
     def close():
         send("alt-f4", 2)
 
+    def type_text(text):
+        for c in text:
+            send({" ": "spc"}.get(c, c), .12)
+        send("ret", 2)
+
+    # The guest has no graphics driver: "klart glas" lets Wayfire draw the glass with the
+    # processor, as it would with a real graphics card. Screen 1 restarts with Wayfire.
+    send("ctrl-alt-f2", 4)
+    type_text("klart glas")
+    send("ctrl-alt-f1", 30)
     shot("01-skrivbord", 1)
     send("meta_l-e", 1)
     shot("10-utforskaren", 4)

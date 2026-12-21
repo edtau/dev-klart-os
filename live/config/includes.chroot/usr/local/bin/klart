@@ -346,7 +346,8 @@ def show_log(lines=45):
     print("\n".join(text))
     try:  # Which window manager runs, and why Wayfire stopped if it did.
         wayfire_log = (SESSION_LOG.parent / "wayfire.log").read_text(errors="replace").splitlines()
-        print("Wayfire: " + ("; ".join(l[-90:] for l in wayfire_log if " EE " in l)[-400:] or "inga fel"))
+        errors = [line[25:120] for line in wayfire_log if line.startswith("EE ")]
+        print("Wayfire: " + (" | ".join(errors[-4:]) or "inga fel"))
     except OSError:
         print("Wayfire: ingen logg")
     for command in (["journalctl", "-k", "-b", "--no-pager", "-q", "-o", "cat"],
@@ -362,9 +363,26 @@ def show_log(lines=45):
     return 0
 
 
+def software_glass():
+    """klart glas: frosted glass even without a graphics driver, drawn by the processor (slow).
+    The session on screen 1 ends and starts again with Wayfire. "klart glas av" undoes it."""
+    flag = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config") / "klart/glas-utan-grafik"
+    if sys.argv[2:3] == ["av"]:
+        flag.unlink(missing_ok=True)
+        print("Glas utan grafikkort är avstängt. Gäller från nästa inloggning.")
+        return 0
+    flag.parent.mkdir(parents=True, exist_ok=True)
+    flag.touch()
+    subprocess.run(["pkill", "-u", str(os.getuid()), "-x", "labwc"], check=False)
+    print("Skärm 1 startar om med frostat glas.")
+    return 0
+
+
 if __name__ == "__main__":
     if sys.argv[1:2] == ["logg"]:
         sys.exit(show_log())
+    if sys.argv[1:2] == ["glas"]:
+        sys.exit(software_glass())
     if sys.argv[1:2] == ["matning"]:
         # Letters only, so a test can type it on any keyboard layout.
         seconds = [a for a in sys.argv[2:3] if a.isdigit()]

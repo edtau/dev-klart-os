@@ -6,6 +6,11 @@ config="${XDG_CONFIG_HOME:-$HOME/.config}/klart"
 mkdir -p "$state" "$config"
 if [ "${KLART_COMPOSITOR:-}" != labwc ] && [ ! -e "$config/labwc" ] && command -v wayfire >/dev/null; then
     python3 /usr/share/klart/wayfire.py --write "$config/wayfire.ini" || true
+    # Glass drawn by the processor ("klart glas"): slow, for computers without a graphics driver.
+    # Without it Wayfire refuses software drawing and KLART uses Labwc, opaque and light.
+    if [ -e "$config/glas-utan-grafik" ]; then
+        export WLR_RENDERER_ALLOW_SOFTWARE=1
+    fi
     export XDG_CURRENT_DESKTOP=wayfire
     started=$(date +%s)
     wayfire -c "$config/wayfire.ini" >"$state/wayfire.log" 2>&1
