@@ -120,9 +120,12 @@ class Folder(Gtk.Box):
         self.views.add_named(page, "grid")
         self.views.show_all()
         self.views.set_visible_child_name(P["view"])
+        # KLART LUFT: no status bar. This line appears only when it has something to say:
+        # a message, a search result or what is selected, never a bare item count.
         self.status = add(self, box(space=12, cls="status"))
         self.count = add(self.status, label("", limit=55), True)
-        add(self.status, label("Ctrl+T  Ny flik", "small"))
+        self.status.set_no_show_all(True)
+        self.count.show()
         tree.get_selection().set_mode(Gtk.SelectionMode.MULTIPLE)
         tree.get_selection().connect("changed", lambda *_: self.update_count())
         self.connect("size-allocate", self.resize_controls)
@@ -252,7 +255,7 @@ class Folder(Gtk.Box):
                 message(self.win if self.alive else None, err.message)
                 return
             if self.alive:
-                self.count.set_text(f"{name} kan tas ut")
+                self.say(f"{name} kan tas ut")
         start = mount.eject_with_operation if eject else mount.unmount_with_operation
         start(Gio.MountUnmountFlags.NONE, Gtk.MountOperation(parent=self.win), None, done)
 
@@ -281,7 +284,7 @@ class Folder(Gtk.Box):
         try:
             self.load(address_target(self.history.path, entry.get_text()))
         except ValueError as err:
-            self.count.set_text(str(err))
+            self.say(str(err))
 
     def reset_address(self):
         self.address.set_text(str(self.history.path))
@@ -339,7 +342,7 @@ class Folder(Gtk.Box):
         def failed(err):
             if self.alive and token == self.serial:
                 self.navigating = False
-                self.count.set_text("Kunde inte läsa mappen")
+                self.say("Kunde inte läsa mappen")
                 if not refresh:
                     self.address.set_text(str(self.history.path))
                 message(self.win, str(err))
@@ -476,6 +479,10 @@ class Folder(Gtk.Box):
             self.show_tiles()
             self.update_count()
 
+    def say(self, text):
+        self.count.set_text(text)
+        self.status.show()
+
     def update_count(self):
         if not self.alive:
             return
@@ -488,6 +495,7 @@ class Folder(Gtk.Box):
         if selected:
             text += f"  ·  {selected} markerade" if selected > 1 else "  ·  1 markerat"
         self.count.set_text(text)
+        self.status.set_visible(bool(selected or self.needle))
 
     def selection(self):
         return tuple(self.history.path / self.store[idx][4] for idx in self.chosen_paths())
@@ -650,7 +658,7 @@ class Folder(Gtk.Box):
             items = (targets,) if isinstance(targets, Path) else tuple(targets)
             self.win.app.copied = (items, move)
             action = "Flytta" if move else "Kopiera"
-            self.count.set_text(f"{action} {len(items)} objekt med Ctrl+V i målmappen")
+            self.say(f"{action} {len(items)} objekt med Ctrl+V i målmappen")
 
     def paste(self):
         app = self.win.app
@@ -659,7 +667,7 @@ class Folder(Gtk.Box):
             return
         items, move = clip
         app.transferring = True
-        self.count.set_text(f"Överför {len(items)} objekt …")
+        self.say(f"Överför {len(items)} objekt …")
         def finish(error=None):
             app.transferring = False
             if move and app.copied is clip:
