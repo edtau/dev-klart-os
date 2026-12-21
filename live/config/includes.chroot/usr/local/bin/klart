@@ -325,7 +325,33 @@ def main(action, *rest):
     return subprocess.call(command)
 
 
+SESSION_LOG = Path(os.environ.get("XDG_STATE_HOME") or Path.home() / ".local/state") / "klart/session.log"
+
+
+def show_log(lines=45):
+    """klart logg: the end of the desktop's own log and any crash the kernel saw. Letters only,
+    so it can be typed on a text console with any keyboard layout."""
+    try:
+        text = SESSION_LOG.read_text(errors="replace").splitlines()[-lines:]
+    except OSError:
+        text = ["Ingen logg än: " + str(SESSION_LOG)]
+    print("\n".join(text))
+    for command in (["journalctl", "-k", "-b", "--no-pager", "-q", "-o", "cat"],
+                    ["sudo", "-n", "journalctl", "-k", "-b", "--no-pager", "-q", "-o", "cat"]):
+        try:
+            found = subprocess.run(command, capture_output=True, text=True, timeout=10)
+        except (OSError, subprocess.TimeoutExpired):
+            continue
+        if found.returncode == 0:
+            crashes = [line for line in found.stdout.splitlines() if "segfault" in line or "trap" in line]
+            print("\n".join(crashes[-8:]) or "Inga krascher i kärnans logg.")
+            break
+    return 0
+
+
 if __name__ == "__main__":
+    if sys.argv[1:2] == ["logg"]:
+        sys.exit(show_log())
     if sys.argv[1:2] == ["matning"]:
         # Letters only, so a test can type it on any keyboard layout.
         seconds = [a for a in sys.argv[2:3] if a.isdigit()]

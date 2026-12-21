@@ -148,8 +148,12 @@ class SmokeTest(TestCase):
                 else:
                     with self.assertRaises(AssertionError):
                         probe(None,Path(work))
-                self.assertEqual(sent[-6:], ["sendkey ctrl-l","sendkey dot","sendkey dot",
+                start = len(sent) - 1 - sent[::-1].index("sendkey ctrl-l")
+                self.assertEqual(sent[start:start + 6], ["sendkey ctrl-l","sendkey dot","sendkey dot",
                                              "sendkey ret","sendkey ctrl-tab","sendkey ctrl-shift-tab"])
+                # A failure shows the desktop's log on VT2, typed in letters only.
+                self.assertEqual("sendkey ctrl-alt-f2" in sent[start:], not expected)
+                sent.clear()
 
     def test_file_list_diff_ignores_tab_and_focus_but_detects_missing_rows(self):
         region = SMOKE["listing_pixels"]

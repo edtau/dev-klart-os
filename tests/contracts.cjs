@@ -28,7 +28,7 @@ function verify(read) {
     expect(packages.includes(pkg), 'Missing GTK dependency ' + pkg);
   }
   expect(xml.includes('command="klart files"') && menu.includes('command="klart files"'), 'Native explorer');
-  expect(read(desktop+'autostart').includes('klart desktop &'), 'Desktop startup');
+  expect(read(desktop+'autostart').includes('klart desktop >>"$log" 2>&1 &'), 'Desktop startup');
   const keys = [...xml.matchAll(/keybind key="([^"]+)"/g)].map(m=>m[1]);
   expect(keys.length >= 15 && new Set(keys).size === keys.length, 'Key conflicts');
   for (const key of ['W-space','W-t','W-e','W-n','W-s','W-i','W-m','A-Tab','A-S-Tab','A-F4']) {

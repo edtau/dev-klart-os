@@ -161,11 +161,33 @@ def listing_pixels(ppm):
     return b"".join(data[(y*w+w//10)*3:(y+1)*w*3] for y in range(h*12//100, h*9//10))
 
 
+def show_desktop_log(send, capture):
+    """On VT2, as the live user: "klart logg" shows the desktop's log on screen for the preview.
+    Letters, digits and spaces only, so the Swedish layout types them as written."""
+    def type_text(text):
+        for c in text:
+            send({" ": "spc"}.get(c, c), .12)
+        send("ret", 2)
+    send("ctrl-alt-f2", 4)
+    type_text("user")
+    type_text("live")
+    time.sleep(3)
+    type_text("klart logg")
+    time.sleep(4)
+    capture("logg")
+
+
 def keyboard_probe(channel, target):
     """Use QEMU keyboard events in the Swedish live session, with no host input."""
     def send(keys, delay=1):
         qmp(channel, "human-monitor-command", **{"command-line": "sendkey " + keys})
         time.sleep(delay)
+
+    def snapshot(name):
+        shot = target / ("tab-" + name + ".ppm")
+        qmp(channel, "screendump", filename=str(shot))
+        print("TAB", name, flush=True)
+        print_preview(shot)
 
     def capture(name):
         shot = target / ("tab-" + name + ".ppm")
@@ -191,6 +213,7 @@ def keyboard_probe(channel, target):
     print("TAB comparison", contrast, difference(initial, home), difference(parent, returned))
     if (contrast < .005 or difference(initial, home) >= contrast * .8 or
             difference(parent, returned) >= contrast * .5):
+        show_desktop_log(send, snapshot)
         raise AssertionError("Could not verify navigation and return to parent tab")
     print("PASS guest keyboard Ctrl+T, Ctrl+L, Enter, Ctrl+Tab, Ctrl+Shift+Tab")
 

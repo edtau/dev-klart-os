@@ -7,6 +7,8 @@ import shutil
 import subprocess
 import sys
 
+import faulthandler
+faulthandler.enable()  # A crash in GTK leaves its Python stack in the session log (klart logg).
 import widgets  # noqa: F401  Sets GTK_CSD and the GTK version before anything else loads Gtk.
 from gi.repository import Gtk, Gdk, Gio, GLib, GdkPixbuf
 import findex
