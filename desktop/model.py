@@ -284,6 +284,25 @@ def seed(source, target):
     return True
 
 
+def retire_desktop(home, desktop, run):
+    """KLART shows no files on the desktop, so a Skrivbord folder only collects clutter nobody sees.
+    An empty one is removed and the XDG desktop folder pointed at home, which is how xdg-user-dirs
+    is told not to make it again. A folder with anything in it is left alone: never lose a file.
+    desktop: the current XDG desktop folder or None. run: runs a command list. Returns True if retired."""
+    if desktop is None or Path(desktop) == Path(home):
+        return False
+    folder = Path(desktop)
+    try:
+        if folder.is_symlink() or (folder.exists() and (not folder.is_dir() or any(folder.iterdir()))):
+            return False
+        if folder.exists():
+            folder.rmdir()
+    except OSError:
+        return False
+    run(["xdg-user-dirs-update", "--set", "DESKTOP", str(home)])
+    return True
+
+
 def memory_snapshot(path=Path("/proc/self/status")):
     """Linux reports resident and peak resident memory in KiB."""
     values = {}

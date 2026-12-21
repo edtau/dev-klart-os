@@ -127,3 +127,50 @@ class Mockup(unittest.TestCase):
         self.assertEqual(icons.caption("rapport.pdf", True), "rapport.pdf")
         self.assertEqual(icons.caption(".jpg", True), ".jpg")
         self.assertEqual(icons.caption("Morgonljus.jpg", False), "Morgonljus.jpg")
+
+
+class Desktop(unittest.TestCase):
+    """KLART shows no files on the desktop: an empty Skrivbord goes, one with files stays."""
+
+    def setUp(self):
+        import tempfile
+        self.tmp = tempfile.TemporaryDirectory()
+        self.home = Path(self.tmp.name)
+        self.ran = []
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def retire(self, desktop):
+        return model.retire_desktop(self.home, desktop, self.ran.append)
+
+    def test_an_empty_desktop_folder_is_removed_and_pointed_at_home(self):
+        (self.home / "Skrivbord").mkdir()
+        self.assertTrue(self.retire(self.home / "Skrivbord"))
+        self.assertFalse((self.home / "Skrivbord").exists())
+        self.assertEqual(self.ran, [["xdg-user-dirs-update", "--set", "DESKTOP", str(self.home)]])
+
+    def test_a_missing_folder_is_only_pointed_at_home(self):
+        self.assertTrue(self.retire(self.home / "Skrivbord"))
+        self.assertEqual(len(self.ran), 1)
+
+    def test_files_on_the_desktop_are_never_touched(self):
+        for name in ("anteckning.txt", ".dold"):
+            folder = self.home / "Skrivbord"
+            folder.mkdir(exist_ok=True)
+            (folder / name).write_text("kvar")
+            self.assertFalse(self.retire(folder))
+            self.assertEqual((folder / name).read_text(), "kvar")
+            (folder / name).unlink()
+        self.assertEqual(self.ran, [])
+
+    def test_home_none_links_and_files_are_left_alone(self):
+        self.assertFalse(self.retire(None))
+        self.assertFalse(self.retire(self.home))
+        (self.home / "mål").mkdir()
+        (self.home / "Skrivbord").symlink_to(self.home / "mål")
+        self.assertFalse(self.retire(self.home / "Skrivbord"))
+        (self.home / "Desktop").write_text("fil")
+        self.assertFalse(self.retire(self.home / "Desktop"))
+        self.assertTrue((self.home / "mål").is_dir())
+        self.assertEqual(self.ran, [])

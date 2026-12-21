@@ -19,7 +19,7 @@ import wayfire
 import display
 import switcher  # noqa: F401  Tests read switcher constants through ui.switcher.
 from switcher import Switcher
-from model import geany_settings, seed, write_gtk_settings, write_ini
+from model import geany_settings, retire_desktop, seed, write_gtk_settings, write_ini
 from widgets import CSS, HERE, HOME, P, PREFS, mark, message, run_async, style, wallpaper, wallpaper_tint
 
 
@@ -237,6 +237,10 @@ class Session(Gtk.Application):
                         seed(HERE / name, config / folder / name)
                     except OSError:
                         pass  # The program falls back to its own defaults.
+                found = GLib.get_user_special_dir(GLib.UserDirectory.DIRECTORY_DESKTOP)
+                if retire_desktop(HOME, Path(found) if found else None,
+                                  lambda cmd: subprocess.run(cmd, check=False, timeout=10)):
+                    GLib.reload_user_special_dirs_cache()
                 self.scale_screens()
                 Gdk.Display.get_default().connect("monitor-added", self.scale_screens)
                 self.desktop = Switcher()
