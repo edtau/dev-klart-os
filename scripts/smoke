@@ -211,7 +211,7 @@ def tour(channel, target):
     keys = {"desktop": {" ": "spc", "-": "slash", "=": "shift-0", "/": "shift-7", ".": "dot",
                         "_": "shift-slash"},
             "console": {" ": "spc", "-": "minus", "=": "equal", "/": "slash", ".": "dot",
-                        "_": "shift-minus", "&": "shift-7", "|": "shift-backslash", ">": "shift-dot"}}
+                        "_": "shift-minus", "&": "shift-7", ";": "semicolon", "|": "shift-backslash", ">": "shift-dot"}}
 
     def type_text(text, enter=True, where="desktop"):
         for c in text:
@@ -239,6 +239,20 @@ def tour(channel, target):
     shot("00-skrivbord", 1)
     send("meta_l-t", 3)
     type_text("lscpu")  # Text behind every window, for the glass to hide.
+    # Why Settings ends the session under Wayfire: its log and settings file before and after.
+    send("ctrl-alt-f2", 2)
+    type_text("tail -F .local/state/klart/wayfire.log > wf.txt &", where="console")
+    type_text("cp .config/klart/wayfire.ini a.ini", where="console")
+    run("klart settings", "19-prov", 6, close=False)
+    send("ctrl-alt-f2", 2)
+    type_text("clear", where="console")
+    type_text("diff a.ini .config/klart/wayfire.ini | head -n 20 ; pgrep -a wayfire ; pgrep -a labwc", where="console")
+    type_text("grep -v II wf.txt | cut -c 1-170 | head -n 30", where="console")
+    shot("91-wayfire", 2)
+    type_text("clear ; klart logg | tail -n 40", where="console")
+    shot("92-logg", 3)
+    send("ctrl-alt-f1", 2)
+    shot("93-efter", 15)
     for mode, suffix in (("light", ""), ("dark", "-morkt")):
         if mode == "dark":
             send("ctrl-alt-f2", 3)
@@ -248,18 +262,9 @@ def tour(channel, target):
         run("klart files Bilder", "11-bilder" + suffix)
         run("klart trash", "12-papperskorg" + suffix)
         run("klart apps", "13-program" + suffix)
-        if mode == "light":  # Keep Wayfire's log: a restart after a crash empties it.
-            send("ctrl-alt-f2", 2)
-            type_text("tail -F .local/state/klart/wayfire.log > wf.txt &", where="console")
         for number, section in enumerate(("skrivbord", "fonster", "filer", "program", "ai", "bildskarm",
                                           "ljud", "natverk", "system")):
             run("klart settings " + section, f"2{number}-installningar-{section}{suffix}", 5)
-        if mode == "light":
-            send("ctrl-alt-f2", 2)
-            type_text("clear", where="console")
-            type_text("grep -v II wf.txt | cut -c 1-170 | tail -n 46", where="console")
-            shot("91-wayfire" , 2)
-            send("ctrl-alt-f1", 1)
         run("klart notes", "30-anteckningar" + suffix, 6)
         run("klart ai", "40-ai" + suffix, 6)
         send("meta_l-spc", 1)
