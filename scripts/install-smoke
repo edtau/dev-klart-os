@@ -427,7 +427,7 @@ def klart_install(work, iso, password, uefi=False):
             else:
                 raise RuntimeError("klart-install did not finish in time")
             proc.stdin.write(b"sudo -n poweroff\n")
-            proc.wait(timeout=120)
+            proc.wait(timeout=300)  # UEFI without KVM can take minutes to power off.
             print("PASS KLART's own installer: whole disk, account, live parts removed, GRUB", flush=True)
         finally:
             if proc.poll() is None:

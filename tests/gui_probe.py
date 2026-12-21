@@ -94,6 +94,21 @@ def check():
     win.resize(876, 573)
     wait(lambda: home.get_allocated_width() > 800, "restore width")
     print("PASS search and menu spacing at desktop and half width")
+    # As in the VM: a new tab at Home, Ctrl+L, "..", Enter. The tiles go away with Home.
+    extra = win.page("files", HOME)
+    ready(extra)
+    assert extra.system.get_visible()
+    extra.address.grab_focus()
+    extra.address.set_text("..")
+    extra.address.emit("activate")
+    wait(lambda: extra.history.path == HOME.parent, "parent folder from a new tab")
+    wait(lambda: not extra.system.get_visible() and extra.grid.has_focus(), "grid focused without tiles")
+    win.tabs.set_current_page(win.tabs.page_num(home))
+    win.tabs.set_current_page(win.tabs.page_num(extra))
+    for _ in range(30):
+        ui.Gtk.main_iteration_do(False)
+    win.close_page(extra)
+    print("PASS new tab, parent folder by address, tiles gone and back")
     home.address.grab_focus()
     home.address.set_text("Projekt/ej färdig")
     old_monitor = home.monitor
