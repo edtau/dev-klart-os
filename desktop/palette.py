@@ -209,20 +209,14 @@ def _gtk4_names(c, dark):
     }
 
 
-def gtk4_css(tint=None):
+def gtk4_css(dark, tint=None):
     """libadwaita and GTK 4 programs (the game library, among others) in KLART's colours:
     one restrained accent instead of Adwaita blue, the same surfaces and lines as KLART.
-    Light and dark both, so the programs follow their own light/dark switch at once."""
-    lines = [GTK4_MARK]
-    for dark in (False, True):
-        c = tinted(dark, tint)
-        block = [f"@define-color {name} {value};" for name, value in _gtk4_names(c, dark).items()]
-        block += [f"row:selected, .navigation-sidebar > row:selected {{ background-color: {c['sel']}; "
-                  f"color: {c['ink']}; }}",
-                  f"row:selected:hover {{ background-color: {c['sel']}; }}"]
-        if dark:
-            lines += ["@media (prefers-color-scheme: dark) {"] + ["  " + line for line in block] + ["}"]
-        else:
-            lines += block
-    lines += ["* { font-family: Inter, sans-serif; }", ""]
+    libadwaita reads gtk.css when light and gtk-dark.css when dark, so both are written."""
+    c = tinted(dark, tint)
+    lines = [GTK4_MARK] + [f"@define-color {name} {value};" for name, value in _gtk4_names(c, dark).items()]
+    lines += [f"row:selected, .navigation-sidebar > row:selected {{ background-color: {c['sel']}; "
+              f"color: {c['ink']}; }}",
+              f"row:selected:hover {{ background-color: {c['sel']}; }}",
+              "* { font-family: Inter, sans-serif; }", ""]
     return "\n".join(lines)
