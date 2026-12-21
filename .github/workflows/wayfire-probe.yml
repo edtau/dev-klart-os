@@ -1,0 +1,84 @@
+name: Wayfire probe
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    container: debian:trixie
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install Wayfire
+        run: |
+          apt-get update -qq
+          DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+            wayfire foot swaybg grim python3-gi gir1.2-gtk-3.0 gir1.2-gtklayershell-0.1 \
+            libgl1-mesa-dri libegl-mesa0 libgles2 mesa-utils-bin fonts-inter wtype wlrctl dbus-daemon \
+            swaylock python3-pil
+          dpkg -l | grep -i wayfire
+          apt-cache policy wayfire wayfire-plugins-extra wf-shell | grep -E "^[a-z]|Candidate"
+          ls /usr/lib/x86_64-linux-gnu/wayfire/
+          ls /usr/share/wayfire/metadata/
+      - name: Plugin options
+        run: |
+          for m in blur decoration core foreign-toplevel wm-actions grid command place session-lock; do
+            f=/usr/share/wayfire/metadata/$m.xml
+            [ -f "$f" ] && { echo "== $m"; grep -oE 'option name="[^"]+"|<default>[^<]*' "$f" | paste - - | head -60; } || echo "== $m missing"
+          done
+      - name: Headless with blur and a screenshot
+        run: |
+          useradd -m klart
+          mkdir -p /tmp/seat && chown klart /tmp/seat && chmod 700 /tmp/seat
+          cat > /tmp/wf.ini <<'EOF'
+          [core]
+          plugins = blur foreign-toplevel wm-actions grid command place autostart decoration
+          preferred_decoration_mode = client
+          [blur]
+          method = kawase
+          blur_by_default = all
+          kawase_iterations = 2
+          kawase_offset = 1.7
+          [autostart]
+          bg = swaybg -c '#c9785a'
+          EOF
+          sed -i 's/^          //' /tmp/wf.ini
+          cat > /tmp/glass.py <<'EOF'
+          import gi
+          gi.require_version("Gtk", "3.0")
+          from gi.repository import Gtk, Gdk
+          w = Gtk.Window(title="Glas")
+          w.set_app_paintable(True)
+          w.set_visual(w.get_screen().get_rgba_visual())
+          css = Gtk.CssProvider()
+          css.load_from_data(b"window { background: rgba(255,255,255,0.55); } label { color: #1d2a30; font: 20px Inter; }")
+          Gtk.StyleContext.add_provider_for_screen(Gdk.Screen.get_default(), css, 800)
+          w.add(Gtk.Label(label="Frostat glas i KLART"))
+          w.set_default_size(600, 360)
+          w.show_all()
+          Gtk.main()
+          EOF
+          sed -i 's/^          //' /tmp/glass.py
+          chown klart /tmp/wf.ini /tmp/glass.py
+          su klart -c 'export XDG_RUNTIME_DIR=/tmp/seat WLR_BACKENDS=headless WLR_LIBINPUT_NO_DEVICES=1 WLR_RENDERER=gles2 WLR_HEADLESS_OUTPUTS=1
+            dbus-run-session -- sh -c "
+            wayfire -c /tmp/wf.ini > /tmp/wf.log 2>&1 &
+            sleep 4; ls /tmp/seat; export WAYLAND_DISPLAY=\$(ls /tmp/seat | grep -m1 ^wayland | sed s/.lock//)
+            echo display \$WAYLAND_DISPLAY
+            python3 /tmp/glass.py > /tmp/glass.log 2>&1 &
+            sleep 4; wlrctl toplevel list || true
+            grim /tmp/shot.png && echo shot ok
+            swaylock --help >/dev/null 2>&1; echo swaylock \$?
+            "' || true
+          tail -30 /tmp/wf.log; cat /tmp/glass.log
+          python3 - <<'EOF'
+          import base64
+          from PIL import Image
+          im = Image.open("/tmp/shot.png").convert("RGB"); im.thumbnail((900, 900)); im.save("/tmp/s.jpg", quality=80)
+          data = base64.b64encode(open("/tmp/s.jpg", "rb").read()).decode()
+          for i in range(0, len(data), 4000):
+              print("SHOT_probe", data[i:i + 4000])
+          EOF
