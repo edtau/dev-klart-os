@@ -15,7 +15,7 @@ CONF = ("etc/profile.d/klart.sh", "etc/xdg/labwc/autostart",
         "etc/xdg/labwc/themerc-override", "etc/xdg/labwc/menu.xml", "etc/xdg/labwc/rc.xml",
         "etc/fonts/conf.d/60-klart.conf")
 ASSETS = ("ui.py", "widgets.py", "folder.py", "settingspage.py", "explorer.py", "switcher.py", "windows.py",
-          "display.py", "thumbs.py", "palette.py", "foot.ini", "trash.py", "trashpage.py", "notes.py", "notesapp.py", "daylight.py", "installer.py", "installerapp.py", "icons.py", "ai.py", "hf.py", "aiwindow.py", "aisettings.py",
+          "display.py", "thumbs.py", "palette.py", "foot.ini", "trash.py", "trashpage.py", "notes.py", "notesapp.py", "daylight.py", "installer.py", "installerapp.py", "icons.py", "wayfire.py", "ai.py", "hf.py", "aiwindow.py", "aisettings.py",
           "model.py", "findex.py", "retro.py", "wallpapers.py", "matning.py", "klart.css", "gryning.png",
           "kvall.jpg", "natt.jpg", "fjall.jpg")
 THEMES = {f"usr/share/themes/KLART/gtk-3.0/{name}": name
@@ -33,7 +33,7 @@ DEPENDS = ("hunspell-sv, firefox-esr-l10n-sv-se, ristretto, mpv, bluez, blueman,
            "gir1.2-gtklayershell-0.1, gir1.2-libxfce4windowing-0.0, adwaita-icon-theme, wdisplays, wlr-randr, gvfs, "
            "fonts-inter, fonts-jetbrains-mono, geany, mypaint, wlsunset, pencil2d, pitivi, udisks2, "
            "qt5-gtk-platformtheme, qtwayland5, libqt5svg5, librsvg2-common, "
-           "firefox-esr, labwc, foot, fuzzel, swaybg, swaylock, python3, python3-gi, "
+           "firefox-esr, wayfire, labwc, foot, fuzzel, swaybg, swaylock, python3, python3-gi, "
            "gir1.2-gtk-3.0, gir1.2-gtk-4.0, gir1.2-adw-1, webp-pixbuf-loader, xdg-utils, xdg-user-dirs, network-manager, network-manager-gnome, "
            "pavucontrol, lxpolkit, grim, procps, dbus-user-session, libpam-systemd, xkb-data")
 # Retro games come with updates too. VICE stays on the ISO only: it is in contrib,
@@ -51,12 +51,13 @@ def build(version, out):
     with tempfile.TemporaryDirectory() as tmp:
         root = Path(tmp)
         root.chmod(0o755)
-        for target in (*CONF, "usr/bin/klart"):
+        for target in (*CONF, "usr/bin/klart", "usr/bin/klart-session"):
             dest = root / target
             dest.parent.mkdir(parents=True, exist_ok=True)
-            source = BASE / ("usr/local/bin/klart" if target == "usr/bin/klart" else target)
+            local = target.startswith("usr/bin/klart")
+            source = BASE / (target.replace("usr/bin/", "usr/local/bin/") if local else target)
             shutil.copyfile(source, dest)
-            dest.chmod(0o755 if dest.name in ("autostart", "klart") else 0o644)
+            dest.chmod(0o755 if dest.name in ("autostart", "klart", "klart-session") else 0o644)
         data = root / "usr/share/klart"
         data.mkdir(parents=True)
         for name in ASSETS:

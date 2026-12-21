@@ -95,9 +95,53 @@ class Notice:
         self.label.set_tooltip_text(text)
 
 
+def glass_active():
+    """Frosted glass needs Wayfire, which blurs behind KLART's windows. Labwc cannot."""
+    return bool(P["glass"]) and os.environ.get("XDG_CURRENT_DESKTOP", "").lower() == "wayfire"
+
+
+def glass(window):
+    """KLART LUFT: let the window be frosted glass when the session can blur behind it.
+    The see-through visual is chosen once, before the window is shown; the look itself follows
+    the setting from then on (style)."""
+    if not glass_active():
+        return
+    visual = window.get_screen().get_rgba_visual()
+    if visual is not None:
+        window.set_visual(visual)
+        window.klart_glass = True
+        window.get_style_context().add_class("glass")
+
+
+# Surfaces see-through, text never. Reading and writing areas are more opaque than bars.
+GLASS_CSS = """
+window.glass, window.glass.background { background: alpha(@paper, %(window)s); }
+window.glass viewport, window.glass scrolledwindow, window.glass treeview, window.glass list,
+window.glass row, window.glass notebook, window.glass stack, window.glass .paper,
+window.glass .grid-page, window.glass iconview.files, window.glass treeview header button,
+window.glass .status { background: transparent; }
+window.glass .bar, window.glass .side, window.glass notebook > header { background: alpha(@panel, 0.30); }
+window.glass notebook > header > tabs > tab:checked { background: alpha(@paper, 0.55); }
+window.glass textview text { background: alpha(@paper, %(reading)s); }
+window.glass entry, window.glass button { background: alpha(@paper, 0.62); }
+window.glass button.flat, window.glass .side button { background: transparent; }
+window.glass row:selected, window.glass treeview:selected, window.glass button:hover,
+window.glass row:hover { background: alpha(@sel, 0.85); }
+window.glass iconview.files:selected { background-color: alpha(@sel, 0.85); }
+window.glass.switcher .frame { background: alpha(@panel, %(window)s); }
+"""
+
+
 def style():
     data = "".join(f"@define-color {key} {value};\n" for key, value in colors().items())
-    CSS.load_from_data((data + f"@define-color nav {palette.NAV};\n" + (HERE / "klart.css").read_text()).encode())
+    glassy = GLASS_CSS % ({"window": "0.70", "reading": "0.55"} if P["dark"] else
+                          {"window": "0.62", "reading": "0.60"})
+    CSS.load_from_data((data + f"@define-color nav {palette.NAV};\n" + (HERE / "klart.css").read_text()
+                        + glassy).encode())
+    for window in Gtk.Window.list_toplevels():
+        if getattr(window, "klart_glass", False):
+            context = window.get_style_context()
+            (context.add_class if P["glass"] else context.remove_class)("glass")
     Gtk.Settings.get_default().set_property("gtk-enable-animations", P["motion"])
 
 

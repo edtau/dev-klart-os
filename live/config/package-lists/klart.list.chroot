@@ -9,6 +9,7 @@ sudo
 locales
 keyboard-configuration
 labwc
+wayfire
 xwayland
 xkb-data
 swaybg

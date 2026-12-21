@@ -12,7 +12,7 @@ import subprocess
 
 import gi
 # widgets first: it selects GTK 3 before gi loads it.
-from widgets import P, add, box, label, mark, run_async
+from widgets import P, add, glass, box, label, mark, run_async
 from gi.repository import Gtk, Gdk, GLib, GdkPixbuf
 from model import shelf_title
 from thumbs import WIDTH, Pictures, allowed, grim_args, region
@@ -67,6 +67,7 @@ class Switcher:
         self.panel = Gtk.Window()
         mark(self.panel, "switcher")
         self.panel.set_visual(self.panel.get_screen().get_rgba_visual())
+        glass(self.panel)
         Layer.init_for_window(self.panel)
         Layer.set_namespace(self.panel, "klart-switcher")
         Layer.set_layer(self.panel, Layer.Layer.OVERLAY)

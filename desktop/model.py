@@ -13,7 +13,7 @@ DEFAULTS = dict(dark=False, app_theme=True, hidden=False, compact=False, titles=
                 ai_text="", ai_code="",  # Empty: the model KLART recommends for this computer.
                 # Light and dark: auto follows the clock. warm is the reading light.
                 appearance="auto", light_from="07:00", dark_from="19:00", warm="auto", warm_k=4000,
-                view="grid", tint=True)  # Utforskaren: grid of pictures, or the list with columns.
+                view="grid", tint=True, glass=True)  # Utforskaren: grid of pictures, or the list with columns.
 FOLDERS = 32
 SCALES = (0, 100, 125, 150, 175, 200, 250, 300)  # Percent; 0 is automatic. Same as display.CHOICES.
 APP_ID = re.compile(r"[A-Za-z0-9._-]{1,128}")

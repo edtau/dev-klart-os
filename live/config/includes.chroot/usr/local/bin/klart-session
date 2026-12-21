@@ -1,0 +1,20 @@
+#!/bin/sh
+# KLART's session: Wayfire with frosted glass. Labwc, opaque, when Wayfire cannot start (no
+# usable graphics) or when ~/.config/klart/labwc exists or KLART_COMPOSITOR=labwc.
+state="${XDG_STATE_HOME:-$HOME/.local/state}/klart"
+config="${XDG_CONFIG_HOME:-$HOME/.config}/klart"
+mkdir -p "$state" "$config"
+if [ "${KLART_COMPOSITOR:-}" != labwc ] && [ ! -e "$config/labwc" ] && command -v wayfire >/dev/null; then
+    python3 /usr/share/klart/wayfire.py --write "$config/wayfire.ini" || true
+    export XDG_CURRENT_DESKTOP=wayfire
+    started=$(date +%s)
+    wayfire -c "$config/wayfire.ini" >"$state/wayfire.log" 2>&1
+    code=$?
+    # A session that ran for a while ended on purpose. A quick end means Wayfire could not draw.
+    if [ $(( $(date +%s) - started )) -ge 20 ]; then
+        exit "$code"
+    fi
+    echo "Wayfire avslutades efter start ($code); KLART startar Labwc." >>"$state/session.log"
+fi
+export XDG_CURRENT_DESKTOP=labwc
+exec labwc

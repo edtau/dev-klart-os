@@ -1,6 +1,6 @@
 """Utforskaren: one window with independent tabs for folders, programs and settings."""
 # widgets first: it selects GTK 3 before gi loads it.
-from widgets import HOME, P, add, box, button, label, launch_context, mark, message, scroll
+from widgets import HOME, P, add, glass, box, button, label, launch_context, mark, message, scroll
 from gi.repository import Gtk, Gdk, Gio, GLib
 from folder import Folder
 from settingspage import Settings
@@ -53,6 +53,7 @@ def programs(win):
 class Explorer(Gtk.ApplicationWindow):
     def __init__(self, app):
         super().__init__(application=app, title="Utforskaren")
+        glass(self)
         self.app = app
         self.set_default_size(876, 573)
         self.tabs = Gtk.Notebook(scrollable=True, show_border=False)

@@ -1,0 +1,107 @@
+import configparser
+import subprocess
+import sys
+import tempfile
+import unittest
+import xml.etree.ElementTree as ET
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "desktop"))
+import palette  # noqa: E402
+import wayfire  # noqa: E402
+
+SESSION = ROOT / "live/config/includes.chroot/usr/local/bin/klart-session"
+
+
+def parsed(text):
+    ini = configparser.ConfigParser(interpolation=None, delimiters=("=",))
+    ini.read_string(text.split("\n", 1)[1])
+    return ini
+
+
+class Config(unittest.TestCase):
+    def test_same_keys_as_labwc(self):
+        rc = ET.parse(ROOT / "live/config/includes.chroot/etc/xdg/labwc/rc.xml")
+        labwc = {b.find("action").get("command") for b in rc.iter("keybind")
+                 if b.find("action").get("name") == "Execute"}
+        ini = parsed(wayfire.config())
+        commands = {value for key, value in ini["command"].items() if key.startswith("command_")}
+        self.assertEqual(commands, labwc)
+        self.assertEqual(ini["core"]["close_top_view"], "<alt> KEY_F4")
+        self.assertEqual(ini["wm-actions"]["toggle_fullscreen"], "<super> KEY_F")
+        self.assertEqual(ini["grid"]["slot_l"], "<super> KEY_LEFT")
+        self.assertEqual(ini["input"]["xkb_layout"], "se")
+
+    def test_every_binding_has_its_command(self):
+        ini = parsed(wayfire.config())["command"]
+        bindings = {k[len("binding_"):] for k in ini if k.startswith("binding_")}
+        commands = {k[len("command_"):] for k in ini if k.startswith("command_")}
+        self.assertEqual(bindings, commands)
+
+    def test_glass_only_behind_klart(self):
+        glassy, opaque = parsed(wayfire.config(glass=True)), parsed(wayfire.config(glass=False))
+        self.assertIn("blur", glassy["core"]["plugins"].split())
+        self.assertIn('app_id contains "se.klart"', glassy["blur"]["blur_by_default"])
+        self.assertNotIn("type is", glassy["blur"]["blur_by_default"])
+        self.assertEqual(opaque["blur"]["blur_by_default"], "none")
+
+    def test_title_bars_in_klart_colours_and_monochrome_buttons(self):
+        for dark in (False, True):
+            ini = parsed(wayfire.config(dark=dark, tint="#e8794a"))["decoration"]
+            self.assertEqual(ini["active_color"], palette.tinted(dark, "#e8794a")["tabs"] + "d8")
+            self.assertEqual(ini["button_order"], "minimize maximize close")
+            self.assertEqual(ini["font"], "Inter")
+        self.assertTrue(parsed(wayfire.config(glass=False))["decoration"]["active_color"].endswith("ff"))
+
+    def test_write_only_when_changed(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp, "klart/wayfire.ini")
+            self.assertTrue(wayfire.write(path, False, None, True))
+            self.assertFalse(wayfire.write(path, False, None, True))
+            self.assertTrue(wayfire.write(path, True, None, True))
+            self.assertIn("[blur]", path.read_text())
+
+
+class Keyboard(unittest.TestCase):
+    def test_layout_from_the_installation(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp, "keyboard")
+            path.write_text('XKBMODEL="pc105"\nXKBLAYOUT="no"\n')
+            self.assertEqual(wayfire.keyboard(path), "no")
+            path.write_text('XKBLAYOUT="se; rm -rf"\n')
+            self.assertEqual(wayfire.keyboard(path), "se")
+            self.assertEqual(wayfire.keyboard(Path(tmp, "missing")), "se")
+
+
+class Session(unittest.TestCase):
+    def test_wayfire_first_labwc_when_it_cannot_draw(self):
+        text = SESSION.read_text()
+        self.assertLess(text.index("wayfire -c"), text.index("exec labwc"))
+        self.assertIn("-ge 20", text)
+        self.assertIn('KLART_COMPOSITOR:-}" != labwc', text)
+        subprocess.run(["sh", "-n", str(SESSION)], check=True)
+        profile = (ROOT / "live/config/includes.chroot/etc/profile.d/klart.sh").read_text()
+        self.assertIn("exec klart-session", profile)
+        self.assertNotIn("exec labwc", profile)
+
+    def test_quick_wayfire_failure_falls_back(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            bin_dir = Path(tmp, "bin")
+            bin_dir.mkdir()
+            for name, body in (("wayfire", "exit 1"), ("labwc", 'echo "labwc $XDG_CURRENT_DESKTOP"'),
+                               ("python3", "exit 0")):
+                Path(bin_dir, name).write_text("#!/bin/sh\n" + body + "\n")
+                Path(bin_dir, name).chmod(0o755)
+            env = {"PATH": f"{bin_dir}:/usr/bin:/bin", "HOME": tmp}
+            out = subprocess.run(["sh", str(SESSION)], capture_output=True, text=True, env=env, check=True)
+            self.assertEqual(out.stdout.strip(), "labwc labwc")
+            self.assertIn("Labwc", Path(tmp, ".local/state/klart/session.log").read_text())
+            Path(tmp, ".config/klart/labwc").touch()  # Chosen by hand: Wayfire is not tried.
+            Path(bin_dir, "wayfire").write_text("#!/bin/sh\necho wayfire\n")
+            out = subprocess.run(["sh", str(SESSION)], capture_output=True, text=True, env=env, check=True)
+            self.assertEqual(out.stdout.strip(), "labwc labwc")
+
+
+if __name__ == "__main__":
+    unittest.main()

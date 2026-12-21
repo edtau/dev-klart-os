@@ -11,7 +11,7 @@ import threading
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 # widgets first: it selects GTK 3 before gi loads it.
-from widgets import CSS, P, add, box, button, follow, label, message, Notice, run_async, scroll, style
+from widgets import CSS, P, add, glass, box, button, follow, label, message, Notice, run_async, scroll, style
 from gi.repository import Gtk, Gdk, Gio, GLib, Pango
 import ai
 import palette
@@ -24,6 +24,7 @@ PICTURES = ("image/png", "image/jpeg", "image/webp", "image/gif", "image/bmp")
 class Window(Gtk.ApplicationWindow):
     def __init__(self, app):
         super().__init__(application=app, title="AI")
+        glass(self)
         self.set_default_size(760, 600)
         self.client, self.advice = ai.Ollama(), ai.recommend(ai.read_hardware())
         self.mode, self.ready, self.busy = "skriva", False, False

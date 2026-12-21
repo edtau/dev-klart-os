@@ -7,7 +7,7 @@ import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 # widgets first: it selects GTK 3 before gi loads it.
-from widgets import CSS, HOME, P, add, box, button, follow, label, launch, mark, message, Notice, scroll, style
+from widgets import CSS, HOME, P, add, glass, box, button, follow, label, launch, mark, message, Notice, scroll, style
 from gi.repository import Gtk, Gdk, GdkPixbuf, Gio, GLib, Pango
 import notes
 import palette
@@ -21,6 +21,7 @@ PICTURE_WIDTH = 520
 class Window(Gtk.ApplicationWindow):
     def __init__(self, app, base):
         super().__init__(application=app, title="Anteckningar")
+        glass(self)
         self.set_default_size(1000, 660)
         self.base, self.notebook, self.section, self.page = base, None, None, None
         self.loading, self.save_timer, self.style_timer = False, 0, 0

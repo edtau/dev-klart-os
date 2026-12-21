@@ -21,7 +21,7 @@ class DesktopPackage(TestCase):
             vendor = {"usr/share/klart/vendor/emu/emu/" + str(p.relative_to(ROOT / "vendor/emu/emu"))
                       for p in (ROOT / "vendor/emu/emu").rglob("*.py")} | {"usr/share/klart/vendor/emu/config.example.toml"}
             self.assertIn("usr/share/klart/vendor/emu/emu/ui/gtk.py", vendor)
-            self.assertEqual(paths, {*D["CONF"], *D["THEMES"], *D["EXTRA"], *("usr/share/klart/" + name for name in D["ASSETS"]), "DEBIAN/conffiles", "DEBIAN/control", "usr/bin/klart", *vendor,
+            self.assertEqual(paths, {*D["CONF"], *D["THEMES"], *D["EXTRA"], *("usr/share/klart/" + name for name in D["ASSETS"]), "DEBIAN/conffiles", "DEBIAN/control", "usr/bin/klart", "usr/bin/klart-session", *vendor,
                                  "usr/share/geany/colorschemes/klart.conf", "usr/share/geany/colorschemes/klart-mork.conf"})
             self.assertEqual(set((stage / "DEBIAN/conffiles").read_text().splitlines()),
                              {"/" + name for name in D["CONF"]})

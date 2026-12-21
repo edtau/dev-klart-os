@@ -15,6 +15,7 @@ import findex
 import wallpapers
 import daylight
 import palette
+import wayfire
 import display
 import switcher  # noqa: F401  Tests read switcher constants through ui.switcher.
 from switcher import Switcher
@@ -126,7 +127,7 @@ class Session(Gtk.Application):
         if self.desktop and updates.keys() & {"warm", "warm_k", "light_from", "dark_from"}:
             self.reading_light()
         style()
-        if updates.keys() & {"dark", "app_theme", "tint", "wallpaper", "flat"}:
+        if updates.keys() & {"dark", "app_theme", "tint", "wallpaper", "flat", "glass"}:
             self.theme_programs()
         if "scale" in updates:
             self.scale_screens()
@@ -158,6 +159,8 @@ class Session(Gtk.Application):
             write_ini(config / "geany/geany.conf", lambda text: geany_settings(P, text))
             # Title bars and menus: Labwc reads ~/.config/labwc before /etc/xdg/labwc.
             write_ini(config / "labwc/themerc-override", lambda _old: daylight.labwc_theme(P["dark"], wallpaper_tint()))
+            # Wayfire rereads its file by itself when it changes.
+            wayfire.write(config / "klart/wayfire.ini", P["dark"], wallpaper_tint(), P["glass"])
         except OSError:
             pass  # Programs keep their previous look; the desktop itself is unaffected.
         if self.desktop and os.environ.get("LABWC_PID"):

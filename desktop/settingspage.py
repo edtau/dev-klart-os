@@ -138,6 +138,7 @@ class Settings(Gtk.Box):
             self.row("Ursprunglig bakgrund", button("Återställ", lambda: self.background("")))
             self.toggle("Enfärgad bakgrund", "flat")
             self.toggle("Låt bakgrunden färga fönstren", "tint")
+            self.toggle("Frostat glas", "glass")
             section("Utseende")
             self.choice("Ljust och mörkt", "appearance",
                         (("auto", "Efter klockan"), ("light", "Alltid ljust"), ("dark", "Alltid mörkt")))

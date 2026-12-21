@@ -1,14 +1,14 @@
 # Start only on local VT1. Never auto-login an installed user.
 if [ "$(id -u)" != 0 ] && [ -z "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ] &&
    [ "$(tty 2>/dev/null)" = /dev/tty1 ] && [ -n "${XDG_RUNTIME_DIR:-}" ]; then
-    export XDG_CURRENT_DESKTOP=labwc XDG_SESSION_TYPE=wayland
+    export XDG_SESSION_TYPE=wayland  # klart-session sets XDG_CURRENT_DESKTOP.
     export XKB_DEFAULT_LAYOUT=se
     # Qt programs (Pencil2D) take KLART's colours and fonts from the GTK 3 theme.
     export QT_QPA_PLATFORMTHEME=gtk3 QT_QPA_PLATFORM='wayland;xcb'
     if [ -S "$XDG_RUNTIME_DIR/bus" ]; then
         export DBUS_SESSION_BUS_ADDRESS="unix:path=$XDG_RUNTIME_DIR/bus"
-        exec labwc
+        exec klart-session
     else
-        exec dbus-run-session -- labwc
+        exec dbus-run-session -- klart-session
     fi
 fi
