@@ -6,6 +6,7 @@ import time
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "desktop"))
+import icons  # noqa: E402
 import ui  # noqa: E402
 from ui import GLib, Gtk, HOME  # noqa: E402
 
@@ -56,7 +57,7 @@ for name, title in (("gryning.png", "Gryning.png"), ("kvall.jpg", "Kväll.jpg"),
     (pictures / title).write_bytes((ui.HERE / name).read_bytes())
 home.load(pictures)
 wait(lambda: home.monitor is not None and len(home.store) >= 4, "picture folder")
-wait(lambda: all(row[6].get_width() == 156 for row in home.listing if row[4].endswith(("png", "jpg"))),
+wait(lambda: all(row[6].get_width() == icons.PREVIEW_W for row in home.listing if row[4].endswith(("png", "jpg"))),
      "previews", 15)
 shot("11-utforskaren-bilder")
 win.page("apps")

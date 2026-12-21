@@ -300,5 +300,7 @@ Provet på en HP Pavilion med 13-tums skärm visade för liten text, en kolumn s
 - [x] GTK-fönsterlister under Wayfire: titel i mitten, minimera, maximera, stäng till höger, svartvita.
 - [x] GTK 4/libadwaita (spelbiblioteket) i KLART:s färger, ljust och mörkt.
 - [x] Utforskaren: rutnät med KLART:s egna mapp- och filbilder, dämpade och följer ljust/mörkt. Mer → Visa som lista byter, markeringen följer med.
+- [x] Utforskaren enligt mockupen (KLART_OS_Utforskaren_Mockups.pdf): sex systemmappar som höga kort med färgad mapp och tunn symbol, Hämtade filer och Skrivbord bland egna mappar, foton som stående kort beskurna från mitten. `tests/test_icons.py` (Mockup).
+- [ ] Prova mockupens Utforskare i ljust och mörkt läge på riktig dator och jämför med PDF:en.
 - [x] Alt + Tab: raden stannar så länge Alt hålls nere och fönstret byts när Alt släpps, som i Windows. Esc behåller fönstret, piltangenter flyttar. Ett snabbt tryck byter direkt.
 - [ ] Secure Boot (shim) och kryptering.

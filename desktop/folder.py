@@ -87,8 +87,8 @@ class Folder(Gtk.Box):
         words = Gtk.CellRendererText(ellipsize=Pango.EllipsizeMode.MIDDLE, alignment=Pango.Alignment.CENTER,
                                      xalign=.5, wrap_mode=Pango.WrapMode.WORD_CHAR, wrap_width=96)
         grid.pack_end(words, False)
-        grid.add_attribute(words, "text", 0)
         grid.add_attribute(words, "weight", 1)
+        grid.set_cell_data_func(words, self.grid_caption, None)
         grid.connect("item-activated", lambda _, pos: self.open_path(self.store[pos][4]))
         grid.connect("button-press-event", self.mouse)
         grid.connect("selection-changed", lambda *_: self.update_count())
@@ -129,6 +129,12 @@ class Folder(Gtk.Box):
         tree.get_selection().connect("changed", lambda *_: self.update_count())
         self.connect("size-allocate", self.resize_controls)
         self.load(path)
+
+    def grid_caption(self, _layout, cell, model, it, _data):
+        """Under a photo in the grid its name stands without the extension, as in the mockup."""
+        picture = model.get_value(it, 6)
+        photo = picture is not None and (picture.get_width(), picture.get_height()) == (icons.PREVIEW_W, icons.PREVIEW_H)
+        cell.set_property("text", icons.caption(model.get_value(it, 0) or "", photo))
 
     # One way to ask the list or the grid, whichever is shown.
     def view(self):
@@ -387,7 +393,7 @@ class Folder(Gtk.Box):
                                        modified, name, name.casefold(), picture])
         # A folder of photos gets wide cells so the pictures are large; others stay compact.
         photos = sum(1 for name, kind, size, _s in rows if kind == "file" and icons.is_photo(name, size))
-        self.grid.set_item_width(icons.PREVIEW + 8 if photos * 2 >= max(1, len(rows)) else 96)
+        self.grid.set_item_width(icons.PREVIEW_W + 8 if photos * 2 >= max(1, len(rows)) else 96)
         self.grid.set_model(self.store)
         if selected:
             for i, row in enumerate(self.store):
@@ -417,9 +423,8 @@ class Folder(Gtk.Box):
             made = {}
             for key in keys:
                 try:
-                    made[key] = GdkPixbuf.Pixbuf.new_from_file_at_scale(
-                        str(folder / key[0]), icons.PREVIEW, icons.PREVIEW, True)
-                except GLib.Error:
+                    made[key] = portrait(str(folder / key[0]))
+                except (GLib.Error, TypeError):
                     continue
             return made
 
@@ -445,7 +450,7 @@ class Folder(Gtk.Box):
         special = {role: None for role in icons.ROLES}
         if self.history.path == HOME:
             for role, key in (("documents", "DOCUMENTS"), ("pictures", "PICTURES"), ("music", "MUSIC"),
-                              ("videos", "VIDEOS"), ("downloads", "DOWNLOAD"), ("desktop", "DESKTOP")):
+                              ("videos", "VIDEOS")):
                 found = GLib.get_user_special_dir(getattr(GLib.UserDirectory, "DIRECTORY_" + key))
                 special[role] = Path(found) if found and Path(found) != HOME else None
         # Detached while it changes: the tile row must not see rows vanish under its cursor.
@@ -682,7 +687,15 @@ class Folder(Gtk.Box):
         run_async(lambda: transfer(items, folder, move), lambda _: finish(), finish)
 
 
-def rounded(picture, radius=8):
+def portrait(path):
+    """A photo as the mockup shows it: filling an even portrait card, cropped from the middle."""
+    _format, width, height = GdkPixbuf.Pixbuf.get_file_info(path)
+    w, h, x, y = icons.cover(width, height)
+    scaled = GdkPixbuf.Pixbuf.new_from_file_at_scale(path, w, h, False)
+    return scaled.new_subpixbuf(x, y, icons.PREVIEW_W, icons.PREVIEW_H).copy()
+
+
+def rounded(picture, radius=10):
     """A photo with soft corners, as in KLART LUFT: the picture is the content, no frame."""
     try:
         import cairo

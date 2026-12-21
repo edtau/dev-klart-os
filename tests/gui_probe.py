@@ -236,7 +236,7 @@ def check():
     photo.fill(0x6a8fa8ff)
     photo.savev(str(HOME / "Bilder/Sjö.png"), "png", [], [])
     destination.reload()
-    wait(lambda: any(row[4] == "Sjö.png" and row[6] is not None and row[6].get_width() == icons.PREVIEW
+    wait(lambda: any(row[4] == "Sjö.png" and row[6] is not None and row[6].get_width() == icons.PREVIEW_W
                      for row in destination.listing), "photo preview")
     win.close_page(destination)
     print("PASS multiple selection, sort, copy directory with hidden data, cut and paste")

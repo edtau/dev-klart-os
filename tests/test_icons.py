@@ -71,5 +71,59 @@ class Tiles(unittest.TestCase):
             self.assertIn(f'width="{icons.TILE_W}" height="{icons.TILE_H}"', card)
             self.assertIn(">Bilder</text>", card)
             self.assertIn(f'fill="{icons.colors(dark)["ink"]}"', card)
-        self.assertIn("Hämtningarna…", icons.tile_svg("downloads", False, "Hämtningarna här"))
+        self.assertIn("Dokumentarki…", icons.tile_svg("documents", False, "Dokumentarkivet"))
         self.assertIn("&amp;", icons.tile_svg("games", False, "A & B"))
+
+
+class Mockup(unittest.TestCase):
+    """KLART LUFT mockup for Utforskaren: six cards on top, photos as even portrait cards."""
+
+    def test_six_cards_and_downloads_and_desktop_among_the_own_folders(self):
+        self.assertEqual(icons.ROLES, ("documents", "pictures", "music", "videos", "projects", "games"))
+        home = Path("/home/eddie")
+        special = {"documents": home / "Dokument", "videos": home / "Videoklipp"}
+        self.assertEqual(icons.role_of(home / "Videoklipp", special, home), "videos")
+        self.assertIsNone(icons.role_of(home / "Hämtade filer", special, home))
+        self.assertIsNone(icons.role_of(home / "Skrivbord", special, home))
+        self.assertGreater(icons.TILE_H, icons.TILE_W)
+
+    def test_every_card_has_its_own_folder_colour_and_a_deeper_symbol(self):
+        for dark in (False, True):
+            cards = [icons.tile_svg(role, dark, "X") for role in icons.ROLES]
+            for role, card in zip(icons.ROLES, cards):
+                folder, symbol = icons.FOLDERS[role][1 if dark else 0]
+                self.assertIn(f'fill="{folder}"', card)
+                self.assertIn(f'stroke="{symbol}"', card)
+                ET.fromstring(card)
+            self.assertEqual(len({icons.FOLDERS[r][1 if dark else 0][0] for r in icons.ROLES}), len(icons.ROLES))
+
+    def test_dark_cards_stay_almost_monochrome(self):
+        from palette import _rgb
+        for role in icons.ROLES:
+            for dark in (False, True):
+                for color in (icons.TINTS[role][dark], icons.FOLDERS[role][dark][0]):
+                    r, g, b = _rgb(color)
+                    spread = max(r, g, b) - min(r, g, b)  # 0-255: how far from grey.
+                    self.assertLessEqual(spread, 22 if dark else 56, (role, dark, color))
+
+    def test_photos_fill_a_portrait_card_cropped_from_the_middle(self):
+        w, h = icons.PREVIEW_W, icons.PREVIEW_H
+        self.assertGreater(h, w)
+        sw, sh, x, y = icons.cover(1600, 1200)  # Landscape: as tall as the card, cut at the sides.
+        self.assertEqual(sh, h)
+        self.assertEqual(x, (sw - w) // 2)
+        self.assertEqual(y, 0)
+        sw, sh, x, y = icons.cover(600, 1800)  # Very tall: as wide as the card, cut top and bottom.
+        self.assertEqual((sw, x), (w, 0))
+        self.assertGreaterEqual(sh - y, h)
+        self.assertEqual(icons.cover(0, 0), (w, h, 0, 0))
+        for size in ((1, 1), (5000, 10), (10, 5000), (w, h)):
+            sw, sh, x, y = icons.cover(*size)
+            self.assertTrue(sw >= w + x and sh >= h + y and x >= 0 and y >= 0, size)
+
+    def test_photo_captions_drop_the_extension_only(self):
+        self.assertEqual(icons.caption("Morgonljus.jpg", True), "Morgonljus")
+        self.assertEqual(icons.caption("Höst vid sjön.JPEG", True), "Höst vid sjön")
+        self.assertEqual(icons.caption("rapport.pdf", True), "rapport.pdf")
+        self.assertEqual(icons.caption(".jpg", True), ".jpg")
+        self.assertEqual(icons.caption("Morgonljus.jpg", False), "Morgonljus.jpg")
