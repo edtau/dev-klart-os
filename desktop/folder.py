@@ -137,7 +137,7 @@ class Folder(Gtk.Box):
         selected = {path.name for path in self.selection()}
         self.views.set_visible_child_name(P["view"])
         self.unselect_all()
-        self.store.refilter()  # Home's tiles take the place of their folders in the grid only.
+        self.refilter_store()  # Home's tiles take the place of their folders in the grid only.
         self.show_tiles()
         for i, row in enumerate(self.store):
             if row[4] in selected:
@@ -357,6 +357,9 @@ class Folder(Gtk.Box):
         wanted = []
         self.fill_tiles(dark)
         self.needle = self.search.get_text().strip().casefold()
+        # GTK's IconView crashed (segfault) when its filtered rows were cleared under its cursor
+        # (VM, "klart logg"). It is detached while the folder is rebuilt.
+        self.grid.set_model(None)
         self.listing.clear()
         rows = list(self.rows)
         field, reverse = self.order
@@ -378,15 +381,26 @@ class Folder(Gtk.Box):
                 picture = self.pictures.get(name, kind, dark, 48)
                 if kind == "file" and icons.is_photo(name, size):
                     wanted.append(key)
-            idx = self.listing.append([text, weight, detail or GLib.format_size(size),
+            self.listing.append([text, weight, detail or GLib.format_size(size),
                                        modified, name, name.casefold(), picture])
-            if name in selected:
-                valid, filtered = self.store.convert_child_iter_to_iter(idx)
-                if valid:
-                    self.select_path(self.store.get_path(filtered))
+        self.grid.set_model(self.store)
+        if selected:
+            for i, row in enumerate(self.store):
+                if row[4] in selected:
+                    self.select_path(Gtk.TreePath.new_from_indices([i]))
         self.show_tiles()
         self.update_count()
         self.load_previews(wanted[:icons.PREVIEWS_PER_FOLDER])
+
+    def refilter_store(self):
+        """Refilter with the grid detached (see render), keeping what was selected."""
+        chosen = {path.name for path in self.selection()}
+        self.grid.set_model(None)
+        self.store.refilter()
+        self.grid.set_model(self.store)
+        for i, row in enumerate(self.store):
+            if row[4] in chosen:
+                self.select_path(Gtk.TreePath.new_from_indices([i]))
 
     def load_previews(self, keys):
         """Photos show themselves, small, as the design system allows for real content."""
@@ -458,7 +472,7 @@ class Folder(Gtk.Box):
         needle = self.search.get_text().strip().casefold()
         if needle != self.needle:
             self.needle = needle
-            self.store.refilter()
+            self.refilter_store()
             self.show_tiles()
             self.update_count()
 
