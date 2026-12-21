@@ -98,6 +98,8 @@ PY
 wtype -M logo -k 1 -m logo
 sleep 1
 state se.klart.Workspace active
+wtype -M logo -k f -m logo  # Full screen, as in the VM.
+sleep .6
 wtype -M ctrl -k t -m ctrl
 sleep .6
 wtype -M ctrl -k l -m ctrl
