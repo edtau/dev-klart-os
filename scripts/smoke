@@ -220,53 +220,51 @@ def tour(channel, target):
             send("ret", 1.5)
 
     def run(command, name, wait=4.0, close=True):
-        type_text(command)
+        """Start a program from screen 2 into the session on screen 1, picture it, close it.
+        Typing into the desktop instead would depend on which window has the keyboard."""
+        send("ctrl-alt-f2", 3)
+        type_text(command + " &", where="console")
+        send("ctrl-alt-f1", 1)
         shot(name, wait)
         if close:
             send("alt-f4", 2)
-            send("meta_l-1", 1.5)  # Back to the terminal, the first window still open.
 
     # The guest has no graphics driver: "klart glas" lets Wayfire draw the glass with the
     # processor, as it would with a real graphics card. Screen 1 restarts with Wayfire.
     send("ctrl-alt-f2", 4)
-    type_text("klart glas")
+    type_text("klart glas", where="console")
+    type_text("export WAYLAND_DISPLAY=wayland-1 XDG_CURRENT_DESKTOP=wayfire XDG_SESSION_TYPE=wayland",
+              where="console")
     send("ctrl-alt-f1", 30)
     shot("00-skrivbord", 1)
     send("meta_l-t", 3)
     type_text("lscpu")  # Text behind every window, for the glass to hide.
     for mode, suffix in (("light", ""), ("dark", "-morkt")):
         if mode == "dark":
-            type_text("klart appearance dark")
-            time.sleep(2)
-        run("klart files", "10-utforskaren" + suffix)
-        if mode == "light":  # Which windows are left after the first close, from screen 2.
             send("ctrl-alt-f2", 3)
-            type_text("WAYLAND_DISPLAY=wayland-1 wlrctl toplevel list", where="console")
-            type_text("WAYLAND_DISPLAY=wayland-0 wlrctl toplevel list", where="console")
-            type_text("ls /run/user/1000", where="console")
-            type_text("tail -5 .local/state/klart/session.log", where="console")
-            shot("15-fonster-efter-stang", 1)
+            type_text("klart appearance dark", where="console")
             send("ctrl-alt-f1", 3)
+        run("klart files", "10-utforskaren" + suffix)
         run("klart files Bilder", "11-bilder" + suffix)
         run("klart trash", "12-papperskorg" + suffix)
         run("klart apps", "13-program" + suffix)
         for number, section in enumerate(("skrivbord", "fonster", "filer", "program", "ai", "bildskarm",
                                           "ljud", "natverk", "system")):
             run("klart settings " + section, f"2{number}-installningar-{section}{suffix}", 5)
-        run("klart notes", "30-anteckningar" + suffix, 5)
-        run("klart ai", "40-ai" + suffix, 5)
+        run("klart notes", "30-anteckningar" + suffix, 6)
+        run("klart ai", "40-ai" + suffix, 6)
         send("meta_l-spc", 1)
         shot("50-sok" + suffix, 2)
         send("esc", 1)
-        send("meta_l-1", 1)
-        run("emu gtk", "60-spel" + suffix, 7)
-        run("geany", "70-geany" + suffix, 6)
-        send("meta_l-e", 3)
+        run("emu gtk", "60-spel" + suffix, 8)
+        run("geany", "70-geany" + suffix, 7)
+        send("ctrl-alt-f2", 3)
+        type_text("klart files &", where="console")
+        send("ctrl-alt-f1", 4)
         send("alt-tab", .3)
         shot("80-alt-tab" + suffix, .2)
         time.sleep(2)
         send("alt-f4", 2)
-        send("meta_l-1", 1.5)
     show_desktop_log(lambda keys, delay=1: send(keys, delay), lambda name: shot("90-" + name, 1))
 
 
