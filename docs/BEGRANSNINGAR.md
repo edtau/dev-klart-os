@@ -38,7 +38,9 @@ Gäller KLART OS 0.5 Alfa 16. Uppdateras med varje utgåva. Det som provas autom
 - KLART:s installationsprogram tar alltid en hel disk och krypterar inte. För att behålla Windows eller kryptera, använd Debians installationsprogram i startmenyn. Secure Boot måste vara avstängt.
 - ModemManager ingår inte, så mobilt bredband via inbyggt modem eller USB-modem fungerar inte. Wi-Fi, kabel och delning från telefonen fungerar.
 - Nätverksskrivare läggs inte till av sig själva (cups-browsed startar inte). Lägg till skrivaren under Inställningar → Skrivare.
-- Ljust och mörkt byter direkt i KLART:s egna program, men program som Firefox, Geany och LibreOffice byter först när de startas om.
+- Ljust och mörkt byter direkt i KLART:s egna program, men program som Firefox, VSCodium och LibreOffice byter först när de startas om.
+- På engelska är KLART:s egna fönster översatta. Program från Debian följer språket om de har en engelsk översättning; Firefox och LibreOffice kan behöva startas om. Installationsprogrammet och vissa felmeddelanden är fortfarande delvis på svenska.
+- VSCodium uppdateras med nya ISO-versioner, inte av `klart-update`. Programbutiken installerar från Debian med apt och kan inte avinstallera.
 - Läsläget kräver att skärmen tillåter färgjustering (wlr-gamma-control). Det fungerar inte i virtuella maskiner utan riktig grafik.
 - Anteckningar visar Markdown med formatering men utan fri placering som i OneNote. Bilder visas i sidan men kan inte flyttas eller skalas där. Sidor sorteras på namn.
 - Papperskorgen visar filer från hemdisken och från monterade USB-diskar. Filer i papperskorgen på en disk som inte är ansluten visas inte.

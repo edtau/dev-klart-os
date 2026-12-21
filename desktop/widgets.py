@@ -15,6 +15,8 @@ from gi.repository import Gtk, Gdk, GdkPixbuf, Gio, GLib, Pango
 # Focus mode groups windows by app id, so every KLART window shares this one.
 GLib.set_prgname("se.klart.Workspace")
 from model import Preferences, app_environment
+import lang
+from lang import T
 import palette
 
 HERE = Path(__file__).resolve().parent
@@ -22,6 +24,7 @@ HOME = Path.home()
 POOL = ThreadPoolExecutor(max_workers=4, thread_name_prefix="klart")
 PREFS = Preferences(Path(GLib.get_user_config_dir()) / "klart/preferences.json")
 P = PREFS.values
+lang.use(P["language"])
 CSS = Gtk.CssProvider()
 
 
@@ -87,7 +90,7 @@ class Notice:
         self.bar.set_visible(bool(text))
 
     def set_text(self, text):
-        self.label.set_text(text)
+        self.label.set_text(T(text))
         self.bar.set_visible(bool(text))
 
     def get_text(self):
@@ -196,18 +199,20 @@ def add(parent, widget, grow=False):
     return widget
 
 
-def label(text, cls=None, limit=None):
-    item = Gtk.Label(label=text, xalign=0)
+def label(text, cls=None, limit=None, raw=False):
+    """A label. Fixed interface text is translated; raw=True for names of files and programs."""
+    item = Gtk.Label(label=text if raw else T(text), xalign=0)
     if limit:
         item.set_ellipsize(Pango.EllipsizeMode.END)
         item.set_max_width_chars(limit)
     return mark(item, cls) if cls else item
 
 
-def button(title, action, *, glyph=None, side=False):
+def button(title, action, *, glyph=None, side=False, raw=False):
+    title = title if raw else T(title)
     b = Gtk.Button()
     if side:
-        b.add(label(title))
+        b.add(label(title, raw=True))
     else:
         b.set_label(glyph or title)
     b.get_accessible().set_name(title)
@@ -241,7 +246,7 @@ def run_async(work, done, failed):
 def message(owner, text, ask=False):
     dialog = Gtk.MessageDialog(transient_for=owner, modal=True, destroy_with_parent=True,
         message_type=Gtk.MessageType.QUESTION if ask else Gtk.MessageType.ERROR,
-        buttons=Gtk.ButtonsType.OK_CANCEL if ask else Gtk.ButtonsType.CLOSE, text=text)
+        buttons=Gtk.ButtonsType.OK_CANCEL if ask else Gtk.ButtonsType.CLOSE, text=T(text))
     ok = dialog.run() == Gtk.ResponseType.OK
     dialog.destroy()
     return ok
@@ -249,15 +254,14 @@ def message(owner, text, ask=False):
 
 def launch(owner, *args):
     try:
-        subprocess.Popen(args, start_new_session=True, env={**os.environ, **app_environment(args[0], P)})
+        subprocess.Popen(args, start_new_session=True,
+                         env={**os.environ, **lang.session_environment(P["language"]), **app_environment(args[0], P)})
     except OSError as err:
         message(owner, str(err))
 
 
 def launch_context(app):
-    overrides = app_environment(app.get_executable(), P)
-    if not overrides:
-        return None
+    overrides = {**lang.session_environment(P["language"]), **app_environment(app.get_executable(), P)}
     ctx = Gdk.Display.get_default().get_app_launch_context()
     for key, value in overrides.items():
         ctx.setenv(key, value)
@@ -270,10 +274,10 @@ def wallpaper():
 
 
 def places():
-    yield "Hem", HOME
+    yield T("Hem"), HOME
     for name, key in (("Dokument", "DOCUMENTS"), ("Bilder", "PICTURES"),
                       ("Hämtade filer", "DOWNLOAD"), ("Musik", "MUSIC"), ("Video", "VIDEOS")):
         path = GLib.get_user_special_dir(getattr(GLib.UserDirectory, "DIRECTORY_" + key))
         if path and Path(path) != HOME and Path(path).is_dir():
-            yield name, Path(path)
+            yield T(name), Path(path)
 

@@ -1,6 +1,6 @@
 """Papperskorg: a tab in Utforskaren. Restore, delete for good or empty, with nothing hidden."""
 # widgets first: it selects GTK 3 before gi loads it.
-from widgets import HOME, add, box, button, label, message, run_async, scroll
+from widgets import T, HOME, add, box, button, label, message, run_async, scroll
 from gi.repository import Gtk, Gio, GLib, Pango
 import trash
 
@@ -79,7 +79,7 @@ class TrashPage(Gtk.Box):
     def load(self):
         tops = mounts()
         run_async(lambda: trash.read(trash.places(trash.home_trash(), tops)), self.loaded,
-                  lambda err: self.count.set_text(f"Kunde inte läsa papperskorgen: {err}"))
+                  lambda err: self.count.set_text(T("Kunde inte läsa papperskorgen: {err}", err=err)))
 
     def loaded(self, items):
         if not self.alive:
@@ -106,9 +106,9 @@ class TrashPage(Gtk.Box):
         self.restore_button.set_sensitive(chosen > 0)
         self.delete_button.set_sensitive(chosen > 0)
         self.empty_button.set_sensitive(total > 0)
-        text = f"{total} objekt" if total else ""
+        text = T("{n} objekt", n=total) if total else ""
         if chosen:
-            text += f"  ·  {chosen} markerade" if chosen > 1 else "  ·  1 markerat"
+            text += "  ·  " + (T("{n} markerade", n=chosen) if chosen > 1 else T("1 markerat"))
         self.count.set_text(text)
 
     def chosen(self):
@@ -130,7 +130,7 @@ class TrashPage(Gtk.Box):
             done, errors = result
             self.load()
             if errors and self.alive:
-                message(self.win, f"{done} av {len(items)} klara.\n\n" + "\n".join(errors[:5]))
+                message(self.win, T("{done} av {total} klara.", done=done, total=len(items)) + "\n\n" + "\n".join(errors[:5]))
         run_async(run, finished, lambda err: message(self.win, str(err)))
 
     def restore(self):
@@ -142,12 +142,12 @@ class TrashPage(Gtk.Box):
         items = self.chosen()
         if not items:
             return
-        title = f"”{items[0].origin.name}”" if len(items) == 1 else f"{len(items)} objekt"
-        if message(self.win, f"Radera {title} för alltid? Det går inte att ångra.", True):
+        title = f"”{items[0].origin.name}”" if len(items) == 1 else T("{n} objekt", n=len(items))
+        if message(self.win, T("Radera {title} för alltid? Det går inte att ångra.", title=title), True):
             self.work(lambda item: trash.purge([item]), items)
 
     def empty(self):
-        if self.items and message(self.win, f"Töm papperskorgen? {len(self.items)} objekt raderas för alltid.", True):
+        if self.items and message(self.win, T("Töm papperskorgen? {n} objekt raderas för alltid.", n=len(self.items)), True):
             self.work(lambda item: trash.purge([item]), list(self.items))
 
     def key(self, _, event):

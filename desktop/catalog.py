@@ -1,0 +1,189 @@
+"""The program store in Utforskaren: programs grouped by what they are for, and a small store.
+
+No GTK here. Programs on the computer are sorted into a few categories from the Categories
+line of their .desktop file. The store lists programs from Debian 13 that KLART can install
+with apt in a terminal: one per task, chosen to fit KLART LUFT. Names and descriptions come
+in Swedish and English.
+"""
+from dataclasses import dataclass
+
+# Order is the order in the side panel. (key, Swedish, English)
+CATEGORIES = (
+    ("office", "Kontor", "Office"),
+    ("internet", "Internet", "Internet"),
+    ("create", "Skapa", "Create"),
+    ("code", "Programmera", "Code"),
+    ("media", "Film och musik", "Film and music"),
+    ("games", "Spel", "Games"),
+    ("system", "System", "System"),
+    ("other", "Övrigt", "Other"),
+)
+KEYS = tuple(key for key, _sv, _en in CATEGORIES)
+
+# freedesktop.org main and additional categories, checked in this order: the first match wins.
+# Game before Graphics (a game can be both), Development before Utility (editors are both).
+RULES = (
+    ("games", {"Game", "Emulator"}),
+    ("code", {"Development", "IDE", "TextEditor", "Debugger", "RevisionControl", "TerminalEmulator"}),
+    ("office", {"Office", "WordProcessor", "Spreadsheet", "Presentation", "Calendar", "Finance",
+                "ContactManagement", "Dictionary", "Viewer"}),
+    ("internet", {"Network", "WebBrowser", "Email", "Chat", "InstantMessaging", "FileTransfer"}),
+    ("create", {"Graphics", "2DGraphics", "3DGraphics", "RasterGraphics", "VectorGraphics", "Photography",
+                "Publishing", "AudioVideoEditing"}),
+    ("media", {"AudioVideo", "Audio", "Video", "Player", "Music", "Recorder"}),
+    ("system", {"System", "Settings", "Utility", "Monitor", "FileManager", "Archiving", "Security",
+                "HardwareSettings", "PackageManager", "Accessibility"}),
+)
+# A few programs whose own categories put them in the wrong place for a person looking for them.
+FIXED = {
+    "klart-ai": "create", "klart-anteckningar": "office", "org.pitivi.Pitivi": "create",
+    "pitivi": "create", "ristretto": "media", "org.xfce.ristretto": "media", "codium": "code",
+    "foot": "code", "org.codeberg.dnkl.foot": "code", "firefox-esr": "internet",
+}
+
+
+# Helpers that come with a program but are not something a person opens: one Terminal is enough.
+HIDDEN = {"org.codeberg.dnkl.footclient.desktop", "org.codeberg.dnkl.foot-server.desktop",
+          "footclient.desktop", "foot-server.desktop"}
+
+
+def category_of(categories, app_id=""):
+    """The category key for a .desktop Categories value such as "Office;WordProcessor;"."""
+    stem = app_id[:-8] if app_id.endswith(".desktop") else app_id
+    if stem in FIXED:
+        return FIXED[stem]
+    found = {part.strip() for part in (categories or "").split(";") if part.strip()}
+    for key, names in RULES:
+        if found & names:
+            return key
+    return "other"
+
+
+def title(key, lang="sv"):
+    for k, sv, en in CATEGORIES:
+        if k == key:
+            return en if lang == "en" else sv
+    raise KeyError(key)
+
+
+@dataclass(frozen=True)
+class Offer:
+    """A program the store can install. packages are Debian 13 package names."""
+    key: str
+    name: str
+    category: str
+    sv: str
+    en: str
+    command: str
+    packages: tuple
+
+    def text(self, lang):
+        return self.en if lang == "en" else self.sv
+
+
+# Debian 13 main only, so apt on every KLART computer finds them. One program per task, and
+# nothing KLART already has (LibreOffice, Firefox, VSCodium, MyPaint, Pencil2D, Pitivi, mpv).
+STORE = (
+    Offer("thunderbird", "Thunderbird", "internet", "E-post, kalender och kontakter.",
+          "Email, calendar and contacts.", "thunderbird", ("thunderbird", "thunderbird-l10n-sv-se")),
+    Offer("zathura", "Zathura", "office", "Läs PDF med tangentbordet.", "Read PDFs from the keyboard.",
+          "zathura", ("zathura", "zathura-pdf-poppler")),
+    Offer("keepassxc", "KeePassXC", "system", "Lösenord i en lokal, krypterad databas.",
+          "Passwords in a local, encrypted database.", "keepassxc", ("keepassxc-full",)),
+    Offer("gimp", "GIMP", "create", "Redigera foton och bilder i lager.", "Edit photos and images in layers.",
+          "gimp", ("gimp",)),
+    Offer("inkscape", "Inkscape", "create", "Rita vektorgrafik, logotyper och diagram.",
+          "Draw vector graphics, logos and diagrams.", "inkscape", ("inkscape",)),
+    Offer("krita", "Krita", "create", "Måla digitalt med penslar och lager.", "Paint digitally with brushes and layers.",
+          "krita", ("krita",)),
+    Offer("blender", "Blender", "create", "Modellera, animera och rendera i 3D.", "Model, animate and render in 3D.",
+          "blender", ("blender",)),
+    Offer("audacity", "Audacity", "media", "Spela in och redigera ljud.", "Record and edit sound.",
+          "audacity", ("audacity",)),
+    Offer("obs", "OBS Studio", "media", "Spela in skärmen och sänd direkt.", "Record the screen and stream live.",
+          "obs", ("obs-studio",)),
+    Offer("git", "Git", "code", "Versionshantera dina projekt.", "Version control for your projects.",
+          "git", ("git",)),
+    Offer("supertuxkart", "SuperTuxKart", "games", "Racing med kartar, för en eller flera.",
+          "Kart racing, alone or together.", "supertuxkart", ("supertuxkart",)),
+    Offer("xarchiver", "Xarchiver", "system", "Packa upp och skapa zip och andra arkiv.",
+          "Unpack and create zip and other archives.", "xarchiver", ("xarchiver", "unzip", "zip")),
+    Offer("disks", "Diskar", "system", "Se och formatera diskar och USB-minnen.",
+          "View and format disks and USB sticks.", "gnome-disks", ("gnome-disk-utility",)),
+)
+BY_KEY = {offer.key: offer for offer in STORE}
+
+
+def install_command(offer):
+    """What the terminal runs to install an offer. apt may never remove anything, and it still
+    asks before it installs, so the person sees exactly what comes with the program."""
+    return ["sudo", "apt-get", "--no-remove", "install", *offer.packages]
+
+
+# Positional arguments only: no package name or text is ever part of the shell script itself.
+SCRIPT = ('done="$1"; failed="$2"; shift 2; '
+          'if sudo apt-get update && "$@"; then printf "\\n%s\\n" "$done"; '
+          'else printf "\\n%s\\n" "$failed"; fi; read -r _')
+
+
+def terminal_command(offer, lang="sv"):
+    """foot running apt, then waiting for Enter so the result can be read."""
+    if lang == "en":
+        done, failed = "Done. Press Enter to close.", "That did not work. Press Enter to close."
+    else:
+        done, failed = "Klart. Tryck Enter för att stänga.", "Det gick inte. Tryck Enter för att stänga."
+    return ["foot", "--title", offer.name, "bash", "-c", SCRIPT, "klart-butik", done, failed,
+            *install_command(offer)]
+
+
+@dataclass(frozen=True)
+class Entry:
+    """One row: a program on the computer (installed) or an offer from the store."""
+    name: str
+    text: str
+    category: str
+    installed: bool
+    key: str  # The .desktop id for installed programs, the offer key for the store.
+    search: str
+
+
+def entries(apps, have, lang="sv"):
+    """Rows for the program page. apps: (desktop id, name, description, categories, executable)
+    for programs on the computer. have(command) tells whether a command exists. Offers that are
+    already installed are not offered again."""
+    rows, commands = [], set()
+    for app_id, name, text, categories, executable in apps:
+        if app_id in HIDDEN:
+            continue
+        cat = category_of(categories, app_id)
+        commands.add((executable or "").rsplit("/", 1)[-1])
+        rows.append(Entry(name, text or "", cat, True, app_id,
+                          " ".join((name, text or "", title(cat, "sv"), title(cat, "en"), executable or "")).casefold()))
+    for offer in STORE:
+        if offer.command in commands or have(offer.command):
+            continue
+        rows.append(Entry(offer.name, offer.text(lang), offer.category, False, offer.key,
+                          " ".join((offer.name, offer.sv, offer.en, title(offer.category, "sv"),
+                                    title(offer.category, "en"), *offer.packages)).casefold()))
+    rows.sort(key=lambda e: (KEYS.index(e.category), not e.installed, e.name.casefold()))
+    return rows
+
+
+def matches(entry, query, category=None, store=False):
+    """category None: every category. store True: only what can be installed."""
+    if store and entry.installed:
+        return False
+    if category and entry.category != category:
+        return False
+    return all(word in entry.search for word in query.casefold().split())
+
+
+def counts(rows, query=""):
+    """How many rows each category has for a search, and how many offers there are."""
+    found = {key: 0 for key in KEYS}
+    offers = 0
+    for row in rows:
+        if matches(row, query):
+            found[row.category] += 1
+            offers += not row.installed
+    return found, offers

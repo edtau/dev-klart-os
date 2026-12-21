@@ -231,3 +231,58 @@ def gtk4_css(dark, tint=None):
         "* { font-family: Inter, sans-serif; }",
         "",
     ])
+
+
+# VSCodium: two colour themes from the same palette, shipped as a built-in extension.
+CODIUM = {False: "KLART Dag", True: "KLART Natt"}
+_CODIUM_GROUPS = {
+    "paper": "editor.background editorGutter.background tab.activeBackground input.background dropdown.background "
+             "editorWidget.background quickInput.background terminal.background",
+    "panel": "sideBar.background activityBar.background editor.lineHighlightBackground titleBar.activeBackground "
+             "titleBar.inactiveBackground panel.background editorHoverWidget.background breadcrumb.background "
+             "statusBar.background statusBar.noFolderBackground",
+    "ink": "foreground editor.foreground sideBar.foreground tab.activeForeground titleBar.activeForeground "
+           "input.foreground menu.foreground list.activeSelectionForeground terminal.foreground quickInputList.focusForeground",
+    "tabs": "editorGroupHeader.tabsBackground tab.inactiveBackground menu.background",
+    "muted": "editorLineNumber.foreground editorWhitespace.foreground activityBar.inactiveForeground "
+             "tab.inactiveForeground descriptionForeground statusBar.foreground",
+    "line": "sideBar.border panel.border tab.border input.border editorGroup.border titleBar.border activityBar.border "
+            "statusBar.border editorIndentGuide.background1",
+    "sel": "editor.selectionBackground list.activeSelectionBackground list.hoverBackground "
+           "list.inactiveSelectionBackground quickInputList.focusBackground",
+    "accent": "editorCursor.foreground editorLineNumber.activeForeground focusBorder tab.activeBorderTop "
+              "activityBar.foreground activityBar.activeBorder progressBar.background textLink.foreground "
+              "button.background badge.background",
+    "mark": "button.hoverBackground list.highlightForeground",
+}
+
+
+def codium_theme(dark):
+    """A VSCodium colour theme: KLART's surfaces, quiet syntax colours (the same as Geany's)."""
+    c, k = colors(dark), (CODE_DARK if dark else CODE_LIGHT)
+    ui = {key: c[token] for token, keys in _CODIUM_GROUPS.items() for key in keys.split()}
+    ui.update({"button.foreground": c["paper"], "badge.foreground": c["paper"],
+               "editor.findMatchBackground": c["warn"] + "55",
+               "editor.inactiveSelectionBackground": c["sel"] + "88",
+               "editor.selectionHighlightBackground": c["mark"] + "33"})
+    scopes = (("comment, punctuation.definition.comment", k["comment"], "italic"),
+              ("keyword, storage, keyword.control", k["keyword"], ""),
+              ("string, string.quoted, markup.inline.raw", k["string"], ""),
+              ("constant, constant.numeric, constant.language", k["number"], ""),
+              ("entity.name.function, support.function, meta.function-call", k["function"], ""),
+              ("entity.name.type, support.type, entity.name.class, markup.heading", k["type"], ""),
+              ("meta.preprocessor, entity.name.tag", k["preprocessor"], ""),
+              ("variable, variable.parameter", c["ink"], ""),
+              ("invalid, markup.deleted", k["error"], ""))
+    return {"name": CODIUM[dark], "type": "dark" if dark else "light", "colors": ui,
+            "tokenColors": [{"scope": scope.split(", "), "settings": {"foreground": fg, "fontStyle": style}}
+                            for scope, fg, style in scopes]}
+
+
+def codium_extension():
+    """package.json of the built-in theme extension."""
+    return {"name": "klart-theme", "displayName": "KLART", "description": "KLART Dag och Natt",
+            "version": "1.0.0", "publisher": "klart", "engines": {"vscode": "^1.80.0"},
+            "categories": ["Themes"],
+            "contributes": {"themes": [{"label": CODIUM[False], "uiTheme": "vs", "path": "./themes/dag.json"},
+                                       {"label": CODIUM[True], "uiTheme": "vs-dark", "path": "./themes/natt.json"}]}}

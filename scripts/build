@@ -30,6 +30,9 @@ cp /work/pkg/klart-desktop_*.deb config/packages.chroot/
 # Ollama for local AI, checked against its release checksum. Cached between CI runs.
 python3 /src/scripts/ollama-deb --out /work/pkg --cache /src/.cache/ollama
 cp /work/pkg/klart-ollama_*.deb config/packages.chroot/
+# VSCodium, the code editor: the official package, checked against the pinned SHA-256.
+python3 /src/scripts/codium-deb --out /work/pkg --cache /src/.cache/codium
+cp /work/pkg/codium_*.deb config/packages.chroot/
 rm config/includes.chroot/usr/local/bin/klart
 # klart-update restores this untouched package if the first update fails.
 install -D -m600 /work/pkg/klart-desktop_*.deb config/includes.chroot/var/lib/klart-update/installed.deb

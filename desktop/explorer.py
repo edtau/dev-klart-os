@@ -1,58 +1,16 @@
 """Utforskaren: one window with independent tabs for folders, programs and settings."""
 # widgets first: it selects GTK 3 before gi loads it.
-from widgets import HOME, P, add, glass, box, button, label, launch_context, mark, message, scroll
-from gi.repository import Gtk, Gdk, Gio, GLib
+from widgets import HOME, P, T, add, glass, box, button, label, mark
+from gi.repository import Gtk, Gdk
 from folder import Folder
+from programspage import Programs
 from settingspage import Settings
 from trashpage import TrashPage
 
 
-def programs(win):
-    page = box(True)
-    bar = add(page, box(cls="bar"))
-    search = add(bar, Gtk.SearchEntry(placeholder_text="Sök program"), True)
-    items = Gtk.ListBox()
-    search.get_accessible().set_name("Sök program")
-    page.empty = label("Inga program hittades", "small")
-    page.empty.set_halign(Gtk.Align.CENTER)
-    page.empty.set_margin_top(24)
-    page.empty.show()
-    items.set_placeholder(page.empty)
-    add(page, scroll(items, Gtk.PolicyType.AUTOMATIC), True)
-    page.items = items
-    apps = sorted((a for a in Gio.AppInfo.get_all() if a.should_show()),
-                  key=lambda a: a.get_display_name().casefold())
-    for app in apps:
-        row = Gtk.ListBoxRow()
-        row.app = app
-        line = box(space=12)
-        line.set_border_width(8)
-        add(line, label(app.get_display_name(), limit=42))
-        row.add(line)
-        items.add(row)
-    def matches(row):
-        return search.get_text().strip().casefold() in row.app.get_display_name().casefold()
-    items.set_filter_func(matches)
-    search.connect("search-changed", lambda *_: items.invalidate_filter())
-    search.connect("stop-search", lambda *_: search.set_text(""))
-    def start(_, row):
-        try:
-            row.app.launch([], launch_context(row.app))
-        except GLib.Error as err:
-            message(win, str(err))
-    items.connect("row-activated", start)
-    def first_match(_):
-        row = next((r for r in items.get_children() if matches(r)), None)
-        if row:
-            start(items, row)
-    search.connect("activate", first_match)
-    page.search = search
-    return page
-
-
 class Explorer(Gtk.ApplicationWindow):
     def __init__(self, app):
-        super().__init__(application=app, title="Utforskaren")
+        super().__init__(application=app, title=T("Utforskaren"))
         glass(self)
         self.app = app
         self.set_default_size(876, 573)
@@ -67,7 +25,7 @@ class Explorer(Gtk.ApplicationWindow):
         mark(self, "compact", P["compact"])
 
     def switched(self, _, page, index):
-        self.set_title(page.title + "  ·  Utforskaren")
+        self.set_title(page.title + "  ·  " + T("Utforskaren"))
         if isinstance(page, Settings):
             page.select(page.current)
 
@@ -83,17 +41,17 @@ class Explorer(Gtk.ApplicationWindow):
                         page.search.grab_focus()
                     return page
         if kind == "files":
-            page, title = Folder(self, path), "Hem"
+            page, title = Folder(self, path), T("Hem")
         elif kind == "settings":
-            page, title = Settings(self), "Inställningar"
+            page, title = Settings(self), T("Inställningar")
         elif kind == "trash":
-            page, title = TrashPage(self), "Papperskorg"
+            page, title = TrashPage(self), T("Papperskorg")
         else:
-            page, title = programs(self), "Program"
+            page, title = Programs(self), T("Program")
         page.kind, page.title = kind, title
         tab = box(space=7)
         tab.set_size_request(145, -1)
-        page.caption = add(tab, label(title, limit=17), True)
+        page.caption = add(tab, label(title, limit=17, raw=True), True)
         page.caption.set_width_chars(10)
         add(tab, button("Stäng flik", lambda: self.close_page(page), glyph="×"))
         tab.show_all()

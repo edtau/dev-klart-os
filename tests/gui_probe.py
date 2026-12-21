@@ -18,6 +18,7 @@ import icons
 import folder
 import icons
 import settingspage
+import programspage
 import model
 
 
@@ -26,7 +27,7 @@ def messages(**kw):
     """Dialogs come from several modules since ui.py was split. Replace them all at once."""
     shared = Mock(**kw)
     with contextlib.ExitStack() as stack:
-        for module in (ui, folder, settingspage, explorer):
+        for module in (ui, folder, settingspage, programspage):
             stack.enter_context(patch.object(module, "message", shared))
         yield shared
 
@@ -301,20 +302,34 @@ def check():
     look().set_active_id("light")
     wait(lambda: not ui.P["dark"], "reset")
     frame("light")
-    editor = Mock()
-    editor.get_display_name.return_value = "Anteckningar"
-    terminal = Mock()
-    terminal.get_display_name.return_value = "Terminal"
+    def program(name, app_id, text=""):
+        item = Mock()
+        item.get_display_name.return_value = name
+        item.get_id.return_value = app_id
+        item.get_description.return_value = text
+        item.get_executable.return_value = app_id.split(".")[0]
+        item.should_show.return_value = True
+        return item
+    editor = program("Anteckningar", "klart-anteckningar.desktop", "Anteckningar i Markdown")
+    terminal = program("Terminal", "foot.desktop", "Terminal")
     with patch.object(ui.Gio.AppInfo, "get_all", return_value=[terminal, editor]):
         apps = win.page("apps")
+    # Categories, not one long list: each program under a heading, the store last in each.
+    shown = {row.entry.name: row.entry.category for row in apps.visible_rows()}
+    assert shown["Anteckningar"] == "office" and shown["Terminal"] == "code", shown
+    assert apps.links["games"].get_visible() and apps.numbers["store"].get_text() != "0"
+    apps.pick("store")
+    assert apps.visible_rows() and all(not row.entry.installed for row in apps.visible_rows())
+    apps.pick("all")
     apps.search.set_text("ingen träff")
+    wait(lambda: not apps.visible_rows(), "no match")
     apps.search.emit("activate")
     wait(lambda: apps.empty.get_mapped(), "missing no-match message")
     apps.search.emit("stop-search")
     wait(lambda: not apps.empty.get_mapped() and apps.search.get_text() == "", "reset programs")
     apps.search.set_text("term")
     apps.search.emit("activate")
-    terminal.launch.assert_called_once_with([], None)
+    assert terminal.launch.call_count == 1 and terminal.launch.call_args[0][0] == []
     editor.launch.assert_not_called()
     apps.search.set_text("")
     assert apps.search.has_focus() or win.get_focus() == apps.search
@@ -453,7 +468,19 @@ def check():
     assert app.use_wallpaper("")
     assert ui.P["wallpaper"] == ""
     print("PASS wallpaper copy survives the original, WebP, refused broken image, built-in choice and reset")
-    win.destroy()
+    assert app.change(language="en")
+    wait(lambda: any(w.get_title() and "Explorer" in w.get_title() for w in app.get_windows()), "English windows")
+    english = next(w for w in app.get_windows() if isinstance(w, explorer.Explorer))
+    english.page("apps")
+    assert english.current().links["all"].get_accessible().get_name() == "All programs"
+    english.page("files", HOME)
+    assert english.current().links[HOME].get_child().get_text() == "Home"
+    frame("english")
+    assert app.change(language="sv")
+    wait(lambda: any(w.get_title() and "Utforskaren" in w.get_title() for w in app.get_windows()), "Swedish windows")
+    print("PASS English and back, every window rebuilt with its tabs")
+    for window in list(app.get_windows()):
+        window.destroy()
     assert not errors, errors
     print("PASS independent tabs, navigation, copy, conflict, rename, mkdir, search, settings, style and apps")
 

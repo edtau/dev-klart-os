@@ -21,7 +21,7 @@ Allt är vanliga filer: `~/Anteckningar/<anteckningsbok>/<avsnitt>/<sida>.md`. B
 | Bild | Klistra in med Ctrl + V |
 | Kod | `` `kod` `` på raden eller ``` runt flera rader |
 
-Allt sparas medan du skriver. Markdown-tecknen syns men är nedtonade, så filen ser likadan ut i Geany och på andra datorer.
+Allt sparas medan du skriver. Markdown-tecknen syns men är nedtonade, så filen ser likadan ut i VSCodium och på andra datorer.
 
 ## Hitta
 

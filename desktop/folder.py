@@ -5,7 +5,7 @@ import os
 from pathlib import Path
 
 # widgets first: it selects GTK 3 before gi loads it.
-from widgets import HOME, P, add, box, button, label, launch, launch_context, mark, message, places, run_async, scroll
+from widgets import T, HOME, P, add, box, button, label, launch, launch_context, mark, message, places, run_async, scroll
 from gi.repository import Gtk, Gdk, GdkPixbuf, Gio, GLib, Pango
 import icons
 import wallpapers
@@ -24,11 +24,11 @@ class Folder(Gtk.Box):
         self.forward = add(bar, button("Framåt · Alt+→", lambda: self.step(1), glyph="→"))
         add(bar, button("Upp · Alt+↑", lambda: self.load(self.history.path.parent), glyph="↑"))
         self.address = add(bar, Gtk.Entry(width_chars=6), True)
-        self.address.get_accessible().set_name("Sökväg")
+        self.address.get_accessible().set_name(T("Sökväg"))
         self.address.connect("activate", self.submit_address)
         self.address.connect("changed", lambda e: mark(e, "editing", e.get_text() != str(self.history.path)))
-        self.search = add(bar, Gtk.SearchEntry(placeholder_text="Sök här", width_chars=11))
-        self.search.get_accessible().set_name("Sök i mappen")
+        self.search = add(bar, Gtk.SearchEntry(placeholder_text=T("Sök här"), width_chars=11))
+        self.search.get_accessible().set_name(T("Sök i mappen"))
         self.search.connect("search-changed", lambda *_: self.refilter())
         self.search.connect("stop-search", lambda *_: self.clear_search())
         self.search.connect("activate", self.open_match)
@@ -260,7 +260,7 @@ class Folder(Gtk.Box):
                 message(self.win if self.alive else None, err.message)
                 return
             if self.alive:
-                self.say(f"{name} kan tas ut")
+                self.say(T("{name} kan tas ut", name=name))
         start = mount.eject_with_operation if eject else mount.unmount_with_operation
         start(Gio.MountUnmountFlags.NONE, Gtk.MountOperation(parent=self.win), None, done)
 
@@ -333,7 +333,7 @@ class Folder(Gtk.Box):
                 if self.address.has_focus() or self.search.has_focus():
                     self.view().grab_focus()
             self.address.set_tooltip_text(str(folder))
-            self.win.caption(self, "Hem" if folder == HOME else folder.name or "/")
+            self.win.caption(self, T("Hem") if folder == HOME else folder.name or "/")
             for target, btn in (*self.links.items(), *self.drive_links.items()):
                 mark(btn, "current", folder == target)
             self.rows = rows
@@ -347,7 +347,7 @@ class Folder(Gtk.Box):
         def failed(err):
             if self.alive and token == self.serial:
                 self.navigating = False
-                self.say("Kunde inte läsa mappen")
+                self.say(T("Kunde inte läsa mappen"))
                 if not refresh:
                     self.address.set_text(str(self.history.path))
                 message(self.win, str(err))
@@ -502,12 +502,12 @@ class Folder(Gtk.Box):
             return
         n = len(self.store) + (len(self.tiles) if self.system.get_visible() else 0)
         if self.needle:
-            text = f"{n} av {len(self.listing)} objekt" if n else "Inga träffar"
+            text = T("{n} av {total} objekt", n=n, total=len(self.listing)) if n else T("Inga träffar")
         else:
-            text = f"{n} objekt" if n else "Tom mapp"
+            text = T("{n} objekt", n=n) if n else T("Tom mapp")
         selected = len(self.chosen_paths())
         if selected:
-            text += f"  ·  {selected} markerade" if selected > 1 else "  ·  1 markerat"
+            text += "  ·  " + (T("{n} markerade", n=selected) if selected > 1 else T("1 markerat"))
         self.count.set_text(text)
         self.status.set_visible(bool(selected or self.needle))
 
@@ -586,7 +586,7 @@ class Folder(Gtk.Box):
         menu = Gtk.Menu()
         menu.attach_to_widget(self.view(), None)
         def item(title, action):
-            entry = Gtk.MenuItem(label=title)
+            entry = Gtk.MenuItem(label=T(title))
             entry.connect("activate", lambda *_: action())
             menu.append(entry)
         if target:
@@ -657,22 +657,22 @@ class Folder(Gtk.Box):
         if not targets:
             return
         items = (targets,) if isinstance(targets, Path) else tuple(targets)
-        title = f"”{items[0].name}”" if len(items) == 1 else f"{len(items)} markerade objekt"
+        title = f"”{items[0].name}”" if len(items) == 1 else T("{n} markerade objekt", n=len(items))
         def send():
             for n, target in enumerate(items):
                 try:
                     Gio.File.new_for_path(str(target)).trash(None)
                 except GLib.Error as err:
                     raise OSError(f"{n} av {len(items)} flyttade. {err}") from err
-        if message(self.win, f"Flytta {title} till papperskorgen?", True):
+        if message(self.win, T("Flytta {title} till papperskorgen?", title=title), True):
             self.operation(send)
 
     def copy(self, targets, move=False):
         if targets:
             items = (targets,) if isinstance(targets, Path) else tuple(targets)
             self.win.app.copied = (items, move)
-            action = "Flytta" if move else "Kopiera"
-            self.say(f"{action} {len(items)} objekt med Ctrl+V i målmappen")
+            text = "Flytta {n} objekt med Ctrl+V i målmappen" if move else "Kopiera {n} objekt med Ctrl+V i målmappen"
+            self.say(T(text, n=len(items)))
 
     def paste(self):
         app = self.win.app
@@ -681,7 +681,7 @@ class Folder(Gtk.Box):
             return
         items, move = clip
         app.transferring = True
-        self.say(f"Överför {len(items)} objekt …")
+        self.say(T("Överför {n} objekt …", n=len(items)))
         def finish(error=None):
             app.transferring = False
             if move and app.copied is clip:

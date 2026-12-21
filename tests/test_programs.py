@@ -14,18 +14,17 @@ import palette  # noqa: E402
 M = runpy.run_path(str(ROOT / "desktop/model.py"))
 K = runpy.run_path(str(ROOT / "live/config/includes.chroot/usr/local/bin/klart"))
 D = runpy.run_path(str(ROOT / "scripts/desktop-deb"))
-NEW = ("geany", "mypaint", "pencil2d", "pitivi")
+NEW = ("codium", "mypaint", "pencil2d", "pitivi")
 
 
 class Programs(unittest.TestCase):
-    def test_every_program_in_settings_is_installed(self):
-        source = (ROOT / "desktop/settingspage.py").read_text()
-        block = source[source.index("PROGRAMS = ("):source.index("\n)\n", source.index("PROGRAMS = ("))]
-        commands = set(re.findall(r'\("[^"]+", "([a-z0-9-]+)"', block))
+    def test_the_programs_klart_offers_are_installed(self):
+        # Program in Utforskaren lists what is on the computer; these must be there from the start.
         depends = {d.strip() for d in D["DEPENDS"].split(",")}
-        installed = depends | {"klart", "foot", "firefox-esr", "emu"}
-        self.assertTrue(set(NEW) <= commands)
-        self.assertEqual(commands - installed, set())
+        self.assertTrue(set(NEW) - {"codium"} <= depends)
+        source = (ROOT / "desktop/settingspage.py").read_text()
+        self.assertNotIn("PROGRAMS = (", source)  # Not listed twice: Settings opens Program.
+        self.assertIn('self.win.page("apps")', source)
 
     def test_thunar_and_mousepad_are_gone_everywhere(self):
         for path in [*(ROOT / "desktop").glob("*.py"), ROOT / "live/config/includes.chroot/usr/local/bin/klart",
@@ -40,8 +39,9 @@ class Programs(unittest.TestCase):
         table = dict(line.split("=", 1) for line in (ROOT / "packaging/labwc-mimeapps.list").read_text().splitlines()
                      if "=" in line)
         self.assertEqual(table["inode/directory"], "klart-utforskaren.desktop;")
-        self.assertEqual(table["text/plain"], "geany.desktop;")
-        self.assertEqual(table["text/x-python"], "geany.desktop;")
+        # VSCodium first; Geany where an older installation still has it and no VSCodium.
+        self.assertEqual(table["text/plain"], "codium.desktop;geany.desktop;")
+        self.assertEqual(table["text/x-python"], "codium.desktop;geany.desktop;")
         self.assertEqual(table["audio/flac"], "mpv.desktop;")
         desktop = (ROOT / "packaging/klart-utforskaren.desktop").read_text()
         self.assertIn("Exec=klart files %f", desktop)
@@ -127,3 +127,59 @@ class Geany(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class VSCodium(unittest.TestCase):
+    """KLART's code editor: VS Code from open source, telemetry off, KLART's colours."""
+
+    def test_settings_follow_light_and_dark_and_keep_the_users_own(self):
+        import json
+        first = json.loads(M["codium_settings"]({"dark": False}, ""))
+        self.assertEqual(first["workbench.colorTheme"], "KLART Dag")
+        self.assertEqual(first["telemetry.telemetryLevel"], "off")
+        self.assertEqual(first["editor.fontFamily"], "'JetBrains Mono', monospace")
+        own = json.dumps({**first, "editor.fontSize": 18, "files.autoSave": "afterDelay"})
+        dark = json.loads(M["codium_settings"]({"dark": True}, own))
+        self.assertEqual(dark["workbench.colorTheme"], "KLART Natt")
+        self.assertEqual((dark["editor.fontSize"], dark["files.autoSave"]), (18, "afterDelay"))
+        chosen = json.dumps({"workbench.colorTheme": "Solarized Light"})
+        self.assertEqual(json.loads(M["codium_settings"]({"dark": True}, chosen))["workbench.colorTheme"], "Solarized Light")
+        self.assertIsNone(M["codium_settings"]({"dark": True}, '{ // a comment\n "a": 1 }'))
+        self.assertIsNone(M["codium_settings"]({"dark": True}, "[1, 2]"))
+
+    def test_themes_cover_the_editor_in_both_modes(self):
+        for dark in (False, True):
+            theme = palette.codium_theme(dark)
+            c = palette.colors(dark)
+            self.assertEqual(theme["name"], palette.CODIUM[dark])
+            self.assertEqual(theme["colors"]["editor.background"], c["paper"])
+            self.assertEqual(theme["colors"]["editor.foreground"], c["ink"])
+            self.assertTrue(all(v.startswith("#") for v in theme["colors"].values()))
+            self.assertGreaterEqual(len(theme["tokenColors"]), 8)
+
+    def test_the_iso_gets_the_pinned_package_and_nothing_else(self):
+        C = runpy.run_path(str(ROOT / "scripts/codium-deb"))
+        version, digest = C["pinned"]()
+        self.assertRegex(version, r"^\d+\.\d+\.\d+$")
+        self.assertRegex(digest, r"^[0-9a-f]{64}$")
+        # The same pin klart-store checks, so both download exactly one known file.
+        self.assertEqual((version, digest), ("1.143.17232", "988330df203f4d2dbfb9ee0052a0356a27af7c0a2a7ff606424c531ae4a7b538"))
+        import hashlib
+        import tempfile
+        with tempfile.TemporaryDirectory() as tmp:
+            cache = Path(tmp)
+            good = b"codium"
+            fetched = []
+
+            def get(url, dest, data=good):
+                fetched.append(url)
+                Path(dest).write_bytes(data)
+            ok = hashlib.sha256(good).hexdigest()
+            deb = C["download"]("1.2.3", ok, cache, get)
+            self.assertEqual(deb.read_bytes(), good)
+            self.assertTrue(fetched[0].endswith("/1.2.3/codium_1.2.3_amd64.deb"))
+            C["download"]("1.2.3", ok, cache, get)  # Cached and checked: no second download.
+            self.assertEqual(len(fetched), 1)
+            with self.assertRaises(ValueError):
+                C["download"]("9.9.9", ok, cache, lambda url, dest: Path(dest).write_bytes(b"evil"))
+            self.assertEqual(sorted(p.name for p in cache.iterdir()), ["codium_1.2.3_amd64.deb"])

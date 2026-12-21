@@ -1,0 +1,199 @@
+"""Program in Utforskaren: everything on the computer in categories, and a small store.
+
+KLART LUFT: a quiet side panel with the categories, one search field, and a list where each
+category has a plain heading. Programs that are not installed sit last in their category with
+an Installera button; the store is the same list, so there is one place to look.
+"""
+import shutil
+
+# widgets first: it selects GTK 3 before gi loads it.
+from widgets import T, add, box, button, label, launch_context, mark, message, scroll
+from gi.repository import Gtk, Gio, GLib, Pango
+import catalog
+import lang
+
+ALL, STORE = "all", "store"
+
+
+def installed_apps():
+    """(desktop id, name, description, categories, executable) for what the search would show."""
+    apps = []
+    for app in Gio.AppInfo.get_all():
+        if not app.should_show():
+            continue
+        categories = app.get_categories() if isinstance(app, Gio.DesktopAppInfo) else ""
+        apps.append((app.get_id() or "", app.get_display_name(), app.get_description() or "",
+                     categories or "", app.get_executable() or ""))
+    return apps
+
+
+class Programs(Gtk.Box):
+    def __init__(self, win):
+        super().__init__(orientation=Gtk.Orientation.VERTICAL)
+        self.win, self.category, self.rows, self.infos = win, ALL, [], {}
+        self.alive = True
+        self.connect("destroy", lambda *_: setattr(self, "alive", False))
+        bar = add(self, box(space=6, cls="bar"))
+        self.search = add(bar, Gtk.SearchEntry(placeholder_text=T("Sök program")), True)
+        self.search.get_accessible().set_name(T("Sök program"))
+        self.picker = add(bar, Gtk.ComboBoxText())  # The categories in a narrow window.
+        self.picker.get_accessible().set_name(T("Kategori"))
+        self.picker.set_no_show_all(True)
+        body = add(self, box(), True)
+        side = box(True, cls="side")
+        self.sidebar = add(body, scroll(side))
+        self.sidebar.set_min_content_width(168)
+        self.links, self.numbers = {}, {}
+        for key, title in ((ALL, "Alla program"), *((k, catalog.title(k, lang.current())) for k in catalog.KEYS),
+                           (STORE, "Hämta fler")):
+            if key == STORE:
+                add(side, Gtk.Separator())
+            title = T(title) if key in (ALL, STORE) else title
+            line = box(space=8)
+            add(line, label(title, raw=True), True)
+            self.numbers[key] = add(line, label("", "small", raw=True))
+            link = Gtk.Button()
+            link.add(line)
+            link.get_accessible().set_name(title)
+            link.connect("clicked", lambda _b, k=key: self.pick(k))
+            self.links[key] = add(side, link)
+            if key in catalog.KEYS:  # Shown by count() only while the category has something.
+                line.show_all()
+                link.set_no_show_all(True)
+            self.picker.append(key, title)
+        self.picker.connect("changed", lambda c: c.get_active_id() and self.pick(c.get_active_id()))
+        self.list = Gtk.ListBox(selection_mode=Gtk.SelectionMode.SINGLE)
+        self.list.get_style_context().add_class("programs")
+        self.empty = label("Inga program hittades", "small")
+        self.empty.set_halign(Gtk.Align.CENTER)
+        self.empty.set_margin_top(24)
+        self.empty.show()
+        self.list.set_placeholder(self.empty)
+        self.list.set_filter_func(self.visible)
+        self.list.set_header_func(self.heading)
+        self.list.connect("row-activated", lambda _l, row: self.act(row))
+        add(body, scroll(self.list, Gtk.PolicyType.NEVER), True)
+        self.search.connect("search-changed", lambda *_: self.refilter())
+        self.search.connect("stop-search", lambda *_: self.search.set_text(""))
+        self.search.connect("activate", self.first_match)
+        self.search.connect("key-press-event", self.search_key)
+        self.connect("size-allocate", self.layout_controls)
+        self.fill()
+        self.pick(ALL)
+
+    # The list ---------------------------------------------------------------------------------
+
+    def fill(self):
+        self.infos = {app.get_id(): app for app in Gio.AppInfo.get_all() if app.get_id()}
+        self.rows = catalog.entries(installed_apps(), lambda c: shutil.which(c) is not None, lang.current())
+        for old in self.list.get_children():
+            old.destroy()
+        for entry in self.rows:
+            row = Gtk.ListBoxRow()
+            row.entry = entry
+            line = box(space=12)
+            line.set_border_width(9)
+            words = add(line, box(True, space=2), True)
+            name = add(words, label(entry.name, "program-name", limit=40, raw=True))
+            name.set_ellipsize(Pango.EllipsizeMode.END)
+            if entry.text:
+                text = add(words, label(entry.text, "small", raw=True))
+                text.set_ellipsize(Pango.EllipsizeMode.END)
+            if not entry.installed:
+                action = add(line, button("Installera", lambda e=entry: self.install(e)))
+                action.set_valign(Gtk.Align.CENTER)
+                action.get_accessible().set_name(T("Installera {name}", name=entry.name))
+            row.add(line)
+            self.list.add(row)
+        self.list.show_all()
+        self.count()
+
+    def visible(self, row):
+        return catalog.matches(row.entry, self.search.get_text(),
+                               None if self.category in (ALL, STORE) else self.category, self.category == STORE)
+
+    def heading(self, row, before):
+        """A plain category title above the first row of each category, in Alla and Hämta fler."""
+        if self.category not in (ALL, STORE) or (before is not None and before.entry.category == row.entry.category):
+            row.set_header(None)
+            return
+        head = label(catalog.title(row.entry.category, lang.current()), "section", raw=True)
+        head.set_margin_start(12)
+        head.set_margin_top(6 if before is None else 16)
+        row.set_header(head)
+
+    def count(self):
+        found, offers = catalog.counts(self.rows, self.search.get_text())
+        self.numbers[ALL].set_text(str(sum(found.values()) - offers))
+        self.numbers[STORE].set_text(str(offers))
+        for key in catalog.KEYS:
+            self.numbers[key].set_text(str(found[key]) if found[key] else "")
+            # An empty category is not a place to go: it hides while the search leaves it empty.
+            self.links[key].set_visible(bool(found[key]) or self.category == key)
+
+    def refilter(self):
+        self.list.invalidate_filter()
+        self.list.invalidate_headers()
+        self.count()
+
+    def pick(self, key):
+        self.category = key
+        for k, link in self.links.items():
+            mark(link, "current", k == key)
+        if self.picker.get_active_id() != key:
+            self.picker.set_active_id(key)
+        self.refilter()
+
+    # Actions ----------------------------------------------------------------------------------
+
+    def act(self, row):
+        entry = row.entry
+        if not entry.installed:
+            self.install(entry)
+            return
+        app = self.infos.get(entry.key)
+        if app is None:
+            return
+        try:
+            app.launch([], launch_context(app))
+        except GLib.Error as err:
+            message(self.win, str(err))
+
+    def install(self, entry):
+        offer = catalog.BY_KEY[entry.key]
+        if not message(self.win, T("Installera {name}? Programmet hämtas från Debian. "
+                                   "Ett terminalfönster visar vad som installeras och frågar innan.", name=offer.name), True):
+            return
+        argv = catalog.terminal_command(offer, lang.current())
+        try:
+            done = Gio.Subprocess.new(argv, Gio.SubprocessFlags.NONE)
+        except GLib.Error as err:
+            message(self.win, str(err))
+            return
+        # When the terminal closes, the list shows what is on the computer now.
+        done.wait_async(None, lambda *_: self.alive and self.fill())
+
+    def visible_rows(self):
+        return [row for row in self.list.get_children() if self.visible(row)]
+
+    def first_match(self, _entry):
+        rows = self.visible_rows()
+        if rows:
+            self.act(rows[0])
+
+    def search_key(self, _entry, event):
+        from gi.repository import Gdk
+        if event.keyval == Gdk.KEY_Down:
+            rows = self.visible_rows()
+            if rows:
+                self.list.select_row(rows[0])
+                rows[0].grab_focus()
+                return True
+        return False
+
+    def layout_controls(self, _, area):
+        narrow = area.width < 560
+        if self.sidebar.get_visible() == narrow:
+            self.sidebar.set_visible(not narrow)
+            self.picker.set_visible(narrow)
+            GLib.idle_add(self.queue_resize)

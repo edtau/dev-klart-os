@@ -13,13 +13,14 @@ DEFAULTS = dict(dark=False, app_theme=True, hidden=False, compact=False, titles=
                 ai_text="", ai_code="",  # Empty: the model KLART recommends for this computer.
                 # Light and dark: auto follows the clock. warm is the reading light.
                 appearance="auto", light_from="07:00", dark_from="19:00", warm="auto", warm_k=4000,
-                view="grid", tint=True, glass=True)  # Utforskaren: grid of pictures, or the list with columns.
+                view="grid", tint=True, glass=True, language="sv")  # Utforskaren: grid of pictures, or the list with columns.
 FOLDERS = 32
 SCALES = (0, 100, 125, 150, 175, 200, 250, 300)  # Percent; 0 is automatic. Same as display.CHOICES.
 APP_ID = re.compile(r"[A-Za-z0-9._-]{1,128}")
 MODEL_NAME = re.compile(r"[A-Za-z0-9._:/-]{0,160}")
 CLOCK = re.compile(r"([01]\d|2[0-3]):[0-5]\d")
-CHOICES = {"appearance": ("auto", "light", "dark"), "warm": ("auto", "on", "off"), "view": ("grid", "list")}
+CHOICES = {"appearance": ("auto", "light", "dark"), "warm": ("auto", "on", "off"), "view": ("grid", "list"),
+           "language": ("sv", "en")}
 WARM = (3400, 4000, 4500, 5000)
 
 
@@ -231,6 +232,36 @@ def geany_settings(prefs, existing=""):
         "msgwindow_visible": "false",
         "pref_toolbar_show": "false",
     }, keep=("editor_font", "sidebar_visible", "msgwindow_visible", "pref_toolbar_show"))
+
+
+# VSCodium (KLART's code editor): what KLART sets once, and what follows light and dark always.
+CODIUM_DEFAULTS = {
+    "editor.fontFamily": "'JetBrains Mono', monospace", "editor.fontSize": 14, "editor.lineHeight": 22,
+    "editor.minimap.enabled": False, "editor.renderWhitespace": "selection",
+    "terminal.integrated.fontFamily": "JetBrains Mono", "workbench.startupEditor": "none",
+    "workbench.editor.showIcons": False, "workbench.layoutControl.enabled": False,
+    "window.commandCenter": False, "window.menuBarVisibility": "toggle",
+    "telemetry.telemetryLevel": "off", "update.mode": "none", "extensions.autoCheckUpdates": False,
+}
+
+
+def codium_settings(prefs, existing=""):
+    """~/.config/VSCodium/User/settings.json: the KLART theme follows light and dark, and KLART's
+    defaults are added once. Every other key stays. A file KLART cannot read (comments or broken
+    JSON) is left alone: None."""
+    import palette
+    try:
+        data = json.loads(existing) if existing.strip() else {}
+    except ValueError:
+        return None
+    if not isinstance(data, dict):
+        return None
+    for key, value in CODIUM_DEFAULTS.items():
+        data.setdefault(key, value)
+    # Only KLART's own themes are switched; a theme the person chose in VSCodium is theirs.
+    if data.get("workbench.colorTheme") in (None, *palette.CODIUM.values()):
+        data["workbench.colorTheme"] = palette.CODIUM[bool(prefs["dark"])]
+    return json.dumps(data, ensure_ascii=False, indent=2) + "\n"
 
 
 def write_ini(path, make):

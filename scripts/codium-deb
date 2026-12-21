@@ -1,0 +1,76 @@
+#!/usr/bin/python3
+"""Fetch VSCodium for the ISO: the official .deb from its GitHub release, checked by SHA-256.
+
+VSCodium is VS Code built from the open source code with telemetry off. KLART pins one version
+and its checksum in packaging/VSCODIUM (the same pair klart-store verifies), so the ISO never
+contains a file nobody checked. The package is copied as it is, without changes.
+"""
+from pathlib import Path
+import argparse
+import hashlib
+import re
+import shutil
+import sys
+import urllib.request
+
+ROOT = Path(__file__).resolve().parents[1]
+RELEASES = "https://github.com/VSCodium/vscodium/releases/download"
+
+
+def pinned(path=ROOT / "packaging/VSCODIUM"):
+    """(version, sha256) from packaging/VSCODIUM, such as "1.143.17232 <64 hex>"."""
+    parts = path.read_text().split()
+    if len(parts) != 2 or not re.fullmatch(r"\d+\.\d+\.\d+", parts[0]) or not re.fullmatch(r"[0-9a-f]{64}", parts[1]):
+        raise ValueError(f"Bad VSCodium pin in {path}")
+    return parts[0], parts[1]
+
+
+def name(version):
+    return f"codium_{version}_amd64.deb"
+
+
+def sha256(path):
+    h = hashlib.sha256()
+    with open(path, "rb") as f:
+        for block in iter(lambda: f.read(1 << 20), b""):
+            h.update(block)
+    return h.hexdigest()
+
+
+def fetch(url, dest):
+    with urllib.request.urlopen(url, timeout=300) as response, open(dest, "wb") as out:
+        if not response.geturl().startswith("https://"):
+            raise ValueError("VSCodium download left HTTPS")
+        shutil.copyfileobj(response, out, 1 << 20)
+
+
+def download(version, digest, cache, get=fetch):
+    cache.mkdir(parents=True, exist_ok=True)
+    deb = cache / name(version)
+    if deb.exists() and sha256(deb) == digest:
+        return deb
+    part = deb.with_suffix(".part")
+    get(f"{RELEASES}/{version}/{name(version)}", part)
+    found = sha256(part)
+    if found != digest:
+        part.unlink()
+        raise ValueError(f"SHA256 mismatch for {name(version)}: {found} != {digest}")
+    part.replace(deb)
+    return deb
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--out", type=Path, required=True)
+    parser.add_argument("--cache", type=Path, default=Path.home() / ".cache/klart-codium")
+    args = parser.parse_args(argv)
+    version, digest = pinned()
+    deb = download(version, digest, args.cache)
+    args.out.mkdir(parents=True, exist_ok=True)
+    shutil.copyfile(deb, args.out / deb.name)
+    print(f"VSCODIUM {deb.name} {deb.stat().st_size >> 20} MiB sha256 {digest}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

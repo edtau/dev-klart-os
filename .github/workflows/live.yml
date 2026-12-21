@@ -39,6 +39,11 @@ jobs:
         with:
           path: .cache/ollama
           key: ollama-${{ hashFiles('packaging/OLLAMA') }}
+      - name: Reuse the checked VSCodium download
+        uses: actions/cache@v4
+        with:
+          path: .cache/codium
+          key: codium-${{ hashFiles('packaging/VSCODIUM') }}
       - name: Build and verify ISO on Debian 13
         run: make iso
       - name: Verify build revision matches checkout

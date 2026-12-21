@@ -4,27 +4,14 @@ from pathlib import Path
 import shutil
 
 # widgets first: it selects GTK 3 before gi loads it.
-from widgets import HERE, HOME, P, add, box, button, label, launch, mark, message, scroll, wallpaper
+from widgets import T, HERE, HOME, P, add, box, button, label, launch, mark, message, scroll, wallpaper
 from gi.repository import Gtk, GLib, GdkPixbuf, Pango
 import aisettings
 import daylight
+import lang
 import findex
 import wallpapers
 from model import FOLDERS, SCALES, memory_snapshot
-
-
-PROGRAMS = (
-    ("Skriva", (("Writer", "klart", "writer"), ("Anteckningar", "klart", "notes"),
-                ("Snabbanteckning", "klart", "scratch"))),
-    ("Räkna och presentera", (("Calc", "klart", "calc"), ("Impress", "klart", "impress"))),
-    ("Programmera", (("Geany", "geany"), ("Terminal", "foot"))),
-    ("Rita och animera", (("MyPaint", "mypaint"), ("Pencil2D", "pencil2d"))),
-    ("Film, musik och bilder", (("Pitivi · redigera film", "pitivi"),
-                                ("mpv · spela film och musik", "mpv", "--player-operation-mode=pseudo-gui", "--idle=yes"),
-                                ("Ristretto · bilder", "ristretto"))),
-    ("AI på datorn", (("AI · skriva, kod och bilder", "klart", "ai"),)),
-    ("Webb och spel", (("Firefox ESR", "firefox-esr"), ("Spel", "emu", "gtk"))),
-)
 
 
 class Settings(Gtk.Box):
@@ -34,7 +21,7 @@ class Settings(Gtk.Box):
         self.quick = add(self, box(space=6, cls="bar"))
         add(self.quick, button("Till filer", win.files))
         self.sections = add(self.quick, Gtk.ComboBoxText(), True)
-        self.sections.get_accessible().set_name("Inställningskategori")
+        self.sections.get_accessible().set_name(T("Inställningskategori"))
         body = add(self, box(), True)
         side = box(True, cls="side")
         sidebar = self.sidebar = add(body, scroll(side))
@@ -43,7 +30,7 @@ class Settings(Gtk.Box):
         add(side, Gtk.Separator())
         self.links = {}
         for title in ("Skrivbord", "Fönster", "Filer", "Program", "AI", "Bildskärm", "Ljud", "Nätverk", "System"):
-            self.sections.append(title, title)
+            self.sections.append(title, T(title))
             self.links[title] = add(side, button(title, lambda name=title: self.select(name), side=True))
         self.sections.connect("changed", self.pick)
         self.connect("size-allocate", self.layout_controls)
@@ -84,7 +71,7 @@ class Settings(Gtk.Box):
         widget = Gtk.ComboBoxText()
         widget.get_accessible().set_name(text)
         for value, title in options:
-            widget.append(str(value), title)
+            widget.append(str(value), T(title))
         widget.set_active_id(str(P[key]))
         kind = type(P[key])
         widget.connect("changed", lambda w: self.win.app.change(**{key: kind(w.get_active_id())})
@@ -113,37 +100,42 @@ class Settings(Gtk.Box):
             add(self.content, label(name, "section"))
         def app(name, command, *args):
             action = button("Öppna", lambda: launch(self.win, command, *args))
-            action.get_accessible().set_name("Öppna " + name)
+            action.get_accessible().set_name(T("Öppna") + " " + name)
             self.row(name, action)
         if title == "Skrivbord":
-            preview = add(self.content, box(space=8, cls="preview"))
-            if not P["flat"]:
-                try:
-                    pixbuf = GdkPixbuf.Pixbuf.new_from_file_at_scale(str(wallpaper()), 112, 64, True)
-                    add(preview, Gtk.Image.new_from_pixbuf(pixbuf))
-                except GLib.Error:
-                    pass
-            choose = add(preview, button("Välj bild …", self.choose))
-            choose.set_valign(Gtk.Align.CENTER)
+            # In both languages, so whoever reads either finds it.
+            language = Gtk.ComboBoxText()
+            language.get_accessible().set_name("Språk · Language")
+            for code, name in lang.LANGUAGES:
+                language.append(code, name)
+            language.set_active_id(P["language"])
+            language.connect("changed", lambda w: w.get_active_id() != P["language"]
+                             and self.win.app.change(language=w.get_active_id()))
+            self.row("Språk · Language", language)
+            # The pictures themselves are the choice: no second preview of the one in use above them.
+            section("Bakgrund")
             gallery = add(self.content, Gtk.FlowBox(selection_mode=Gtk.SelectionMode.NONE, homogeneous=True,
                                                      max_children_per_line=4, column_spacing=8, row_spacing=8))
             current = None if P["flat"] else wallpaper().resolve()
             for title, path in wallpapers.builtin(HERE):
                 pick = Gtk.Button()
-                pick.get_accessible().set_name("Bakgrund " + title)
-                pick.set_tooltip_text(title)
+                pick.get_accessible().set_name(T("Bakgrund") + " " + T(title))
+                pick.set_tooltip_text(T(title))
                 inner = box(True, 4)
                 try:
                     inner.add(Gtk.Image.new_from_pixbuf(
                         GdkPixbuf.Pixbuf.new_from_file_at_scale(str(path), 96, 54, True)))
                 except GLib.Error:
                     pass
-                inner.add(label(title + ("  ✓" if path.resolve() == current else ""), "small"))
+                inner.add(label(T(title) + ("  ✓" if path.resolve() == current else ""), "small", raw=True))
                 pick.add(inner)
                 if path.resolve() == current:
                     mark(pick, "current")
                 pick.connect("clicked", lambda _b, p=path: self.background(str(p)))
                 gallery.add(pick)
+            builtin = {path.resolve() for _t, path in wallpapers.builtin(HERE)}
+            own = bool(P["wallpaper"]) and not P["flat"] and wallpaper().resolve() not in builtin
+            self.row(T("Egen bild") + ("  ✓" if own else ""), button("Välj bild …", self.choose))
             self.row("Ursprunglig bakgrund", button("Återställ", lambda: self.background("")))
             self.toggle("Enfärgad bakgrund", "flat")
             self.toggle("Låt bakgrunden färga fönstren", "tint")
@@ -174,7 +166,7 @@ class Settings(Gtk.Box):
             private = P["private_apps"]
             for app in private:
                 show = button("Visa bild", lambda a=app: self.private(a))
-                show.get_accessible().set_name("Visa bild för " + app)
+                show.get_accessible().set_name(T("Visa bild för") + " " + app)
                 self.row("Aldrig bild: " + app, show)
             note = add(self.content, label("Bilderna finns bara i arbetsminnet och raderas när sessionen låses. "
                                           "Program på listan visar bara titel.", "small"))
@@ -197,14 +189,14 @@ class Settings(Gtk.Box):
             self.toggle("Kompakta rader", "compact")
             self.row("Hemkatalog", label(str(HOME), "small", 22))
             trash = button("Öppna", lambda: self.win.page("trash"))
-            trash.get_accessible().set_name("Öppna Papperskorg")
+            trash.get_accessible().set_name(T("Öppna Papperskorg"))
             self.row("Papperskorg", trash)
             section("Sök med Super + Mellanslag")
             self.toggle("Sök efter filnamn", "index_files")
             folders = P["index_folders"]
             for folder in folders:
                 drop = button("Ta bort", lambda f=folder: self.drop_folder(f))
-                drop.get_accessible().set_name("Ta bort " + folder)
+                drop.get_accessible().set_name(T("Ta bort") + " " + folder)
                 self.row(folder, drop)
             if not folders:
                 self.row("Hela hemkatalogen", label("Standard", "small"))
@@ -224,11 +216,8 @@ class Settings(Gtk.Box):
                                           "Välj ljust eller mörkt läge under Skrivbord.", "small"))
             note.set_line_wrap(True)
             note.set_max_width_chars(46)
-            # One program per job, nothing on the side.
-            for heading, programs in PROGRAMS:
-                section(heading)
-                for name, *command in programs:
-                    app(name, *command)
+            # The programs themselves are in Program, sorted by what they are for: not listed twice.
+            self.row("Alla program, i kategorier", button("Öppna Program", lambda: self.win.page("apps")))
         elif title == "Bildskärm":
             display = self.get_display()
             for n in range(display.get_n_monitors()):
@@ -240,7 +229,7 @@ class Settings(Gtk.Box):
                 scale.append(str(percent), "Automatisk" if not percent else f"{percent} %")
             scale.set_active_id(str(P["scale"]))
             scale.connect("changed", lambda combo: self.win.app.change(scale=int(combo.get_active_id())))
-            scale.get_accessible().set_name("Skala")
+            scale.get_accessible().set_name(T("Skala"))
             self.row("Skala", scale)
             note = add(self.content, label("Automatisk räknar ut skalan från skärmens storlek. En inbyggd "
                                           "skärm får tätare bild än en fristående.", "small"))
@@ -308,7 +297,7 @@ class Settings(Gtk.Box):
         if len(P["index_folders"]) >= FOLDERS:
             message(self.win, f"Högst {FOLDERS} mappar kan väljas.")
             return
-        picker = Gtk.FileChooserDialog(title="Välj mapp för filsökning", transient_for=self.win,
+        picker = Gtk.FileChooserDialog(title=T("Välj mapp för filsökning"), transient_for=self.win,
                                        action=Gtk.FileChooserAction.SELECT_FOLDER, modal=True)
         picker.add_buttons("Avbryt", Gtk.ResponseType.CANCEL, "Välj", Gtk.ResponseType.OK)
         picker.set_current_folder(str(HOME))
@@ -335,11 +324,11 @@ class Settings(Gtk.Box):
             self.select("Skrivbord")
 
     def choose(self):
-        picker = Gtk.FileChooserDialog(title="Välj bakgrund", transient_for=self.win,
+        picker = Gtk.FileChooserDialog(title=T("Välj bakgrund"), transient_for=self.win,
                                        action=Gtk.FileChooserAction.OPEN, modal=True)
         picker.add_buttons("Avbryt", Gtk.ResponseType.CANCEL, "Välj", Gtk.ResponseType.OK)
         images = Gtk.FileFilter()
-        images.set_name("Bilder")
+        images.set_name(T("Bilder"))
         for mime in ("image/png", "image/jpeg", "image/webp"):
             images.add_mime_type(mime)
         picker.add_filter(images)

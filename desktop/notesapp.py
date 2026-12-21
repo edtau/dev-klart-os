@@ -7,7 +7,7 @@ import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 # widgets first: it selects GTK 3 before gi loads it.
-from widgets import CSS, HOME, P, add, glass, box, button, follow, label, launch, mark, message, Notice, scroll, style
+from widgets import T, CSS, HOME, P, add, glass, box, button, follow, label, launch, mark, message, Notice, scroll, style
 from gi.repository import Gtk, Gdk, GdkPixbuf, Gio, GLib, Pango
 import notes
 import palette
@@ -20,7 +20,7 @@ PICTURE_WIDTH = 520
 
 class Window(Gtk.ApplicationWindow):
     def __init__(self, app, base):
-        super().__init__(application=app, title="Anteckningar")
+        super().__init__(application=app, title=T("Anteckningar"))
         glass(self)
         self.set_default_size(1000, 660)
         self.base, self.notebook, self.section, self.page = base, None, None, None
@@ -30,7 +30,7 @@ class Window(Gtk.ApplicationWindow):
 
         bar = add(page, box(space=6, cls="bar"))
         self.books = add(bar, Gtk.ComboBoxText())
-        self.books.get_accessible().set_name("Anteckningsbok")
+        self.books.get_accessible().set_name(T("Anteckningsbok"))
         self.books_signal = self.books.connect("changed", self.book_chosen)
         tabs_scroll = Gtk.ScrolledWindow(hexpand=True)
         tabs_scroll.set_policy(Gtk.PolicyType.AUTOMATIC, Gtk.PolicyType.NEVER)
@@ -38,8 +38,8 @@ class Window(Gtk.ApplicationWindow):
         tabs_scroll.add(self.tabs)
         add(bar, tabs_scroll, True)
         add(bar, button("Nytt avsnitt · Ctrl+Skift+N", self.add_section, glyph="+"))
-        self.search = add(bar, Gtk.SearchEntry(placeholder_text="Sök i alla", width_chars=16))
-        self.search.get_accessible().set_name("Sök i alla anteckningar")
+        self.search = add(bar, Gtk.SearchEntry(placeholder_text=T("Sök i alla"), width_chars=16))
+        self.search.get_accessible().set_name(T("Sök i alla anteckningar"))
         self.search.connect("search-changed", lambda *_: self.fill_pages())
         self.search.connect("activate", self.open_first_hit)
         self.search.connect("stop-search", lambda *_: (self.search.set_text(""), self.view.grab_focus()))
@@ -57,7 +57,7 @@ class Window(Gtk.ApplicationWindow):
         editor = add(body, box(True, cls="reading"), True)
         self.heading = add(editor, Gtk.Entry(has_frame=False))
         mark(self.heading, "pagetitle")
-        self.heading.get_accessible().set_name("Sidans namn")
+        self.heading.get_accessible().set_name(T("Sidans namn"))
         # Enter is handled here, not through "activate": key bindings are skipped by some
         # input methods and virtual keyboards, the key event always arrives.
         self.heading.connect("key-press-event", self.heading_key)
@@ -69,7 +69,7 @@ class Window(Gtk.ApplicationWindow):
             getattr(self.view, f"set_{side_name}_margin")(28)
         self.view.set_top_margin(12)
         self.view.set_bottom_margin(40)
-        self.view.get_accessible().set_name("Anteckning")
+        self.view.get_accessible().set_name(T("Anteckning"))
         mark(self.view, "note")
         self.text = self.view.get_buffer()
         self.make_tags()
@@ -239,7 +239,7 @@ class Window(Gtk.ApplicationWindow):
         if query:
             entries = [(hit.page, notes.where(self.base, hit.page), hit.line) for hit in notes.search(self.base, query)]
             if not entries:
-                self.list.add(Gtk.Label(label="Inga träffar", margin=16))
+                self.list.add(Gtk.Label(label=T("Inga träffar"), margin=16))
         else:
             entries = [(page, "", "") for page in notes.pages(self.section)] if self.section else []
         for page, place, line in entries:
@@ -406,7 +406,7 @@ class Window(Gtk.ApplicationWindow):
                               ("Byt namn", lambda: (self.open(row.path), self.heading.grab_focus())),
                               ("Visa i Utforskaren", lambda: launch(self, "klart", "files", str(row.path.parent))),
                               ("Ta bort sida", lambda: self.remove(row.path, "sidan"))):
-            item = Gtk.MenuItem(label=title)
+            item = Gtk.MenuItem(label=T(title))
             item.connect("activate", lambda _i, a=action: a())
             menu.append(item)
         menu.attach_to_widget(self.list, None)
@@ -432,7 +432,7 @@ class Window(Gtk.ApplicationWindow):
                     self.section, self.page = moved, moved / self.page.name if self.page else None
                 self.refresh_lists()
         for title, action in (("Byt namn", rename), ("Ta bort avsnitt", lambda: self.remove(section, "avsnittet"))):
-            item = Gtk.MenuItem(label=title)
+            item = Gtk.MenuItem(label=T(title))
             item.connect("activate", lambda _i, a=action: a())
             menu.append(item)
         menu.attach_to_widget(self.tabs, None)

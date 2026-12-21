@@ -22,7 +22,17 @@ class DesktopPackage(TestCase):
                       for p in (ROOT / "vendor/emu/emu").rglob("*.py")} | {"usr/share/klart/vendor/emu/config.example.toml"}
             self.assertIn("usr/share/klart/vendor/emu/emu/ui/gtk.py", vendor)
             self.assertEqual(paths, {*D["CONF"], *D["THEMES"], *D["EXTRA"], *("usr/share/klart/" + name for name in D["ASSETS"]), "DEBIAN/conffiles", "DEBIAN/control", "usr/bin/klart", "usr/bin/klart-session", *vendor,
-                                 "usr/share/geany/colorschemes/klart.conf", "usr/share/geany/colorschemes/klart-mork.conf"})
+                                 "usr/share/geany/colorschemes/klart.conf", "usr/share/geany/colorschemes/klart-mork.conf",
+                                 *(D["CODIUM_THEME"] + "/" + name for name in ("package.json", "themes/dag.json", "themes/natt.json"))})
+            import json
+            manifest = json.loads((stage / D["CODIUM_THEME"] / "package.json").read_text())
+            self.assertEqual([t["label"] for t in manifest["contributes"]["themes"]], ["KLART Dag", "KLART Natt"])
+            for theme in manifest["contributes"]["themes"]:
+                data = json.loads((stage / D["CODIUM_THEME"] / theme["path"]).read_text())
+                self.assertEqual(data["name"], theme["label"])
+            control = (stage / "DEBIAN/control").read_text()
+            # VSCodium comes on the ISO, not as a dependency: an installed KLART without it must still update.
+            self.assertNotIn("codium", control)
             self.assertEqual(set((stage / "DEBIAN/conffiles").read_text().splitlines()),
                              {"/" + name for name in D["CONF"]})
             self.assertIn(f"Version: {version}\n", (stage / "DEBIAN/control").read_text())

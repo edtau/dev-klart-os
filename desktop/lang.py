@@ -1,0 +1,52 @@
+"""KLART in Swedish or English. No GTK here.
+
+The interface is written in Swedish; the Swedish text is the key. T() gives the English text
+when the language is English, and the Swedish text otherwise or when no translation exists,
+so a missing line is never blank. Texts with fields use str.format names: T("{n} objekt", n=3).
+The English lines are in en.json next to this file.
+"""
+import json
+from pathlib import Path
+
+LANGUAGES = (("sv", "Svenska"), ("en", "English"))
+HERE = Path(__file__).resolve().parent
+_EN = {}
+_state = {"lang": "sv"}
+
+
+def load(path=None):
+    """Read en.json once. A broken file leaves KLART in Swedish rather than stopping it."""
+    try:
+        data = json.loads((path or HERE / "en.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        data = {}
+    _EN.clear()
+    _EN.update({k: v for k, v in data.items() if isinstance(k, str) and isinstance(v, str) and v})
+
+
+def use(code):
+    _state["lang"] = code if code in dict(LANGUAGES) else "sv"
+    if _state["lang"] == "en" and not _EN:
+        load()
+
+
+def current():
+    return _state["lang"]
+
+
+def T(text, **fields):
+    if not isinstance(text, str):
+        return text
+    out = _EN.get(text, text) if _state["lang"] == "en" else text
+    if fields:
+        try:
+            return out.format(**fields)
+        except (KeyError, IndexError, ValueError):
+            return text.format(**fields)
+    return out
+
+
+def session_environment(code):
+    """Language variables for programs KLART starts: gettext programs follow LANGUAGE, and dates
+    and numbers keep the Swedish format of the installed locale."""
+    return {"LANGUAGE": "en_GB:en"} if code == "en" else {"LANGUAGE": "sv_SE:sv"}

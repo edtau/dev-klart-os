@@ -11,7 +11,7 @@ import threading
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 # widgets first: it selects GTK 3 before gi loads it.
-from widgets import CSS, P, add, glass, box, button, follow, label, mark, message, Notice, run_async, scroll, style
+from widgets import T, CSS, P, add, glass, box, button, follow, label, mark, message, Notice, run_async, scroll, style
 from gi.repository import Gtk, Gdk, Gio, GLib, Pango
 import ai
 import palette
@@ -23,7 +23,7 @@ PICTURES = ("image/png", "image/jpeg", "image/webp", "image/gif", "image/bmp")
 
 class Window(Gtk.ApplicationWindow):
     def __init__(self, app):
-        super().__init__(application=app, title="AI")
+        super().__init__(application=app, title=T("AI"))
         glass(self)
         self.set_default_size(760, 600)
         self.client, self.advice = ai.Ollama(), ai.recommend(ai.read_hardware())
@@ -74,14 +74,14 @@ class Window(Gtk.ApplicationWindow):
 
         compose = add(page, box(space=6, cls="bar"))
         self.attach = add(compose, button("Bifoga bild", self.choose_picture))
-        self.attach.set_tooltip_text("Ctrl + O, dra in en bild eller klistra in med Ctrl + V")
+        self.attach.set_tooltip_text(T("Ctrl + O, dra in en bild eller klistra in med Ctrl + V"))
         self.chip = add(compose, button("", lambda: self.set_picture(None)))
-        self.chip.set_tooltip_text("Ta bort bilden")
+        self.chip.set_tooltip_text(T("Ta bort bilden"))
         self.entry = Gtk.TextView(wrap_mode=Gtk.WrapMode.WORD_CHAR, accepts_tab=False)
         self.entry.set_left_margin(8)
         self.entry.set_top_margin(6)
         self.entry.set_bottom_margin(6)
-        self.entry.get_accessible().set_name("Fråga")
+        self.entry.get_accessible().set_name(T("Fråga"))
         field = Gtk.ScrolledWindow(min_content_height=44, max_content_height=140, propagate_natural_height=True)
         field.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
         field.add(self.entry)
@@ -96,7 +96,7 @@ class Window(Gtk.ApplicationWindow):
         # are told where they are used.
         self.status = Notice(page, "Startar lokal AI …", limit=70)
         if ai.live_session():
-            self.status.set_tooltip_text("I livesystemet hamnar modeller i arbetsminnet och försvinner vid omstart.")
+            self.status.set_tooltip_text(T("I livesystemet hamnar modeller i arbetsminnet och försvinner vid omstart."))
 
         targets = [Gtk.TargetEntry.new("text/uri-list", 0, 0)]
         self.drag_dest_set(Gtk.DestDefaults.ALL, targets, Gdk.DragAction.COPY)
@@ -167,12 +167,17 @@ class Window(Gtk.ApplicationWindow):
         self.check_model()
 
     def failed(self, err):
-        self.status.set_text("")  # Said once, in the bar above the field.
-        self.offer_text.set_text(f"Lokal AI kunde inte starta: {err}")
+        """Said once: on the guide while it is shown, otherwise in the bar above the field."""
+        text = T("Lokal AI kunde inte starta: {err}", err=err)
+        self.status.set_text("")
+        self.update_guide(text)
         self.fetch.hide()
         self.progress.hide()
-        self.offer.show()
-        self.update_guide(f"Lokal AI kunde inte starta: {err}")
+        if self.pages.get_visible_child_name() == "guide":
+            self.offer.hide()
+        else:
+            self.offer_text.set_text(text)
+            self.offer.show()
 
     def switch(self, mode):
         self.mode = mode
@@ -345,9 +350,9 @@ class Window(Gtk.ApplicationWindow):
             self.chip.set_label(Path(path).name + "  ×")
 
     def choose_picture(self):
-        picker = Gtk.FileChooserNative(title="Välj bild", transient_for=self, action=Gtk.FileChooserAction.OPEN)
+        picker = Gtk.FileChooserNative(title=T("Välj bild"), transient_for=self, action=Gtk.FileChooserAction.OPEN)
         images = Gtk.FileFilter()
-        images.set_name("Bilder")
+        images.set_name(T("Bilder"))
         for mime in PICTURES:
             images.add_mime_type(mime)
         picker.add_filter(images)

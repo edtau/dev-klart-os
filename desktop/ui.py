@@ -17,9 +17,10 @@ import daylight
 import palette
 import wayfire
 import display
+import lang
 import switcher  # noqa: F401  Tests read switcher constants through ui.switcher.
 from switcher import Switcher
-from model import geany_settings, retire_desktop, seed, write_gtk_settings, write_ini
+from model import codium_settings, geany_settings, retire_desktop, seed, write_gtk_settings, write_ini
 from widgets import CSS, HERE, HOME, P, PREFS, mark, message, run_async, style, wallpaper, wallpaper_tint
 
 
@@ -127,6 +128,9 @@ class Session(Gtk.Application):
         if self.desktop and updates.keys() & {"warm", "warm_k", "light_from", "dark_from"}:
             self.reading_light()
         style()
+        if "language" in updates:
+            lang.use(P["language"])
+            GLib.idle_add(self.rebuild_windows)
         if updates.keys() & {"dark", "app_theme", "tint", "wallpaper", "flat", "glass"}:
             self.theme_programs()
         if "scale" in updates:
@@ -157,6 +161,8 @@ class Session(Gtk.Application):
             config = Path(GLib.get_user_config_dir())
             write_gtk_settings(P, config / "gtk-3.0/settings.ini")
             write_ini(config / "geany/geany.conf", lambda text: geany_settings(P, text))
+            # VSCodium follows light and dark; a settings file KLART cannot read stays as it is.
+            write_ini(config / "VSCodium/User/settings.json", lambda text: codium_settings(P, text) or text)
             # Title bars and menus: Labwc reads ~/.config/labwc before /etc/xdg/labwc.
             write_ini(config / "labwc/themerc-override", lambda _old: daylight.labwc_theme(P["dark"], wallpaper_tint()))
             # GTK 4 and libadwaita programs (the game library): KLART's colours, never over the
@@ -208,6 +214,25 @@ class Session(Gtk.Application):
             for call in display.commands(display.parse_wlr_randr(listed.stdout), P["scale"]):
                 subprocess.run(call, capture_output=True, timeout=5)
         run_async(work, lambda _done: None, lambda _err: None)
+
+    def rebuild_windows(self):
+        """A new language: every Utforskaren window opens again with the same tabs, in it."""
+        from explorer import Explorer
+        for old in [w for w in self.get_windows() if isinstance(w, Explorer)]:
+            pages = [(page.kind, getattr(getattr(page, "history", None), "path", HOME))
+                     for page in old.tabs.get_children()]
+            current = old.tabs.get_current_page()
+            width, height = old.get_size()
+            new = Explorer(self)
+            new.resize(width, height)
+            for kind, path in pages:
+                new.page(kind, path)
+            new.tabs.set_current_page(current)
+            new.show_all()
+            new.present()
+            old.destroy()
+            self.remember(new)
+        return False
 
     def remember(self, win):
         self.last = win

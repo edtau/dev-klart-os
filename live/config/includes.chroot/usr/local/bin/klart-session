@@ -4,6 +4,10 @@
 state="${XDG_STATE_HOME:-$HOME/.local/state}/klart"
 config="${XDG_CONFIG_HOME:-$HOME/.config}/klart"
 mkdir -p "$state" "$config"
+# Svenska eller English (Inställningar → Skrivbord): programs that use gettext follow LANGUAGE.
+if grep -q '"language": "en"' "$config/preferences.json" 2>/dev/null; then
+    export LANGUAGE=en_GB:en
+fi
 if [ "${KLART_COMPOSITOR:-}" != labwc ] && [ ! -e "$config/labwc" ] && command -v wayfire >/dev/null; then
     python3 /usr/share/klart/wayfire.py --write "$config/wayfire.ini" || true
     # Glass drawn by the processor ("klart glas"): slow, for computers without a graphics driver.

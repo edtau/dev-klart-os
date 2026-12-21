@@ -107,3 +107,10 @@ headerbar:backdrop { border-bottom-color: alpha(@line, 0.6); }
 .guide-name { font-weight: 600; color: @ink; }
 button.guide-row { padding: 10px 14px; border: 1px solid @line; border-radius: 6px; background: @paper; }
 button.guide-row.current { border-color: @accent; background: @sel; }
+
+/* Program: one list with a quiet heading per category; the store is the last rows. */
+list.programs row { border-bottom: 1px solid alpha(@line, 0.6); }
+list.programs label.program-name { font-weight: 500; }
+list.programs label.section { margin-bottom: 2px; }
+list.programs button { padding: 4px 12px; border-radius: 4px; }
+.side button label.small { color: @muted; }

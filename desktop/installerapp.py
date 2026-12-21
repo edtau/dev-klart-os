@@ -11,7 +11,7 @@ import threading
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 # widgets first: it selects GTK 3 before gi loads it.
-from widgets import CSS, add, box, button, label, mark, message, style
+from widgets import T, CSS, add, box, button, label, mark, message, style
 from gi.repository import Gtk, Gdk, Gio, GLib
 import installer
 
@@ -41,7 +41,7 @@ def live_device():
 
 class Window(Gtk.ApplicationWindow):
     def __init__(self, app):
-        super().__init__(application=app, title="Installera KLART OS")
+        super().__init__(application=app, title=T("Installera KLART OS"))
         self.set_default_size(720, 560)
         self.disk, self.disks, self.installing = None, [], False
         page = box(True)

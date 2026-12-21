@@ -307,3 +307,13 @@ Provet på en HP Pavilion med 13-tums skärm visade för liten text, en kolumn s
 - [ ] Prova på HP:n att klockan blir rätt och att Firefox öppnar HTTPS-sidor.
 - [x] Alt + Tab: raden stannar så länge Alt hålls nere och fönstret byts när Alt släpps, som i Windows. Esc behåller fönstret, piltangenter flyttar. Ett snabbt tryck byter direkt.
 - [ ] Secure Boot (shim) och kryptering.
+
+## Alfa 17 · Programbutik, VSCodium och engelska
+
+- [x] Program i Utforskaren: kategorier efter .desktop-filernas Categories, rubrik per kategori, sökning på svenska och engelska, Foot-hjälparna dolda. `tests/test_catalog.py`.
+- [x] Butik i samma lista: 13 program från Debian 13 main, ett per uppgift. apt körs i Foot med `--no-remove` och frågar själv innan. Namnen går som argument, aldrig in i skriptet. `tests/test_catalog.py`.
+- [x] VSCodium ersätter Geany: officiella paketet med fast SHA-256 i `packaging/VSCODIUM`, temat KLART Dag/Natt som inbyggt tillägg, inställningar som följer ljust och mörkt utan att röra egna val. Geany får inte finnas i ISO:n. `tests/test_programs.py`.
+- [x] Engelska: `desktop/lang.py` och `desktop/en.json`, valet Språk · Language under Skrivbord, fönstren byggs om med samma flikar. Alla fasta texter i Utforskaren, Program, Papperskorg och Inställningar har engelsk text. `tests/test_lang.py`, `tests/gui_probe.py`.
+- [x] Finputs: AI-fönstret säger ett startfel en gång, Inställningar → Program listar inte programmen en gång till, ingen dubbel förhandsvisning av bakgrunden.
+- [ ] Prova butiken, VSCodium och engelska på HP:n.
+

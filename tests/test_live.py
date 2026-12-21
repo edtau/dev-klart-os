@@ -84,7 +84,9 @@ class Desktop(TestCase):
     def test_dependencies(self):
         packages = set((LIVE / "package-lists/klart.list.chroot").read_text().split())
         self.assertTrue({"labwc", "foot", "live-config-systemd", "fuzzel", "python3-gi", "udisks2",
-                         "geany", "mypaint", "pencil2d", "pitivi"} <= packages)
+                         "mypaint", "pencil2d", "pitivi"} <= packages)
+        self.assertNotIn("geany", packages)  # VSCodium is KLART's code editor (scripts/codium-deb).
+        self.assertIn("codium-deb", (ROOT / "scripts/build").read_text())
         self.assertNotIn("zim", packages)
         self.assertFalse({"thunar", "mousepad"} & packages)
 
