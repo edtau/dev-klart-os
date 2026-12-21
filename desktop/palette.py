@@ -79,13 +79,16 @@ def hex8(color, alpha="ff"):
     return color.lstrip("#") + alpha
 
 
-def fuzzel_args(dark, prompt, placeholder=""):
-    """Search and menus: the workspace's colours and type, square, quiet, no icons."""
-    c = colors(dark)
+def fuzzel_args(dark, prompt, placeholder="", tint=None):
+    """Search and menus (KLART LUFT): the workspace's colours, tinted by the wallpaper like the
+    windows, a surface that lets a little of the desktop through, small corners, airy rows, no
+    icons. The text stays fully opaque."""
+    c = tinted(dark, tint)
     args = [
         "--font", f"{SANS}:size=12",
+        "--line-height", "28",
         "--prompt", prompt,
-        "--background-color", hex8(c["paper"]),
+        "--background-color", hex8(c["paper"], "f0"),
         "--text-color", hex8(c["ink"]),
         "--prompt-color", hex8(c["muted"]),
         "--input-color", hex8(c["ink"]),
@@ -95,7 +98,7 @@ def fuzzel_args(dark, prompt, placeholder=""):
         "--selection-match-color", hex8(c["accent"]),
         "--border-color", hex8(c["line"]),
         "--border-width", "1",
-        "--border-radius", "0",
+        "--border-radius", "8",
         "--width", "52",
         "--lines", "12",
         "--horizontal-pad", "24",

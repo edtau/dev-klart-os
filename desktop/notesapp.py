@@ -7,7 +7,7 @@ import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 # widgets first: it selects GTK 3 before gi loads it.
-from widgets import CSS, HOME, P, add, box, button, follow, label, launch, mark, message, scroll, style
+from widgets import CSS, HOME, P, add, box, button, follow, label, launch, mark, message, Notice, scroll, style
 from gi.repository import Gtk, Gdk, GdkPixbuf, Gio, GLib, Pango
 import notes
 import palette
@@ -78,9 +78,8 @@ class Window(Gtk.ApplicationWindow):
         self.view.connect("button-release-event", self.click)
         self.editor_scroll = add(editor, scroll(self.view, Gtk.PolicyType.NEVER), True)
 
-        status = add(page, box(space=12, cls="status"))
-        self.status = add(status, label("", limit=60), True)
-        add(status, label("Ctrl+N ny sida · Ctrl+F sök · Ctrl+L bockruta", "small"))
+        # Only messages: where the page is shows in the lists, the shortcuts on the Välkommen page.
+        self.status = Notice(page)
 
         self.connect("key-press-event", self.window_key)
         self.connect("delete-event", lambda *_: (self.flush(), False)[1])
@@ -346,7 +345,7 @@ class Window(Gtk.ApplicationWindow):
             return
         count = notes.words(self.contents())
         self.meta.set_text(f"{state}  ·  {count} ord")
-        self.status.set_text(notes.where(self.base, self.page))
+        self.status.set_text("")
 
     def remove(self, path, what):
         if not message(self, f"Flytta {what} ”{path.stem if path.is_file() else path.name}” till papperskorgen?", True):

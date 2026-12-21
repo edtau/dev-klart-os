@@ -11,7 +11,7 @@ import threading
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 # widgets first: it selects GTK 3 before gi loads it.
-from widgets import CSS, P, add, box, button, follow, label, message, run_async, scroll, style
+from widgets import CSS, P, add, box, button, follow, label, message, Notice, run_async, scroll, style
 from gi.repository import Gtk, Gdk, Gio, GLib, Pango
 import ai
 import palette
@@ -82,11 +82,13 @@ class Window(Gtk.ApplicationWindow):
         add(compose, field, True)
         self.entry.connect("key-press-event", self.key)
         self.send_button = add(compose, button("Skicka", self.send))
+        keys = "Enter skickar · Skift + Enter ny rad · Esc stoppar"
+        self.entry.set_tooltip_text(keys)
+        self.send_button.set_tooltip_text(keys)
 
-        status = add(page, box(space=12, cls="status"))
-        self.status = add(status, label("Startar lokal AI …", limit=70), True)
-        hint = "Enter skickar · Skift + Enter ny rad · Esc stoppar"
-        add(status, label(hint, "small"))
+        # Only messages and progress. Where the AI runs is said once, beside the model; the keys
+        # are told where they are used.
+        self.status = Notice(page, "Startar lokal AI …", limit=70)
         if ai.live_session():
             self.status.set_tooltip_text("I livesystemet hamnar modeller i arbetsminnet och försvinner vid omstart.")
 
@@ -117,7 +119,7 @@ class Window(Gtk.ApplicationWindow):
 
     def started(self, version):
         self.ready = True
-        self.status.set_text("Lokalt på den här datorn" + (" · livesystem" if ai.live_session() else ""))
+        self.status.set_text("")
         self.check_model()
 
     def failed(self, err):
@@ -132,7 +134,8 @@ class Window(Gtk.ApplicationWindow):
         self.tabs[mode].set_active(True)
         self.attach.set_visible(mode == "bild")
         self.set_picture(self.picture if mode == "bild" else None)
-        self.model_label.set_text(self.model())
+        where = "Lokalt" + (" · livesystem" if ai.live_session() else "")
+        self.model_label.set_text(f"{where} · {self.model()}")
         self.render()
         if self.ready:
             self.check_model()
@@ -258,7 +261,7 @@ class Window(Gtk.ApplicationWindow):
         self.send_button.set_label("Skicka")
         if answer:
             self.turns[mode].append({"role": "assistant", "content": answer})
-            self.status.set_text("Lokalt på den här datorn")
+            self.status.set_text("")
             if TRANSCRIPT:
                 with open(TRANSCRIPT, "a", encoding="utf-8") as out:
                     out.write(f"{mode}\t{answer!r}\n")

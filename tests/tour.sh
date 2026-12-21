@@ -67,6 +67,7 @@ program 5 43-pencil2d pencil2d
 program 9 44-pitivi pitivi
 python3 -B -c 'from gi.repository import Gio; from pathlib import Path; Gio.File.new_for_path(str(Path.home() / "Projekt/Planering.txt")).trash(None)'
 program 2.5 45-papperskorg klart trash
+program 3 46-ai klart ai
 emu gtk > "$out/emu.log" 2>&1 &
 for _ in $(seq 40); do wlrctl toplevel find app_id:se.edtau.Emu 2>/dev/null && break; sleep 0.5; done
 photo 50-spel 2

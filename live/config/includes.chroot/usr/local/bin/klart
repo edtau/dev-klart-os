@@ -51,7 +51,15 @@ def look(title, placeholder=""):
     try:
         sys.path.insert(0, "/usr/share/klart")
         import palette
-        return palette.fuzzel_args(preferences()["dark"], title + "   ", placeholder)
+        values = preferences()
+        tint = None
+        if values.get("tint", True):
+            try:
+                cache = Path(os.environ.get("XDG_CACHE_HOME") or Path.home() / ".cache")
+                tint = (cache / "klart/tint").read_text().strip() or None
+            except OSError:
+                tint = None
+        return palette.fuzzel_args(values["dark"], title + "   ", placeholder, tint)
     except (ImportError, OSError, KeyError, ValueError):
         return ["--prompt", title + "   "]
 

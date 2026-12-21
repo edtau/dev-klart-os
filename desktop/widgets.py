@@ -24,13 +24,26 @@ CSS = Gtk.CssProvider()
 
 
 _TINT = {}
+TINT_FILE = Path(GLib.get_user_cache_dir()) / "klart/tint"
 
 
 def wallpaper_tint():
     """Average colour of the wallpaper, or None when the setting is off. Read once per picture."""
     if not P["tint"]:
+        _TINT.clear()
+        try:
+            TINT_FILE.unlink()
+        except OSError:
+            pass
         return None
     if P["flat"]:
+        _TINT.clear()
+        _TINT[("flat",)] = palette.FLAT
+        try:
+            TINT_FILE.parent.mkdir(parents=True, exist_ok=True)
+            TINT_FILE.write_text(palette.FLAT)
+        except OSError:
+            pass
         return palette.FLAT
     path = wallpaper()
     try:
@@ -46,12 +59,40 @@ def wallpaper_tint():
             _TINT[key] = palette.average(rows, n)
         except GLib.Error:
             _TINT[key] = None
+        # Search (fuzzel, started by the klart command) reads the same hint from here.
+        try:
+            TINT_FILE.parent.mkdir(parents=True, exist_ok=True)
+            TINT_FILE.write_text(_TINT[key] or "")
+        except OSError:
+            pass
     return _TINT[key]
 
 
 def colors():
     """The palette in use: light or dark, coloured a little by the wallpaper (KLART LUFT)."""
     return palette.tinted(P["dark"], wallpaper_tint())
+
+
+class Notice:
+    """KLART LUFT: no status bar. A quiet line at the bottom that is there only while it has
+    something to say: a message, progress or an error. An empty text hides it."""
+
+    def __init__(self, parent, text="", limit=60):
+        self.bar = add(parent, box(space=12, cls="status"))
+        self.label = add(self.bar, label(text, limit=limit), True)
+        self.bar.set_no_show_all(True)
+        self.label.show()
+        self.bar.set_visible(bool(text))
+
+    def set_text(self, text):
+        self.label.set_text(text)
+        self.bar.set_visible(bool(text))
+
+    def get_text(self):
+        return self.label.get_text()
+
+    def set_tooltip_text(self, text):
+        self.label.set_tooltip_text(text)
 
 
 def style():

@@ -38,14 +38,19 @@ class Palette(unittest.TestCase):
         light = palette.fuzzel_args(False, "Sök   ", "Program, filer och inställningar")
         dark = palette.fuzzel_args(True, "Sök   ")
         options = dict(zip(light[::2], light[1::2]))
-        self.assertEqual(options["--background-color"], "ffffffff")
+        # KLART LUFT: a surface that lets a little of the desktop through; text fully opaque.
+        self.assertEqual(options["--background-color"], "fffffff0")
+        self.assertEqual(options["--text-color"], palette.LIGHT["ink"][1:] + "ff")
         self.assertEqual(options["--selection-color"], palette.LIGHT["sel"][1:] + "ff")
         self.assertEqual(options["--font"], "Inter:size=12")
-        self.assertEqual(options["--border-radius"], "0")
+        self.assertEqual(options["--border-radius"], "8")
+        self.assertEqual(options["--line-height"], "28")
         self.assertIn("--no-icons", light)
         self.assertIn("--placeholder", light)
         self.assertNotIn("--placeholder", dark)
-        self.assertIn(palette.DARK["paper"][1:] + "ff", dark)
+        self.assertIn(palette.DARK["paper"][1:] + "f0", dark)
+        sunset = dict(zip(*[iter(palette.fuzzel_args(False, "Sök   ", tint="#e8794a"))] * 2))
+        self.assertEqual(sunset["--background-color"], palette.tinted(False, "#e8794a")["paper"][1:] + "f0")
 
     def test_lock_screen_and_terminal_are_dark_and_quiet(self):
         lock = palette.swaylock_args()
