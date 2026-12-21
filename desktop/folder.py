@@ -428,6 +428,8 @@ class Folder(Gtk.Box):
                               ("videos", "VIDEOS"), ("downloads", "DOWNLOAD"), ("desktop", "DESKTOP")):
                 found = GLib.get_user_special_dir(getattr(GLib.UserDirectory, "DIRECTORY_" + key))
                 special[role] = Path(found) if found and Path(found) != HOME else None
+        # Detached while it changes: the tile row must not see rows vanish under its cursor.
+        self.system.set_model(None)
         self.tiles.clear()
         chosen = []
         if self.history.path == HOME:
@@ -440,6 +442,7 @@ class Folder(Gtk.Box):
         chosen.sort()
         for _order, name, role in chosen:
             self.tiles.append([name, name, self.pictures.tile(role, dark)])
+        self.system.set_model(self.tiles)
         self.system_names = {name for _o, name, _r in chosen}
         self.show_tiles()
 

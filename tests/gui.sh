@@ -94,5 +94,23 @@ middle = (width // 4, height // 3, 3 * width // 4, 2 * height // 3)
 assert diff("innan", "vaxlare", middle) > .2, "no switcher while Alt is held"
 print("PASS windows keep their size, quick Alt + Tab and Super + 1 and 2")
 PY
-if grep -E 'Traceback|CRITICAL|Error:' evidence/session.log; then exit 1; fi
+# As the VM does it: a new tab, Ctrl + L, "..", Enter. Utforskaren must still be there.
+wtype -M logo -k 1 -m logo
+sleep 1
+state se.klart.Workspace active
+wtype -M ctrl -k t -m ctrl
+sleep .6
+wtype -M ctrl -k l -m ctrl
+sleep .3
+wtype -- ..
+wtype -k Return
+sleep 2
+state se.klart.Workspace shown
+wtype -M ctrl -k Tab -m ctrl
+sleep .5
+wtype -M ctrl -M shift -k Tab -m shift -m ctrl
+sleep .5
+state se.klart.Workspace shown
+echo "PASS new tab, Ctrl + L, .., Enter and Ctrl + Tab with real keys"
+if grep -E 'Traceback|CRITICAL|Error:|Segmentation|Fatal' evidence/session.log; then exit 1; fi
 touch evidence/done

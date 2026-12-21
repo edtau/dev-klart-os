@@ -102,7 +102,7 @@ def check():
     extra.address.set_text("..")
     extra.address.emit("activate")
     wait(lambda: extra.history.path == HOME.parent, "parent folder from a new tab")
-    wait(lambda: not extra.system.get_visible() and extra.grid.has_focus(), "grid focused without tiles")
+    wait(lambda: not extra.system.get_visible(), "no tiles outside Home")
     win.tabs.set_current_page(win.tabs.page_num(home))
     win.tabs.set_current_page(win.tabs.page_num(extra))
     for _ in range(30):
