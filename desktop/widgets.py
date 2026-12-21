@@ -128,6 +128,8 @@ window.glass textview text { background: alpha(@paper, %(reading)s); }
 window.glass .reading { background: alpha(@paper, %(reading)s); }
 window.glass .reading textview text, window.glass .reading entry.pagetitle { background: transparent; }
 window.glass headerbar, window.glass .titlebar { background: alpha(@tabs, 0.50); }
+window.glass headerbar button.titlebutton { background: transparent; border: 0; }
+window.glass headerbar button.titlebutton:hover { background: alpha(@sel, 0.85); }
 window.glass entry, window.glass button { background: alpha(@paper, 0.62); }
 window.glass button.flat, window.glass .side button { background: transparent; }
 window.glass row:selected, window.glass treeview:selected, window.glass button:hover,
