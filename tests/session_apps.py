@@ -4,6 +4,7 @@ import os
 from pathlib import Path
 import subprocess as sp
 import tempfile
+import re
 import time
 from PIL import Image, ImageChops
 
@@ -107,7 +108,9 @@ def looks():
     sp.run(["klart", "warm", "auto"], check=True, timeout=10)
     sp.run(["klart", "appearance", "light"], check=True, timeout=10)
     time.sleep(1.5)
-    assert "#ffffff" in (config / "labwc/themerc-override").read_text()
+    # Light again: the menus are near white (the wallpaper may tint them a little).
+    menu = re.search(r"menu.items.bg.color: #(..)(..)(..)", (config / "labwc/themerc-override").read_text())
+    assert menu and min(int(c, 16) for c in menu.groups()) >= 0xf0, menu
     close("Anteckningar")
     print("PASS dark and light from search reach Anteckningar, GTK settings and Labwc; reading light set", flush=True)
 
