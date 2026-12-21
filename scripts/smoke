@@ -231,12 +231,18 @@ def tour(channel, target):
 
     # The guest has no graphics driver: "klart glas" lets Wayfire draw the glass with the
     # processor, as it would with a real graphics card. Screen 1 restarts with Wayfire.
+    # Wayfire can only take the screen while screen 1 is shown: back there at once.
     send("ctrl-alt-f2", 4)
-    type_text("klart glas", where="console")
     type_text("export WAYLAND_DISPLAY=wayland-1 XDG_CURRENT_DESKTOP=wayfire XDG_SESSION_TYPE=wayland",
               where="console")
-    send("ctrl-alt-f1", 30)
+    type_text("klart glas", enter=False, where="console")
+    send("ret", .2)
+    send("ctrl-alt-f1", 40)
     shot("00-skrivbord", 1)
+    send("ctrl-alt-f2", 2)
+    type_text("clear ; pgrep -a wayfire ; pgrep -a labwc ; ls /run/user/1000", where="console")
+    shot("01-fonsterhanterare", 1)
+    send("ctrl-alt-f1", 3)
     send("meta_l-t", 3)
     type_text("lscpu")  # Text behind every window, for the glass to hide.
     # Why Settings ends the session under Wayfire: its log and settings file before and after.
