@@ -28,6 +28,11 @@ jobs:
         with:
           persist-credentials: false
       - run: make test desktop-deb
+      - name: Every program in the store exists in Debian 13 main
+        if: matrix.build == 14
+        run: |
+          packages=$(python3 -c 'import sys; sys.path.insert(0, "desktop"); import catalog; print(" ".join(p for o in catalog.STORE for p in o.packages))')
+          docker run --rm debian:trixie bash -euc "apt-get update -qq && apt-cache show --no-all-versions $packages | grep -c '^Package:'"
       - name: Check out build ${{ matrix.build }} desktop sources
         uses: actions/checkout@v4
         with:
