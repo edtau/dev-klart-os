@@ -22,3 +22,15 @@ Pin-Priority: -1
 Package: pocketsphinx-en-us
 Pin: release *
 Pin-Priority: -1
+
+# Browsing Windows (SMB) printers in the printer settings pulls in Samba's libraries (30 MiB);
+# printers on the network are found over IPP. check-iso fails if it comes back.
+Package: python3-smbc
+Pin: release *
+Pin-Priority: -1
+
+# mpv recommends yt-dlp for web video; Debian's copy goes stale as the sites change (16 MiB with
+# aria2). check-iso fails if it comes back.
+Package: yt-dlp
+Pin: release *
+Pin-Priority: -1

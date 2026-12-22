@@ -34,7 +34,7 @@ jobs:
           size=$(stat -c %s "$iso")
           echo "ISO_SIZE $size bytes ($((size / 1000000)) MB)"
           if (( size < 2147483648 )); then echo "ISO_FITS one file"; else echo "ISO_FITS no, $(( (size - 2147483648) / 1000000 )) MB over"; fi
-          for p in python3-scipy python3-munkres python3-fonttools python3-matplotlib pitivi g++ gcc-14 pocketsphinx-en-us; do
+          for p in python3-scipy python3-munkres python3-fonttools python3-matplotlib pitivi g++ gcc-14 pocketsphinx-en-us python3-smbc samba-libs yt-dlp mpv system-config-printer; do
             if grep -Fxq "Package: $p" dist/packages.status; then echo "PKG $p yes"; else echo "PKG $p no"; fi
           done
           awk '/^Package:/{p=$2} /^Installed-Size:/{s+=$2} END{print "INSTALLED_MIB", int(s/1024)}' dist/packages.status
