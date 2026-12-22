@@ -41,7 +41,7 @@ class Files(unittest.TestCase):
         for expected in ("/c/zathura/klart-colors", "/c/zathura/zathurarc", "/c/keepassxc/keepassxc.ini",
                          "/c/audacity/audacity.cfg", "/c/obs-studio/global.ini", "/d/krita/color-schemes/KLART.colors",
                          "/c/kritarc", "/c/GIMP/3.0/gimprc", "/c/blender/4.3/scripts/startup/klart_theme.py",
-                         "/c/godot/editor_settings-4.8.tres"):
+                         "/c/godot/editor_settings-4.8.tres", "/c/pitivi/pitivi.conf"):
             self.assertIn(expected, paths)
         for _path, make in every:
             self.assertIsInstance(make(""), str)
@@ -78,6 +78,16 @@ class Choices(unittest.TestCase):
         self.assertEqual(dark, '(icon-theme "Symbolic")\n(theme "Default")\n(theme-color-scheme dark)\n')
         own = '(theme "Compact")\n(theme-color-scheme gray)\n'
         self.assertEqual(st.gimprc(own, False), own)
+
+    def test_pitivi_follows_light_and_dark(self):
+        conf = ("[effect-library]\nfavourite-effects = \n\t\n\n[user-interface]\nprefs-dialog-width = 600\n"
+                "use-dark-theme = True\n\n[viewer]\ndocked = True\n")
+        light = st.pitivi(conf, False)
+        self.assertIn("use-dark-theme=False\n", light)
+        self.assertNotIn("use-dark-theme = True", light)
+        self.assertIn("favourite-effects = \n\t\n", light)
+        self.assertIn("[viewer]\ndocked = True\n", light)
+        self.assertEqual(st.pitivi("", True), "[user-interface]\nuse-dark-theme=True\n")
 
     def test_godot_editor_in_klart_colours_light_or_dark(self):
         light = st.godot("", False)
