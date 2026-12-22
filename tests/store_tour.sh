@@ -38,7 +38,7 @@ program 8 74-inkscape inkscape
 program 12 75-krita krita --nosplash
 program 10 76-blender blender
 program 6 77-audacity audacity
-program 8 78-obs obs
+program 8 78-obs env QT_QPA_PLATFORMTHEME=qt6ct obs  # As KLART starts it (model.app_environment).
 program 3 79-xarchiver xarchiver
 # Godot 4: a small project, opened in the editor (OpenGL, since there is no GPU here).
 mkdir -p "$HOME/Spel/prov"

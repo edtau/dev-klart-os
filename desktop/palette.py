@@ -220,6 +220,24 @@ def _gtk4_names(c, dark):
     }
 
 
+def gtk4_plain(c, dark):
+    """GTK 4 programs without libadwaita (Ljud, pavucontrol) use GTK's own theme: its named colours
+    in KLART's values, KLART's tab line and square corners."""
+    accent = c["mark"] if dark else c["accent"]
+    names = {"accent_color": c["mark"], "accent_bg_color": accent, "accent_fg_color": c["paper"],
+             "window_bg_color": c["panel"], "window_fg_color": c["ink"], "view_bg_color": c["paper"],
+             "view_fg_color": c["ink"], "headerbar_bg_color": c["tabs"], "headerbar_fg_color": c["ink"],
+             "popover_bg_color": c["paper"], "popover_fg_color": c["ink"], "dialog_bg_color": c["panel"],
+             "card_bg_color": c["paper"], "borders": c["line"], "theme_selected_bg_color": c["sel"],
+             "theme_selected_fg_color": c["ink"]}
+    return "\n".join([*(f"@define-color {name} {value};" for name, value in names.items()),
+                      f"notebook > header > tabs > tab:checked {{ box-shadow: inset 0 -2px {c['mark']}; color: {c['ink']}; }}",
+                      f"scale > trough > highlight, progressbar > trough > progress {{ background-color: {accent}; }}",
+                      f"checkbutton check:checked, switch:checked {{ background-color: {accent}; }}",
+                      "button, entry, spinbutton, dropdown > button, combobox > box > button, popover > contents, "
+                      "notebook > header > tabs > tab, list, listview, frame { border-radius: 0; }"])
+
+
 def _rgba(color, alpha):
     r, g, b = _rgb(color)
     return f"rgba({r}, {g}, {b}, {alpha:.2f})"
@@ -272,6 +290,7 @@ def gtk4_css(dark, tint=None, glass=False):
         "color: var(--klart-ink); }",
         "row:selected:hover { background-color: var(--klart-sel); }",
         "* { font-family: Inter, sans-serif; }",
+        gtk4_plain(tinted(dark, tint), dark),
         emu_css(dark, tint, glass),
         "",
     ])

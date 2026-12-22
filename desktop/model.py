@@ -146,13 +146,18 @@ def shelf_title(name, index, show_titles):
     return title or f"Fönster {index + 1}"
 
 
+QT6 = ("obs",)  # Qt 6 programs from the store.
+
+
 def app_environment(command, prefs):
     """Only opt known GTK 3 clients in, leaving other toolkits alone."""
     if not prefs["app_theme"] or not isinstance(command, str):
         return {}
     app = Path(command).name
+    if app in QT6:  # Qt 6: KLART's palette through qt6ct, by its own name.
+        return {"QT_QPA_PLATFORMTHEME": "qt6ct"}
     office = app in ("libreoffice", "soffice", "swriter", "scalc")
-    if not office and app not in ("geany", "mypaint", "pitivi", "scratch", "pavucontrol",
+    if not office and app not in ("geany", "mypaint", "pitivi", "scratch",
                                   "nm-connection-editor", "wdisplays", "ristretto", "blueman-manager", "system-config-printer",
                                   # GTK 3 programs from the store (Program → Hämta fler).
                                   "thunderbird", "inkscape", "audacity", "xarchiver", "gimp"):
