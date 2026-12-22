@@ -8,7 +8,7 @@ import os
 import shutil
 
 # widgets first: it selects GTK 3 before gi loads it.
-from widgets import T, add, box, button, label, launch_context, mark, message, scroll, session_links
+from widgets import T, add, box, button, label, launch_context, mark, message, scroll, side_panel
 from gi.repository import Gtk, Gio, GLib, Pango
 import catalog
 import lang
@@ -42,8 +42,7 @@ class Programs(Gtk.Box):
         self.picker.set_no_show_all(True)
         body = add(self, box(), True)
         side = box(True, cls="side")
-        self.sidebar = add(body, scroll(side))
-        self.sidebar.set_min_content_width(168)
+        self.sidebar = add(body, side_panel(side, 168))
         self.links, self.numbers = {}, {}
         # Hem first, as in every side panel of Utforskaren: one click back to the files.
         self.home = add(side, button("Hem", win.home, side=True, icon="home"))
@@ -65,7 +64,6 @@ class Programs(Gtk.Box):
                 line.show_all()
                 link.set_no_show_all(True)
             self.picker.append(key, title)
-        session_links(side)
         self.picker.connect("changed", lambda c: c.get_active_id() and self.pick(c.get_active_id()))
         self.list = Gtk.ListBox(selection_mode=Gtk.SelectionMode.SINGLE)
         self.list.get_style_context().add_class("programs")

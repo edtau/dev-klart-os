@@ -4,7 +4,7 @@ from pathlib import Path
 import shutil
 
 # widgets first: it selects GTK 3 before gi loads it.
-from widgets import T, HERE, HOME, P, add, box, button, label, launch, mark, message, scroll, session_links, wallpaper
+from widgets import T, HERE, HOME, P, add, box, button, label, launch, mark, message, scroll, side_panel, wallpaper
 from gi.repository import Gtk, GLib, GdkPixbuf, Pango
 import aisettings
 import daylight
@@ -24,15 +24,13 @@ class Settings(Gtk.Box):
         self.sections.get_accessible().set_name(T("Inställningskategori"))
         body = add(self, box(), True)
         side = box(True, cls="side")
-        sidebar = self.sidebar = add(body, scroll(side))
-        sidebar.set_min_content_width(152)
+        self.sidebar = add(body, side_panel(side, 152))
         add(side, button("Hem", win.home, side=True, icon="home"))
         add(side, Gtk.Separator())
         self.links = {}
         for title in ("Skrivbord", "Fönster", "Filer", "Program", "AI", "Bildskärm", "Ljud", "Nätverk", "System"):
             self.sections.append(title, T(title))
             self.links[title] = add(side, button(title, lambda name=title: self.select(name), side=True))
-        session_links(side)
         self.sections.connect("changed", self.pick)
         self.connect("size-allocate", self.layout_controls)
         self.content = box(True, space=7)

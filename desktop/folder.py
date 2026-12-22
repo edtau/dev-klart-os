@@ -5,7 +5,7 @@ import os
 from pathlib import Path
 
 # widgets first: it selects GTK 3 before gi loads it.
-from widgets import T, HOME, P, add, box, button, glyph_image, label, launch, launch_context, mark, message, place_titles, places, run_async, scroll, session_links
+from widgets import T, HOME, P, add, box, button, glyph_image, label, launch, launch_context, mark, message, place_titles, places, run_async, scroll, side_panel
 from gi.repository import Gtk, Gdk, GdkPixbuf, Gio, GLib, Pango
 import icons
 import wallpapers
@@ -51,8 +51,7 @@ class Folder(Gtk.Box):
         self.more = add(bar, button("Mer", self.menu))
         body = add(self, box(), True)
         side = box(True, cls="side")
-        self.sidebar = add(body, scroll(side))
-        self.sidebar.set_min_content_width(168)
+        self.sidebar = add(body, side_panel(side, 168))
         add(side, label("Utforskaren", "side-title"))
         self.links = {}
         download = GLib.get_user_special_dir(GLib.UserDirectory.DIRECTORY_DOWNLOAD)
@@ -70,7 +69,6 @@ class Folder(Gtk.Box):
         add(side, button("Program", lambda: win.page("apps"), side=True, icon="programs"))
         add(side, button("Papperskorg", lambda: win.page("trash"), side=True, icon="trash"))
         add(side, button("Inställningar", win.settings, side=True, icon="settings"))
-        session_links(side)
         # Display name, weight, description, date, original filename, search key, picture.
         self.listing = Gtk.ListStore(str, int, str, str, str, str, GdkPixbuf.Pixbuf)
         self.store = self.listing.filter_new()

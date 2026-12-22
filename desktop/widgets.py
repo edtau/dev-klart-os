@@ -125,7 +125,7 @@ window.glass viewport, window.glass scrolledwindow, window.glass treeview, windo
 window.glass row, window.glass notebook, window.glass stack, window.glass .paper,
 window.glass .grid-page, window.glass iconview.files, window.glass treeview header button,
 window.glass .status { background: transparent; }
-window.glass .bar, window.glass .side, window.glass notebook > header { background: alpha(@panel, %(panel)s); }
+window.glass .bar, window.glass .side, window.glass .side-foot, window.glass notebook > header { background: alpha(@panel, %(panel)s); }
 window.glass notebook > header > tabs > tab:checked { background: alpha(@paper, %(reading)s); }
 window.glass textview text, window.glass .reading { background: alpha(@paper, %(reading)s); }
 window.glass .reading textview text, window.glass .reading entry.pagetitle { background: transparent; }
@@ -304,13 +304,17 @@ def wallpaper():
     return path if path.is_file() else HERE / "gryning.png"
 
 
-def session_links(side):
-    """Lås and Stäng av at the foot of a side panel, the same in every tab: the computer can be
-    locked or shut down from Utforskaren without looking for the search."""
-    add(side, box(True), True)  # Pushes them to the bottom while the panel is taller than its rows.
-    add(side, Gtk.Separator())
+def side_panel(side, width):
+    """A side panel whose rows scroll, with Lås and Stäng av pinned at its foot: always in view,
+    the same in every tab, so the computer can be locked or shut down from Utforskaren."""
+    column = box(True)
+    rows = add(column, scroll(side), True)
+    rows.set_min_content_width(width)
+    foot = add(column, box(True, cls="side-foot"))
+    add(foot, Gtk.Separator())
     for title, icon, action in (("Lås", "lock", "lock"), ("Stäng av …", "power", "power")):
-        add(side, button(title, lambda a=action: spawn(["klart", a]), side=True, icon=icon))
+        add(foot, button(title, lambda a=action: spawn(["klart", a]), side=True, icon=icon))
+    return column
 
 
 def spawn(argv):

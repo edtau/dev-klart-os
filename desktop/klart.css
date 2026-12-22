@@ -17,7 +17,11 @@ button:focus, entry:focus, .side button:focus, button.flat:focus { border-color:
 button.glyph { font-size: 17px; padding: 3px 6px; min-width: 20px; }
 button.glyph label { font-size: 17px; }
 entry image { color: @ink; -gtk-icon-style: symbolic; }
-.side separator { margin: 8px 14px; }
+.side separator, .side-foot separator { margin: 8px 14px; }
+/* Lås and Stäng av at the foot of every side panel, below the rows that scroll. */
+.side-foot { background: @panel; color: @ink; border-right: 1px solid @line; padding: 0 0 9px; }
+.side-foot button { border: 1px solid transparent; background: transparent; padding: 8px 14px; margin: 2px 10px; }
+.side-foot button:hover { background: @sel; }
 .side button.current label, tab:checked label { font-weight: 600; }
 entry selection, textview text selection { background: @nav; color:white; }
 notebook > header { background: @tabs; border: 0; padding: 4px 4px 0; }
