@@ -382,5 +382,22 @@
  "Sökvägen lämnar disken": "The path leaves the disk",
  "{target} finns redan. Byt namn på den först.": "{target} already exists. Rename it first.",
  "Bilden kunde inte läsas: {err}": "The picture could not be read: {err}",
- "{name} finns inte.": "{name} does not exist."
+ "{name} finns inte.": "{name} does not exist.",
+ "Bifoga dokument": "Attach document",
+ "Ctrl + O eller dra in ett dokument: text, Writer, Word eller PDF": "Ctrl + O or drag in a document: text, Writer, Word or PDF",
+ "Ta bort dokumentet": "Remove the document",
+ "Lokalt": "Local",
+ "livesystem": "live system",
+ "Sammanfatta dokumentet.": "Summarise the document.",
+ "Beskriv bilden.": "Describe the picture.",
+ "{name} svarar …": "{name} is answering …",
+ "Du": "You",
+ "[bild]": "[picture]",
+ "Välj dokument": "Choose a document",
+ "{name} är för stort för AI.": "{name} is too large for AI.",
+ "PDF-filen {name} kunde inte läsas.": "The PDF file {name} could not be read.",
+ "KLART kan inte läsa {name} som text.": "KLART cannot read {name} as text.",
+ "{name} kunde inte läsas.": "{name} could not be read.",
+ "{name} innehåller ingen text.": "{name} contains no text.",
+ "(Bara början av dokumentet kom med.)": "(Only the beginning of the document was included.)"
 }

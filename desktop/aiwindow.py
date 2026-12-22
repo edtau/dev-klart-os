@@ -31,7 +31,7 @@ class Window(Gtk.ApplicationWindow):
         self.stop, self.closed = threading.Event(), threading.Event()  # Answer, window.
         self.turns = {mode: [] for mode in ai.MODES}
         self.has = {}  # Model name -> on this computer (True/False), once checked.
-        self.picture = None
+        self.picture = self.document = None
         page = box(True)
         self.add(page)
 
@@ -83,8 +83,13 @@ class Window(Gtk.ApplicationWindow):
         compose = add(page, box(space=6, cls="bar"))
         self.attach = add(compose, button("Bifoga bild", self.choose_picture))
         self.attach.set_tooltip_text(T("Ctrl + O, dra in en bild eller klistra in med Ctrl + V"))
+        # Writing and code read documents: their text goes with the question.
+        self.attach_document = add(compose, button("Bifoga dokument", self.choose_document))
+        self.attach_document.set_tooltip_text(T("Ctrl + O eller dra in ett dokument: text, Writer, Word eller PDF"))
         self.chip = add(compose, button("", lambda: self.set_picture(None)))
         self.chip.set_tooltip_text(T("Ta bort bilden"))
+        self.document_chip = add(compose, button("", lambda: self.set_document(None), raw=True))
+        self.document_chip.set_tooltip_text(T("Ta bort dokumentet"))
         self.entry = Gtk.TextView(wrap_mode=Gtk.WrapMode.WORD_CHAR, accepts_tab=False)
         self.entry.set_left_margin(8)
         self.entry.set_top_margin(6)
@@ -205,8 +210,10 @@ class Window(Gtk.ApplicationWindow):
         self.mode = mode
         self.tabs[mode].set_active(True)
         self.attach.set_visible(mode == "bild")
+        self.attach_document.set_visible(mode != "bild")
         self.set_picture(self.picture if mode == "bild" else None)
-        where = "Lokalt" + (" · livesystem" if ai.live_session() else "")
+        self.set_document(self.document if mode != "bild" else None)
+        where = T("Lokalt") + (" · " + T("livesystem") if ai.live_session() else "")
         self.model_label.set_text(f"{where} · {self.model()}")
         self.render()
         if self.ready:
@@ -271,15 +278,15 @@ class Window(Gtk.ApplicationWindow):
             return
         self.pages.set_visible_child_name("chat")
         for turn in self.turns[self.mode]:
-            self.show_turn(turn["role"], turn["content"], bool(turn.get("images")))
+            self.show_turn(turn["role"], turn.get("shown", turn["content"]), bool(turn.get("images")))
 
     def show_turn(self, role, content, picture=False):
         end = self.text.get_end_iter()
         if self.text.get_char_count():
             self.text.insert(end, "\n")
-        self.text.insert_with_tags_by_name(self.text.get_end_iter(), "Du\n" if role == "user" else "AI\n", "who")
+        self.text.insert_with_tags_by_name(self.text.get_end_iter(), (T("Du") if role == "user" else "AI") + "\n", "who")
         if picture:
-            self.text.insert_with_tags_by_name(self.text.get_end_iter(), "[bild]\n", "note")
+            self.text.insert_with_tags_by_name(self.text.get_end_iter(), T("[bild]") + "\n", "note")
         for code, piece in ai.blocks(content):
             tags = ["code"] if code else (["you"] if role == "user" else [])
             self.text.insert_with_tags_by_name(self.text.get_end_iter(), piece + "\n", *tags)
@@ -294,7 +301,7 @@ class Window(Gtk.ApplicationWindow):
             self.stop.set()
             return
         question = self.entry.get_buffer().get_property("text").strip()
-        if not question and not self.picture:
+        if not question and not self.picture and not self.document:
             return
         if not self.ready:
             self.status.set_text("Lokal AI startar fortfarande …")
@@ -307,8 +314,13 @@ class Window(Gtk.ApplicationWindow):
             return
         mode, name = self.mode, self.model()
         try:
-            turn = ai.message(mode, question or "Beskriv bilden.", [self.picture] if self.picture else [])
-        except OSError as err:
+            document = None
+            if self.document and mode != "bild":
+                text, cut = ai.document_text(self.document)
+                document = (Path(self.document).name, text, cut)
+            default = T("Sammanfatta dokumentet.") if document else T("Beskriv bilden.")
+            turn = ai.message(mode, question or default, [self.picture] if self.picture else [], document)
+        except (OSError, ai.DocumentError) as err:
             message(self, str(err))
             return
         if not self.turns[mode]:
@@ -316,9 +328,10 @@ class Window(Gtk.ApplicationWindow):
             self.pages.set_visible_child_name("chat")
             self.new_button.show()
         self.turns[mode].append(turn)
-        self.show_turn("user", turn["content"], "images" in turn)
+        self.show_turn("user", turn.get("shown", turn["content"]), "images" in turn)
         self.entry.get_buffer().set_text("")
         self.set_picture(None)
+        self.set_document(None)
         self.text.insert_with_tags_by_name(self.text.get_end_iter(), "\nAI\n", "who")
         start = self.text.get_end_iter().get_offset()
         self.busy = True
@@ -326,7 +339,7 @@ class Window(Gtk.ApplicationWindow):
         self.send_button.set_label("■")
         self.send_button.set_tooltip_text(T("Stoppa · Esc"))
         self.send_button.get_accessible().set_name(T("Stoppa"))
-        self.status.set_text(f"{name} svarar …")
+        self.status.set_text(T("{name} svarar …", name=name))
         history = ai.conversation(mode, list(self.turns[mode]))
 
         def piece(text):
@@ -377,6 +390,27 @@ class Window(Gtk.ApplicationWindow):
         if path:
             self.chip.set_label(Path(path).name + "  ×")
 
+    # ------------------------------------------------------------------ documents
+    def set_document(self, path):
+        self.document = path
+        self.document_chip.set_visible(bool(path))
+        if path:
+            self.document_chip.set_label(Path(path).name + "  ×")
+
+    def choose_document(self):
+        picker = Gtk.FileChooserNative(title=T("Välj dokument"), transient_for=self, action=Gtk.FileChooserAction.OPEN)
+        documents = Gtk.FileFilter()
+        documents.set_name(T("Dokument"))
+        for suffix in sorted(ai.DOCUMENTS):
+            documents.add_pattern("*" + suffix)
+            documents.add_pattern("*" + suffix.upper())
+        picker.add_filter(documents)
+        if picker.run() == Gtk.ResponseType.ACCEPT and picker.get_filename():
+            if self.mode == "bild":
+                self.switch("skriva")
+            self.set_document(picker.get_filename())
+        picker.destroy()
+
     def choose_picture(self):
         picker = Gtk.FileChooserNative(title=T("Välj bild"), transient_for=self, action=Gtk.FileChooserAction.OPEN)
         images = Gtk.FileFilter()
@@ -396,6 +430,11 @@ class Window(Gtk.ApplicationWindow):
             if path and Gio.content_type_guess(path, None)[0] in PICTURES:
                 self.switch("bild")
                 self.set_picture(path)
+                return
+            if path and Path(path).suffix.lower() in ai.DOCUMENTS:
+                if self.mode == "bild":
+                    self.switch("skriva")
+                self.set_document(path)
                 return
 
     def paste_picture(self):
@@ -428,7 +467,7 @@ class Window(Gtk.ApplicationWindow):
         elif state == Gdk.ModifierType.CONTROL_MASK and key == Gdk.KEY_n:
             self.clear()
         elif state == Gdk.ModifierType.CONTROL_MASK and key == Gdk.KEY_o:
-            self.choose_picture()
+            (self.choose_picture if self.mode == "bild" else self.choose_document)()
         elif state == Gdk.ModifierType.CONTROL_MASK and key in (Gdk.KEY_1, Gdk.KEY_2, Gdk.KEY_3):
             self.switch(list(ai.MODES)[key - Gdk.KEY_1])
         else:
@@ -450,6 +489,10 @@ class App(Gtk.Application):
         win = self.get_active_window() or Window(self)
         if args and args[0] in ai.MODES:
             win.switch(args[0])
+        elif args and Path(args[0]).suffix.lower() in ai.DOCUMENTS:  # klart ai rapport.odt
+            if win.mode == "bild":
+                win.switch("skriva")
+            win.set_document(str(Path(line.get_cwd() or ".") / args[0]))
         win.present()
         return 0
 
