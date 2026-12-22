@@ -1,0 +1,44 @@
+name: ISO-prov
+# Build the ISO from any branch without publishing it: its size, whether it fits in one GitHub
+# file, and what apt left out. For changes to the package set before they reach main.
+on:
+  workflow_dispatch:
+  push:
+    branches: [slank]
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 80
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Reuse the checked Ollama download
+        uses: actions/cache/restore@v4
+        with:
+          path: .cache/ollama
+          key: ollama-${{ hashFiles('packaging/OLLAMA') }}
+      - name: Reuse the checked VSCodium download
+        uses: actions/cache/restore@v4
+        with:
+          path: .cache/codium
+          key: codium-${{ hashFiles('packaging/VSCODIUM') }}
+      - name: Build and verify the ISO on Debian 13
+        run: make iso
+      - name: Size and package set
+        run: |
+          iso=dist/klart-os-trixie-amd64.iso
+          size=$(stat -c %s "$iso")
+          echo "ISO_SIZE $size bytes ($((size / 1000000)) MB)"
+          if (( size < 2147483648 )); then echo "ISO_FITS one file"; else echo "ISO_FITS no, $(( (size - 2147483648) / 1000000 )) MB over"; fi
+          for p in python3-scipy python3-munkres python3-fonttools python3-matplotlib pitivi g++ gcc-14 pocketsphinx-en-us; do
+            if grep -Fxq "Package: $p" dist/packages.status; then echo "PKG $p yes"; else echo "PKG $p no"; fi
+          done
+          awk '/^Package:/{p=$2} /^Installed-Size:/{s+=$2} END{print "INSTALLED_MIB", int(s/1024)}' dist/packages.status
+          sudo apt-get install -y -qq xorriso squashfs-tools > /dev/null
+          tmp=$(mktemp -d)
+          xorriso -osirrox on -indev "$iso" -extract /live/filesystem.squashfs "$tmp/root.sfs" 2>/dev/null
+          echo "PREFS $(unsquashfs -l "$tmp/root.sfs" etc/apt/preferences.d | tr '\n' ' ')"
+          unsquashfs -cat "$tmp/root.sfs" etc/apt/preferences.d/klart.pref 2>/dev/null | head -3 || true

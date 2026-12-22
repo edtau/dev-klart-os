@@ -9,3 +9,16 @@ Pin-Priority: -1
 Package: modemmanager
 Pin: release *
 Pin-Priority: -1
+
+# SciPy and with it the whole C compiler (gcc, g++, binutils, libc6-dev: 304 MiB installed). Pitivi
+# needs matplotlib, matplotlib needs fonttools, and fonttools takes python3-munkres just as well.
+# check-iso fails if it comes back.
+Package: python3-scipy
+Pin: release *
+Pin-Priority: -1
+
+# An English speech recognition model that ffmpeg's filters recommend (36 MiB). check-iso fails
+# if it comes back.
+Package: pocketsphinx-en-us
+Pin: release *
+Pin-Priority: -1

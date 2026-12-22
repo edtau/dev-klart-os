@@ -55,9 +55,11 @@ if [[ -n ${2:-} ]]; then
     grep -Fxq "Package: $package" "$2"
   done
   # Kept out on purpose: server firmware, 450 MB of RetroArch menu graphics and fonts, a Qt polkit agent,
-  # Thunar, Mousepad, Zim and Geany, whose work Utforskaren, VSCodium and KLART Anteckningar do, and ModemManager.
+  # Thunar, Mousepad, Zim and Geany, whose work Utforskaren, VSCodium and KLART Anteckningar do, ModemManager,
+  # and SciPy with the C compiler it recommends and an English speech model, which keep the ISO in one file.
   for package in firmware-netronome firmware-marvell-prestera firmware-nvidia-tesla-535-gsp firmware-qlogic \
-    firmware-cavium firmware-bnx2x retroarch retroarch-assets fonts-noto-extra polkit-kde-agent-1 thunar mousepad zim geany modemmanager; do
+    firmware-cavium firmware-bnx2x retroarch retroarch-assets fonts-noto-extra polkit-kde-agent-1 thunar mousepad zim geany modemmanager \
+    python3-scipy g++-14 pocketsphinx-en-us; do
     if grep -Fxq "Package: $package" "$2"; then echo "Unwanted package in the ISO: $package"; exit 1; fi
   done
 fi
