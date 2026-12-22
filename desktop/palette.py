@@ -241,8 +241,9 @@ def emu_css(dark, tint=None, glass=False):
         "window.emu list.games { background: transparent; box-shadow: none; border: none; }",
         "window.emu list.games > row { background: transparent; border: none; box-shadow: none; padding: 10px 6px; "
         "border-radius: 8px; }",
-        "window.emu list.games > row .title { font-size: 17px; font-weight: 600; }",
-        f"window.emu list.games > row .subtitle {{ font-size: 14px; color: {c['muted']}; opacity: 1; }}",
+        "window.emu list.games > row label.title { font-size: 17px; font-weight: 600; }",
+        f"window.emu list.games > row label.subtitle {{ font-size: 14px; font-weight: 400; color: {c['muted']}; "
+        "opacity: 1; }",
         f"window.emu list.games > row:hover {{ background-color: {_rgba(c['ink'], 0.05)}; }}",
         "window.emu list.games > row:selected { background-color: var(--klart-sel); }",
         "window.emu list.games button.favorite, window.emu list.games button.play { min-width: 40px; min-height: 40px; }",

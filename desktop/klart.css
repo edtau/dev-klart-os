@@ -30,8 +30,9 @@ notebook tab button { min-width: 12px; min-height: 14px; padding: 2px; }
 .bar, .side, .status, .preview { background: @panel; color: @ink; }
 .bar { padding: 6px 9px; border-bottom: 1px solid @line; }
 .side { border-right: 1px solid @line; padding: 9px 0; }
-.side button { padding: 6px 12px 6px 16px; border-left: 2px solid transparent; }
-.side button.current { background: @sel; border-left-color: @mark; }
+/* Side panels (KLART LUFT mockups): soft rounded rows, the current one filled, no edge bar. */
+.side button { padding: 7px 12px; margin: 1px 8px; border-radius: 8px; }
+.side button.current { background: @sel; }
 .accent { color: @accent; }
 .status { padding: 5px 12px; border-top: 1px solid @line; }
 .status label, .small { color: @muted; font-size: 12px; }
