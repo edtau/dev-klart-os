@@ -37,6 +37,11 @@ def _n(value):
     return text.replace(".", ",") if lang.current() == "sv" else text
 
 
+def _mb(value):
+    """Megabytes as the person reads them: 380 MB, 1,4 GB."""
+    return f"{value} MB" if value < 1000 else f"{_n(round(value / 1000, 1))} GB"
+
+
 @dataclass
 class Finding:
     key: str
@@ -182,13 +187,13 @@ def findings(f):
     if free < 5 or free / total < 0.08:
         out.append(Finding("disk", True, T("Det finns bara {free} GB ledigt på disken.", free=_n(free))))
         if f.get("trash_mb", 0) >= 100:
-            out.append(Finding("trash", True, T("Papperskorgen tar {mb} MB.", mb=f["trash_mb"]), "empty_trash"))
+            out.append(Finding("trash", True, T("Papperskorgen tar {size}.", size=_mb(f["trash_mb"])), "empty_trash"))
         if f.get("models_gb", 0) >= 2:
             out.append(Finding("models", False, T("AI-modellerna tar {gb} GB. Ta bort dem du inte använder under "
                                                   "Inställningar → AI.", gb=_n(f["models_gb"]))))
     if f.get("thumbnails_mb", 0) >= 200:
-        out.append(Finding("thumbnails", False, T("Bildförhandsvisningarna tar {mb} MB. De skapas igen när de behövs.",
-                                                  mb=f["thumbnails_mb"]), "clear_thumbnails"))
+        out.append(Finding("thumbnails", False, T("Bildförhandsvisningarna tar {size}. De skapas igen när de behövs.",
+                                                  size=_mb(f["thumbnails_mb"])), "clear_thumbnails"))
     if f.get("ram_gb", 99) <= 4.5 and f.get("glass") and f.get("desktop") == "wayfire":
         out.append(Finding("glass", False, T("Frostat glas tar grafik och minne på en dator med {ram} GB arbetsminne. "
                                              "Utan glas går fönstren lättare.", ram=_n(f["ram_gb"])), "glass_off"))

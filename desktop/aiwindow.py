@@ -336,6 +336,9 @@ class Window(Gtk.ApplicationWindow):
             self.text.set_text("")
             self.pages.set_visible_child_name("chat")
             self.new_button.show()
+        if getattr(self, "fresh_next", None) and mode == "skriva" and document:
+            turn.update(fresh=True, system=self.fresh_next)  # Its own thread, with the health rules.
+        self.fresh_next = None
         self.turns[mode].append(turn)
         self.show_turn("user", turn.get("shown", turn["content"]), "images" in turn)
         self.entry.get_buffer().set_text("")
@@ -410,10 +413,9 @@ class Window(Gtk.ApplicationWindow):
         if self.mode != "skriva":
             self.switch("skriva")
         self.set_document(str(path))
-        self.entry.get_buffer().set_text(T("Läs hälsorapporten och svara i högst fem korta punkter: vad ska jag "
-                                           "göra först, och vad kan vänta? Utgå från raderna under Förslag. Nämn "
-                                           "bara knappar som står inom [knapp: …]. Hitta inte på knappar, kommandon "
-                                           "eller program. Står det Inget att anmärka, säg att allt ser bra ut."))
+        self.entry.get_buffer().set_text(T("Vad i hälsorapporten ska jag göra något åt först, och vad kan vänta? "
+                                           "Högst fem korta punkter."))
+        self.fresh_next = ai.HEALTH
         self.send_when_ready = True
         if self.ready and self.has.get(self.model()):
             self.send_when_ready = False

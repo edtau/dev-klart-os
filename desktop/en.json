@@ -440,7 +440,7 @@
  "Arbetsminnet är nästan fullt. Det som tar mest just nu:": "Memory is nearly full. What takes the most right now:",
  "Batteri: {p} % av ursprunglig kapacitet": "Battery: {p} % of its original capacity",
  "Batteriet rymmer {p} % av vad det gjorde som nytt.": "The battery holds {p} % of what it did when new.",
- "Bildförhandsvisningarna tar {mb} MB. De skapas igen när de behövs.": "Picture previews take {mb} MB. They are made again when needed.",
+ "Bildförhandsvisningarna tar {size}. De skapas igen när de behövs.": "Picture previews take {size}. They are made again when needed.",
  "Datorn är {c} °C varm. Se till att luften kommer fram.": "The computer is {c} °C. Make sure the air can get through.",
  "Det finns bara {free} GB ledigt på disken.": "Only {free} GB is free on the disk.",
  "Disk: {free} av {total} GB ledigt": "Disk: {free} of {total} GB free",
@@ -452,7 +452,7 @@
  "Hälsorapport från KLART OS": "Health report from KLART OS",
  "Inget att anmärka.": "Nothing to remark on.",
  "Mest minne: {list}": "Most memory: {list}",
- "Papperskorgen tar {mb} MB.": "The trash takes {mb} MB.",
+ "Papperskorgen tar {size}.": "The trash takes {size}.",
  "Processor: {cpu}, {cores} kärnor, AVX2 {avx2}": "Processor: {cpu}, {cores} cores, AVX2 {avx2}",
  "Skrivbord: {desktop}, frostat glas {glass}, filindex {index}": "Desktop: {desktop}, frosted glass {glass}, file index {index}",
  "Starta om datorn för att slutföra säkerhetsuppdateringarna.": "Restart the computer to finish the security updates.",
@@ -486,7 +486,7 @@
  "Om datorn": "About the computer",
  "{major}.{minor} · Alfa {n}": "{major}.{minor} · Alpha {n}",
  "Nu {now} MiB   ·   Som mest {peak} MiB": "Now {now} MiB   ·   At most {peak} MiB",
- "Läs hälsorapporten och svara i högst fem korta punkter: vad ska jag göra först, och vad kan vänta? Utgå från raderna under Förslag. Nämn bara knappar som står inom [knapp: …]. Hitta inte på knappar, kommandon eller program. Står det Inget att anmärka, säg att allt ser bra ut.": "Read the health report and answer in at most five short points: what should I do first, and what can wait? Start from the lines under Suggestions. Only name buttons written inside [button: …]. Do not invent buttons, commands or programs. If it says Nothing to remark on, say that everything looks fine.",
+ "Vad i hälsorapporten ska jag göra något åt först, och vad kan vänta? Högst fem korta punkter.": "What in the health report should I deal with first, and what can wait? At most five short points.",
  "{done} av {n} raderade.": "{done} of {n} deleted.",
  "{done} av {n} flyttade.": "{done} of {n} moved."
 }

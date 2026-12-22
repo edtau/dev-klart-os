@@ -49,7 +49,7 @@ def show(page, facts, found, error=None):
     for item in found:
         row = add(page.health, box(space=10, cls="setting"))
         text = add(row, label(("● " if item.important else "") + item.text
-                              + "".join("\n" + d for d in item.details), raw=True), True)
+                              + "".join("\n    " + d for d in item.details), raw=True), True)
         text.set_line_wrap(True)
         text.set_max_width_chars(40)
         text.set_selectable(bool(item.details))

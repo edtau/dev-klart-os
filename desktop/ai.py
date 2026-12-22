@@ -313,9 +313,21 @@ def message(mode, text, images=(), document=None):
     return turn
 
 
+# Datorns hälsa → Fråga AI. The model explains; it cannot act, and must not invent ways to.
+HEALTH = ("Du hjälper till med datorns hälsa i KLART OS. En hälsorapport står mellan <<< och >>>. Förklara den "
+          "enkelt och kort, på samma språk som frågan, och börja med det viktigaste (rader med !). Du kan inte "
+          "köra kommandon eller ändra något själv. Personen gör det med knapparna i Inställningar → System → "
+          "Datorns hälsa, och de står i rapporten som [knapp: …]. Hitta aldrig på knappar, kommandon, program "
+          "eller siffror som inte står i rapporten.")
+
+
 def conversation(mode, turns):
-    """What goes to Ollama: only the fields it knows."""
-    return [{"role": "system", "content": MODES[mode][1]},
+    """What goes to Ollama: only the fields it knows. A turn marked fresh starts its own thread, so an
+    earlier chat in the window does not steer the answer; its own system text replaces the mode's."""
+    start = max((n for n, turn in enumerate(turns) if turn.get("fresh")), default=0)
+    turns = turns[start:]
+    system = (turns[0].get("system") if turns and turns[0].get("fresh") else None) or MODES[mode][1]
+    return [{"role": "system", "content": system},
             *({k: v for k, v in turn.items() if k in ("role", "content", "images")} for turn in turns)]
 
 
