@@ -222,3 +222,38 @@ class Actions(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class RoundButton(unittest.TestCase):
+    def setUp(self):
+        self.dir = tempfile.TemporaryDirectory()
+        self.home = Path(self.dir.name)
+
+    def tearDown(self):
+        self.dir.cleanup()
+
+    def found(self, *keys):
+        kinds = {"trash": ("empty_trash", True), "heat": ("", True), "battery": ("", False),
+                 "thumbnails": ("clear_thumbnails", False)}
+        return [health.Finding(k, kinds[k][1], k, kinds[k][0]) for k in keys]
+
+    def keys(self, items):
+        return [item.key for item in items]
+
+    def test_lights_for_what_klart_can_do_or_what_matters(self):
+        shown = health.to_show(self.found("trash", "heat", "battery", "thumbnails"), {}, self.home)
+        self.assertEqual(self.keys(shown), ["trash", "heat", "thumbnails"])  # Old battery alone: no light.
+
+    def test_hidden_stays_dark_until_it_goes_away_and_comes_back(self):
+        health.hide(self.found("trash", "heat"), {}, self.home)
+        self.assertEqual(health.to_show(self.found("trash", "heat"), {}, self.home), [])
+        self.assertEqual(self.keys(health.to_show(self.found("trash", "heat", "thumbnails"), {}, self.home)),
+                         ["thumbnails"])  # Something new lights it again.
+        self.assertEqual(health.to_show(self.found("heat"), {}, self.home), [])  # The trash was emptied: forgotten.
+        self.assertEqual(self.keys(health.to_show(self.found("trash", "heat"), {}, self.home)), ["trash"])
+
+    def test_a_broken_state_file_means_nothing_hidden(self):
+        path = health.hidden_path({}, self.home)
+        path.parent.mkdir(parents=True)
+        path.write_text("{inte json")
+        self.assertEqual(self.keys(health.to_show(self.found("trash"), {}, self.home)), ["trash"])

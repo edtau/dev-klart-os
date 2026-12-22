@@ -10,6 +10,7 @@ from gi.repository import Gtk, Gdk, GdkPixbuf, Gio, GLib, Pango
 import icons
 import wallpapers
 from model import History, address_target, child, crumb_parts, read_folder, transfer
+import healthsettings
 
 
 # The cards in Home are named by what they hold, in the interface language, like the side panel.
@@ -41,6 +42,8 @@ class Folder(Gtk.Box):
         self.address.connect("activate", self.submit_address)
         self.address.connect("focus-out-event", lambda *_: self.show_crumbs() or False)
         self.address.connect("changed", lambda e: mark(e, "editing", e.get_text() != str(self.history.path)))
+        # Datorns hälsa: a small round button that lights on Hem when KLART can make something better.
+        self.health_dot = add(bar, healthsettings.dot(self))
         self.search = add(bar, Gtk.SearchEntry(placeholder_text=T("Sök här"), width_chars=11))
         mark(self.search, "quiet-search")  # Light until it is used (klart.css).
         self.search.get_accessible().set_name(T("Sök i mappen"))
@@ -351,6 +354,9 @@ class Folder(Gtk.Box):
         if self.alive and not self.navigating:
             self.load(self.history.path, refresh=True)
 
+    def light_health(self):
+        healthsettings.light(self, self.health_dot)
+
     def load(self, path, step=0, refresh=False):
         self.navigating = not refresh
         self.serial += 1
@@ -384,6 +390,7 @@ class Folder(Gtk.Box):
                     self.view().grab_focus()
                 self.place.set_visible_child_name("crumbs")
             self.fill_crumbs(folder)
+            self.light_health()
             self.address.set_tooltip_text(str(folder))
             self.win.caption(self, place_titles().get(folder, folder.name or "/"))
             for target, btn in (*self.links.items(), *self.drive_links.items()):

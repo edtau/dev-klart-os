@@ -472,7 +472,7 @@
  "Använd rekommenderad": "Use the recommended",
  "knapp: {name}": "button: {name}",
  "Datorns hälsa": "Computer health",
- "KLART tittar på minne, disk, uppstart, värme och fel. Rapporten stannar på datorn tills du själv kopierar den.": "KLART looks at memory, disk, start-up, heat and errors. The report stays on the computer until you copy it yourself.",
+ "KLART tittar på minne, disk, uppstart, värme och fel, och tänder en rund knapp på Hem när något kan bli bättre. Rapporten stannar på datorn tills du själv kopierar den.": "KLART looks at memory, disk, start-up, heat and errors, and lights a round button on Home when something can be better. The report stays on the computer until you copy it yourself.",
  "Kontrollera": "Check",
  "Kontrollera datorn": "Check the computer",
  "Kontrollera igen": "Check again",
@@ -488,5 +488,8 @@
  "Nu {now} MiB   ·   Som mest {peak} MiB": "Now {now} MiB   ·   At most {peak} MiB",
  "Vad i hälsorapporten ska jag göra något åt först, och vad kan vänta? Högst fem korta punkter.": "What in the health report should I deal with first, and what can wait? At most five short points.",
  "{done} av {n} raderade.": "{done} of {n} deleted.",
- "{done} av {n} flyttade.": "{done} of {n} moved."
+ "{done} av {n} flyttade.": "{done} of {n} moved.",
+ "Datorns hälsa: {n} förslag": "Computer health: {n} suggestions",
+ "Dölj": "Hide",
+ "Visa allt": "Show all"
 }

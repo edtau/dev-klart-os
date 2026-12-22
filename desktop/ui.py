@@ -30,6 +30,7 @@ class Session(Gtk.Application):
         super().__init__(application_id="se.klart.Workspace", flags=Gio.ApplicationFlags.HANDLES_COMMAND_LINE)
         self.last = self.copied = self.desktop = self.bg = self.indexer = self.sunset = None
         self.transferring = False
+        self.health, self.health_facts, self.health_found = [], None, []  # The round button on Hem.
 
     def do_startup(self):
         Gtk.Application.do_startup(self)
@@ -109,6 +110,36 @@ class Session(Gtk.Application):
                 findex.remove(findex.index_path(HOME))
             except OSError as err:
                 message(self.last, str(err))
+
+    def check_health(self):
+        """Look at the computer in a worker thread; the round button on Hem lights if there is
+        something to offer. Never interrupts: no window, no notification."""
+        import healthsettings
+        chosen = healthsettings.prefs()
+        run_async(lambda: healthsettings.gather(chosen), lambda result: self.health_seen(*result),
+                  lambda err: None)
+
+    def health_seen(self, facts, found):
+        import health
+        self.health_facts, self.health_found = facts, found
+        self.health = health.to_show(found)
+        self.light_health()
+
+    def hide_health(self):
+        """Dölj: dark until something new turns up, or a hidden suggestion goes away and returns."""
+        import health
+        try:
+            health.hide(self.health_found)
+        except OSError:
+            pass
+        self.health = []
+        self.light_health()
+
+    def light_health(self):
+        for win in self.get_windows():
+            for page in win.tabs.get_children() if getattr(win, "tabs", None) else ():
+                if hasattr(page, "light_health"):
+                    page.light_health()
 
     def do_shutdown(self):
         if self.indexer:
@@ -281,6 +312,9 @@ class Session(Gtk.Application):
                 self.reading_light()
                 GLib.timeout_add_seconds(60, self.follow_clock)
                 self.start_index()
+                # Datorns hälsa: once a while after start, when the session has settled, then twice a day.
+                GLib.timeout_add_seconds(90, lambda: self.check_health() and False)
+                GLib.timeout_add_seconds(12 * 3600, lambda: self.check_health() or True)
                 self.hold()
             return 0
         if self.desktop:

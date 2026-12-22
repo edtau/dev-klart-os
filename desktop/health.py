@@ -304,3 +304,52 @@ def empty_trash(env=os.environ, home=None):
     import trash
     items = trash.read(trash.places(trash.home_trash(env, Path(home or Path.home())), []))
     return trash.purge(items)
+
+
+# ---------------------------------------------------------------------------- the round button on Hem
+# It lights when there is something KLART can do, or something that matters (a full disk, heat).
+# Dölj hides what is shown now; a suggestion comes back only if it goes away and returns later.
+
+def noteworthy(found):
+    return [item for item in found if item.action or item.important]
+
+
+def hidden_path(env=os.environ, home=None):
+    return _cache(env, home or Path.home()) / "klart" / "halsa-dolt.json"
+
+
+def hidden(env=os.environ, home=None):
+    import json
+    try:
+        keys = json.loads(hidden_path(env, home).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return set()
+    return {key for key in keys if isinstance(key, str)} if isinstance(keys, list) else set()
+
+
+def _keep_hidden(keys, env, home):
+    import json
+    path = hidden_path(env, home)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    temporary = path.with_suffix(".tmp")
+    temporary.write_text(json.dumps(sorted(keys)), encoding="utf-8")
+    temporary.replace(path)
+
+
+def to_show(found, env=os.environ, home=None):
+    """What the button offers now. Hidden suggestions that went away are forgotten, so they
+    light the button again if they come back."""
+    present = {item.key for item in noteworthy(found)}
+    before = hidden(env, home)
+    still = before & present
+    if still != before:
+        try:
+            _keep_hidden(still, env, home)
+        except OSError:
+            pass
+    return [item for item in noteworthy(found) if item.key not in still]
+
+
+def hide(found, env=os.environ, home=None):
+    """Dölj: what is shown now stays dark until it has gone away and come back."""
+    _keep_hidden(hidden(env, home) | {item.key for item in noteworthy(found)}, env, home)

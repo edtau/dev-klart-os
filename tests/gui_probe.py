@@ -88,6 +88,27 @@ def check():
     assert all(row[2] is not None and row[2].get_width() == icons.TILE_W for row in home.tiles)
     # The side panel stays the same in Home (mockup): Hem and the system folders beside the cards.
     assert home.links[HOME / "Dokument"].get_visible() and home.links[HOME].get_visible()
+    # Datorns hälsa: the round button lights only on Hem, opens the suggestions, and Dölj keeps it dark.
+    import health
+    assert not home.health_dot.get_visible(), "dark until a check finds something"
+    sample = [health.Finding("thumbnails", False, "Bildförhandsvisningarna tar 380 MB.", "clear_thumbnails"),
+              health.Finding("heat", True, "Datorn är 90 °C varm."), health.Finding("battery", False, "Batteriet.")]
+    app.health_seen({}, sample)
+    assert home.health_dot.get_visible() and [i.key for i in app.health] == ["thumbnails", "heat"]
+    home.health_dot.clicked()
+    wait(lambda: getattr(home, "health_offer", None) is not None and home.health_offer.get_visible(), "health offer")
+    offered = [b for b in walk(home.health_offer) if isinstance(b, Gtk.Button)]
+    titles = [b.get_label() for b in offered]
+    assert {"Rensa", "Visa allt", "Dölj"} <= set(titles), titles
+    next(b for b in offered if b.get_label() == "Dölj").clicked()
+    assert not home.health_dot.get_visible() and app.health == []
+    app.health_seen({}, sample)
+    assert not home.health_dot.get_visible(), "what was hidden stays dark"
+    app.health_seen({}, [sample[0], health.Finding("trash", True, "Papperskorgen tar 1,4 GB.", "empty_trash")])
+    assert home.health_dot.get_visible() and [i.key for i in app.health] == ["trash"], "something new lights it"
+    app.health_seen({}, [])
+    assert not home.health_dot.get_visible()
+    print("PASS round health button on Hem")
     assert folder_picture is not file_picture
     entries = {row[0]: (row[1], row[2]) for row in home.listing}
     assert entries["Projekt"] == (500, "Mapp")
