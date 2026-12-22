@@ -68,16 +68,21 @@ program 5 42-mypaint mypaint
 program 5 43-pencil2d pencil2d
 # The rest of the ISO's programs, each started with the environment KLART's search gives it.
 function themed() {
-  env $(python3 -B -c 'import sys; sys.path.insert(0, "/usr/share/klart"); import model
+  exec env $(python3 -B -c 'import sys; sys.path.insert(0, "/usr/share/klart"); import model
 from pathlib import Path; p = model.Preferences(Path.home() / ".config/klart/preferences.json").values
 print(" ".join(f"{k}={v}" for k, v in model.app_environment(sys.argv[1], p).items()))' "$1") "$@"
 }
 printf '<!doctype html><meta charset="utf-8"><title>KLART</title><body style="font-family:sans-serif;margin:4em">
 <h1>Klart.</h1><p>En lugn sida i Firefox, med KLARTs färger runt omkring.</p></body>\n' > "$HOME/Projekt/sida.html"
-mkdir -p "$HOME/.ff" && printf '%s\n' 'user_pref("browser.aboutwelcome.enabled", false);' \
+# A Firefox profile as Firefox makes it on first start; the running desktop puts KLART's look in it.
+ff="$HOME/.mozilla/firefox/klart.default-esr"
+mkdir -p "$ff" && printf '[Profile0]\nName=default-esr\nIsRelative=1\nPath=klart.default-esr\nDefault=1\n\n[General]\nStartWithLastProfile=1\n' \
+  > "$HOME/.mozilla/firefox/profiles.ini"
+printf '%s\n' 'user_pref("browser.aboutwelcome.enabled", false);' \
   'user_pref("browser.startup.homepage_override.mstone", "ignore");' \
   'user_pref("datareporting.policy.dataSubmissionPolicyBypassNotification", true);' \
-  'user_pref("browser.shell.checkDefaultBrowser", false);' > "$HOME/.ff/user.js"
+  'user_pref("browser.shell.checkDefaultBrowser", false);' > "$ff/user.js"
+sleep 3; ls "$ff/chrome" | sed 's/^/FIREFOX_CHROME /'; head -3 "$ff/user.js" | sed 's/^/FIREFOX_USERJS /' 
 program 4 70-ristretto themed ristretto "$HOME/Bilder/Gryning.png"
 program 3 71-ljud themed pavucontrol
 program 3 72-natverk themed nm-connection-editor
@@ -85,7 +90,7 @@ program 4 73-bluetooth themed blueman-manager
 program 4 74-skrivare themed system-config-printer
 program 3 75-skarmar themed wdisplays
 program 3 76-qt-farger qt5ct
-program 10 77-firefox env MOZ_ENABLE_WAYLAND=1 firefox-esr --new-instance --profile "$HOME/.ff" "file://$HOME/Projekt/sida.html"
+program 10 77-firefox env MOZ_ENABLE_WAYLAND=1 firefox-esr --new-instance --profile "$ff" "file://$HOME/Projekt/sida.html"
 pkill -f firefox-esr 2>/dev/null || true; sleep 0.5
 # Started with the environment search gives it, as a person starts it.
 program 9 44-pitivi env $(python3 -B -c 'import sys; sys.path.insert(0, "/usr/share/klart"); import model

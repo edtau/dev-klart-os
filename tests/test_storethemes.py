@@ -92,6 +92,43 @@ class Qt(unittest.TestCase):
         self.assertIn("qt6ct", catalog.BY_KEY["obs"].packages)
 
 
+class Firefox(unittest.TestCase):
+    def test_profiles_from_profiles_ini(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as base:
+            mozilla = Path(base)
+            (mozilla / "abcd.default-esr").mkdir()
+            (mozilla / "profiles.ini").write_text(
+                "[Install4F96D1932A9F858E]\nDefault=abcd.default-esr\n\n[Profile0]\nName=default-esr\nIsRelative=1\n"
+                "Path=abcd.default-esr\n\n[Profile1]\nName=borta\nIsRelative=1\nPath=finns-inte\n\n"
+                "[Profile2]\nName=ut\nIsRelative=1\nPath=../../etc\n\n[General]\nStartWithLastProfile=1\n")
+            self.assertEqual(st.firefox_profiles(mozilla), [mozilla / "abcd.default-esr"])
+            self.assertEqual(st.firefox_profiles(mozilla / "ingen"), [])
+            paths = {str(p.relative_to(mozilla)) for p, _m in
+                     st.files({"dark": False}, None, Path("/c"), Path("/d"), lambda c: c == "firefox-esr", mozilla=mozilla)}
+            self.assertEqual(paths, {"abcd.default-esr/chrome/userChrome.css", "abcd.default-esr/user.js"})
+
+    def test_userchrome_has_both_palettes_square_corners_and_stays_out_of_the_way(self):
+        css = st.userchrome("")
+        self.assertTrue(css.startswith(st.FIREFOX_MARK))
+        self.assertIn(palette.colors(False)["paper"], css)
+        self.assertIn("@media (prefers-color-scheme: dark)", css)
+        self.assertIn(palette.colors(True)["paper"], css)
+        self.assertIn("--tab-border-radius: 0px", css)
+        self.assertIn("Inter", css)
+        self.assertEqual(css.count("{"), css.count("}"))
+        own = "/* mitt eget */\n#nav-bar { display: none }\n"
+        self.assertEqual(st.userchrome(own), own)
+
+    def test_userjs_block_is_kept_up_to_date_and_nothing_else_changes(self):
+        made = st.firefox_userjs('user_pref("browser.startup.page", 3);\n')
+        self.assertIn('"toolkit.legacyUserProfileCustomizations.stylesheets", true', made)
+        self.assertIn('"browser.tabs.inTitlebar", 0', made)
+        self.assertIn('user_pref("browser.startup.page", 3);', made)
+        self.assertEqual(st.firefox_userjs(made), made)
+        self.assertEqual(made.count(st.USERJS_START), 1)
+
+
 class MyPaint(unittest.TestCase):
     def test_follows_light_and_dark_and_keeps_the_rest(self):
         import json

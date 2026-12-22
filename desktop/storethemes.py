@@ -17,6 +17,7 @@ returns the text to write in a file KLART owns.
 import configparser
 import io
 import re
+from pathlib import Path
 
 import catalog
 import palette
@@ -170,6 +171,91 @@ def qtct(existing, colors, qt6=False):
             "menus_have_icons=false\n"
             "toolbutton_style=4\n"
             "underline_shortcut=1\n")
+
+
+# Firefox (on the ISO) --------------------------------------------------------------------------
+# Firefox draws its own tabs and fields. In each of its profiles KLART writes a userChrome.css
+# with both palettes (Firefox follows light and dark by itself, while running), square corners,
+# Inter, and in user.js the two settings that make Firefox read it and use KLART's title bar.
+
+FIREFOX_MARK = "/* KLART:"
+USERJS_START, USERJS_END = "// KLART start", "// KLART end"
+
+
+def firefox_profiles(mozilla):
+    """The profile folders listed in ~/.mozilla/firefox/profiles.ini."""
+    try:
+        text = (mozilla / "profiles.ini").read_text(encoding="utf-8")
+    except (OSError, UnicodeDecodeError):
+        return []
+    parser = configparser.ConfigParser(interpolation=None)
+    try:
+        parser.read_string(text)
+    except configparser.Error:
+        return []
+    found = []
+    for section in parser.sections():
+        path = parser.get(section, "Path", fallback="")
+        if not section.startswith("Profile") or not path or ".." in Path(path).parts:
+            continue
+        relative = parser.get(section, "IsRelative", fallback="1") == "1"
+        found.append(mozilla / path if relative else Path(path))
+    return [p for p in found if p.is_dir()]
+
+
+def _firefox_vars(c):
+    return (f"--klart-paper: {c['paper']}; --klart-panel: {c['panel']}; --klart-tabs: {c['tabs']}; "
+            f"--klart-ink: {c['ink']}; --klart-muted: {c['muted']}; --klart-line: {c['line']}; "
+            f"--klart-sel: {c['sel']}; --klart-mark: {c['mark']};")
+
+
+def userchrome(existing, tint=None):
+    """chrome/userChrome.css: written only while it is KLART's or missing."""
+    if existing.strip() and not existing.startswith(FIREFOX_MARK):
+        return existing
+    light, dark = palette.tinted(False, tint), palette.tinted(True, tint)
+    return f"""{FIREFOX_MARK} written by KLART, again when the colours change. Your own CSS: remove this line first. */
+:root {{ {_firefox_vars(light)} }}
+@media (prefers-color-scheme: dark) {{ :root {{ {_firefox_vars(dark)} }} }}
+:root {{
+  --tab-border-radius: 0px !important; --toolbarbutton-border-radius: 0px !important;
+  --urlbar-icon-border-radius: 0px !important; --arrowpanel-border-radius: 0px !important;
+  --panel-border-radius: 0px !important; --border-radius-small: 0px !important;
+  --border-radius-medium: 0px !important; --border-radius-large: 0px !important;
+  --toolbar-bgcolor: var(--klart-panel) !important; --toolbar-color: var(--klart-ink) !important;
+  --lwt-accent-color: var(--klart-tabs) !important; --lwt-text-color: var(--klart-ink) !important;
+  --tab-selected-bgcolor: var(--klart-paper) !important; --tab-selected-textcolor: var(--klart-ink) !important;
+  --toolbar-field-background-color: var(--klart-paper) !important; --toolbar-field-color: var(--klart-ink) !important;
+  --toolbar-field-focus-background-color: var(--klart-paper) !important;
+  --toolbar-field-focus-border-color: var(--klart-mark) !important; --focus-outline-color: var(--klart-mark) !important;
+  --arrowpanel-background: var(--klart-paper) !important; --arrowpanel-color: var(--klart-ink) !important;
+  --chrome-content-separator-color: var(--klart-line) !important;
+  font-family: Inter, sans-serif !important;
+}}
+#navigator-toolbox, #TabsToolbar {{ background: var(--klart-tabs) !important; border: 0 !important; }}
+#nav-bar, #PersonalToolbar {{ background: var(--klart-panel) !important; box-shadow: none !important;
+  border-top: 0 !important; border-bottom: 1px solid var(--klart-line) !important; }}
+.tab-background {{ border-radius: 0 !important; box-shadow: none !important; margin-block: 0 !important; }}
+.tab-background:is([selected], [multiselected]) {{ background: var(--klart-paper) !important;
+  box-shadow: inset 0 2px var(--klart-mark) !important; }}
+#urlbar-background, #searchbar, .urlbar-input-container, toolbarbutton, .toolbarbutton-1 > *,
+menupopup, panel, .panel-arrowcontent {{ border-radius: 0 !important; }}
+#urlbar-background {{ border: 1px solid var(--klart-line) !important; box-shadow: none !important; }}
+"""
+
+
+def firefox_userjs(existing):
+    """user.js: KLART's block, kept up to date; every other line stays. Firefox reads userChrome.css
+    only with the first setting; the second puts its tabs under KLART's own title bar."""
+    block = (f"{USERJS_START}: written by KLART. Your own settings go outside this block.\n"
+             'user_pref("toolkit.legacyUserProfileCustomizations.stylesheets", true);\n'
+             'user_pref("browser.tabs.inTitlebar", 0);\n'
+             f"{USERJS_END}\n")
+    if USERJS_START in existing and USERJS_END in existing:
+        before = existing[:existing.index(USERJS_START)]
+        after = existing[existing.index(USERJS_END) + len(USERJS_END):].lstrip("\n")
+        return before + block + after
+    return block + existing
 
 
 # MyPaint (on the ISO) --------------------------------------------------------------------------
@@ -393,12 +479,17 @@ def unregister():
 '''
 
 
-def files(prefs, tint, config, data, which, blender_versions=()):
-    """What KLART writes for the store's programs that are on this computer:
+def files(prefs, tint, config, data, which, blender_versions=(), mozilla=None):
+    """What KLART writes for the programs that are on this computer:
     (path, make) where make(existing text) returns the new text. config is ~/.config,
-    data is ~/.local/share, which(command) tells whether a program is installed."""
+    data is ~/.local/share, which(command) tells whether a program is installed, mozilla is
+    ~/.mozilla/firefox."""
     dark = bool(prefs["dark"])
     out = []
+    if which("firefox-esr") or which("firefox"):
+        for profile in firefox_profiles(mozilla or config.parent / ".mozilla/firefox"):
+            out += [(profile / "chrome/userChrome.css", lambda old: userchrome(old, tint)),
+                    (profile / "user.js", firefox_userjs)]
     if which("zathura"):
         out += [(config / "zathura/klart-colors", lambda _old: zathura_colors(dark, tint)),
                 (config / "zathura/zathurarc", zathurarc)]
