@@ -197,11 +197,12 @@ def _godot_color(color):
 
 def godot(existing, dark, tint=None):
     """Godot's editor theme (~/.config/godot/editor_settings-4.8.tres) in KLART's colours, light
-    or dark, square. Only while the person keeps Godot's Default or Light preset, or KLART's own
-    custom theme (corner radius 0); a theme set up in Godot stays."""
+    or dark, square. Only while the person keeps Godot's Default or Light colour preset, or KLART's
+    own custom colours (corner radius 0); a theme set up in Godot stays. Godot 4.6 and later name
+    the colour preset color_preset (preset before)."""
     c = palette.tinted(dark, tint)
     want = {
-        "interface/theme/preset": '"Custom"',
+        "interface/theme/color_preset": '"Custom"',
         "interface/theme/base_color": _godot_color(c["panel"]),
         "interface/theme/accent_color": _godot_color(c["mark"] if dark else c["accent"]),
         "interface/theme/contrast": "0.2" if dark else "-0.08",
@@ -215,7 +216,7 @@ def godot(existing, dark, tint=None):
         key, sep, value = line.partition(" = ")
         if sep:
             found[key] = value
-    preset = found.get("interface/theme/preset", '"Default"').strip('"')
+    preset = found.get("interface/theme/color_preset", found.get("interface/theme/preset", '"Default"')).strip('"')
     if preset not in ("Default", "Light") and not (preset == "Custom" and found.get("interface/theme/corner_radius") == "0"):
         return existing
     out = []

@@ -82,23 +82,24 @@ class Choices(unittest.TestCase):
     def test_godot_editor_in_klart_colours_light_or_dark(self):
         light = st.godot("", False)
         self.assertTrue(light.startswith('[gd_resource type="EditorSettings" format=3]\n\n[resource]\n'))
-        self.assertIn('interface/theme/preset = "Custom"', light)
+        self.assertIn('interface/theme/color_preset = "Custom"', light)
         self.assertIn("interface/theme/corner_radius = 0", light)
         self.assertIn("interface/theme/contrast = -0.08", light)
         dark = st.godot(light, True)
         self.assertIn("interface/theme/contrast = 0.2", dark)
-        self.assertEqual(dark.count("interface/theme/preset"), 1)
+        self.assertEqual(dark.count("interface/theme/color_preset"), 1)
         # Godot's own file: other settings and sections stay where they are.
         own = ('[gd_resource type="EditorSettings" load_steps=2 format=3]\n\n[ext_resource type="Script" id="1"]\n\n'
-               '[resource]\ninterface/editor/editor_language = "sv"\ninterface/theme/preset = "Default"\n'
+               '[resource]\ninterface/editor/editor_language = "sv"\ninterface/theme/color_preset = "Default"\n'
                'text_editor/theme/highlighting/symbol_color = Color(0.67, 0.78, 1, 1)\n')
         mine = st.godot(own, False)
         self.assertTrue(mine.startswith('[gd_resource type="EditorSettings" load_steps=2 format=3]\n\n[ext_resource'))
-        self.assertIn('interface/editor/editor_language = "sv"\ninterface/theme/preset = "Custom"\n', mine)
+        self.assertIn('interface/editor/editor_language = "sv"\ninterface/theme/color_preset = "Custom"\n', mine)
         self.assertIn("text_editor/theme/highlighting/symbol_color = Color(0.67, 0.78, 1, 1)\n", mine)
         # A theme the person set up in Godot stays.
-        for theirs in ('interface/theme/preset = "Solarized (Dark)"\n',
-                       'interface/theme/preset = "Custom"\ninterface/theme/corner_radius = 4\n'):
+        for theirs in ('interface/theme/color_preset = "Solarized (Dark)"\n',
+                       'interface/theme/preset = "Black (OLED)"\n',
+                       'interface/theme/color_preset = "Custom"\ninterface/theme/corner_radius = 4\n'):
             text = st.GODOT_HEADER + theirs
             self.assertEqual(st.godot(text, True), text)
 
