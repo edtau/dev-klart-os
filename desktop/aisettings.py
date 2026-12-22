@@ -24,7 +24,7 @@ def fill(page):
 
     add(page.content, label("Den här datorn", "section"))
     page.row("Arbetsminne", label(f"{hw.ram_gb:.1f} GB".replace(".", ",")))
-    page.row("Processor", label(f"{hw.cores} kärnor" + ("" if hw.avx2 else " · utan AVX2"), "small"))
+    page.row("Processor", label(T("{n} kärnor", n=hw.cores) + ("" if hw.avx2 else " · " + T("utan AVX2")), "small", raw=True))
     for maker, card, memory in hw.gpus:
         page.row("Grafik", label(maker + (f" · {memory:.0f} GB" if memory else ""), "small"))
     page.row("Ledigt utrymme", label(ai.size_text(hw.free_gb)))
@@ -43,7 +43,7 @@ def fill(page):
             cell.set_property("width-chars", 16)
         choice.get_accessible().set_name(T("Modell för") + " " + title)
         recommended = advice.text if mode == "skriva" else advice.code
-        choice.append(AUTO, f"{recommended} (rekommenderad)")
+        choice.append(AUTO, T("{name} (rekommenderad)", name=recommended))
         family = "qwen2.5-coder" if mode == "kod" else "qwen3.5"
         for name, size in ai.SIZES.items():
             if name.startswith(family + ":") and name != recommended:
@@ -120,7 +120,7 @@ def download(page, client, mode, states):
 
 
 def remove(page, client, states, name):
-    if message(page.win, f"Ta bort {name}? Den kan hämtas igen senare.", True):
+    if message(page.win, T("Ta bort {name}? Den kan hämtas igen senare.", name=name), True):
         run_async(lambda: (client.delete(name), client.models())[1],
                   lambda models: show(page, client, states, models),
                   lambda err: message(page.win, str(err)))

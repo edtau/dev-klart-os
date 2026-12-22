@@ -67,6 +67,23 @@ try:
     sp.run(["grim", str(out / "ai-dokument.png")], check=True)
     assert "blåbär" in answers()[2].lower(), answers()[2]
     print("PASS document mode answered:", answers()[2][:160], flush=True)
+    # Datorns hälsa → Fråga AI: the report is attached, the question written and sent by itself.
+    import sys
+    sys.path.insert(0, "desktop")
+    import health
+    facts = dict(klart="0.5.0~alpha16", os="Debian GNU/Linux 13 (trixie)", kernel="6.12", cpu="Intel Core i5-3320M",
+                 cores=4, avx2=True, gpus=["Intel"], ram_gb=7.6, available_gb=3.2, swap_gb=2.0, swap_used_gb=0.0,
+                 home_free_gb=80.0, home_total_gb=250.0, desktop="wayfire", glass=True, index_files=True, boot_s=31.0,
+                 slowest=[], temp_c=97, battery_pct=None, models_gb=3.1, ai_fits=("qwen3.5:2b", "qwen2.5-coder:1.5b"),
+                 top_memory=[], failed=[], trash_mb=0, thumbnails_mb=0, reboot_needed=False, updates_days=1, live=False)
+    health.save_report(health.report(facts, health.findings(facts)))
+    sp.run(["python3", "-B", "desktop/aiwindow.py", "halsa"], env=env, check=True)
+    wait(lambda: len(answers()) >= 4, "an answer about the health report", tries=1200)
+    time.sleep(.5)
+    sp.run(["grim", str(out / "ai-halsa.png")], check=True)
+    said = answers()[3].lower()
+    assert any(word in said for word in ("varm", "värme", "temperatur", "°c", "fläkt", "kyl", "luft")), said
+    print("PASS health report answered:", answers()[3][:200], flush=True)
 finally:
     app.terminate()
     sp.run(["labwc", "--exit"])

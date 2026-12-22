@@ -15,6 +15,7 @@ from dataclasses import dataclass
 import json
 import re
 import unicodedata
+from lang import T
 
 MIN_GB = 16
 TARGET = "/mnt/klart-target"
@@ -71,18 +72,18 @@ def disks(listing, live_device=None):
         parts, contents, paths = device.get("children") or [], [], {device.get("path")}
         for part in parts:
             paths.add(part.get("path"))
-            kind = FILESYSTEMS.get(part.get("fstype") or "", "")
+            kind = T(FILESYSTEMS.get(part.get("fstype") or "", ""))
             label = (part.get("label") or "").strip()
             if kind or label:
                 contents.append(" ".join(x for x in (label or kind, gb(int(part.get("size") or 0))) if x))
         size = int(device.get("size") or 0)
         reason = ""
         if live_device and live_device in paths:
-            reason = "KLART OS startar från den här"
+            reason = T("KLART OS startar från den här")
         elif device.get("ro") in (True, "1", 1):
-            reason = "Skrivskyddad"
+            reason = T("Skrivskyddad")
         elif size < MIN_GB * 1000 ** 3:
-            reason = f"Mindre än {MIN_GB} GB"
+            reason = T("Mindre än {n} GB", n=MIN_GB)
         found.append(Disk(device["path"], size, " ".join((device.get("model") or "").split()),
                           device.get("rm") in (True, "1", 1), contents, reason))
     return sorted(found, key=lambda d: (bool(d.reason), d.removable, d.path))
@@ -112,23 +113,23 @@ def username_from(name):
 
 def check_username(user):
     if not re.fullmatch(r"[a-z][a-z0-9-]{0,31}", user or ""):
-        return "Användarnamnet får bara ha små bokstäver a–z, siffror och bindestreck, och börja med en bokstav."
+        return T("Användarnamnet får bara ha små bokstäver a–z, siffror och bindestreck, och börja med en bokstav.")
     if user in RESERVED or user.startswith("systemd-"):
-        return f"Användarnamnet {user} används redan av systemet. Välj ett annat."
+        return T("Användarnamnet {user} används redan av systemet. Välj ett annat.", user=user)
     return ""
 
 
 def check_hostname(name):
     if not re.fullmatch(r"[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?", name or ""):
-        return "Datorns namn får ha små bokstäver a–z, siffror och bindestreck."
+        return T("Datorns namn får ha små bokstäver a–z, siffror och bindestreck.")
     return ""
 
 
 def check_password(password, again):
     if len(password) < 6:
-        return "Lösenordet behöver minst 6 tecken."
+        return T("Lösenordet behöver minst 6 tecken.")
     if password != again:
-        return "Lösenorden är inte lika."
+        return T("Lösenorden är inte lika.")
     return ""
 
 
@@ -160,24 +161,24 @@ def plan_from(data, zones=None):
     except (KeyError, TypeError) as err:
         raise ValueError(f"Svar saknas: {err}") from err
     if data.get("confirm") != plan.disk:
-        raise ValueError("Raderingen av disken är inte bekräftad.")
+        raise ValueError(T("Raderingen av disken är inte bekräftad."))
     if not re.fullmatch(r"/dev/[a-z0-9]+", plan.disk):
-        raise ValueError("Okänd disk.")
+        raise ValueError(T("Okänd disk."))
     for message in (check_username(plan.user), check_hostname(plan.hostname)):
         if message:
             raise ValueError(message)
     if plan.password_hash:
         if not re.fullmatch(r"\$(6|y|7)\$[!-~]+", plan.password_hash):
-            raise ValueError("Okänt lösenordsformat.")
+            raise ValueError(T("Okänt lösenordsformat."))
     elif check_password(plan.password, plan.password):
         raise ValueError(check_password(plan.password, plan.password))
     if any(c in plan.full_name for c in ":,\n\0"):
-        raise ValueError("Namnet får inte innehålla kolon eller komma.")
+        raise ValueError(T("Namnet får inte innehålla kolon eller komma."))
     if plan.keyboard not in dict(KEYBOARDS) or plan.locale not in dict(LANGUAGES):
-        raise ValueError("Okänt tangentbord eller språk.")
+        raise ValueError(T("Okänt tangentbord eller språk."))
     if not re.fullmatch(r"[A-Za-z_]+(/[A-Za-z0-9_+-]+){1,2}|UTC", plan.timezone) or (
             zones is not None and plan.timezone not in zones):
-        raise ValueError("Okänd tidszon.")
+        raise ValueError(T("Okänd tidszon."))
     return plan
 
 

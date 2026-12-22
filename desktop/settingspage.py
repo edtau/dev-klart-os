@@ -2,16 +2,32 @@
 from datetime import datetime
 from pathlib import Path
 import shutil
+import subprocess
 
 # widgets first: it selects GTK 3 before gi loads it.
 from widgets import T, HERE, HOME, P, add, box, button, label, launch, mark, message, scroll, side_panel, wallpaper
 from gi.repository import Gtk, GLib, GdkPixbuf, Pango
 import aisettings
+import healthsettings
 import daylight
 import lang
 import findex
 import wallpapers
 from model import FOLDERS, SCALES, memory_snapshot, security_status
+
+
+def version():
+    """The installed klart-desktop, as KLART's own version text: 0.5.0~alpha16 -> 0.5 · Alfa 16."""
+    import health
+    import re
+    raw = health._run(subprocess.run, ["dpkg-query", "-W", "-f=${Version}", "klart-desktop"]).strip()
+    if not raw:
+        try:
+            raw = (HERE.parent / "packaging/VERSION").read_text().strip()
+        except OSError:
+            return "?"
+    match = re.match(r"(\d+)\.(\d+)(?:\.\d+)?~alpha(\d+)", raw)
+    return T("{major}.{minor} · Alfa {n}", major=match[1], minor=match[2], n=match[3]) if match else raw
 
 
 class Settings(Gtk.Box):
@@ -246,7 +262,9 @@ class Settings(Gtk.Box):
             app("Bluetooth-enheter", "blueman-manager")
             app("Skrivare", "system-config-printer")
         else:
-            self.row("KLART OS", label("0.5 · Alfa 16"))
+            healthsettings.fill(self)
+            add(self.content, label("Om datorn", "section"))
+            self.row("KLART OS", label(version(), raw=True))
             self.row("Grundsystem", label(GLib.get_os_info("PRETTY_NAME") or "Linux"))
             self.row("Ledigt i hemkatalogen", label(GLib.format_size(shutil.disk_usage(HOME).free)))
             self.row("Skrivbordets minne", button("Mät", self.measure))
@@ -298,11 +316,11 @@ class Settings(Gtk.Box):
 
     def add_folder(self):
         if len(P["index_folders"]) >= FOLDERS:
-            message(self.win, f"Högst {FOLDERS} mappar kan väljas.")
+            message(self.win, T("Högst {n} mappar kan väljas.", n=FOLDERS))
             return
         picker = Gtk.FileChooserDialog(title=T("Välj mapp för filsökning"), transient_for=self.win,
                                        action=Gtk.FileChooserAction.SELECT_FOLDER, modal=True)
-        picker.add_buttons("Avbryt", Gtk.ResponseType.CANCEL, "Välj", Gtk.ResponseType.OK)
+        picker.add_buttons(T("Avbryt"), Gtk.ResponseType.CANCEL, T("Välj"), Gtk.ResponseType.OK)
         picker.set_current_folder(str(HOME))
         folder = picker.get_filename() if picker.run() == Gtk.ResponseType.OK else None
         picker.destroy()
@@ -318,9 +336,9 @@ class Settings(Gtk.Box):
         sample = memory_snapshot()
         if "VmRSS" in sample and "VmHWM" in sample:
             current, peak = (sample[k] / 1048576 for k in ("VmRSS", "VmHWM"))
-            self.measurement.set_text(f"Nu {current:.1f} MiB   ·   Som mest {peak:.1f} MiB")
+            self.measurement.set_text(T("Nu {now} MiB   ·   Som mest {peak} MiB", now=f"{current:.1f}", peak=f"{peak:.1f}"))
         else:
-            self.measurement.set_text("Mätvärden saknas.")
+            self.measurement.set_text(T("Mätvärden saknas."))
 
     def background(self, path):
         if self.win.app.use_wallpaper(path, self.win):
@@ -329,7 +347,7 @@ class Settings(Gtk.Box):
     def choose(self):
         picker = Gtk.FileChooserDialog(title=T("Välj bakgrund"), transient_for=self.win,
                                        action=Gtk.FileChooserAction.OPEN, modal=True)
-        picker.add_buttons("Avbryt", Gtk.ResponseType.CANCEL, "Välj", Gtk.ResponseType.OK)
+        picker.add_buttons(T("Avbryt"), Gtk.ResponseType.CANCEL, T("Välj"), Gtk.ResponseType.OK)
         images = Gtk.FileFilter()
         images.set_name(T("Bilder"))
         for mime in ("image/png", "image/jpeg", "image/webp"):

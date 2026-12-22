@@ -1,0 +1,301 @@
+"""Datorns hälsa: what KLART can see about this computer, what it suggests, and a report.
+
+No GTK here. collect() reads facts the ordinary user may read (no root, no network): memory,
+disks, start-up time, services that failed, temperature, battery, caches and KLART's own choices.
+findings() turns them into a few plain suggestions; the safe ones carry an action that KLART
+performs itself when the person clicks (empty the trash, clear the picture cache, turn the glass
+off, use the AI model that fits). report() is the same in text without names of people, files
+or networks, for the local AI to explain and for a prompt to Claude that improves the ISO.
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+import os
+from pathlib import Path
+import re
+import shutil
+import subprocess
+import time
+
+import ai
+import lang
+from lang import T
+
+# The safe actions KLART does itself, by the name on their button in Datorns hälsa.
+ACTIONS = {"empty_trash": "Töm papperskorgen …", "clear_thumbnails": "Rensa", "glass_off": "Stäng av glaset",
+           "ai_recommended": "Använd rekommenderad", "restart": "Starta om …"}
+
+GB = 1000 ** 3
+MB = 1000 ** 2
+
+
+def _n(value):
+    """A number as the interface language writes it: 4,1 in Swedish, 4.1 in English."""
+    if value is None:
+        return "?"
+    text = str(value)
+    return text.replace(".", ",") if lang.current() == "sv" else text
+
+
+@dataclass
+class Finding:
+    key: str
+    important: bool
+    text: str
+    action: str = ""  # A safe action KLART can do itself, or "" when it is only advice.
+    details: list = field(default_factory=list)
+
+
+def _meminfo(proc):
+    values = {}
+    try:
+        for line in (proc / "meminfo").read_text().splitlines():
+            key, _, rest = line.partition(":")
+            parts = rest.split()
+            if parts and parts[0].isdigit():
+                values[key] = int(parts[0]) * 1024
+    except OSError:
+        pass
+    return values
+
+
+def _size(path, limit=200000):
+    """Bytes under a folder, without following links. Stops counting after limit files."""
+    total, seen = 0, 0
+    for root, dirs, files in os.walk(path, followlinks=False):
+        for name in files:
+            try:
+                total += os.lstat(os.path.join(root, name)).st_size
+            except OSError:
+                pass
+            seen += 1
+            if seen >= limit:
+                return total
+    return total
+
+
+def _run(run, argv, timeout=5):
+    try:
+        done = run(argv, capture_output=True, text=True, timeout=timeout)
+    except (OSError, subprocess.TimeoutExpired):
+        return ""
+    return done.stdout if done.returncode == 0 else ""
+
+
+UUID = re.compile(r"[0-9a-f]{8}(?:\\x2d|-)[0-9a-f]{4}(?:\\x2d|-)[0-9a-f]{4}(?:\\x2d|-)[0-9a-f]{4}(?:\\x2d|-)[0-9a-f]{12}", re.I)
+
+
+def _plain(text):
+    """Unit names without disk UUIDs: the report never identifies a disk."""
+    return UUID.sub("…", text)
+
+
+def _boot(text):
+    """Seconds from 'Startup finished in 7.6s (kernel) + 21.1s (userspace) = 28.7s'."""
+    match = re.search(r"=\s*(?:(\d+)min\s*)?([\d.]+)s", text)
+    if not match:
+        return None
+    return round(int(match[1] or 0) * 60 + float(match[2]), 1)
+
+
+def collect(proc=Path("/proc"), sysfs=Path("/sys"), home=None, run=subprocess.run, prefs=None,
+            env=os.environ, live=None):
+    home = Path(home or Path.home())
+    hw = ai.read_hardware(proc, sysfs, home)
+    mem = _meminfo(proc)
+    facts = {
+        "cpu": hw.cpu or "?", "cores": hw.cores, "avx2": hw.avx2, "ram_gb": hw.ram_gb,
+        "gpus": sorted({maker for maker, _, _ in hw.gpus}),
+        "available_gb": round(mem.get("MemAvailable", 0) / GB, 1),
+        "swap_gb": round(mem.get("SwapTotal", 0) / GB, 1),
+        "swap_used_gb": round((mem.get("SwapTotal", 0) - mem.get("SwapFree", 0)) / GB, 1),
+        "home_free_gb": hw.free_gb, "kernel": os.uname().release,
+        "desktop": (env.get("XDG_CURRENT_DESKTOP") or "?").lower(),
+        "live": Path("/run/live/medium").is_dir() if live is None else live,
+    }
+    try:
+        usage = shutil.disk_usage(home)
+        facts["home_total_gb"] = round(usage.total / GB, 1)
+    except OSError:
+        facts["home_total_gb"] = 0.0
+    try:
+        facts["uptime_h"] = round(float((proc / "uptime").read_text().split()[0]) / 3600, 1)
+    except (OSError, ValueError, IndexError):
+        facts["uptime_h"] = 0.0
+    try:
+        facts["os"] = next(line.split("=", 1)[1].strip('"') for line in Path("/etc/os-release").read_text().splitlines()
+                           if line.startswith("PRETTY_NAME="))
+    except (OSError, StopIteration):
+        facts["os"] = "Linux"
+    facts["klart"] = _run(run, ["dpkg-query", "-W", "-f=${Version}", "klart-desktop"]).strip() or "?"
+    facts["boot_s"] = _boot(_run(run, ["systemd-analyze", "time"]))
+    blame = _run(run, ["systemd-analyze", "blame", "--no-pager"]).splitlines()
+    facts["slowest"] = [_plain(" ".join(line.split())) for line in blame[:5] if line.strip()]
+    failed = _run(run, ["systemctl", "--failed", "--no-legend", "--plain"]).splitlines()
+    failed += _run(run, ["systemctl", "--user", "--failed", "--no-legend", "--plain"]).splitlines()
+    facts["failed"] = sorted({_plain(line.split()[0]) for line in failed if line.strip()})
+    top = _run(run, ["ps", "-eo", "comm=,rss=", "--sort=-rss"]).splitlines()[:6]
+    facts["top_memory"] = [f"{p.split()[0]} {int(p.split()[-1]) // 1024} MiB" for p in top
+                           if len(p.split()) >= 2 and p.split()[-1].isdigit()]
+    temps = []
+    for zone in sysfs.glob("class/thermal/thermal_zone*/temp"):
+        try:
+            temps.append(int(zone.read_text().strip()) / 1000)
+        except (OSError, ValueError):
+            pass
+    facts["temp_c"] = round(max(temps), 0) if temps else None
+    facts["battery_pct"] = None
+    for battery in sysfs.glob("class/power_supply/BAT*"):
+        for full, design in (("energy_full", "energy_full_design"), ("charge_full", "charge_full_design")):
+            try:
+                facts["battery_pct"] = round(100 * int((battery / full).read_text()) / int((battery / design).read_text()))
+                break
+            except (OSError, ValueError, ZeroDivisionError):
+                continue
+    cache = Path(env.get("XDG_CACHE_HOME") or home / ".cache")
+    data = Path(env.get("XDG_DATA_HOME") or home / ".local/share")
+    facts["thumbnails_mb"] = round(_size(cache / "thumbnails") / MB)
+    facts["trash_mb"] = round(_size(data / "Trash/files") / MB)
+    facts["models_gb"] = round(_size(ai.models_folder(home, env)) / GB, 1)
+    prefs = prefs or {}
+    facts.update({"glass": bool(prefs.get("glass", True)), "index_files": bool(prefs.get("index_files", True)),
+                  "ai_text": prefs.get("ai_text", ""), "ai_code": prefs.get("ai_code", "")})
+    advice = ai.recommend(hw)
+    facts["ai_fits"] = (advice.text, advice.code)
+    try:
+        stamp = os.path.getmtime("/var/lib/apt/periodic/unattended-upgrades-stamp")
+        facts["updates_days"] = int((time.time() - stamp) // 86400)
+    except OSError:
+        facts["updates_days"] = None
+    facts["reboot_needed"] = Path("/run/reboot-required").exists()
+    return facts
+
+
+def _bigger(chosen, fits):
+    """True when the chosen model is larger than the one that fits this computer."""
+    return bool(chosen) and ai.SIZES.get(chosen, 0) > ai.SIZES.get(fits, 0)
+
+
+def findings(f):
+    out = []
+    free, total = f.get("home_free_gb", 0), f.get("home_total_gb", 0) or 1
+    if free < 5 or free / total < 0.08:
+        out.append(Finding("disk", True, T("Det finns bara {free} GB ledigt på disken.", free=_n(free))))
+        if f.get("trash_mb", 0) >= 100:
+            out.append(Finding("trash", True, T("Papperskorgen tar {mb} MB.", mb=f["trash_mb"]), "empty_trash"))
+        if f.get("models_gb", 0) >= 2:
+            out.append(Finding("models", False, T("AI-modellerna tar {gb} GB. Ta bort dem du inte använder under "
+                                                  "Inställningar → AI.", gb=_n(f["models_gb"]))))
+    if f.get("thumbnails_mb", 0) >= 200:
+        out.append(Finding("thumbnails", False, T("Bildförhandsvisningarna tar {mb} MB. De skapas igen när de behövs.",
+                                                  mb=f["thumbnails_mb"]), "clear_thumbnails"))
+    if f.get("ram_gb", 99) <= 4.5 and f.get("glass") and f.get("desktop") == "wayfire":
+        out.append(Finding("glass", False, T("Frostat glas tar grafik och minne på en dator med {ram} GB arbetsminne. "
+                                             "Utan glas går fönstren lättare.", ram=_n(f["ram_gb"])), "glass_off"))
+    text_fit, code_fit = f.get("ai_fits", ("", ""))
+    if _bigger(f.get("ai_text"), text_fit) or _bigger(f.get("ai_code"), code_fit):
+        out.append(Finding("ai_model", False, T("En vald AI-modell är större än den som passar datorn och svarar "
+                                                "långsamt."), "ai_recommended"))
+    if f.get("available_gb", 99) < 0.5 or (f.get("swap_gb") and f.get("swap_used_gb", 0) / f["swap_gb"] > 0.5):
+        out.append(Finding("memory", True, T("Arbetsminnet är nästan fullt. Det som tar mest just nu:"),
+                           details=f.get("top_memory", [])[:4]))
+    if f.get("failed"):
+        out.append(Finding("failed", True, T("Tjänster som inte startade: {names}", names=", ".join(f["failed"]))))
+    if f.get("boot_s") and f["boot_s"] > 60:
+        out.append(Finding("boot", False, T("Uppstarten tar {s} sekunder. Långsammast:", s=round(f["boot_s"])),
+                           details=f.get("slowest", [])[:3]))
+    if f.get("temp_c") and f["temp_c"] >= 85:
+        out.append(Finding("heat", True, T("Datorn är {c} °C varm. Se till att luften kommer fram.", c=int(f["temp_c"]))))
+    if f.get("battery_pct") is not None and f["battery_pct"] < 60:
+        out.append(Finding("battery", False, T("Batteriet rymmer {p} % av vad det gjorde som nytt.", p=f["battery_pct"])))
+    if f.get("reboot_needed"):
+        out.append(Finding("reboot", True, T("Starta om datorn för att slutföra säkerhetsuppdateringarna."), "restart"))
+    elif not f.get("live") and f.get("updates_days") is not None and f["updates_days"] > 7:
+        out.append(Finding("updates", True, T("Säkerhetsuppdateringarna har inte körts på {d} dagar.", d=f["updates_days"])))
+    return out
+
+
+def report(f, found):
+    """The facts and findings as plain text, without names of people, files, networks or the computer."""
+    lines = [T("Hälsorapport från KLART OS"), "",
+             f"KLART OS {f.get('klart', '?')} · {f.get('os', 'Linux')} · Linux {f.get('kernel', '?')}",
+             T("Processor: {cpu}, {cores} kärnor, AVX2 {avx2}", cpu=f.get("cpu", "?"), cores=f.get("cores", "?"),
+               avx2=T("ja") if f.get("avx2") else T("nej")),
+             T("Grafik: {gpus}", gpus=", ".join(f.get("gpus") or ["?"])),
+             T("Arbetsminne: {ram} GB, ledigt {avail} GB, växlingsutrymme {swap} GB ({used} GB använt)",
+               ram=_n(f.get("ram_gb")), avail=_n(f.get("available_gb")), swap=_n(f.get("swap_gb")),
+               used=_n(f.get("swap_used_gb"))),
+             T("Disk: {free} av {total} GB ledigt", free=_n(f.get("home_free_gb")), total=_n(f.get("home_total_gb"))),
+             T("Skrivbord: {desktop}, frostat glas {glass}, filindex {index}", desktop=f.get("desktop"),
+               glass=T("på") if f.get("glass") else T("av"), index=T("på") if f.get("index_files") else T("av")),
+             T("Uppstart: {s} s", s=_n(f.get("boot_s")))]
+    if f.get("slowest"):
+        lines += ["  " + line for line in f["slowest"]]
+    if f.get("temp_c") is not None:
+        lines.append(T("Temperatur: {c} °C", c=int(f["temp_c"])))
+    if f.get("battery_pct") is not None:
+        lines.append(T("Batteri: {p} % av ursprunglig kapacitet", p=f["battery_pct"]))
+    lines.append(T("AI-modeller: {gb} GB, som passar: {writing} och {code}", gb=_n(f.get("models_gb")),
+                   writing=f.get("ai_fits", ("?", "?"))[0], code=f.get("ai_fits", ("?", "?"))[1]))
+    if f.get("top_memory"):
+        lines.append(T("Mest minne: {list}", list=", ".join(f["top_memory"][:5])))
+    lines += ["", T("Förslag:") if found else T("Inget att anmärka.")]
+    for item in found:
+        button = (" [" + T("knapp: {name}", name=T(ACTIONS[item.action]).rstrip(" …")) + "]") if item.action else ""
+        lines.append(("! " if item.important else "- ") + item.text + button)
+        lines += ["    " + d for d in item.details]
+    return "\n".join(lines) + "\n"
+
+
+def claude_prompt(text):
+    """A prompt to paste into Claude (Claude Code in edtau/dev-klart-os) that improves the ISO for
+    computers like this one. The change reaches the computer through klart-update once it is on main."""
+    return (T("Du arbetar i förrådet edtau/dev-klart-os, KLART OS på Debian 13. Nedan är en hälsorapport "
+              "från en dator som kör KLART. Gå igenom den och gör de ändringar i ISO:n och klart-desktop som "
+              "gör KLART bättre på den här sortens dator: snabbare uppstart, mindre minne, färre fel, utan att "
+              "något blir sämre på andra datorer. Följ KLART LUFT: tyst, luftigt, få val. Kör make test, lägg "
+              "ändringarna på en egen gren, visa vad som ändras och fråga innan något läggs på main. När det "
+              "ligger på main bygger CI en ny ISO och ett nytt klart-desktop, och datorn uppdateras med "
+              "klart-update.") + "\n\n<hälsorapport>\n" + text + "</hälsorapport>\n")
+
+
+# ---------------------------------------------------------------------------- what KLART does itself
+# Only these. Each is undone by time or by one switch: the previews are made again, the glass and
+# the model choice switch back in Inställningar. Emptying the trash asks first in the window.
+
+def _cache(env, home):
+    return Path(env.get("XDG_CACHE_HOME") or Path(home) / ".cache")
+
+
+def report_path(env=os.environ, home=None):
+    return _cache(env, home or Path.home()) / "klart" / "halsorapport.txt"
+
+
+def save_report(text, env=os.environ, home=None):
+    """The report for the AI window. Only this user may read it."""
+    path = report_path(env, home)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    with os.fdopen(fd, "w", encoding="utf-8") as out:
+        out.write(text)
+    return path
+
+
+def clear_thumbnails(env=os.environ, home=None):
+    """Remove the picture previews (freedesktop thumbnail cache). Returns bytes freed."""
+    folder = _cache(env, home or Path.home()) / "thumbnails"
+    freed = _size(folder)
+    if folder.is_dir() and not folder.is_symlink():
+        for child in folder.iterdir():
+            if child.is_dir() and not child.is_symlink():
+                shutil.rmtree(child, ignore_errors=True)
+            else:
+                child.unlink(missing_ok=True)
+    return freed
+
+
+def empty_trash(env=os.environ, home=None):
+    """Empty the trash in the home folder, the one the report measured. Returns how many items."""
+    import trash
+    items = trash.read(trash.places(trash.home_trash(env, Path(home or Path.home())), []))
+    return trash.purge(items)

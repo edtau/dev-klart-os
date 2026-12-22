@@ -137,7 +137,7 @@ def purge(items):
             remove(item.file)
             item.info.unlink(missing_ok=True)
         except OSError as err:
-            raise OSError(f"{done} av {len(items)} raderade. {err}") from err
+            raise OSError(T("{done} av {n} raderade.", done=done, n=len(items)) + f" {err}") from err
         done += 1
     return done
 

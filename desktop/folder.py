@@ -355,7 +355,7 @@ class Folder(Gtk.Box):
         self.navigating = not refresh
         self.serial += 1
         token = self.serial
-        self.count.set_text("Läser …")
+        self.count.set_text(T("Läser …"))
         hidden = P["hidden"]
 
         def fetch():
@@ -680,7 +680,7 @@ class Folder(Gtk.Box):
 
     def prompt(self, title, initial):
         dialog = Gtk.Dialog(title=title, transient_for=self.win, modal=True, destroy_with_parent=True)
-        dialog.add_buttons("Avbryt", Gtk.ResponseType.CANCEL, "Spara", Gtk.ResponseType.OK)
+        dialog.add_buttons(T("Avbryt"), Gtk.ResponseType.CANCEL, T("Spara"), Gtk.ResponseType.OK)
         dialog.set_default_response(Gtk.ResponseType.OK)
         field = Gtk.Entry(text=initial, width_chars=32, margin=16, activates_default=True)
         dialog.get_content_area().add(field)
@@ -718,7 +718,7 @@ class Folder(Gtk.Box):
                 try:
                     Gio.File.new_for_path(str(target)).trash(None)
                 except GLib.Error as err:
-                    raise OSError(f"{n} av {len(items)} flyttade. {err}") from err
+                    raise OSError(T("{done} av {n} flyttade.", done=n, n=len(items)) + f" {err}") from err
         if message(self.win, T("Flytta {title} till papperskorgen?", title=title), True):
             self.operation(send)
 

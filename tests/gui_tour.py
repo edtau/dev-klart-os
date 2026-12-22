@@ -71,6 +71,8 @@ for number, name in enumerate(settings.links, 20):
     settings.select(name)
     if name == "System":
         settings.measure()
+        settings.health_button.clicked()
+        wait(lambda: settings.health_button.get_sensitive() and settings.health.get_children(), "health check", 30)
     shot(f"{number}-installningar-{slug(name)}")
 assert app.change(dark=True)
 settings.select("Skrivbord")
@@ -95,6 +97,11 @@ win.page("apps")
 shot("61-english-programs")
 win.settings()
 shot("62-english-settings")
+english = win.current()
+english.select("System")
+english.health_button.clicked()
+wait(lambda: english.health_button.get_sensitive() and english.health.get_children(), "English health check", 30)
+shot("64-english-halsa")
 # The game message in English: a window of its own, as from search or Utforskaren.
 game = subprocess.Popen(["klart-spela", str(HOME / "Spel/c64/Giana Sisters.d64")], stdin=subprocess.DEVNULL)
 until = time.monotonic() + 2.5
