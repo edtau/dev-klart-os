@@ -6,18 +6,17 @@ KLART OS är en förhandsversion. Prova på en dator eller disk utan data du beh
 
 Öppna förrådets **Releases** och välj det senaste bygget, `iso-NN`. Ladda ner följande till en tom mapp:
 
-- `klart-os-trixie-amd64.iso.001` och `.002`
+- `klart-os-trixie-amd64.iso`
 - `SHA256SUMS`
 - `SHA256SUMS.asc` och `klart.gpg`, om de finns
 
-ISO:n ligger i två delar eftersom GitHub begränsar filstorleken.
+Ett bygge som är större än 2 GB, som de äldre byggena, kommer i två delar, `.iso.001` och `.iso.002`, eftersom GitHub begränsar filstorleken. Sätt då ihop dem först, se nedan.
 
-## 2. Sätt ihop och kontrollera
+## 2. Kontrollera
 
 Linux:
 
 ```sh
-cat klart-os-trixie-amd64.iso.001 klart-os-trixie-amd64.iso.002 > klart-os-trixie-amd64.iso
 sha256sum -c SHA256SUMS
 gpg --no-default-keyring --keyring ./klart.gpg --verify SHA256SUMS.asc SHA256SUMS
 ```
@@ -27,11 +26,20 @@ Den sista raden gäller bara signerade byggen. Jämför fingeravtrycket som `gpg
 Windows, PowerShell:
 
 ```powershell
-cmd /c copy /b klart-os-trixie-amd64.iso.001+klart-os-trixie-amd64.iso.002 klart-os-trixie-amd64.iso
 Get-FileHash .\klart-os-trixie-amd64.iso -Algorithm SHA256
 ```
 
 Jämför summan med raden i `SHA256SUMS`.
+
+Bygge i två delar: sätt ihop dem innan kontrollen.
+
+```sh
+cat klart-os-trixie-amd64.iso.001 klart-os-trixie-amd64.iso.002 > klart-os-trixie-amd64.iso
+```
+
+```powershell
+cmd /c copy /b klart-os-trixie-amd64.iso.001+klart-os-trixie-amd64.iso.002 klart-os-trixie-amd64.iso
+```
 
 ## 3. Skriv till USB-minne
 

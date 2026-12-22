@@ -87,21 +87,21 @@ Källkod och byggrecept ligger här. Debians egna paket hämtas från Debian und
 
 Varje lyckat bygge av privata `main` får en förhandsversion med taggen `iso-<byggnummer>`. Det går även att starta **Actions → Debian Live → Run workflow → main**. Testerna av installation och återställning körs separat när nedladdningen är tillgänglig.
 
-**Linux**. Hämta `.iso.001`, `.iso.002`, `SHA256SUMS` och `build.txt` från samma förhandsversion till en ny, tom katalog. Kör där.
+**Linux**. Hämta `klart-os-trixie-amd64.iso`, `SHA256SUMS` och `build.txt` från samma förhandsversion till en ny, tom katalog. Kör där.
 
 ```sh
-cat klart-os-trixie-amd64.iso.001 klart-os-trixie-amd64.iso.002 > klart-os-trixie-amd64.iso
 sha256sum --check SHA256SUMS
 ```
 
 **Windows**. Öppna PowerShell i motsvarande tomma nedladdningsmapp med filerna. Jämför resultatet med SHA-256 i förhandsversionen.
 
 ```powershell
-cmd /c copy /b klart-os-trixie-amd64.iso.001+klart-os-trixie-amd64.iso.002 klart-os-trixie-amd64.iso
 Get-FileHash ./klart-os-trixie-amd64.iso -Algorithm SHA256
 ```
 
-**Codespaces**. `make cloud-start` hämtar och sammanfogar delarna automatiskt. Vid lokal QEMU-körning ska den färdiga ISO:n och kontrollfilen ligga i projektets `dist/`. Jämför raden `git=` i `build.txt` med `git rev-parse HEAD` från projektroten och med `cat /etc/klart-build` i livegästen.
+Ett bygge över 2 GB kommer i två delar, `.iso.001` och `.iso.002`, som sätts ihop först: `cat klart-os-trixie-amd64.iso.001 klart-os-trixie-amd64.iso.002 > klart-os-trixie-amd64.iso` (Windows: `cmd /c copy /b klart-os-trixie-amd64.iso.001+klart-os-trixie-amd64.iso.002 klart-os-trixie-amd64.iso`). Releasens beskrivning säger vilket.
+
+**Codespaces**. `make cloud-start` hämtar ISO:n och sammanfogar delarna automatiskt när den kommer i två. Vid lokal QEMU-körning ska den färdiga ISO:n och kontrollfilen ligga i projektets `dist/`. Jämför raden `git=` i `build.txt` med `git rev-parse HEAD` från projektroten och med `cat /etc/klart-build` i livegästen.
 
 Kontrollsumman upptäcker skadade nedladdningar. Den utgör inget separat bevis för avsändaren.
 

@@ -15,7 +15,7 @@ Gäller KLART OS 0.5 Alfa 16. Uppdateras med varje utgåva. Det som provas autom
 
 - **Installationsvalet raderar den disk du väljer.** Manuell partitionering och flera operativsystem på samma disk är inte provade.
 - I live-läge sparas ingenting. Låsning och automatiska uppdateringar är avstängda där.
-- ISO:n är 2,4 GB och publiceras i två delar.
+- ISO:n är omkring 2,1 GB, precis under GitHubs gräns på 2 GB per fil. Växer den över gränsen publiceras den i två delar igen.
 
 ## Uppdateringar
 
