@@ -18,6 +18,7 @@ import palette
 import wayfire
 import display
 import lang
+import storethemes
 import switcher  # noqa: F401  Tests read switcher constants through ui.switcher.
 from switcher import Switcher
 from model import codium_settings, geany_settings, retire_desktop, seed, write_gtk_settings, write_ini
@@ -177,6 +178,12 @@ class Session(Gtk.Application):
                     write_ini(mine, lambda _old: palette.gtk4_css(P["dark"], wallpaper_tint(), glass_active()))
                 elif ours:
                     mine.unlink(missing_ok=True)
+            # The store's programs (Program → Hämta fler), each in the way it can be themed.
+            if P["app_theme"]:
+                versions = storethemes.blender_versions()
+                for path, make in storethemes.files(P, wallpaper_tint(), config, Path(GLib.get_user_data_dir()),
+                                                    shutil.which, versions):
+                    write_ini(path, make)
             # Wayfire rereads its file by itself when it changes.
             wayfire.write(config / "klart/wayfire.ini", P["dark"], wallpaper_tint(), P["glass"])
         except OSError:

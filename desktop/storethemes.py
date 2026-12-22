@@ -1,0 +1,309 @@
+"""KLART's look for the programs in the store (Program → Hämta fler). No GTK here.
+
+Each program has its own way to be themed, so each gets the smallest change that works and
+nothing a person set themselves is overwritten:
+
+- GTK 3 (Thunderbird, Inkscape, Audacity's widgets, Xarchiver) and GTK 4 (Diskar) already follow
+  KLART through gtk-3.0/settings.ini and gtk-4.0/gtk.css. Nothing to write.
+- Qt 5 (KeePassXC, OBS Studio) follows the GTK theme through QT_QPA_PLATFORMTHEME=gtk3 when the
+  program uses its platform style: KeePassXC "classic", OBS "System".
+- Zathura, Krita, GIMP, Audacity's tracks and Blender have their own colour settings: KLART
+  writes its colours there, in files or keys KLART owns, and points the program at them once.
+- Git and SuperTuxKart have no window to theme (a command and a game with its own look).
+
+Every function takes the existing text and returns the new text (write_ini in model.py), or
+returns the text to write in a file KLART owns.
+"""
+import configparser
+import io
+import re
+
+import palette
+
+MARK = "KLART"  # The name of KLART's theme or colour scheme in each program.
+
+
+def _rgb(color):
+    return ",".join(str(v) for v in palette._rgb(color))
+
+
+# Zathura (PDF) -----------------------------------------------------------------------------
+
+def zathura_colors(dark, tint=None):
+    """~/.config/zathura/klart-colors, included from zathurarc: KLART's surfaces and text.
+    The page itself keeps its own colours (recolor off), as a document should."""
+    c = palette.tinted(dark, tint)
+    pairs = {
+        "default-bg": c["panel"], "default-fg": c["ink"],
+        "statusbar-bg": c["tabs"], "statusbar-fg": c["muted"],
+        "inputbar-bg": c["paper"], "inputbar-fg": c["ink"],
+        "notification-bg": c["paper"], "notification-fg": c["ink"],
+        "notification-error-bg": c["paper"], "notification-error-fg": c["danger"],
+        "notification-warning-bg": c["paper"], "notification-warning-fg": c["warn"],
+        "completion-bg": c["paper"], "completion-fg": c["ink"],
+        "completion-highlight-bg": c["sel"], "completion-highlight-fg": c["ink"],
+        "completion-group-bg": c["tabs"], "completion-group-fg": c["muted"],
+        "index-bg": c["paper"], "index-fg": c["ink"],
+        "index-active-bg": c["sel"], "index-active-fg": c["ink"],
+        "highlight-color": c["mark"] + "", "highlight-active-color": c["accent"],
+    }
+    lines = ["# KLART: written by KLART, again at each light and dark switch. Your own settings go in zathurarc."]
+    lines += [f'set {key} "{value}"' for key, value in pairs.items()]
+    lines += ['set font "Inter 11"', "set recolor false", "set guioptions sv"]
+    return "\n".join(lines) + "\n"
+
+
+def zathurarc(existing=""):
+    """zathurarc: include KLART's colours once, first, so the person's own lines still win."""
+    if re.search(r"^\s*include\s+klart-colors\s*$", existing, re.M):
+        return existing
+    return "include klart-colors\n" + existing
+
+
+# INI files (KeePassXC, Audacity, OBS, Krita) ---------------------------------------------------
+
+def _ini_set(existing, section, key, value, only_if=None):
+    """Set one key in an INI text, keeping every other line as it is. only_if: the key is changed
+    only while it is missing or one of these values (a person's own choice stays)."""
+    lines = existing.splitlines()
+    out, in_section, done, seen_section = [], False, False, False
+    for line in lines:
+        stripped = line.strip()
+        if stripped.startswith("[") and stripped.endswith("]"):
+            if in_section and not done:
+                out.append(f"{key}={value}")
+                done = True
+            in_section = stripped[1:-1] == section
+            seen_section = seen_section or in_section
+        elif in_section and "=" in stripped and stripped.split("=", 1)[0].strip() == key:
+            current = stripped.split("=", 1)[1].strip()
+            if only_if is not None and current not in only_if:
+                return existing
+            if not done:
+                out.append(f"{key}={value}")
+                done = True
+            continue
+        out.append(line)
+    if in_section and not done:
+        out.append(f"{key}={value}")
+        done = True
+    if not seen_section:
+        if out and out[-1].strip():
+            out.append("")
+        out += [f"[{section}]", f"{key}={value}"]
+    return "\n".join(out) + "\n"
+
+
+def keepassxc(existing=""):
+    """KeePassXC's own themes ignore the desktop; "classic" uses the platform style, which is
+    KLART's through Qt's GTK platform theme. Only set while the person has not chosen."""
+    return _ini_set(existing, "GUI", "ApplicationTheme", "classic", only_if=("auto",))
+
+
+def audacity(existing, dark):
+    """Audacity's tracks and meters use its own themes: light or dark with KLART, never over
+    a theme the person picked (classic, high-contrast, custom)."""
+    return _ini_set(existing, "GUI", "Theme", "dark" if dark else "light", only_if=("light", "dark"))
+
+
+def obs(existing=""):
+    """OBS Studio's System theme draws with the platform style, so KLART's colours through Qt."""
+    return _ini_set(existing, "Appearance", "Theme", "com.obsproject.System",
+                    only_if=("com.obsproject.Yami.Original", "com.obsproject.Yami.Default"))
+
+
+def krita_colors(dark, tint=None):
+    """A KDE colour scheme for Krita (~/.local/share/krita/color-schemes/KLART.colors). Krita
+    reads only some groups; the rest keep Krita's defaults."""
+    c = palette.tinted(dark, tint)
+    view = {"BackgroundNormal": c["paper"], "BackgroundAlternate": c["panel"], "ForegroundNormal": c["ink"],
+            "ForegroundInactive": c["muted"], "ForegroundActive": c["accent"], "ForegroundLink": c["mark"],
+            "ForegroundVisited": c["mark"], "ForegroundNegative": c["danger"], "ForegroundNeutral": c["warn"],
+            "ForegroundPositive": c["accent"], "DecorationFocus": c["mark"], "DecorationHover": c["line"]}
+    window = dict(view, BackgroundNormal=c["panel"], BackgroundAlternate=c["tabs"])
+    button = dict(view, BackgroundNormal=c["tabs"], BackgroundAlternate=c["panel"])
+    selection = dict(view, BackgroundNormal=c["sel"], BackgroundAlternate=c["sel"], ForegroundNormal=c["ink"],
+                     ForegroundActive=c["ink"])
+    tooltip = dict(view, BackgroundNormal=c["ink"], ForegroundNormal=c["paper"])
+    groups = {"Colors:View": view, "Colors:Window": window, "Colors:Button": button,
+              "Colors:Selection": selection, "Colors:Tooltip": tooltip}
+    text = ["[General]", f"Name={MARK}", "ColorScheme=" + MARK, "shadeSortColumn=false", ""]
+    for group, values in groups.items():
+        text.append(f"[{group}]")
+        text += [f"{key}={_rgb(value)}" for key, value in values.items()]
+        text.append("")
+    text += ["[WM]", f"activeBackground={_rgb(c['tabs'])}", f"activeForeground={_rgb(c['ink'])}",
+             f"inactiveBackground={_rgb(c['tabs'])}", f"inactiveForeground={_rgb(c['muted'])}", ""]
+    return "\n".join(text)
+
+
+def kritarc(existing=""):
+    """Point Krita at KLART's scheme while it still uses one of its own defaults."""
+    return _ini_set(existing, "theme", "Theme", MARK, only_if=("Krita dark", "Krita bright", "Krita darker",
+                                                                 "Krita blender", "Krita neutral"))
+
+
+# GIMP 3 ------------------------------------------------------------------------------------
+
+def gimprc(existing="", dark=False):
+    """GIMP 3 starts dark: its Default theme in KLART's light or dark, while the person keeps
+    GIMP's Default (or System) theme. Another theme picked in GIMP stays."""
+    theme = re.search(r'^\(theme "([^"]*)"\)', existing, re.M)
+    if theme and theme.group(1) not in ("Default", "System"):
+        return existing
+    lines = [line for line in existing.splitlines() if not re.match(r"\((theme|theme-color-scheme) ", line)]
+    lines += ['(theme "Default")', f"(theme-color-scheme {'dark' if dark else 'light'})"]
+    return "\n".join(lines) + "\n"
+
+
+# Inkscape ----------------------------------------------------------------------------------
+
+INKSCAPE_EMPTY = ('<?xml version="1.0" encoding="UTF-8" standalone="no"?>\n'
+                  '<inkscape version="1" xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd" '
+                  'xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape">\n</inkscape>\n')
+
+
+def inkscape(existing, dark):
+    """Inkscape picks its own GTK theme and starts dark: KLART's GTK theme, light or dark with
+    KLART, while the theme is unset or KLART's. A theme picked in Inkscape stays."""
+    import xml.etree.ElementTree as ET
+    try:
+        root = ET.fromstring(existing or INKSCAPE_EMPTY)
+    except ET.ParseError:
+        return existing
+    theme = next((g for g in root.findall("group") if g.get("id") == "theme"), None)
+    if theme is None:
+        theme = ET.SubElement(root, "group", {"id": "theme"})
+    if theme.get("gtkTheme") not in (None, MARK):
+        return existing
+    flag = "1" if dark else "0"
+    theme.set("gtkTheme", MARK)
+    theme.set("defaultGtkTheme", MARK)
+    theme.set("preferDarkTheme", flag)
+    theme.set("darkTheme", flag)
+    return '<?xml version="1.0" encoding="UTF-8" standalone="no"?>\n' + ET.tostring(root, encoding="unicode") + "\n"
+
+
+# Blender -----------------------------------------------------------------------------------
+
+def blender_startup(dark, tint=None):
+    """A startup script for Blender (scripts/startup/klart_theme.py): KLART's surfaces on the
+    interface while the person keeps Blender's default theme. Applied when Blender starts; a theme
+    the person loads afterwards is theirs until the next start."""
+    c = palette.tinted(dark, tint)
+
+    def rgb(color):
+        r, g, b = palette._rgb(color)
+        return f"({r / 255:.4f}, {g / 255:.4f}, {b / 255:.4f})"
+    return f'''"""KLART: Blender in KLART's colours. Written by KLART at each light and dark switch."""
+import bpy
+
+PAPER, PANEL, TABS, INK, MUTED, SEL, MARK, LINE = {rgb(c["paper"])}, {rgb(c["panel"])}, {rgb(c["tabs"])}, \\
+    {rgb(c["ink"])}, {rgb(c["muted"])}, {rgb(c["sel"])}, {rgb(c["mark"])}, {rgb(c["line"])}
+
+
+def put(owner, name, value):
+    """Set one theme colour; Blender versions differ in RGB or RGBA, so try both."""
+    for candidate in (value, (*value, 1.0), value[:3]):
+        try:
+            setattr(owner, name, candidate)
+            return
+        except (AttributeError, TypeError, ValueError):
+            continue
+
+
+def apply():
+    theme = bpy.context.preferences.themes[0]
+    ui = theme.user_interface
+    for name in ("wcol_regular", "wcol_tool", "wcol_toolbar_item", "wcol_tab", "wcol_text", "wcol_option",
+                 "wcol_radio", "wcol_num", "wcol_numslider", "wcol_box", "wcol_scroll", "wcol_progress",
+                 "wcol_menu", "wcol_menu_back", "wcol_pulldown", "wcol_tooltip", "wcol_pie_menu",
+                 "wcol_menu_item", "wcol_list_item"):
+        widget = getattr(ui, name, None)
+        if widget is None:
+            continue
+        field = name in ("wcol_text", "wcol_num", "wcol_numslider", "wcol_menu_back", "wcol_menu", "wcol_tooltip",
+                         "wcol_pulldown", "wcol_pie_menu")
+        if name not in ("wcol_menu_item", "wcol_list_item"):
+            put(widget, "inner", PAPER if field else TABS)
+        put(widget, "outline", LINE)
+        put(widget, "text", INK)
+        put(widget, "text_sel", INK)
+        put(widget, "inner_sel", SEL)
+        put(widget, "item", MARK)
+        try:
+            widget.roundness = 0.0
+        except (AttributeError, TypeError, ValueError):
+            pass
+    put(theme.view_3d.space.gradients, "high_gradient", PANEL)
+    for space in ("view_3d", "properties", "outliner", "file_browser", "text_editor", "node_editor",
+                  "image_editor", "sequence_editor", "dopesheet_editor", "graph_editor", "info", "console",
+                  "preferences", "topbar", "statusbar", "nla_editor", "clip_editor", "spreadsheet"):
+        area = getattr(getattr(theme, space, None), "space", None)
+        if area is None:
+            continue
+        for key, value in (("header", TABS), ("header_text", INK), ("header_text_hi", INK), ("text", INK),
+                           ("text_hi", INK), ("button", TABS), ("button_title", INK), ("button_text", INK),
+                           ("button_text_hi", INK), ("navigation_bar", TABS), ("execution_buts", TABS),
+                           ("tab_active", PAPER), ("tab_inactive", TABS), ("tab_back", TABS),
+                           ("tab_outline", LINE), ("title", INK)):
+            put(area, key, value)
+        put(area, "back", PAPER if space in ("properties", "outliner", "text_editor", "preferences") else PANEL)
+        panels = getattr(area, "panelcolors", None)
+        if panels is not None:
+            put(panels, "header", TABS)
+            put(panels, "back", PAPER)
+            put(panels, "sub_back", PANEL)
+        editor = getattr(theme, space, None)
+        put(editor, "time_scrub_background", TABS)
+        put(editor, "grid", LINE)
+
+
+def register():
+    try:
+        apply()
+    except (AttributeError, IndexError, TypeError, ValueError):
+        pass  # Another Blender version names things differently: its own theme stays.
+
+
+def unregister():
+    pass
+'''
+
+
+def files(prefs, tint, config, data, which, blender_versions=()):
+    """What KLART writes for the store's programs that are on this computer:
+    (path, make) where make(existing text) returns the new text. config is ~/.config,
+    data is ~/.local/share, which(command) tells whether a program is installed."""
+    dark = bool(prefs["dark"])
+    out = []
+    if which("zathura"):
+        out += [(config / "zathura/klart-colors", lambda _old: zathura_colors(dark, tint)),
+                (config / "zathura/zathurarc", zathurarc)]
+    if which("keepassxc"):
+        out.append((config / "keepassxc/keepassxc.ini", keepassxc))
+    if which("audacity"):
+        out.append((config / "audacity/audacity.cfg", lambda old: audacity(old, dark)))
+    if which("obs"):
+        out.append((config / "obs-studio/global.ini", obs))
+    if which("krita"):
+        out += [(data / "krita/color-schemes/KLART.colors", lambda _old: krita_colors(dark, tint)),
+                (config / "kritarc", kritarc)]
+    if which("gimp"):
+        out.append((config / "GIMP/3.0/gimprc", lambda old: gimprc(old, dark)))
+    if which("inkscape"):
+        out.append((config / "inkscape/preferences.xml", lambda old: inkscape(old, dark)))
+    for version in blender_versions:
+        out.append((config / "blender" / version / "scripts/startup/klart_theme.py",
+                    lambda _old: blender_startup(dark, tint)))
+    return out
+
+
+def blender_versions(status="/var/lib/dpkg/status"):
+    """Blender keeps its settings per version (~/.config/blender/4.3): the installed version from dpkg."""
+    try:
+        text = open(status, encoding="utf-8").read()
+    except OSError:
+        return []
+    found = re.search(r"^Package: blender\n(?:(?!\n\n).)*?^Version: (?:\d+:)?(\d+\.\d+)", text, re.M | re.S)
+    return [found.group(1)] if found else []

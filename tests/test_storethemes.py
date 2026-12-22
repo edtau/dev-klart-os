@@ -1,0 +1,129 @@
+"""The store's programs in KLART's look, without taking anyone's own choice away."""
+from pathlib import Path
+import sys
+import unittest
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "desktop"))
+import catalog  # noqa: E402
+import palette  # noqa: E402
+import storethemes as st  # noqa: E402
+
+# How each program in the store gets KLART's look. A new program in the store needs a line here.
+HOW = {
+    "thunderbird": "gtk", "zathura": "own", "keepassxc": "qt", "gimp": "own", "inkscape": "gtk",
+    "krita": "own", "blender": "own", "audacity": "own", "obs": "qt", "git": "none",
+    "supertuxkart": "none", "xarchiver": "gtk", "disks": "gtk4",
+}
+
+
+class Coverage(unittest.TestCase):
+    def test_every_store_program_is_accounted_for(self):
+        self.assertEqual(set(HOW), set(catalog.BY_KEY))
+
+    def test_gtk_programs_get_the_klart_theme_when_started_from_klart(self):
+        import runpy
+        model = runpy.run_path(str(ROOT / "desktop/model.py"))
+        prefs = {"app_theme": True, "dark": False}
+        for key, how in HOW.items():
+            if how == "gtk" and key != "disks":
+                self.assertEqual(model["app_environment"](f"/usr/bin/{catalog.BY_KEY[key].command}", prefs),
+                                 {"GTK_THEME": "KLART"}, key)
+
+
+class Files(unittest.TestCase):
+    def test_only_installed_programs_get_files(self):
+        config, data = Path("/c"), Path("/d")
+        prefs = {"dark": False}
+        self.assertEqual(st.files(prefs, None, config, data, lambda c: False), [])
+        every = st.files(prefs, None, config, data, lambda c: True, ["4.3"])
+        paths = {str(p) for p, _make in every}
+        for expected in ("/c/zathura/klart-colors", "/c/zathura/zathurarc", "/c/keepassxc/keepassxc.ini",
+                         "/c/audacity/audacity.cfg", "/c/obs-studio/global.ini", "/d/krita/color-schemes/KLART.colors",
+                         "/c/kritarc", "/c/GIMP/3.0/gimprc", "/c/blender/4.3/scripts/startup/klart_theme.py"):
+            self.assertIn(expected, paths)
+        for _path, make in every:
+            self.assertIsInstance(make(""), str)
+
+
+class Choices(unittest.TestCase):
+    """A choice the person made in the program itself is never overwritten."""
+
+    def test_keepassxc(self):
+        self.assertIn("ApplicationTheme=classic", st.keepassxc(""))
+        self.assertIn("ApplicationTheme=classic", st.keepassxc("[GUI]\nApplicationTheme=auto\nHideMenubar=false\n"))
+        own = "[GUI]\nApplicationTheme=dark\n"
+        self.assertEqual(st.keepassxc(own), own)
+        kept = st.keepassxc("[General]\nConfigVersion=2\n\n[GUI]\nHideMenubar=true\n")
+        self.assertIn("ConfigVersion=2", kept)
+        self.assertIn("HideMenubar=true", kept)
+        self.assertEqual(kept.count("[GUI]"), 1)
+
+    def test_audacity_follows_light_and_dark_but_not_a_chosen_theme(self):
+        self.assertIn("Theme=dark", st.audacity("", True))
+        self.assertIn("Theme=light", st.audacity("[GUI]\nTheme=dark\n", False))
+        own = "[GUI]\nTheme=high-contrast\n"
+        self.assertEqual(st.audacity(own, True), own)
+
+    def test_obs_krita_gimp(self):
+        self.assertIn("Theme=com.obsproject.System", st.obs(""))
+        own = "[Appearance]\nTheme=com.obsproject.Rachni\n"
+        self.assertEqual(st.obs(own), own)
+        self.assertIn("Theme=KLART", st.kritarc("[theme]\nTheme=Krita dark\n"))
+        own = "[theme]\nTheme=Breeze\n"
+        self.assertEqual(st.kritarc(own), own)
+        self.assertEqual(st.gimprc(""), '(theme "Default")\n(theme-color-scheme light)\n')
+        dark = st.gimprc('(icon-theme "Symbolic")\n(theme "System")\n(theme-color-scheme light)\n', True)
+        self.assertEqual(dark, '(icon-theme "Symbolic")\n(theme "Default")\n(theme-color-scheme dark)\n')
+        own = '(theme "Compact")\n(theme-color-scheme gray)\n'
+        self.assertEqual(st.gimprc(own, False), own)
+
+    def test_inkscape_uses_klart_gtk_theme_light_or_dark(self):
+        light = st.inkscape("", False)
+        self.assertIn('gtkTheme="KLART"', light)
+        self.assertIn('preferDarkTheme="0"', light)
+        dark = st.inkscape(light, True)
+        self.assertIn('preferDarkTheme="1"', dark)
+        own = st.INKSCAPE_EMPTY.replace("</inkscape>", '<group id="theme" gtkTheme="Adwaita" /></inkscape>')
+        self.assertEqual(st.inkscape(own, True), own)
+        self.assertEqual(st.inkscape("<broken", True), "<broken")
+        kept = st.inkscape(st.INKSCAPE_EMPTY.replace("</inkscape>", '<group id="tools" x="1" /></inkscape>'), False)
+        self.assertIn('<group id="tools" x="1" />', kept)
+
+    def test_blender_version_from_dpkg(self):
+        import tempfile
+        with tempfile.NamedTemporaryFile("w", delete=False) as f:
+            f.write("Package: blender-data\nVersion: 4.3.2+dfsg-2\n\nPackage: blender\nStatus: install ok installed\n"
+                    "Version: 4.3.2+dfsg-2\nDepends: x\n\nPackage: gimp\nVersion: 3.0.4-3\n")
+        self.assertEqual(st.blender_versions(f.name), ["4.3"])
+        self.assertEqual(st.blender_versions("/does/not/exist"), [])
+
+    def test_zathura_includes_klart_once_and_first(self):
+        once = st.zathurarc("set guioptions none\n")
+        self.assertTrue(once.startswith("include klart-colors\n"))
+        self.assertEqual(st.zathurarc(once), once)
+
+
+class Colours(unittest.TestCase):
+    def test_zathura_and_krita_use_the_palette(self):
+        for dark in (False, True):
+            c = palette.colors(dark)
+            z = st.zathura_colors(dark)
+            self.assertIn(f'set default-bg "{c["panel"]}"', z)
+            self.assertIn("set recolor false", z)  # The document keeps its own colours.
+            k = st.krita_colors(dark)
+            r, g, b = palette._rgb(c["paper"])
+            self.assertIn(f"[Colors:View]\nBackgroundNormal={r},{g},{b}", k)
+            self.assertIn("Name=KLART", k)
+
+    def test_blender_script_compiles_and_never_breaks_blender(self):
+        for dark in (False, True):
+            code = st.blender_startup(dark)
+            compile(code, "klart_theme.py", "exec")
+            self.assertIn("def register():", code)
+            self.assertIn("except (AttributeError, IndexError, TypeError, ValueError):", code)
+            self.assertIn("roundness = 0.0", code)  # Square, as KLART.
+
+
+if __name__ == "__main__":
+    unittest.main()
