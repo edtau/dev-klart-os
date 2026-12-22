@@ -6,7 +6,20 @@ import subprocess
 import sys
 
 sys.path.insert(0, "/usr/share/klart")
+import lang  # noqa: E402
 import retro  # noqa: E402
+
+
+def preferences():
+    from model import Preferences
+    config = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config")
+    return Preferences(config / "klart/preferences.json").values
+
+
+try:  # The message in the desktop's language, as everything else.
+    lang.use(preferences()["language"])
+except (ImportError, OSError, KeyError, ValueError):
+    pass
 
 AGAIN = []  # Set when the message installed the emulator: then the game starts.
 
@@ -15,10 +28,7 @@ def look():
     """KLART's colours and type for the fallback message, as in search."""
     try:
         import palette
-        from model import Preferences
-        config = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config")
-        values = Preferences(config / "klart/preferences.json").values
-        return palette.fuzzel_args(values["dark"], "Spel   ")
+        return palette.fuzzel_args(preferences()["dark"], lang.T("Spel") + "   ")
     except (ImportError, OSError, KeyError, ValueError):
         return ["--prompt", "Spel   "]
 

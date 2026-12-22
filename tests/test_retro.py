@@ -262,6 +262,7 @@ class Message(TestCase):
     def test_the_script_shows_a_window_and_falls_back_to_a_sized_box(self):
         script = (Path(__file__).resolve().parents[1] / "packaging/klart-spela").read_text()
         self.assertIn("gamemessage.show(err", script)
+        self.assertLess(script.index("lang.use("), script.index("retro.main("))  # English before any text.
         self.assertIn('["fuzzel", "--dmenu", *look(), *size]', script)
 
     def test_main_hands_the_whole_message_over(self):
