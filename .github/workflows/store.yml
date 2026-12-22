@@ -1,0 +1,67 @@
+name: Store themes
+# The store's programs (Program → Hämta fler) in KLART's look: install them, let KLART write its
+# settings, open each one and print a photo. Run by hand or when the themes change.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['desktop/storethemes.py', 'desktop/catalog.py', 'tests/store_tour.sh', '.github/workflows/store.yml']
+permissions:
+  contents: read
+jobs:
+  tour:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    container: debian:trixie
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install the desktop and every program in the store
+        run: |
+          apt-get update -qq
+          packages=$(python3 -c 'import sys; sys.path.insert(0, "desktop"); import catalog; print(" ".join(p for o in catalog.STORE for p in o.packages))' 2>/dev/null || true)
+          DEBIAN_FRONTEND=noninteractive apt-get install -y -qq python3 > /dev/null
+          packages=$(python3 -c 'import sys; sys.path.insert(0, "desktop"); import catalog; print(" ".join(p for o in catalog.STORE for p in o.packages))')
+          DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends \
+            labwc foot fuzzel swaybg dbus-daemon dbus-x11 python3-gi gir1.2-gtk-3.0 gir1.2-gtk-4.0 gir1.2-adw-1 \
+            gir1.2-gtklayershell-0.1 gir1.2-libxfce4windowing-0.0 adwaita-icon-theme librsvg2-common \
+            fonts-dejavu-core fonts-inter wtype grim python3-pil xdg-user-dirs procps \
+            qt5-gtk-platformtheme qtwayland5 qt6-wayland libqt5svg5 mesa-utils libgl1-mesa-dri xwayland $packages > /tmp/apt.log
+      - name: Install KLART like the package does
+        run: |
+          mkdir -p /usr/share/klart /tmp/labtest
+          for f in desktop/*; do ln -s "$PWD/$f" /usr/share/klart/; done
+          ln -s "$PWD/vendor" /usr/share/klart/vendor
+          install -m755 live/config/includes.chroot/usr/local/bin/klart /usr/bin/klart
+          install -d /usr/share/themes/KLART/gtk-3.0
+          install -m644 applications/*.css /usr/share/themes/KLART/gtk-3.0/
+          cp live/config/includes.chroot/etc/xdg/labwc/* /tmp/labtest/
+          : > /tmp/labtest/autostart
+      - name: Open every program in headless Labwc
+        run: |
+          useradd -m -s /bin/bash klart
+          mkdir -p /tmp/seat evidence
+          chown klart:klart /tmp/seat evidence
+          chmod 700 /tmp/seat
+          runuser -u klart -- env HOME=/home/klart XDG_RUNTIME_DIR=/tmp/seat XDG_SESSION_TYPE=wayland \
+            WLR_BACKENDS=headless WLR_RENDERER=pixman WLR_LIBINPUT_NO_DEVICES=1 GDK_BACKEND=wayland \
+            NO_AT_BRIDGE=1 LANG=C.UTF-8 QT_QPA_PLATFORMTHEME=gtk3 QT_QPA_PLATFORM=wayland PATH=/usr/bin:/bin:/usr/games \
+            LIBGL_ALWAYS_SOFTWARE=1 KLART_SOURCE="$PWD" EVIDENCE="$PWD/evidence" \
+            dbus-run-session -- timeout 900 labwc -C /tmp/labtest -s "bash $PWD/tests/store_tour.sh"
+          test -f evidence/done || { tail -20 evidence/*.log; exit 1; }
+      - name: Print the photos
+        if: always()
+        run: |
+          cd evidence
+          ls
+          python3 - <<'PY'
+          from PIL import Image
+          import glob, base64, io, textwrap
+          for name in sorted(glob.glob("*.png")):
+              frame = Image.open(name).convert("RGB")
+              data = io.BytesIO()
+              frame.save(data, format="JPEG", quality=85)
+              for line in textwrap.wrap(base64.b64encode(data.getvalue()).decode(), width=2048, break_on_hyphens=False):
+                  print("SHOT_" + name, line)
+          PY

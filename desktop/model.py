@@ -152,7 +152,9 @@ def app_environment(command, prefs):
     app = Path(command).name
     office = app in ("libreoffice", "soffice", "swriter", "scalc")
     if not office and app not in ("geany", "mypaint", "pitivi", "scratch", "pavucontrol",
-                                  "nm-connection-editor", "wdisplays", "ristretto", "blueman-manager", "system-config-printer"):
+                                  "nm-connection-editor", "wdisplays", "ristretto", "blueman-manager", "system-config-printer",
+                                  # GTK 3 programs from the store (Program → Hämta fler).
+                                  "thunderbird", "inkscape", "audacity", "xarchiver", "gimp"):
         return {}
     env = {"GTK_THEME": "KLART:dark" if prefs["dark"] else "KLART"}
     if office:
