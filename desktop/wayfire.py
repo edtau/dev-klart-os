@@ -34,7 +34,7 @@ PLUGINS = ("autostart blur command decoration foreign-toplevel grid gtk-shell mo
 # Blur only where KLART draws glass: its own windows, search and the switcher. Other programs
 # are opaque, so blurring behind them would cost time and show nothing.
 GLASS_VIEWS = ('app_id contains "se.klart" | app_id is "fuzzel" | app_id is "launcher" | '
-               'title is "fuzzel" | app_id is "klart-switcher"')
+               'title is "fuzzel" | app_id is "klart-switcher" | app_id is "se.edtau.Emu"')
 
 
 def title_colors(dark, tint, glass):

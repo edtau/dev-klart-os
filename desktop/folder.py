@@ -39,8 +39,10 @@ class Folder(Gtk.Box):
         self.sidebar = add(body, scroll(side))
         self.sidebar.set_min_content_width(152)
         self.links = {}
+        download = GLib.get_user_special_dir(GLib.UserDirectory.DIRECTORY_DOWNLOAD)
         for title, folder in places():
-            self.links[folder] = add(side, button(title, lambda p=folder: self.load(p), side=True))
+            icon = "home" if folder == HOME else "download" if download and str(folder) == download else "folder"
+            self.links[folder] = add(side, button(title, lambda p=folder: self.load(p), side=True, icon=icon))
         # USB disks and other partitions, as udisks2 reports them through GIO.
         self.drives, self.drive_links = add(side, box(True)), {}
         self.volumes = Gio.VolumeMonitor.get()
@@ -49,9 +51,9 @@ class Folder(Gtk.Box):
                                             "mount-added", "mount-removed")]
         self.fill_drives()
         add(side, Gtk.Separator())
-        add(side, button("Program", lambda: win.page("apps"), side=True))
-        add(side, button("Papperskorg", lambda: win.page("trash"), side=True))
-        add(side, button("Inställningar", win.settings, side=True))
+        add(side, button("Program", lambda: win.page("apps"), side=True, icon="programs"))
+        add(side, button("Papperskorg", lambda: win.page("trash"), side=True, icon="trash"))
+        add(side, button("Inställningar", win.settings, side=True, icon="settings"))
         # Display name, weight, description, date, original filename, search key, picture.
         self.listing = Gtk.ListStore(str, int, str, str, str, str, GdkPixbuf.Pixbuf)
         self.store = self.listing.filter_new()
@@ -220,7 +222,7 @@ class Folder(Gtk.Box):
                 continue
             name = volume.get_name() or "Disk"
             line = add(self.drives, box(space=2))
-            link = add(line, button(name, lambda v=volume: self.open_volume(v), side=True), True)
+            link = add(line, button(name, lambda v=volume: self.open_volume(v), side=True, raw=True, icon="drive"), True)
             if root:
                 self.drive_links[Path(root)] = link
             if mount and (mount.can_eject() or mount.can_unmount()):

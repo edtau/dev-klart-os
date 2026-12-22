@@ -11,13 +11,14 @@ import threading
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 # widgets first: it selects GTK 3 before gi loads it.
-from widgets import T, CSS, P, add, glass, box, button, follow, label, mark, message, Notice, run_async, scroll, style
+from widgets import T, CSS, P, add, glass, glyph_image, box, button, follow, label, mark, message, Notice, run_async, scroll, style
 from gi.repository import Gtk, Gdk, Gio, GLib, Pango
 import ai
 import palette
 
 GLib.set_prgname("se.klart.AI")
 TRANSCRIPT = os.environ.get("KLART_AI_TRANSCRIPT")  # Tests read finished answers here.
+GLYPH = {"skriva": "pencil", "kod": "code", "bild": "picture"}
 PICTURES = ("image/png", "image/jpeg", "image/webp", "image/gif", "image/bmp")
 
 
@@ -35,18 +36,24 @@ class Window(Gtk.ApplicationWindow):
         page = box(True)
         self.add(page)
 
+        # KLART LUFT mockup: the three modes as quiet centred tabs with a line under the chosen one.
         bar = add(page, box(space=6, cls="bar"))
+        mark(bar, "ai-head")
+        modes = box(space=28)
+        mark(modes, "modes")
         self.tabs = {}
         group = None
         for mode, (title, _) in ai.MODES.items():
-            tab = Gtk.RadioButton.new_with_label_from_widget(group, title)
+            tab = Gtk.RadioButton.new_with_label_from_widget(group, T(title))
             tab.set_mode(False)
             group = group or tab
             tab.connect("toggled", lambda t, m=mode: t.get_active() and self.switch(m))
-            self.tabs[mode] = add(bar, tab)
-        add(bar, box(), True)
-        self.model_label = add(bar, label("", "small"))
-        add(bar, button("Ny konversation · Ctrl+N", self.clear, glyph="+"))
+            self.tabs[mode] = add(modes, tab)
+        bar.set_center_widget(modes)
+        right = box(space=6)
+        self.model_label = add(right, label("", "small"))
+        add(right, button("Ny konversation · Ctrl+N", self.clear, glyph="+"))
+        bar.pack_end(right, False, False, 0)
 
         self.view = Gtk.TextView(editable=False, cursor_visible=False, wrap_mode=Gtk.WrapMode.WORD_CHAR)
         for side in ("left", "right"):
@@ -85,7 +92,19 @@ class Window(Gtk.ApplicationWindow):
         field = Gtk.ScrolledWindow(min_content_height=44, max_content_height=140, propagate_natural_height=True)
         field.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
         field.add(self.entry)
-        add(compose, field, True)
+        # The question field as in the mockup: a sparkle in front and "Vad vill du göra?" while empty.
+        spark = add(compose, glyph_image("sparkle", 22))
+        spark.set_valign(Gtk.Align.CENTER)
+        holder = Gtk.Overlay()
+        holder.add(field)
+        self.hint = label("Vad vill du göra?", "hint")
+        self.hint.set_valign(Gtk.Align.CENTER)
+        self.hint.set_margin_start(10)
+        holder.add_overlay(self.hint)
+        holder.set_overlay_pass_through(self.hint, True)
+        self.entry.get_buffer().connect("changed", lambda b: self.hint.set_visible(b.get_char_count() == 0))
+        add(compose, holder, True)
+        mark(compose, "ask")
         self.entry.connect("key-press-event", self.key)
         self.send_button = add(compose, button("Skicka", self.send))
         keys = "Enter skickar · Skift + Enter ny rad · Esc stoppar"
@@ -94,6 +113,11 @@ class Window(Gtk.ApplicationWindow):
 
         # Only messages and progress. Where the AI runs is said once, beside the model; the keys
         # are told where they are used.
+        # Said once, quietly, under the field: where the AI runs.
+        where = add(page, box(space=8))
+        where.set_halign(Gtk.Align.CENTER)
+        mark(where, "ai-foot")
+        add(where, label("Lokal AI på den här datorn. Allt körs här.", "small"))
         self.status = Notice(page, "Startar lokal AI …", limit=70)
         if ai.live_session():
             self.status.set_tooltip_text(T("I livesystemet hamnar modeller i arbetsminnet och försvinner vid omstart."))
@@ -115,17 +139,16 @@ class Window(Gtk.ApplicationWindow):
         inner.set_halign(Gtk.Align.CENTER)
         inner.set_valign(Gtk.Align.CENTER)
         inner.set_size_request(460, -1)
-        add(inner, label("Lokal AI på den här datorn", "guide-title"))
-        note = add(inner, label("Allt körs här. Ingenting skickas till internet, utom när du hämtar en modell.", "small"))
-        note.set_line_wrap(True)
+        # Three large cards, one per mode, with a glyph and the key; what each does is the tooltip.
         self.guide_rows = {}
         for mode, (title, _) in ai.MODES.items():
             row = mark(Gtk.Button(), "guide-row")
-            inside = box(True, space=2)
-            add(inside, label(f"{title}  ·  Ctrl + {list(ai.MODES).index(mode) + 1}", "guide-name"))
-            text = add(inside, label(ai.GUIDE[mode], "small"))
-            text.set_line_wrap(True)
+            inside = box(space=18)
+            add(inside, glyph_image(GLYPH[mode], 28))
+            add(inside, label(f"{T(title)}  ·  Ctrl + {list(ai.MODES).index(mode) + 1}", "guide-name", raw=True), True)
             row.add(inside)
+            row.set_tooltip_text(T(ai.GUIDE[mode]))
+            row.get_accessible().set_description(T(ai.GUIDE[mode]))
             row.connect("clicked", lambda _b, m=mode: self.switch(m))
             self.guide_rows[mode] = add(inner, row)
         self.guide_model = add(inner, label(""))

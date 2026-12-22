@@ -62,7 +62,7 @@ class LibraryPage(Gtk.Box):
         self.search.connect("activate", lambda *_: self._launch(self._selected()))
         right.append(self.search)
 
-        self.games = Gtk.ListBox(css_classes=["boxed-list"],
+        self.games = Gtk.ListBox(css_classes=["boxed-list", "games"],
                                  selection_mode=Gtk.SelectionMode.SINGLE)
         self.games.connect("row-activated", lambda _lb, row: self._launch(row.game))
         self.status = Adw.StatusPage(icon_name="input-gaming-symbolic", title="Inga spel",
@@ -85,7 +85,7 @@ class LibraryPage(Gtk.Box):
             box = Gtk.Box(spacing=6, margin_top=6, margin_bottom=6, margin_start=6,
                           margin_end=6)
             box.append(Gtk.Label(label=e.label, xalign=0, hexpand=True))
-            box.append(Gtk.Label(label=str(e.count), css_classes=["dim-label"]))
+            box.append(Gtk.Label(label=str(e.count), css_classes=["dim-label", "count"]))
             row.set_child(box)
             self.sidebar.append(row)
             if e.key == current:
@@ -104,15 +104,15 @@ class LibraryPage(Gtk.Box):
             fav = Gtk.ToggleButton(icon_name="starred-symbolic" if r.favorite
                                    else "non-starred-symbolic",
                                    active=r.favorite, valign=Gtk.Align.CENTER,
-                                   css_classes=["flat"], tooltip_text="Favorit")
+                                   css_classes=["flat", "favorite"], tooltip_text="Favorit")
             fav.connect("toggled", self._on_fav, r.game)
             row.add_suffix(fav)
             choose = Gtk.MenuButton(icon_name="view-more-symbolic", valign=Gtk.Align.CENTER,
-                                    css_classes=["flat"], tooltip_text="Starta med …")
+                                    css_classes=["flat", "more"], tooltip_text="Starta med …")
             choose.set_create_popup_func(self._emulator_popover, r.game)
             row.add_suffix(choose)
             play = Gtk.Button(icon_name="media-playback-start-symbolic",
-                              valign=Gtk.Align.CENTER, css_classes=["flat"],
+                              valign=Gtk.Align.CENTER, css_classes=["flat", "play"],
                               tooltip_text="Starta")
             play.connect("clicked", lambda _b, g=r.game: self._launch(g))
             row.add_suffix(play)
@@ -245,6 +245,9 @@ class OnlinePage(Gtk.Box):
 class EmuWindow(Adw.ApplicationWindow):
     def __init__(self, app: Adw.Application, service: EmuService) -> None:
         super().__init__(application=app, title="emu", default_width=1100, default_height=720)
+        # Named parts, so a desktop's own GTK 4 style sheet can restyle emu without touching it
+        # (KLART OS: window.emu, .count, .games, .favorite, .more, .play).
+        self.add_css_class("emu")
         self.service = service
         self.toasts = Adw.ToastOverlay()
 

@@ -104,9 +104,20 @@ headerbar:backdrop { border-bottom-color: alpha(@line, 0.6); }
 
 /* AI: the first page, before any question. */
 .guide-title { font-size: 18px; font-weight: 600; color: @ink; }
-.guide-name { font-weight: 600; color: @ink; }
-button.guide-row { padding: 10px 14px; border: 1px solid @line; border-radius: 6px; background: @paper; }
-button.guide-row.current { border-color: @accent; background: @sel; }
+/* AI (KLART LUFT mockup): centred tabs with a line, three large cards, a calm question field. */
+.ai-head .modes button { background: none; border: none; box-shadow: none; border-radius: 0; padding: 6px 2px;
+    border-bottom: 2px solid transparent; color: @muted; font-size: 15px; }
+.ai-head .modes button:checked { color: @ink; border-bottom-color: @ink; font-weight: 600; }
+.ai-head .modes button:hover { color: @ink; }
+.guide-name { font-weight: 500; font-size: 19px; color: @ink; }
+button.guide-row { padding: 16px 24px; border: 1px solid alpha(@line, 0.8); border-radius: 22px; background: @paper;
+    margin: 4px 0; }
+button.guide-row:hover { background: alpha(@sel, 0.6); }
+button.guide-row.current { border-color: alpha(@ink, 0.25); background: @sel; }
+.ask { padding: 10px 14px; }
+.ask scrolledwindow, .ask textview, .ask textview text { border-radius: 14px; }
+label.hint { color: @dim; font-size: 15px; }
+.ai-foot { margin: 0 0 8px 0; }
 
 /* Program: one list with a quiet heading per category; the store is the last rows. */
 list.programs row { border-bottom: 1px solid alpha(@line, 0.6); }

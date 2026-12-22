@@ -84,7 +84,7 @@ def check():
     assert entries["Projekt"] == (500, "Mapp")
     assert entries["Läs mig.txt"][0] == 400
     assert home.back.get_label() == "←" and "Bakåt" in home.back.get_accessible().get_name()
-    assert home.links[HOME].get_child().get_text() == "Hem"
+    assert home.links[HOME].get_accessible().get_name() == "Hem"
     frame("explorer")
     def check_spacing():
         search = home.search.get_allocation()
@@ -474,7 +474,7 @@ def check():
     english.page("apps")
     assert english.current().links["all"].get_accessible().get_name() == "All programs"
     english.page("files", HOME)
-    assert english.current().links[HOME].get_child().get_text() == "Home"
+    assert english.current().links[HOME].get_accessible().get_name() == "Home"
     frame("english")
     assert app.change(language="sv")
     wait(lambda: any(w.get_title() and "Utforskaren" in w.get_title() for w in app.get_windows()), "Swedish windows")

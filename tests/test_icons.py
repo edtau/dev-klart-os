@@ -71,7 +71,7 @@ class Tiles(unittest.TestCase):
             self.assertIn(f'width="{icons.TILE_W}" height="{icons.TILE_H}"', card)
             self.assertIn(">Bilder</text>", card)
             self.assertIn(f'fill="{icons.colors(dark)["ink"]}"', card)
-        self.assertIn("Dokumentarki…", icons.tile_svg("documents", False, "Dokumentarkivet"))
+        self.assertIn("Dokumentarkiv…", icons.tile_svg("documents", False, "Dokumentarkivet i år"))
         self.assertIn("&amp;", icons.tile_svg("games", False, "A & B"))
 
 

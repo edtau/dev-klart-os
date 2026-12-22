@@ -21,7 +21,7 @@ import lang
 import switcher  # noqa: F401  Tests read switcher constants through ui.switcher.
 from switcher import Switcher
 from model import codium_settings, geany_settings, retire_desktop, seed, write_gtk_settings, write_ini
-from widgets import CSS, HERE, HOME, P, PREFS, mark, message, run_async, style, wallpaper, wallpaper_tint
+from widgets import CSS, HERE, HOME, P, PREFS, glass_active, mark, message, run_async, style, wallpaper, wallpaper_tint
 
 
 class Session(Gtk.Application):
@@ -174,7 +174,7 @@ class Session(Gtk.Application):
                 except OSError:
                     ours = False
                 if ours and P["app_theme"] and not dark:
-                    write_ini(mine, lambda _old: palette.gtk4_css(P["dark"], wallpaper_tint()))
+                    write_ini(mine, lambda _old: palette.gtk4_css(P["dark"], wallpaper_tint(), glass_active()))
                 elif ours:
                     mine.unlink(missing_ok=True)
             # Wayfire rereads its file by itself when it changes.

@@ -150,6 +150,8 @@ def style():
     glassy = GLASS_CSS % palette.GLASS[P["dark"]]
     CSS.load_from_data((data + f"@define-color nav {palette.NAV};\n" + (HERE / "klart.css").read_text()
                         + glassy).encode())
+    for image, name, size in list(_GLYPHS):
+        _draw_glyph(image, name, size)
     for window in Gtk.Window.list_toplevels():
         if getattr(window, "klart_glass", False):
             context = window.get_style_context()
@@ -208,11 +210,40 @@ def label(text, cls=None, limit=None, raw=False):
     return mark(item, cls) if cls else item
 
 
-def button(title, action, *, glyph=None, side=False, raw=False):
+_GLYPHS = []  # (image, glyph name, pixel size) that follow light and dark.
+
+
+def glyph_image(name, size=20):
+    """A Gtk.Image with one of KLART's thin glyphs (icons.GLYPHS), redrawn when the theme turns."""
+    image = Gtk.Image()
+    _GLYPHS.append((image, name, size))
+
+    def forget(gone):
+        _GLYPHS[:] = [entry for entry in _GLYPHS if entry[0] is not gone]
+    image.connect("destroy", forget)
+    _draw_glyph(image, name, size)
+    return image
+
+
+def _draw_glyph(image, name, size):
+    import icons
+    picture = icons.render_svg(icons.glyph_svg(name, P["dark"]), size)
+    if picture is not None:
+        image.set_from_pixbuf(picture)
+
+
+def button(title, action, *, glyph=None, side=False, raw=False, icon=None):
+    """A button. side: a side-panel link, with one of KLART's glyphs in front when icon is given."""
     title = title if raw else T(title)
     b = Gtk.Button()
     if side:
-        b.add(label(title, raw=True))
+        if icon:
+            inner = box(space=10)
+            add(inner, glyph_image(icon))
+            add(inner, label(title, raw=True), True)
+            b.add(inner)
+        else:
+            b.add(label(title, raw=True))
     else:
         b.set_label(glyph or title)
     b.get_accessible().set_name(title)

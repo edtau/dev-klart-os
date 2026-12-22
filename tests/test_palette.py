@@ -137,6 +137,25 @@ class Gtk4(unittest.TestCase):
             self.assertIn(f"--klart-sel: {c['sel']};", css)
             self.assertNotIn("#3584e4", css.lower())
 
+    def test_the_game_library_follows_the_mockup(self):
+        css = palette.gtk4_css(False)
+        self.assertIn("window.emu .navigation-sidebar .count { opacity: 0; }", css)
+        self.assertIn("window.emu list.games { background: transparent;", css)
+        self.assertIn("menubutton.more { opacity: 0;", css)  # The emulator menu shows on the row in use.
+        self.assertIn("row:hover menubutton.more", css)
+        opaque = palette.emu_css(False, glass=False)
+        frosted = palette.emu_css(False, glass=True)
+        self.assertIn(f"background-color: {palette.colors(False)['paper']};", opaque)
+        self.assertIn("window.emu, window.emu .background { background-color: rgba(", frosted)
+        self.assertNotIn("window.emu, window.emu .background { background-color: rgba(", opaque)
+        import runpy
+        wayfire = runpy.run_path(str(ROOT / "desktop/wayfire.py"))
+        self.assertIn('app_id is "se.edtau.Emu"', wayfire["GLASS_VIEWS"])
+        # The names are emu's own, set in its GTK window (vendor/emu, tests/test_gtk_names.py).
+        source = (ROOT / "vendor/emu/emu/ui/gtk.py").read_text()
+        for name in ('add_css_class("emu")', '"count"', '"games"', '"favorite"', '"more"', '"play"'):
+            self.assertIn(name, source)
+
 
 class GlassContrast(unittest.TestCase):
     """Frosted glass keeps WCAG AA: text 4.5:1 and symbols 3:1 on the window layer, over the

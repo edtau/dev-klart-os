@@ -68,6 +68,8 @@ emu/ui/        presenter.py (testad) + tunna tui.py och gtk.py
 
 Emulatorer beskrivs som data i `emu/core/emulators.py`. En ny emulator är en post i listan eller en tabell i `config.toml`. Grupper som `("-1", "{disk1}")` tas bort automatiskt när värdet saknas.
 
+GTK-fönstret har CSS-klassen `emu`, och delarna heter `count` (siffran i sidopanelen), `games` (spellistan), `favorite`, `more` och `play`. Ett skrivbord kan då ge emu sitt eget utseende i `~/.config/gtk-4.0/gtk.css` utan att ändra koden, som KLART OS gör.
+
 ## Tester
 
 ```sh
