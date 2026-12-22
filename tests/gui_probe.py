@@ -77,8 +77,8 @@ def check():
     assert "Projekt" in tiles and home.system.get_visible() and home.system_title.get_visible(), tiles
     assert "Projekt" not in [row[0] for row in home.store]
     assert all(row[2] is not None and row[2].get_width() == icons.TILE_W for row in home.tiles)
-    # The cards are Home's way into Dokument and Bilder: the side panel does not list them twice.
-    assert not home.links[HOME / "Dokument"].get_visible() and home.links[HOME].get_visible()
+    # The side panel stays the same in Home (mockup): Hem and the system folders beside the cards.
+    assert home.links[HOME / "Dokument"].get_visible() and home.links[HOME].get_visible()
     assert folder_picture is not file_picture
     entries = {row[0]: (row[1], row[2]) for row in home.listing}
     assert entries["Projekt"] == (500, "Mapp")

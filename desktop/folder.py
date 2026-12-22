@@ -522,11 +522,8 @@ class Folder(Gtk.Box):
         shown = bool(self.system_names) and not self.needle
         for widget in (self.system_title, self.system, self.own_title):
             widget.set_visible(shown)
-        # In Home the cards are the way into Dokument, Bilder and the rest: the side panel does not
-        # list them a second time. Hämtade filer, disks, Program, Papperskorg and Inställningar stay.
-        carded = {HOME / name for name in self.system_names} if shown and P["view"] == "grid" else set()
-        for target, link in self.links.items():
-            link.set_visible(target not in carded)
+        # The side panel is the same everywhere, Home included (mockup): Hem, the system folders,
+        # Hämtade filer, disks, Program, Papperskorg and Inställningar never move or vanish.
         self.own_title.set_visible(shown and len(self.store) > 0)
         self.own_line.set_visible(shown and len(self.store) > 0)
 
