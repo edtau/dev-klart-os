@@ -84,9 +84,11 @@ iconview.files:selected { background-color: @sel; color: @ink; }
 /* Home's two groups: a quiet heading, generous space, no boxes around them. */
 .grid-page { background: @paper; }
 .grid-page label.group { color: @muted; font-size: 12px; margin: 16px 18px 4px; }
+/* More air above the own folders, so Hämtade filer and the rest sit quietly under the cards. */
+.grid-page separator.groupline + label.group { margin-top: 22px; }
 iconview.tiles { font-size: 12px; }
 iconview.tiles:selected { background-color: alpha(@accent, 0.22); }
-separator.groupline { margin: 14px 18px 0; background: @line; min-height: 1px; }
+separator.groupline { margin: 20px 18px 0; background: alpha(@line, 0.7); min-height: 1px; }
 /* Title bars that GTK draws itself (under Wayfire): part of the window, title centred,
    monochrome buttons on the right, square corners, a soft shadow. Never coloured circles. */
 headerbar, .titlebar { background: @tabs; border: 0; border-bottom: 1px solid @line; box-shadow: none;
@@ -147,3 +149,12 @@ button.primary:hover { background: @mark; border-color: @mark; }
 button.primary:focus { border-color: @ink; }
 progressbar trough { background: @line; min-height: 4px; border-radius: 0; border: 0; }
 progressbar progress { background: @mark; min-height: 4px; border-radius: 0; border: 0; }
+
+/* Utforskaren's search: light until it is used. No box at rest, the field and its width when
+   focused or holding a search, so the bar stays calm. */
+entry.quiet-search { background: transparent; border-color: transparent; color: @muted; min-width: 120px; }
+entry.quiet-search image { color: @muted; }
+entry.quiet-search:hover { border-color: alpha(@line, 0.9); }
+entry.quiet-search:focus, entry.quiet-search.filled { background: @paper; border-color: @line; color: @ink;
+  min-width: 220px; }
+entry.quiet-search:focus { border-color: @mark; }

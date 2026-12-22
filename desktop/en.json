@@ -224,7 +224,7 @@
  "Stäng flik": "Close tab",
  "Super + ← / →": "Super + ← / →",
  "System": "System",
- "Systemmappar": "System folders",
+ "Systemmappar": "Main folders",
  "Säkerhetsuppdateringar": "Security updates",
  "Sök efter filnamn": "Search for file names",
  "Sök här": "Search here",
@@ -322,5 +322,6 @@
  "Lägg filerna kernal, basic och chargen i mappen nedan. De tillhör Commodores rättighetsinnehavare, så KLART får inte följa med dem.": "Put the files kernal, basic and chargen in the folder below. They belong to Commodore's rights holders, so KLART may not include them.",
  "Commodore 64 behöver ROM-filer": "Commodore 64 needs ROM files",
  "Lägg scph5500.bin (Japan), scph5501.bin (Nordamerika) eller scph5502.bin (Europa), samma region som skivan, i mappen nedan. Den tillhör Sony, så KLART får inte följa med den.": "Put scph5500.bin (Japan), scph5501.bin (North America) or scph5502.bin (Europe), the same region as the disc, in the folder below. It belongs to Sony, so KLART may not include it.",
- "PlayStation behöver konsolens BIOS": "PlayStation needs the console's BIOS"
+ "PlayStation behöver konsolens BIOS": "PlayStation needs the console's BIOS",
+ "Projekt": "Projects"
 }

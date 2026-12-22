@@ -304,6 +304,13 @@ def wallpaper():
     return path if path.is_file() else HERE / "gryning.png"
 
 
+def place_titles():
+    """{folder: title} for Hem and the folders everyone has, in the interface language. The same
+    words in the side panel, on the cards, in the breadcrumbs and on the tab, whatever the folder
+    is called on disk (Hämtningar is Hämtade filer, and Downloads in English)."""
+    return {path: title for title, path in places()}
+
+
 def places():
     yield T("Hem"), HOME
     for name, key in (("Dokument", "DOCUMENTS"), ("Bilder", "PICTURES"),
