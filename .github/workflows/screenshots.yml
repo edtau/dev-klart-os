@@ -26,7 +26,7 @@ jobs:
             fonts-dejavu-core wtype wlrctl grim python3-pil xdg-user-dirs procps webp-pixbuf-loader \
             fonts-inter fonts-jetbrains-mono \
             fs-uae dosbox-x mednafen mypaint pencil2d pitivi xwayland ca-certificates pkexec qt5-gtk-platformtheme qtwayland5 libqt5svg5 systemd \
-            qt5ct ristretto pavucontrol network-manager-gnome blueman system-config-printer wdisplays firefox-esr > /tmp/apt.log
+            qt5ct ristretto tumbler pavucontrol pipewire pipewire-pulse wireplumber mpv system-config-printer wdisplays firefox-esr > /tmp/apt.log
       - name: What Ristretto needs for thumbnails
         run: |
           apt-cache show ristretto | grep -E '^(Depends|Recommends)' | sed 's/^/RISTRETTO /'

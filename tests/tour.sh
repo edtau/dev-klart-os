@@ -84,14 +84,16 @@ printf '%s\n' 'user_pref("browser.aboutwelcome.enabled", false);' \
   'user_pref("browser.shell.checkDefaultBrowser", false);' > "$ff/user.js"
 sleep 3; ls "$ff/chrome" | sed 's/^/FIREFOX_CHROME /'; head -3 "$ff/user.js" | sed 's/^/FIREFOX_USERJS /' 
 program 4 70-ristretto themed ristretto "$HOME/Bilder/Gryning.png"
-program 3 71-ljud themed pavucontrol
-program 3 72-natverk themed nm-connection-editor
-program 4 73-bluetooth themed blueman-manager
+# Sound as on KLART: PipeWire with its PulseAudio side, no sound card here.
+(pipewire & sleep 0.5; wireplumber & pipewire-pulse &) > "$out/pipewire.log" 2>&1; sleep 1.5
+program 4 71-ljud themed pavucontrol
 program 4 74-skrivare themed system-config-printer
 program 3 75-skarmar themed wdisplays
 program 3 76-qt-farger qt5ct
 program 10 77-firefox env MOZ_ENABLE_WAYLAND=1 firefox-esr --new-instance --profile "$ff" "file://$HOME/Projekt/sida.html"
 pkill -f firefox-esr 2>/dev/null || true; sleep 0.5
+program 3 78-mpv mpv --vo=wlshm --force-window=yes --keep-open=yes --image-display-duration=inf \
+  --script-opts-append=osc-visibility=always "$HOME/Bilder/Gryning.png"
 # Started with the environment search gives it, as a person starts it.
 program 9 44-pitivi env $(python3 -B -c 'import sys; sys.path.insert(0, "/usr/share/klart"); import model
 from pathlib import Path; p = model.Preferences(Path.home() / ".config/klart/preferences.json").values

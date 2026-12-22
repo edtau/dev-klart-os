@@ -129,6 +129,26 @@ class Firefox(unittest.TestCase):
         self.assertEqual(made.count(st.USERJS_START), 1)
 
 
+class ThunderbirdAndMpv(unittest.TestCase):
+    def test_thunderbird_gets_the_same_look_and_its_own_title_bar_setting(self):
+        css = st.userchrome("", app="thunderbird")
+        self.assertIn("--spaces-bg-color", css)
+        self.assertEqual(css.count("{"), css.count("}"))
+        self.assertNotIn("--spaces-bg-color", st.userchrome(""))
+        js = st.firefox_userjs("", "thunderbird")
+        self.assertIn('"mail.tabs.drawInTitlebar", false', js)
+        self.assertNotIn("browser.tabs.inTitlebar", js)
+
+    def test_mpv_block_and_the_rest_of_the_file(self):
+        made = st.mpv("volume=70\n", False)
+        self.assertIn("osd-font='Inter'", made)
+        self.assertIn("osc-layout=bottombar", made)
+        self.assertTrue(made.endswith("volume=70\n"))  # The person's own lines come after and win.
+        self.assertEqual(st.mpv(made, True), made)
+        paths = {str(p) for p, _m in st.files({"dark": False}, None, Path("/c"), Path("/d"), lambda c: c == "mpv")}
+        self.assertEqual(paths, {"/c/mpv/mpv.conf"})
+
+
 class MyPaint(unittest.TestCase):
     def test_follows_light_and_dark_and_keeps_the_rest(self):
         import json

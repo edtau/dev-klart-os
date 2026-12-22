@@ -209,11 +209,23 @@ def _firefox_vars(c):
             f"--klart-sel: {c['sel']}; --klart-mark: {c['mark']};")
 
 
-def userchrome(existing, tint=None):
+THUNDERBIRD_CSS = """
+:root { --spaces-bg-color: var(--klart-tabs) !important; --layout-background-0: var(--klart-paper) !important;
+  --layout-background-1: var(--klart-panel) !important; --layout-background-2: var(--klart-tabs) !important;
+  --layout-border-0: var(--klart-line) !important; --button-border-radius: 0px !important;
+  --sidebar-background-color: var(--klart-panel) !important; --selected-item-color: var(--klart-sel) !important; }
+#spacesToolbar, #unifiedToolbar, unified-toolbar, #tabs-toolbar, #navigation-toolbox {
+  background: var(--klart-tabs) !important; border-color: var(--klart-line) !important; }
+button, .button, menulist, input, search-bar, .search-bar { border-radius: 0 !important; }
+"""
+
+
+def userchrome(existing, tint=None, app="firefox"):
     """chrome/userChrome.css: written only while it is KLART's or missing."""
     if existing.strip() and not existing.startswith(FIREFOX_MARK):
         return existing
     light, dark = palette.tinted(False, tint), palette.tinted(True, tint)
+    extra = THUNDERBIRD_CSS if app == "thunderbird" else ""
     return f"""{FIREFOX_MARK} written by KLART, again when the colours change. Your own CSS: remove this line first. */
 :root {{ {_firefox_vars(light)} }}
 @media (prefers-color-scheme: dark) {{ :root {{ {_firefox_vars(dark)} }} }}
@@ -241,19 +253,46 @@ def userchrome(existing, tint=None):
 #urlbar-background, #searchbar, .urlbar-input-container, toolbarbutton, .toolbarbutton-1 > *,
 menupopup, panel, .panel-arrowcontent {{ border-radius: 0 !important; }}
 #urlbar-background {{ border: 1px solid var(--klart-line) !important; box-shadow: none !important; }}
-"""
+{extra}"""
 
 
-def firefox_userjs(existing):
-    """user.js: KLART's block, kept up to date; every other line stays. Firefox reads userChrome.css
-    only with the first setting; the second puts its tabs under KLART's own title bar."""
+def firefox_userjs(existing, app="firefox"):
+    """user.js: KLART's block, kept up to date; every other line stays. Firefox and Thunderbird
+    read userChrome.css only with the first setting; the second puts their tabs under KLART's
+    own title bar."""
+    titlebar = ('user_pref("mail.tabs.drawInTitlebar", false);\n' if app == "thunderbird"
+                else 'user_pref("browser.tabs.inTitlebar", 0);\n')
     block = (f"{USERJS_START}: written by KLART. Your own settings go outside this block.\n"
              'user_pref("toolkit.legacyUserProfileCustomizations.stylesheets", true);\n'
-             'user_pref("browser.tabs.inTitlebar", 0);\n'
-             f"{USERJS_END}\n")
+             + titlebar + f"{USERJS_END}\n")
     if USERJS_START in existing and USERJS_END in existing:
         before = existing[:existing.index(USERJS_START)]
         after = existing[existing.index(USERJS_END) + len(USERJS_END):].lstrip("\n")
+        return before + block + after
+    return block + existing
+
+
+# mpv (on the ISO) ------------------------------------------------------------------------------
+MPV_START, MPV_END = "# KLART start", "# KLART end"
+
+
+def mpv(existing, dark):
+    """mpv.conf: KLART's block for the on-screen controls and messages: Inter, KLART's colours, one
+    quiet bar at the bottom. Every other line stays, and a line after the block wins."""
+    c = palette.colors(True)  # Over a picture the controls are always on dark glass.
+    block = (f"{MPV_START}: written by KLART. Your own settings go outside this block.\n"
+             "osd-font='Inter'\n"
+             "osd-font-size=28\n"
+             "osd-border-size=1\n"
+             f"osd-color='{c['ink']}'\n"
+             f"osd-border-color='{c['paper']}'\n"
+             "script-opts-append=osc-layout=bottombar\n"
+             "script-opts-append=osc-seekbarstyle=bar\n"
+             "script-opts-append=osc-boxalpha=40\n"
+             f"{MPV_END}\n")
+    if MPV_START in existing and MPV_END in existing:
+        before = existing[:existing.index(MPV_START)]
+        after = existing[existing.index(MPV_END) + len(MPV_END):].lstrip("\n")
         return before + block + after
     return block + existing
 
@@ -479,17 +518,23 @@ def unregister():
 '''
 
 
-def files(prefs, tint, config, data, which, blender_versions=(), mozilla=None):
+def files(prefs, tint, config, data, which, blender_versions=(), mozilla=None, thunderbird=None):
     """What KLART writes for the programs that are on this computer:
     (path, make) where make(existing text) returns the new text. config is ~/.config,
     data is ~/.local/share, which(command) tells whether a program is installed, mozilla is
-    ~/.mozilla/firefox."""
+    ~/.mozilla/firefox and thunderbird ~/.thunderbird."""
     dark = bool(prefs["dark"])
     out = []
     if which("firefox-esr") or which("firefox"):
         for profile in firefox_profiles(mozilla or config.parent / ".mozilla/firefox"):
             out += [(profile / "chrome/userChrome.css", lambda old: userchrome(old, tint)),
                     (profile / "user.js", firefox_userjs)]
+    if which("thunderbird"):
+        for profile in firefox_profiles(thunderbird or config.parent / ".thunderbird"):
+            out += [(profile / "chrome/userChrome.css", lambda old: userchrome(old, tint, "thunderbird")),
+                    (profile / "user.js", lambda old: firefox_userjs(old, "thunderbird"))]
+    if which("mpv"):
+        out.append((config / "mpv/mpv.conf", lambda old: mpv(old, dark)))
     if which("zathura"):
         out += [(config / "zathura/klart-colors", lambda _old: zathura_colors(dark, tint)),
                 (config / "zathura/zathurarc", zathurarc)]

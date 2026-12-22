@@ -112,16 +112,19 @@ class Session(Gtk.Application):
                 message(self.last, str(err))
 
     def watch_firefox(self):
-        """Firefox makes its profile on first start; KLART's look goes in as soon as it is there,
-        so Firefox is in KLART's colours from its second start."""
-        folder = HOME / ".mozilla/firefox"
-        try:
-            folder.mkdir(parents=True, exist_ok=True)
-            self.firefox_watch = Gio.File.new_for_path(str(folder / "profiles.ini")).monitor_file(
-                Gio.FileMonitorFlags.NONE, None)
-        except (OSError, GLib.Error):
-            return
-        self.firefox_watch.connect("changed", lambda *_: GLib.timeout_add_seconds(2, lambda: self.theme_programs() and False))
+        """Firefox and Thunderbird make their profile on first start; KLART's look goes in as soon
+        as it is there, so they are in KLART's colours from their second start."""
+        self.profile_watches = []
+        for folder in (HOME / ".mozilla/firefox", HOME / ".thunderbird"):
+            if folder.name == ".thunderbird" and not shutil.which("thunderbird"):
+                continue
+            try:
+                folder.mkdir(parents=True, exist_ok=True)
+                watch = Gio.File.new_for_path(str(folder / "profiles.ini")).monitor_file(Gio.FileMonitorFlags.NONE, None)
+            except (OSError, GLib.Error):
+                continue
+            watch.connect("changed", lambda *_: GLib.timeout_add_seconds(2, lambda: self.theme_programs() and False))
+            self.profile_watches.append(watch)
 
     def check_health(self):
         """Look at the computer in a worker thread; the round button on Hem lights if there is
