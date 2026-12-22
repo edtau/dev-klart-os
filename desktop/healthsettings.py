@@ -48,11 +48,14 @@ def show(page, facts, found, error=None):
         add(page.health, label("Allt ser bra ut. Inget behöver göras.", "small"))
     for item in found:
         row = add(page.health, box(space=10, cls="setting"))
-        text = add(row, label(("● " if item.important else "") + item.text
-                              + "".join("\n    " + d for d in item.details), raw=True), True)
+        column = add(row, box(True, space=2), True)
+        text = add(column, label(("● " if item.important else "") + item.text, raw=True))
         text.set_line_wrap(True)
         text.set_max_width_chars(40)
-        text.set_selectable(bool(item.details))
+        if item.details:  # What takes the memory, the slowest services: under the line, quieter.
+            more = add(column, label("\n".join(item.details), "small", raw=True))
+            more.set_margin_start(16)
+            more.set_selectable(True)
         if item.action:
             act = add(row, button(health.ACTIONS[item.action], lambda i=item: act_on(page, i)))
             act.set_valign(Gtk.Align.CENTER)
