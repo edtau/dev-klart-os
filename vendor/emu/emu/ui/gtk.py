@@ -19,6 +19,7 @@ from ..app import EmuService  # noqa: E402
 from ..core.models import Game  # noqa: E402
 from ..online.models import RemoteFile, RemoteItem  # noqa: E402
 from .presenter import LibraryPresenter, RemoteRow, remote_rows  # noqa: E402
+from ..i18n import _  # noqa: E402
 
 APP_ID = "se.edtau.Emu"
 
@@ -57,8 +58,8 @@ class LibraryPage(Gtk.Box):
 
         right = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10, hexpand=True,
                         margin_top=6, margin_bottom=6, margin_start=18, margin_end=18)
-        right.append(Gtk.Label(label="Spelbibliotek", xalign=0, css_classes=["title-2", "page-title"]))
-        self.search = Gtk.SearchEntry(placeholder_text="Sök spel …")
+        right.append(Gtk.Label(label=_("Spelbibliotek"), xalign=0, css_classes=["title-2", "page-title"]))
+        self.search = Gtk.SearchEntry(placeholder_text=_("Sök spel …"))
         self.search.connect("search-changed", self._on_search)
         self.search.connect("activate", lambda *_: self._launch(self._selected()))
         right.append(self.search)
@@ -66,9 +67,8 @@ class LibraryPage(Gtk.Box):
         self.games = Gtk.ListBox(css_classes=["boxed-list", "games"],
                                  selection_mode=Gtk.SelectionMode.SINGLE)
         self.games.connect("row-activated", lambda _lb, row: self._launch(row.game))
-        self.status = Adw.StatusPage(icon_name="input-gaming-symbolic", title="Inga spel",
-                                     description="Lägg spel i ~/Games/roms/<system>/ "
-                                                 "eller hämta från fliken Hämta.")
+        self.status = Adw.StatusPage(icon_name="input-gaming-symbolic", title=_("Inga spel"),
+                                     description=_("Lägg spel i ~/Games/roms/<system>/ eller hämta från fliken Hämta."))
         self.stack = Gtk.Stack()
         self.stack.add_named(Gtk.ScrolledWindow(child=self.games, vexpand=True), "list")
         self.stack.add_named(self.status, "empty")
@@ -105,16 +105,16 @@ class LibraryPage(Gtk.Box):
             fav = Gtk.ToggleButton(icon_name="starred-symbolic" if r.favorite
                                    else "non-starred-symbolic",
                                    active=r.favorite, valign=Gtk.Align.CENTER,
-                                   css_classes=["flat", "favorite"], tooltip_text="Favorit")
+                                   css_classes=["flat", "favorite"], tooltip_text=_("Favorit"))
             fav.connect("toggled", self._on_fav, r.game)
             row.add_suffix(fav)
             choose = Gtk.MenuButton(icon_name="view-more-symbolic", valign=Gtk.Align.CENTER,
-                                    css_classes=["flat", "more"], tooltip_text="Starta med …")
+                                    css_classes=["flat", "more"], tooltip_text=_("Starta med …"))
             choose.set_create_popup_func(self._emulator_popover, r.game)
             row.add_suffix(choose)
             play = Gtk.Button(icon_name="media-playback-start-symbolic",
                               valign=Gtk.Align.CENTER, css_classes=["flat", "play"],
-                              tooltip_text="Starta")
+                              tooltip_text=_("Starta"))
             play.connect("clicked", lambda _b, g=r.game: self._launch(g))
             row.add_suffix(play)
             self.games.append(row)
@@ -127,7 +127,7 @@ class LibraryPage(Gtk.Box):
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
         emus = self.window.service.emulators_for(game)
         if not emus:
-            box.append(Gtk.Label(label="Ingen installerad emulator", margin_top=6,
+            box.append(Gtk.Label(label=_("Ingen installerad emulator"), margin_top=6,
                                  margin_bottom=6, margin_start=6, margin_end=6))
         popover = Gtk.Popover(child=box)
         for e in emus:
@@ -145,7 +145,7 @@ class LibraryPage(Gtk.Box):
         if game is None:
             return
         if self.window.service.is_terminal_launch(game, emulator_id):
-            self.window.toast("Textäventyr körs i terminalen – använd 'emu play'.")
+            self.window.toast(_("Textäventyr körs i terminalen – använd 'emu play'."))
             return
         result = self.window.service.launch(game, emulator_id)
         self.window.toast(result.message)
@@ -170,22 +170,21 @@ class OnlinePage(Gtk.Box):
                          margin_bottom=6, margin_start=12, margin_end=12)
         self.window = window
         self.search = Gtk.SearchEntry(
-            placeholder_text="Sök fritt distribuerade spel på Aminet och GitHub …")
+            placeholder_text=_("Sök fritt distribuerade spel på Aminet och GitHub …"))
         self.search.connect("activate", self._on_search)
         self.append(self.search)
         self.results = Gtk.ListBox(css_classes=["boxed-list"],
                                    selection_mode=Gtk.SelectionMode.NONE)
         self.append(Gtk.ScrolledWindow(child=self.results, vexpand=True))
         self.label = Gtk.Label(xalign=0, css_classes=["dim-label"], wrap=True,
-                               label="Tryck Enter för att söka. Nedladdningar hamnar "
-                                     "direkt i rätt systemmapp.")
+                               label=_("Tryck Enter för att söka. Ett klick hämtar spelet och startar det."))
         self.append(self.label)
 
     def _on_search(self, entry: Gtk.SearchEntry) -> None:
         query = entry.get_text().strip()
         if not query:
             return
-        self.label.set_label("Söker …")
+        self.label.set_label(_("Söker …"))
         system = self.window.library.presenter.filter
         system = None if system.startswith("__") else system
         in_background(lambda: self.window.service.online_search(query, system), self._show)
@@ -193,14 +192,14 @@ class OnlinePage(Gtk.Box):
     def _show(self, result) -> None:
         clear(self.results)
         if isinstance(result, Exception):
-            self.label.set_label(f"Fel: {result}")
+            self.label.set_label(_("Fel: {err}", err=result))
             return
         rows = remote_rows(result.items)
         for r in rows:
             self.results.append(self._row(r))
-        msg = f"{len(rows)} träffar."
+        msg = _("{n} träffar.", n=len(rows))
         if result.errors:
-            msg += " Fel: " + "; ".join(f"{k}: {v}" for k, v in result.errors.items())
+            msg += " " + _("Fel: {err}", err="; ".join(f"{k}: {v}" for k, v in result.errors.items()))
         self.label.set_label(msg)
 
     def _row(self, r: RemoteRow) -> Adw.ActionRow:
@@ -212,33 +211,43 @@ class OnlinePage(Gtk.Box):
         )
         if r.item.page_url:
             link = Gtk.LinkButton(uri=r.item.page_url, icon_name="web-browser-symbolic",
-                                  valign=Gtk.Align.CENTER, tooltip_text="Öppna sidan")
+                                  valign=Gtk.Align.CENTER, tooltip_text=_("Öppna sidan"))
             row.add_suffix(link)
-        dl = Gtk.Button(icon_name="folder-download-symbolic", valign=Gtk.Align.CENTER,
-                        css_classes=["flat"], tooltip_text="Ladda ner")
+        # One click: download, unpack, and start the game (KLART OS: "ladda ned och kör direkt").
+        dl = Gtk.Button(icon_name="media-playback-start-symbolic", valign=Gtk.Align.CENTER,
+                        css_classes=["flat", "play"], tooltip_text=_("Hämta och spela"))
         dl.connect("clicked", lambda b: self._download(b, r.item))
         row.add_suffix(dl)
         return row
 
     def _download(self, button: Gtk.Button, item: RemoteItem) -> None:
         button.set_sensitive(False)
-        self.label.set_label(f"Hämtar {item.title} …")
+        self.label.set_label(_("Hämtar {title} …", title=item.title))
         svc = self.window.service
 
         def job():
             files: list[RemoteFile] = svc.online_files(item)
-            return [svc.download(item, f) for f in files]
+            if not files:
+                return None
+            return [path for f in files for path in svc.fetch(item, f)]
 
         def done(result) -> None:
             button.set_sensitive(True)
             if isinstance(result, Exception):
-                self.label.set_label(f"Nedladdning misslyckades: {result}")
-            elif not result:
-                self.label.set_label(f"Inga spelfiler hittades. Se {item.page_url}")
-            else:
-                self.label.set_label("Sparad: " + ", ".join(str(p) for p in result))
-                self.window.library.refresh()
-                self.window.toast(f"{item.title} finns nu i biblioteket")
+                self.label.set_label(_("Nedladdning misslyckades: {err}", err=result))
+                return
+            if result is None:
+                self.label.set_label(_("Inga spelfiler hittades. Se {page}", page=item.page_url))
+                return
+            self.window.library.refresh()
+            game = next((g for g in (svc.game_for(p) for p in result) if g is not None), None)
+            if game is None:
+                self.label.set_label(_("Hämtat, men arkivet innehöll ingen spelfil som kan startas direkt. "
+                                       "Se {page}", page=item.page_url))
+                return
+            self.label.set_label(_("{title} startar.", title=game.title))
+            self.window.toast(_("{title} finns nu i biblioteket", title=game.title))
+            self.window.library._launch(game)
 
         in_background(job, done)
 
@@ -255,22 +264,22 @@ class EmuWindow(Adw.ApplicationWindow):
         stack = self.stack = Adw.ViewStack()
         self.library = LibraryPage(self)
         self.online = OnlinePage(self)
-        stack.add_titled_with_icon(self.library, "library", "Bibliotek",
+        stack.add_titled_with_icon(self.library, "library", _("Bibliotek"),
                                    "input-gaming-symbolic")
-        stack.add_titled_with_icon(self.online, "online", "Hämta", "folder-download-symbolic")
+        stack.add_titled_with_icon(self.online, "online", _("Hämta"), "folder-download-symbolic")
 
         # A quiet header: the library is the window; fetching games and rescanning are in a menu.
         header = Adw.HeaderBar(title_widget=Gtk.Label(label=""))
         menu = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
         popover = Gtk.Popover(child=menu)
-        for text, action in (("Bibliotek", lambda: stack.set_visible_child_name("library")),
-                             ("Hämta spel …", lambda: stack.set_visible_child_name("online")),
-                             ("Skanna om (F5)", self.rescan)):
+        for text, action in ((_("Bibliotek"), lambda: stack.set_visible_child_name("library")),
+                             (_("Hämta spel …"), lambda: stack.set_visible_child_name("online")),
+                             (_("Skanna om (F5)"), self.rescan)):
             item = Gtk.Button(label=text, css_classes=["flat"])
             item.connect("clicked", lambda _b, act=action: (popover.popdown(), act()))
             menu.append(item)
         more = Gtk.MenuButton(icon_name="open-menu-symbolic", popover=popover,
-                              tooltip_text="Meny", css_classes=["flat", "main-menu"])
+                              tooltip_text=_("Meny"), css_classes=["flat", "main-menu"])
         header.pack_end(more)
 
         view = Adw.ToolbarView(content=stack)
@@ -292,14 +301,14 @@ class EmuWindow(Adw.ApplicationWindow):
         return False
 
     def rescan(self) -> None:
-        self.toast("Skannar biblioteket …")
+        self.toast(_("Skannar biblioteket …"))
 
         def done(result) -> None:
             if isinstance(result, Exception):
-                self.toast(f"Fel vid skanning: {result}")
+                self.toast(_("Fel vid skanning: {err}", err=result))
             else:
                 self.library.refresh()
-                self.toast(f"{len(result)} spel hittades")
+                self.toast(_("{n} spel hittades", n=len(result)))
 
         in_background(self.service.rescan, done)
 

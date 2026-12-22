@@ -233,8 +233,11 @@ def preferences():
 
 
 def program_style(command):
+    """KLART's look and the language chosen now, also when it changed after login."""
     from model import app_environment
-    os.environ.update(app_environment(command, preferences()))
+    import lang
+    prefs = preferences()
+    os.environ.update({**lang.session_environment(prefs["language"]), **app_environment(command, prefs)})
 
 
 def search_entries():

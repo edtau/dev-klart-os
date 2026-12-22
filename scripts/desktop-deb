@@ -43,7 +43,7 @@ DEPENDS = ("hunspell-sv, firefox-esr-l10n-sv-se, ristretto, mpv, bluez, blueman,
            "unattended-upgrades, pkexec")
 # Retro games come with updates too. VICE stays on the ISO only: it is in contrib,
 # which an installed system does not have.
-RETRO = ("fs-uae", "dosbox-x", "mednafen", "blastem", "stella", "python3-textual")
+RETRO = ("fs-uae", "dosbox-x", "mednafen", "blastem", "stella", "python3-textual", "lhasa")
 DEPENDS = DEPENDS + ", " + ", ".join(RETRO)
 
 
