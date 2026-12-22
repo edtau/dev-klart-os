@@ -13,7 +13,7 @@ import storethemes as st  # noqa: E402
 HOW = {
     "thunderbird": "gtk", "zathura": "own", "keepassxc": "qt", "gimp": "own", "inkscape": "gtk",
     "krita": "own", "blender": "own", "audacity": "own", "obs": "qt", "git": "none",
-    "supertuxkart": "none", "xarchiver": "gtk", "disks": "gtk4",
+    "supertuxkart": "none", "xarchiver": "gtk", "disks": "gtk4", "godot": "own",
 }
 
 
@@ -40,7 +40,8 @@ class Files(unittest.TestCase):
         paths = {str(p) for p, _make in every}
         for expected in ("/c/zathura/klart-colors", "/c/zathura/zathurarc", "/c/keepassxc/keepassxc.ini",
                          "/c/audacity/audacity.cfg", "/c/obs-studio/global.ini", "/d/krita/color-schemes/KLART.colors",
-                         "/c/kritarc", "/c/GIMP/3.0/gimprc", "/c/blender/4.3/scripts/startup/klart_theme.py"):
+                         "/c/kritarc", "/c/GIMP/3.0/gimprc", "/c/blender/4.3/scripts/startup/klart_theme.py",
+                         "/c/godot/editor_settings-4.8.tres"):
             self.assertIn(expected, paths)
         for _path, make in every:
             self.assertIsInstance(make(""), str)
@@ -77,6 +78,29 @@ class Choices(unittest.TestCase):
         self.assertEqual(dark, '(icon-theme "Symbolic")\n(theme "Default")\n(theme-color-scheme dark)\n')
         own = '(theme "Compact")\n(theme-color-scheme gray)\n'
         self.assertEqual(st.gimprc(own, False), own)
+
+    def test_godot_editor_in_klart_colours_light_or_dark(self):
+        light = st.godot("", False)
+        self.assertTrue(light.startswith('[gd_resource type="EditorSettings" format=3]\n\n[resource]\n'))
+        self.assertIn('interface/theme/preset = "Custom"', light)
+        self.assertIn("interface/theme/corner_radius = 0", light)
+        self.assertIn("interface/theme/contrast = -0.08", light)
+        dark = st.godot(light, True)
+        self.assertIn("interface/theme/contrast = 0.2", dark)
+        self.assertEqual(dark.count("interface/theme/preset"), 1)
+        # Godot's own file: other settings and sections stay where they are.
+        own = ('[gd_resource type="EditorSettings" load_steps=2 format=3]\n\n[ext_resource type="Script" id="1"]\n\n'
+               '[resource]\ninterface/editor/editor_language = "sv"\ninterface/theme/preset = "Default"\n'
+               'text_editor/theme/highlighting/symbol_color = Color(0.67, 0.78, 1, 1)\n')
+        mine = st.godot(own, False)
+        self.assertTrue(mine.startswith('[gd_resource type="EditorSettings" load_steps=2 format=3]\n\n[ext_resource'))
+        self.assertIn('interface/editor/editor_language = "sv"\ninterface/theme/preset = "Custom"\n', mine)
+        self.assertIn("text_editor/theme/highlighting/symbol_color = Color(0.67, 0.78, 1, 1)\n", mine)
+        # A theme the person set up in Godot stays.
+        for theirs in ('interface/theme/preset = "Solarized (Dark)"\n',
+                       'interface/theme/preset = "Custom"\ninterface/theme/corner_radius = 4\n'):
+            text = st.GODOT_HEADER + theirs
+            self.assertEqual(st.godot(text, True), text)
 
     def test_inkscape_uses_klart_gtk_theme_light_or_dark(self):
         light = st.inkscape("", False)

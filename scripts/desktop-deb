@@ -104,6 +104,12 @@ def build(version, out):
             dest.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(ROOT / "packaging" / dest.name, dest)
             dest.chmod(0o755 if dest.parent.name in ("bin","sbin") else 0o644)
+        # Godot 4 from the store: its menu entry and logo (CC BY 4.0), placed by klart-program.
+        godot = root / "usr/share/klart/godot"
+        godot.mkdir(parents=True)
+        for name in ("godot.desktop", "godot.svg", "LOGO-LICENSE.txt"):
+            shutil.copyfile(ROOT / "packaging/godot" / name, godot / name)
+            (godot / name).chmod(0o644)
         meta = root / "DEBIAN"
         meta.mkdir()
         (meta / "conffiles").write_text("".join("/" + p + "\n" for p in CONF))

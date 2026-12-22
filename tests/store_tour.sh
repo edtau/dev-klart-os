@@ -36,6 +36,14 @@ program 10 76-blender blender
 program 6 77-audacity audacity
 program 8 78-obs obs
 program 3 79-xarchiver xarchiver
+# Godot 4: a small project, opened in the editor (OpenGL, since there is no GPU here).
+mkdir -p "$HOME/Spel/prov"
+printf 'config_version=5\n\n[application]\n\nconfig/name="Prov"\n' > "$HOME/Spel/prov/project.godot"
+echo "=== godot before: $(ls "$HOME/.config/godot" 2>&1 | tr '\n' ' ')"
+program 25 81-godot godot --rendering-driver opengl3 -e --path "$HOME/Spel/prov"
+pkill -f Godot_v 2>/dev/null; pkill -x godot 2>/dev/null; sleep 1
+echo "=== godot after: $(ls "$HOME/.config/godot" 2>&1 | tr '\n' ' ')"
+for f in "$HOME"/.config/godot/editor_settings*.tres; do echo "=== $f"; grep -E '^\[|interface/theme' "$f" | head -20; done
 # Diskar (gnome-disks) needs the udisks2 service, which a CI container has no system bus for.
 # Blender's look comes from KLART's startup script: check it applied, without a GPU.
 version=$(ls /usr/share/blender | grep -E '^[0-9]' | head -1)

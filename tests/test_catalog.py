@@ -115,7 +115,7 @@ class Rows(unittest.TestCase):
         rows = catalog.entries(self.APPS, lambda command: False, "en")
         self.assertTrue(any(r.text == "Kart racing, alone or together." for r in rows))
         games = [r.name for r in rows if catalog.matches(r, "games")]
-        self.assertEqual(set(games), {"Spel", "SuperTuxKart"})
+        self.assertEqual(set(games), {"Spel", "SuperTuxKart", "Godot"})  # Godot makes games.
         installed, present, offers = catalog.counts(rows)
         self.assertEqual(installed["games"], 1)  # Spel; SuperTuxKart is in the store.
         self.assertEqual(installed["office"], 1)
@@ -201,6 +201,92 @@ class Helper(unittest.TestCase):
         self.assertEqual(catalog.helper_command("remove", "gimp"), ["pkexec", "/usr/sbin/klart-program", "remove", "gimp"])
         with self.assertRaises(ValueError):
             catalog.helper_command("install", "../etc")
+
+    def test_godot_comes_pinned_from_its_own_project(self):
+        offer = catalog.BY_KEY["godot"]
+        self.assertEqual(offer.packages, ())
+        self.assertEqual(offer.category, "code")
+        d = offer.download
+        self.assertRegex(d.sha512, r"^[0-9a-f]{128}$")
+        self.assertTrue(d.url.startswith("https://github.com/godotengine/godot/releases/download/"))
+        self.assertTrue(d.url.endswith(f"/{d.version}-stable/{d.member}.zip"))
+        self.assertEqual(catalog.install_command(offer), ["sudo", "/usr/sbin/klart-program", "install", "godot"])
+        for name in ("godot.desktop", "godot.svg", "LOGO-LICENSE.txt"):
+            self.assertTrue((ROOT / "packaging/godot" / name).is_file(), name)
+        entry = (ROOT / "packaging/godot/godot.desktop").read_text()
+        self.assertIn("Exec=godot %f", entry)
+        self.assertIn("Icon=klart-godot", entry)
+
+    def download_offer(self, data):
+        import hashlib
+        import types
+        d = catalog.Download("9.9", "https://example.org/prog.zip", hashlib.sha512(data).hexdigest(), "prog.x86_64", len(data))
+        offer = catalog.Offer("prog", "Prog", "code", "Prov.", "Test.", "prog", (), d)
+        return offer, types.SimpleNamespace(BY_KEY={"prog": offer})
+
+    def run_download(self, root, share, fake, *argv, zipped=None):
+        import io
+        import contextlib
+        out = io.StringIO()
+
+        def get(url, dest, size):
+            self.calls.append(["GET", url])
+            Path(dest).write_bytes(zipped)
+        with contextlib.redirect_stdout(out):
+            code = self.H["main"](list(argv), fake, self.fake_run, self.fake_apt, Path(root), Path(share), get)
+        return code, out.getvalue().splitlines()
+
+    def test_download_is_checked_then_placed_and_removed_again(self):
+        import io
+        import tempfile
+        import zipfile
+        buf = io.BytesIO()
+        with zipfile.ZipFile(buf, "w") as zf:
+            zf.writestr("prog.x86_64", b"#!/bin/sh\necho prog\n")
+            zf.writestr("../../etc/evil", b"no")
+        zipped = buf.getvalue()
+        offer, fake = self.download_offer(zipped)
+        with tempfile.TemporaryDirectory() as root, tempfile.TemporaryDirectory() as share:
+            (Path(share) / "prog").mkdir()
+            (Path(share) / "prog/prog.desktop").write_text("[Desktop Entry]\nExec=prog\n")
+            (Path(share) / "prog/prog.svg").write_text("<svg/>")
+            code, lines = self.run_download(root, share, fake, "install", "prog", zipped=zipped)
+            self.assertEqual(code, 0, lines)
+            self.assertEqual(lines[-1], "klart")
+            self.assertNotIn("APT", [c[0] for c in self.calls])
+            program = Path(root) / "opt/klart/prog/prog"
+            self.assertEqual(program.read_bytes(), b"#!/bin/sh\necho prog\n")
+            self.assertTrue(os.access(program, os.X_OK))
+            link = Path(root) / "usr/local/bin/prog"
+            self.assertEqual(os.readlink(link), "/opt/klart/prog/prog")
+            self.assertTrue((Path(root) / "usr/local/share/applications/klart-prog.desktop").is_file())
+            self.assertTrue((Path(root) / "usr/local/share/icons/hicolor/scalable/apps/klart-prog.svg").is_file())
+            self.assertFalse((Path(root) / "etc/evil").exists())
+            self.assertEqual(list((Path(root) / "var/cache/klart-program").iterdir()), [])
+            code, lines = self.run_download(root, share, fake, "remove", "prog")
+            self.assertEqual(code, 0)
+            left = sorted(str(f.relative_to(root)) for f in Path(root).rglob("*") if not f.is_dir())
+            self.assertEqual(left, [])
+
+    def test_a_download_that_does_not_match_installs_nothing(self):
+        import tempfile
+        offer, fake = self.download_offer(b"the real zip")
+        with tempfile.TemporaryDirectory() as root, tempfile.TemporaryDirectory() as share:
+            code, lines = self.run_download(root, share, fake, "install", "prog", zipped=b"something else")
+            self.assertEqual(code, 1)
+            self.assertEqual(catalog.progress_line(lines[-1])[0], "failed")
+            self.assertIn("kontrollsumman", lines[-1])
+            self.assertEqual([f for f in Path(root).rglob("*") if f.is_file()], [])
+
+    def test_removing_keeps_a_link_that_is_not_klarts(self):
+        import tempfile
+        offer, fake = self.download_offer(b"x")
+        with tempfile.TemporaryDirectory() as root:
+            link = Path(root) / "usr/local/bin/prog"
+            link.parent.mkdir(parents=True)
+            link.symlink_to("/home/someone/prog")
+            self.assertEqual(self.run_download(root, root, fake, "remove", "prog")[0], 0)
+            self.assertTrue(link.is_symlink())
 
     def test_store_programs_can_be_removed_others_not(self):
         apps = [("gimp.desktop", "GIMP", "", "Graphics;", "/usr/bin/gimp"),

@@ -1,0 +1,14 @@
+[Desktop Entry]
+Type=Application
+Name=Godot
+GenericName=Game engine
+GenericName[sv]=Spelmotor
+Comment=Make 2D and 3D games
+Comment[sv]=Gör spel i 2D och 3D
+Keywords=game development;development;IDE;game engine;spel;
+Exec=godot %f
+Icon=klart-godot
+Terminal=false
+MimeType=application/x-godot-project;
+Categories=Development;IDE;
+StartupWMClass=Godot

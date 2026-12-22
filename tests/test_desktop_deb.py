@@ -23,7 +23,8 @@ class DesktopPackage(TestCase):
             self.assertIn("usr/share/klart/vendor/emu/emu/ui/gtk.py", vendor)
             self.assertEqual(paths, {*D["CONF"], *D["THEMES"], *D["EXTRA"], *("usr/share/klart/" + name for name in D["ASSETS"]), "DEBIAN/conffiles", "DEBIAN/control", "usr/bin/klart", "usr/bin/klart-session", *vendor,
                                  "usr/share/geany/colorschemes/klart.conf", "usr/share/geany/colorschemes/klart-mork.conf",
-                                 *(D["CODIUM_THEME"] + "/" + name for name in ("package.json", "themes/dag.json", "themes/natt.json"))})
+                                 *(D["CODIUM_THEME"] + "/" + name for name in ("package.json", "themes/dag.json", "themes/natt.json")),
+                                 *("usr/share/klart/godot/" + name for name in ("godot.desktop", "godot.svg", "LOGO-LICENSE.txt"))})
             import json
             manifest = json.loads((stage / D["CODIUM_THEME"] / "package.json").read_text())
             self.assertEqual([t["label"] for t in manifest["contributes"]["themes"]], ["KLART Dag", "KLART Natt"])

@@ -18,6 +18,7 @@ import configparser
 import io
 import re
 
+import catalog
 import palette
 
 MARK = "KLART"  # The name of KLART's theme or colour scheme in each program.
@@ -184,6 +185,51 @@ def inkscape(existing, dark):
     return '<?xml version="1.0" encoding="UTF-8" standalone="no"?>\n' + ET.tostring(root, encoding="unicode") + "\n"
 
 
+# Godot 4 -----------------------------------------------------------------------------------
+
+GODOT_HEADER = '[gd_resource type="EditorSettings" format=3]\n\n[resource]\n'
+
+
+def _godot_color(color):
+    r, g, b = palette._rgb(color)
+    return f"Color({r / 255:.4f}, {g / 255:.4f}, {b / 255:.4f}, 1)"
+
+
+def godot(existing, dark, tint=None):
+    """Godot's editor theme (~/.config/godot/editor_settings-4.8.tres) in KLART's colours, light
+    or dark, square. Only while the person keeps Godot's Default or Light preset, or KLART's own
+    custom theme (corner radius 0); a theme set up in Godot stays."""
+    c = palette.tinted(dark, tint)
+    want = {
+        "interface/theme/preset": '"Custom"',
+        "interface/theme/base_color": _godot_color(c["panel"]),
+        "interface/theme/accent_color": _godot_color(c["mark"] if dark else c["accent"]),
+        "interface/theme/contrast": "0.2" if dark else "-0.08",
+        "interface/theme/corner_radius": "0",
+    }
+    text = existing if "[resource]" in existing else GODOT_HEADER
+    head, _, body = text.partition("[resource]\n")
+    lines = body.splitlines()
+    found = {}
+    for line in lines:
+        key, sep, value = line.partition(" = ")
+        if sep:
+            found[key] = value
+    preset = found.get("interface/theme/preset", '"Default"').strip('"')
+    if preset not in ("Default", "Light") and not (preset == "Custom" and found.get("interface/theme/corner_radius") == "0"):
+        return existing
+    out = []
+    for line in lines:
+        key = line.partition(" = ")[0]
+        out.append(f"{key} = {want.pop(key)}" if key in want else line)
+    # New keys go in the [resource] section, before any later section.
+    end = next((i for i, line in enumerate(out) if line.startswith("[")), len(out))
+    while end > 0 and not out[end - 1].strip():
+        end -= 1
+    out[end:end] = [f"{key} = {value}" for key, value in want.items()]
+    return head + "[resource]\n" + "\n".join(out).rstrip("\n") + "\n"
+
+
 # Blender -----------------------------------------------------------------------------------
 
 def blender_startup(dark, tint=None):
@@ -293,6 +339,9 @@ def files(prefs, tint, config, data, which, blender_versions=()):
         out.append((config / "GIMP/3.0/gimprc", lambda old: gimprc(old, dark)))
     if which("inkscape"):
         out.append((config / "inkscape/preferences.xml", lambda old: inkscape(old, dark)))
+    if which("godot"):
+        version = catalog.GODOT.version
+        out.append((config / "godot" / f"editor_settings-{version}.tres", lambda old: godot(old, dark, tint)))
     for version in blender_versions:
         out.append((config / "blender" / version / "scripts/startup/klart_theme.py",
                     lambda _old: blender_startup(dark, tint)))
