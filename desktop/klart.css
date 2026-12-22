@@ -163,3 +163,11 @@ entry.quiet-search image { color: @muted; }
 entry.quiet-search:hover { border-color: alpha(@line, 0.9); }
 entry.quiet-search:focus, entry.quiet-search.filled { background: @paper; border-color: @line; color: @ink; }
 entry.quiet-search:focus { border-color: @mark; }
+
+/* Datorns hälsa: the small round button on Hem. Round on purpose, the one round thing in KLART. */
+button.health-dot { min-width: 14px; min-height: 14px; padding: 0; margin: 0 10px; border: 0;
+  border-radius: 50%; background: @mark; background-image: none; box-shadow: none; }
+button.health-dot:hover { background: shade(@mark, 1.25); }
+button.health-dot:focus { outline: 2px solid @mark; outline-offset: 3px; }
+popover.health-offer { padding: 0; border-radius: 0; }
+popover.health-offer .setting { padding: 6px 0; }

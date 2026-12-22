@@ -310,3 +310,14 @@ class Documents(unittest.TestCase):
         self.assertEqual(turn["shown"], "Sammanfatta.\n[rapport.odt]")
         sent = ai.conversation("skriva", [turn])
         self.assertEqual(set(sent[1]), {"role", "content"})  # Ollama gets only what it knows.
+
+    def test_a_health_question_starts_its_own_thread_with_its_own_rules(self):
+        earlier = [{"role": "user", "content": "Kodordet är BLÅBÄRSPAJ."}, {"role": "assistant", "content": "Ok."}]
+        health = ai.message("skriva", "Vad först?", document=("halsorapport.txt", "! Datorn är 97 °C varm.", False))
+        health.update(fresh=True, system=ai.HEALTH)
+        follow = {"role": "user", "content": "Och sedan?"}
+        sent = ai.conversation("skriva", [*earlier, health, {"role": "assistant", "content": "Kyl."}, follow])
+        self.assertEqual(sent[0], {"role": "system", "content": ai.HEALTH})
+        self.assertNotIn("BLÅBÄRSPAJ", str(sent))
+        self.assertEqual([t["content"] for t in sent[2:]], ["Kyl.", "Och sedan?"])
+        self.assertIn("Hitta aldrig på knappar", ai.HEALTH)

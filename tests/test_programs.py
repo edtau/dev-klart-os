@@ -165,7 +165,11 @@ class VSCodium(unittest.TestCase):
     def test_klart_and_its_gtk_theme_are_square(self):
         import re
         for css in (ROOT / "desktop/klart.css", *sorted((ROOT / "applications").glob("*.css"))):
-            self.assertIsNone(re.search(r"radius:\s*[1-9]", css.read_text()), css.name)
+            text = css.read_text()
+            # One round thing, asked for: the small health button on Hem.
+            text = re.sub(r"button\.health-dot \{[^}]*\}", "", text)
+            self.assertIsNone(re.search(r"radius:\s*[1-9]", text), css.name)
+        self.assertRegex((ROOT / "desktop/klart.css").read_text(), r"button\.health-dot \{[^}]*border-radius: 50%")
         self.assertIn("border-radius: 0", (ROOT / "applications/chrome.css").read_text())
 
     def test_the_iso_gets_the_pinned_package_and_nothing_else(self):

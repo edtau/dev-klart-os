@@ -12,6 +12,7 @@ import faulthandler
 # A hang must end with a stack trace in the log instead of the job's timeout.
 faulthandler.dump_traceback_later(60, exit=True)
 from ui import GLib, Gtk, HOME, Gdk
+
 import contextlib
 import explorer
 import icons
@@ -20,6 +21,14 @@ import icons
 import settingspage
 import programspage
 import model
+
+
+def walk(widget):
+    """The widget and everything inside it, for finding buttons and labels."""
+    yield widget
+    if isinstance(widget, Gtk.Container):
+        for child in widget.get_children():
+            yield from walk(child)
 
 
 @contextlib.contextmanager
@@ -79,6 +88,27 @@ def check():
     assert all(row[2] is not None and row[2].get_width() == icons.TILE_W for row in home.tiles)
     # The side panel stays the same in Home (mockup): Hem and the system folders beside the cards.
     assert home.links[HOME / "Dokument"].get_visible() and home.links[HOME].get_visible()
+    # Datorns hälsa: the round button lights only on Hem, opens the suggestions, and Dölj keeps it dark.
+    import health
+    assert not home.health_dot.get_visible(), "dark until a check finds something"
+    sample = [health.Finding("thumbnails", False, "Bildförhandsvisningarna tar 380 MB.", "clear_thumbnails"),
+              health.Finding("heat", True, "Datorn är 90 °C varm."), health.Finding("battery", False, "Batteriet.")]
+    app.health_seen({}, sample)
+    assert home.health_dot.get_visible() and [i.key for i in app.health] == ["thumbnails", "heat"]
+    home.health_dot.clicked()
+    wait(lambda: getattr(home, "health_offer", None) is not None and home.health_offer.get_visible(), "health offer")
+    offered = [b for b in walk(home.health_offer) if isinstance(b, Gtk.Button)]
+    titles = [b.get_label() for b in offered]
+    assert {"Rensa", "Visa allt", "Dölj"} <= set(titles), titles
+    next(b for b in offered if b.get_label() == "Dölj").clicked()
+    assert not home.health_dot.get_visible() and app.health == []
+    app.health_seen({}, sample)
+    assert not home.health_dot.get_visible(), "what was hidden stays dark"
+    app.health_seen({}, [sample[0], health.Finding("trash", True, "Papperskorgen tar 1,4 GB.", "empty_trash")])
+    assert home.health_dot.get_visible() and [i.key for i in app.health] == ["trash"], "something new lights it"
+    app.health_seen({}, [])
+    assert not home.health_dot.get_visible()
+    print("PASS round health button on Hem")
     assert folder_picture is not file_picture
     entries = {row[0]: (row[1], row[2]) for row in home.listing}
     assert entries["Projekt"] == (500, "Mapp")
@@ -255,6 +285,20 @@ def check():
     settings.measure()
     assert "MiB" in settings.measurement.get_text()
     print("METRIC", settings.measurement.get_text())
+    # Datorns hälsa: a check gives suggestions or the all-clear, a report, and the two ways onward.
+    settings.health_button.clicked()
+    wait(lambda: settings.health_button.get_sensitive() and settings.health.get_children(), "health check")
+    found = [w for w in walk(settings.health) if isinstance(w, Gtk.Button)]
+    titles = [b.get_label() for b in found]
+    assert "Fråga AI" in titles and "Kopiera prompt för Claude" in titles, titles
+    copy = next(b for b in found if b.get_label() == "Kopiera prompt för Claude")
+    copy.clicked()
+    assert copy.get_label() == "Kopierat"
+    pasted = Gtk.Clipboard.get(Gdk.SELECTION_CLIPBOARD).wait_for_text() or ""
+    assert "edtau/dev-klart-os" in pasted and "<hälsorapport>" in pasted, pasted[:200]
+    report = [w for w in walk(settings.health) if isinstance(w, Gtk.Expander)]
+    assert report, "the report can be read before it is copied"
+    print("PASS computer health: check, report, prompt for Claude")
     frame("system")
     settings.select("Program")
     frame("app-settings")

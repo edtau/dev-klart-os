@@ -235,6 +235,9 @@ class Window(Gtk.ApplicationWindow):
         self.has[name] = has
         if name != self.model():
             return
+        if has and getattr(self, "send_when_ready", False):
+            self.send_when_ready = False
+            GLib.idle_add(self.send)
         self.update_guide()
         if has or self.pages.get_visible_child_name() == "guide":
             self.offer.hide()  # The guide offers the model itself.
@@ -310,13 +313,13 @@ class Window(Gtk.ApplicationWindow):
         if not question and not self.picture and not self.document:
             return
         if not self.ready:
-            self.status.set_text("Lokal AI startar fortfarande …")
+            self.status.set_text(T("Lokal AI startar fortfarande …"))
             return
         if self.has.get(self.model()) is False:
-            self.status.set_text("Hämta modellen först.")
+            self.status.set_text(T("Hämta modellen först."))
             return
         if self.mode == "bild" and not self.picture and not any(t.get("images") for t in self.turns["bild"]):
-            self.status.set_text("Bifoga en bild först.")
+            self.status.set_text(T("Bifoga en bild först."))
             return
         mode, name = self.mode, self.model()
         try:
@@ -333,6 +336,9 @@ class Window(Gtk.ApplicationWindow):
             self.text.set_text("")
             self.pages.set_visible_child_name("chat")
             self.new_button.show()
+        if getattr(self, "fresh_next", None) and mode == "skriva" and document:
+            turn.update(fresh=True, system=self.fresh_next)  # Its own thread, with the health rules.
+        self.fresh_next = None
         self.turns[mode].append(turn)
         self.show_turn("user", turn.get("shown", turn["content"]), "images" in turn)
         self.entry.get_buffer().set_text("")
@@ -397,6 +403,24 @@ class Window(Gtk.ApplicationWindow):
             self.chip.set_label(Path(path).name + "  ×")
 
     # ------------------------------------------------------------------ documents
+    def ask_about_health(self):
+        """The health report attached and the question written. It is sent as soon as the model is
+        there, so the answer starts by itself; without the model the guide offers it first."""
+        import health
+        path = health.report_path()
+        if not path.is_file():
+            return
+        if self.mode != "skriva":
+            self.switch("skriva")
+        self.set_document(str(path))
+        self.entry.get_buffer().set_text(T("Vad i hälsorapporten ska jag göra något åt först, och vad kan vänta? "
+                                           "Högst fem korta punkter."))
+        self.fresh_next = ai.HEALTH
+        self.send_when_ready = True
+        if self.ready and self.has.get(self.model()):
+            self.send_when_ready = False
+            self.send()
+
     def set_document(self, path):
         self.document = path
         self.document_chip.set_visible(bool(path))
@@ -495,6 +519,8 @@ class App(Gtk.Application):
         win = self.get_active_window() or Window(self)
         if args and args[0] in ai.MODES:
             win.switch(args[0])
+        elif args and args[0] == "halsa":  # Inställningar → System → Fråga AI
+            win.ask_about_health()
         elif args and Path(args[0]).suffix.lower() in ai.DOCUMENTS:  # klart ai rapport.odt
             if win.mode == "bild":
                 win.switch("skriva")

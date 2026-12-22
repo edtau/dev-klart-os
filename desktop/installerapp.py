@@ -106,7 +106,7 @@ class Window(Gtk.ApplicationWindow):
             choice.connect("toggled", lambda c, d=disk: c.get_active() and self.choose(d))
             radios[disk.path] = choice
             add(row, choice)
-            detail = disk.reason or ("Innehåller: " + ", ".join(disk.contents) if disk.contents else "Tom")
+            detail = disk.reason or (T("Innehåller: {list}", list=", ".join(disk.contents)) if disk.contents else T("Tom"))
             add(row, wrapped(detail, "small")).set_margin_start(26)
             self.disk_list.add(row)
         if not self.disks:
@@ -233,7 +233,7 @@ class Window(Gtk.ApplicationWindow):
         name = getattr(self, "current", "start")
         index = PAGES.index(name)
         questions = PAGES.index("bekrafta")
-        self.step_label.set_text(f"Steg {index + 1} av {questions + 1}" if index <= questions else "")
+        self.step_label.set_text(T("Steg {n} av {total}", n=index + 1, total=questions + 1) if index <= questions else "")
         self.back.set_visible(0 < index <= questions)
         self.next.set_visible(index <= questions)
         mark(self.next, "destructive-action", name == "bekrafta")
@@ -256,12 +256,14 @@ class Window(Gtk.ApplicationWindow):
 
     def fill_summary(self):
         f = {k: e.get_text() for k, e in self.fields.items()}
-        self.summary.set_text(f"Disk: {self.disk.label}\nKonto: {f['name']} ({f['user']})\n"
-                              f"Datorns namn: {f['host']}\nSpråk: {self.language.get_active_text()}, "
-                              f"tangentbord: {self.keyboard.get_active_text()}\n"
-                              f"Tidszon: {self.zone.get_child().get_text()}")
-        content = (" Där finns nu: " + ", ".join(self.disk.contents) + ".") if self.disk.contents else ""
-        self.warning.set_text(f"Allt på {self.disk.label} raderas.{content} Det går inte att ångra.")
+        self.summary.set_text(T("Disk: {disk}\nKonto: {name} ({user})\nDatorns namn: {host}\n"
+                                "Språk: {language}, tangentbord: {keyboard}\nTidszon: {zone}",
+                                disk=self.disk.label, name=f["name"], user=f["user"], host=f["host"],
+                                language=self.language.get_active_text(), keyboard=self.keyboard.get_active_text(),
+                                zone=self.zone.get_child().get_text()))
+        content = (" " + T("Där finns nu: {list}.", list=", ".join(self.disk.contents))) if self.disk.contents else ""
+        self.warning.set_text(T("Allt på {disk} raderas.{content} Det går inte att ångra.", disk=self.disk.label,
+                                content=content))
 
     def go_back(self):
         index = PAGES.index(self.current)
@@ -310,13 +312,13 @@ class Window(Gtk.ApplicationWindow):
                     last_error = line[4:]
                 GLib.idle_add(self.line, line)
             code = proc.wait()
-            GLib.idle_add(self.finish, code == 0, last_error or ("sudo kräver lösenord: installationen kan bara "
-                                                                  "startas från livesystemet." if code else ""))
+            GLib.idle_add(self.finish, code == 0, last_error or (T("sudo kräver lösenord: installationen kan bara "
+                                                                    "startas från livesystemet.") if code else ""))
         threading.Thread(target=read, daemon=True).start()
 
     def line(self, line):
         if line.startswith("STEG "):
-            self.progress_text.set_text(line.split(" ", 2)[2] + " …")
+            self.progress_text.set_text(T(line.split(" ", 2)[2]) + " …")
         elif line.startswith("PROCENT "):
             try:
                 value = int(line.split()[1])
@@ -330,8 +332,9 @@ class Window(Gtk.ApplicationWindow):
         self.installing = False
         if not ok:
             self.done_title.set_text("Installationen stoppades")
-            self.done_text.set_text(f"{error or 'Okänt fel.'}\n\nDetaljer finns i /var/log/klart-install.log. "
-                                    "Datorn startar fortfarande från USB-minnet, och du kan försöka igen.")
+            self.done_text.set_text((error or T("Okänt fel.")) + "\n\n" + T(
+                "Detaljer finns i /var/log/klart-install.log. Datorn startar fortfarande från USB-minnet, "
+                "och du kan försöka igen."))
             self.restart.hide()
         self.show_page("klart")
         return False

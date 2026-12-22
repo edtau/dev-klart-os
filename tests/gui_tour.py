@@ -41,11 +41,27 @@ def slug(text):
     return re.sub(r"[^a-z0-9]+", "-", text).strip("-")
 
 
+# A pretend old laptop with a full disk, for the pictures of Datorns hälsa (the CI machine is healthy).
+import health
+import healthsettings
+OLD = dict(klart="0.5.0~alpha16", os="Debian GNU/Linux 13 (trixie)", kernel="6.12", cpu="Intel Core i5-3320M",
+           cores=4, avx2=True, gpus=["Intel"], ram_gb=3.8, available_gb=0.3, swap_gb=2.0, swap_used_gb=1.4,
+           home_free_gb=3.2, home_total_gb=120.0, desktop="wayfire", glass=True, index_files=True,
+           boot_s=74.0, slowest=["31.2s NetworkManager-wait-online.service", "9.4s apt-daily.service"],
+           temp_c=88, battery_pct=52, models_gb=3.1, ai_fits=("qwen3.5:0.8b", "qwen2.5-coder:0.5b"),
+           top_memory=["firefox 912 MiB", "ollama 640 MiB"], failed=["cups.service"], trash_mb=1400,
+           thumbnails_mb=380, reboot_needed=False, updates_days=1, live=False, ai_text="", ai_code="")
 win = app.window("files")
 home = win.current()
 wait(lambda: home.monitor is not None, "explorer")
 win.resize(1000, 620)
 shot("10-utforskaren")
+app.health_seen(OLD, health.findings(OLD))
+shot("10-hem-halsoknapp")
+home.health_dot.clicked()
+shot("10-hem-halsoknapp-oppen")
+home.health_offer.popdown()
+app.health_seen({}, [])
 home.load(HOME / "Projekt")
 wait(lambda: home.monitor is not None and len(home.store) > 0, "folder")
 shot("11-utforskaren-projekt")
@@ -71,6 +87,13 @@ for number, name in enumerate(settings.links, 20):
     settings.select(name)
     if name == "System":
         settings.measure()
+        settings.health_button.clicked()
+        wait(lambda: settings.health_button.get_sensitive() and settings.health.get_children(), "health check", 30)
+        shot(f"{number}-installningar-{slug(name)}")
+        # The CI machine is healthy; an old laptop with a full disk shows what the suggestions look like.
+        healthsettings.show(settings, OLD, health.findings(OLD))
+        settings.sw.get_vadjustment().set_value(0)
+        name = "System med förslag"
     shot(f"{number}-installningar-{slug(name)}")
 assert app.change(dark=True)
 settings.select("Skrivbord")
@@ -95,6 +118,11 @@ win.page("apps")
 shot("61-english-programs")
 win.settings()
 shot("62-english-settings")
+english = win.current()
+english.select("System")
+english.health_button.clicked()
+wait(lambda: english.health_button.get_sensitive() and english.health.get_children(), "English health check", 30)
+shot("64-english-halsa")
 # The game message in English: a window of its own, as from search or Utforskaren.
 game = subprocess.Popen(["klart-spela", str(HOME / "Spel/c64/Giana Sisters.d64")], stdin=subprocess.DEVNULL)
 until = time.monotonic() + 2.5
