@@ -49,6 +49,7 @@ def show(page, facts, found, error=None):
     for item in found:
         row = add(page.health, box(space=10, cls="setting"))
         column = add(row, box(True, space=2), True)
+        column.set_valign(Gtk.Align.CENTER)
         text = add(column, label(("● " if item.important else "") + item.text, raw=True))
         text.set_line_wrap(True)
         text.set_max_width_chars(40)
