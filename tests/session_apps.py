@@ -138,11 +138,8 @@ def exercise():
     region("half-right", .5, 1, base)
     super_key("f")
     region("fullscreen", 0, 1, base)
-    # With no decoration in full screen the plus button is upper right.
-    for dx, dy in ((-5000, -5000), (base.width-19, 20)):
-        sp.run(["wlrctl","pointer","move",str(dx),str(dy)], check=True)
-    time.sleep(.25)
-    sp.run(["wlrctl","pointer","click","left"], check=True)
+    # One tab has no tab bar: Ctrl+T opens the second, and the bar appears with it.
+    send("-M","ctrl","-s","100","-k","t","-s","100","-m","ctrl")
     time.sleep(.5)
     shot().save("evidence/after-click.png")
     # Cover address cancellation and parent navigation here. The live QEMU
@@ -161,7 +158,7 @@ def exercise():
     wait_title("home  ·  Utforskaren")
     send("-M","ctrl","-s","100","-k","w","-s","100","-m","ctrl")
     wait_title("Hem  ·  Utforskaren")
-    print("PASS pointer opens tab, Ctrl+L, tab forward/back and close", flush=True)
+    print("PASS Ctrl+T opens a tab, Ctrl+L, tab forward/back and close", flush=True)
     super_key("f")
     region("returned", .5, 1, base)
     print("PASS halves, full screen and restored width", flush=True)

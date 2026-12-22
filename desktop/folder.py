@@ -650,6 +650,7 @@ class Folder(Gtk.Box):
         item("Markera alla   Ctrl+A", self.select_all)
         if self.win.app.copied:
             item("Klistra in   Ctrl+V", self.paste)
+        item("Ny flik   Ctrl+T", self.win.duplicate)
         item("Ny mapp   Ctrl+Skift+N", self.mkdir)
         item("Uppdatera   F5", self.reload)
         if not self.search.get_visible():
