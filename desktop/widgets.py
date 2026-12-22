@@ -304,6 +304,22 @@ def wallpaper():
     return path if path.is_file() else HERE / "gryning.png"
 
 
+def session_links(side):
+    """Lås and Stäng av at the foot of a side panel, the same in every tab: the computer can be
+    locked or shut down from Utforskaren without looking for the search."""
+    add(side, box(True), True)  # Pushes them to the bottom while the panel is taller than its rows.
+    add(side, Gtk.Separator())
+    for title, icon, action in (("Lås", "lock", "lock"), ("Stäng av …", "power", "power")):
+        add(side, button(title, lambda a=action: spawn(["klart", a]), side=True, icon=icon))
+
+
+def spawn(argv):
+    try:
+        subprocess.Popen(argv, start_new_session=True, stdin=subprocess.DEVNULL)
+    except OSError:
+        pass
+
+
 def place_titles():
     """{folder: title} for Hem and the folders everyone has, in the interface language. The same
     words in the side panel, on the cards, in the breadcrumbs and on the tab, whatever the folder

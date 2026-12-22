@@ -40,6 +40,28 @@ POWER = {"Vänteläge": ("systemctl", "suspend"), "Starta om": ("systemctl", "re
          "Stäng av": ("systemctl", "poweroff")}
 
 
+_T = [None]
+
+
+def T(text):
+    """The menus in the desktop's language (lang.py and en.json). Swedish until KLART is found."""
+    if _T[0] is None:
+        try:
+            sys.path.insert(0, "/usr/share/klart")
+            import lang
+            lang.use(preferences()["language"])
+            _T[0] = lang.T
+        except (ImportError, OSError, KeyError, ValueError):
+            _T[0] = lambda value: value
+    return _T[0](text)
+
+
+def shown(entries):
+    """KLART's own menu lines in the desktop's language: "Ljud  ·  inställning" becomes
+    "Sound  ·  setting". Program and file names are never translated."""
+    return {SEP.join(T(part) for part in key.split(SEP)): command for key, command in entries.items()}
+
+
 # VICE installs a launcher per Commodore model. Search keeps the C64 and VIC-20.
 # Utforskaren is in the list already.
 HIDDEN = frozenset({"x128.desktop", "xcbm2.desktop", "xpet.desktop", "xplus4.desktop",
@@ -157,7 +179,7 @@ def scratch():
         if active:
             active.present()
             return
-        window = Gtk.ApplicationWindow(application=application, title="Snabbanteckning")
+        window = Gtk.ApplicationWindow(application=application, title=T("Snabbanteckning"))
         window.set_default_size(540, 330)
         scroll = Gtk.ScrolledWindow()
         view = Gtk.TextView(wrap_mode=Gtk.WrapMode.WORD_CHAR, margin=12)
@@ -172,9 +194,9 @@ def scratch():
             pending[0] = 0
             try:
                 save_note(path, buf.get_text(*buf.get_bounds(), True))
-                window.set_title("Snabbanteckning")
+                window.set_title(T("Snabbanteckning"))
             except OSError:
-                window.set_title("Kunde inte spara – kopiera texten innan du stänger")
+                window.set_title(T("Kunde inte spara – kopiera texten innan du stänger"))
             return False
 
         def changed(_):
@@ -186,7 +208,7 @@ def scratch():
             if pending[0]:
                 GLib.source_remove(pending[0])
             flush()
-            return window.get_title().startswith("Kunde inte")
+            return window.get_title() == T("Kunde inte spara – kopiera texten innan du stänger")
 
         def key(_, event):
             if event.keyval == Gdk.KEY_Escape:
@@ -218,18 +240,19 @@ def program_style(command):
 def search_entries():
     """Everything Super + Space lists, in order. klart-matning times this function."""
     from gi.repository import Gio
-    entries = CORE.copy()
+    entries = shown(CORE)
+    settings = shown(SETTINGS)
     apps = {}
     for app in Gio.AppInfo.get_all():
         title = app.get_display_name()
         if app.should_show() and title.isprintable() and app.get_id() not in HIDDEN:
-            if title in entries or title in SETTINGS:
-                title += SEP + "program"
+            if title in entries or title in settings:
+                title += SEP + T("program")
             apps.setdefault(title, app)
     entries.update(sorted(apps.items(), key=lambda item: item[0].casefold()))
-    entries.update(SETTINGS)
+    entries.update(settings)
     if Path("/run/live/medium").is_dir():  # Only the live system can install itself.
-        entries = {"Installera KLART OS" + SEP + "på den här datorn": ("klart", "install"), **entries}
+        entries = {**shown({"Installera KLART OS" + SEP + "på den här datorn": ("klart", "install")}), **entries}
     entries.update(file_choices(Path.home(), preferences()))
     return entries, apps
 
@@ -281,7 +304,7 @@ def main(action, *rest):
     if action == "lock":
         shelf("forget")  # Window pictures never outlive an unlocked session.
         if Path("/run/live/medium").is_dir():
-            choose(["Låsning är avstängd i livesystemet"], "Lås")
+            choose([T("Låsning är avstängd i livesystemet")], T("Lås"))
             return 0
         sys.path.insert(0, "/usr/share/klart")
         try:
@@ -309,27 +332,27 @@ def main(action, *rest):
     if action in ("writer", "calc", "impress"):
         program_style("libreoffice")
         return subprocess.call(["libreoffice", "--" + action])
-    entries = SETTINGS.copy()
+    entries = shown(SETTINGS)
     apps = {}
     if action == "search":
         entries, apps = search_entries()
     elif action == "power":
-        entries = POWER
+        entries = shown(POWER)
     elif action != "settings":
         return 2
-    label = choose(entries, {"settings": "Inställningar", "search": "Sök",
-                             "power": "Ström"}[action], placeholder=PLACEHOLDER[action])
+    label = choose(entries, T({"settings": "Inställningar", "search": "Sök", "power": "Ström"}[action]),
+                   placeholder=T(PLACEHOLDER[action]) if PLACEHOLDER[action] else "")
     if not label:
         return 0
     if label in apps:
         program_style(apps[label].get_executable())
         apps[label].launch([], None)
         return 0
-    if action == "power" and choose(["Avbryt", label], "Bekräfta") != label:
+    if action == "power" and choose([T("Avbryt"), label], T("Bekräfta")) != label:
         return 0
     command = entries[label]
     if command[0] in ("xdg-open", "klart-spela") and not Path(command[1]).is_file():
-        choose(["Filen finns inte längre"], "Sök")
+        choose([T("Filen finns inte längre")], T("Sök"))
         return 0
     return subprocess.call(command)
 

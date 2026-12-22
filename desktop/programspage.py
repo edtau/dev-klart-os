@@ -8,7 +8,7 @@ import os
 import shutil
 
 # widgets first: it selects GTK 3 before gi loads it.
-from widgets import T, add, box, button, label, launch_context, mark, message, scroll
+from widgets import T, add, box, button, label, launch_context, mark, message, scroll, session_links
 from gi.repository import Gtk, Gio, GLib, Pango
 import catalog
 import lang
@@ -65,6 +65,7 @@ class Programs(Gtk.Box):
                 line.show_all()
                 link.set_no_show_all(True)
             self.picker.append(key, title)
+        session_links(side)
         self.picker.connect("changed", lambda c: c.get_active_id() and self.pick(c.get_active_id()))
         self.list = Gtk.ListBox(selection_mode=Gtk.SelectionMode.SINGLE)
         self.list.get_style_context().add_class("programs")

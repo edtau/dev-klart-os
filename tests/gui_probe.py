@@ -295,6 +295,18 @@ def check():
     win.settings()
     assert win.current() == settings
     print("PASS Hem in the settings side panel")
+    # Lås and Stäng av sit at the foot of every side panel.
+    def names(widget):
+        found = []
+        if isinstance(widget, Gtk.Button):
+            found.append(widget.get_accessible().get_name())
+        if isinstance(widget, Gtk.Container):
+            for child in widget.get_children():
+                found += names(child)
+        return found
+    for panel in (settings.sidebar, win.tabs.get_nth_page(0).sidebar):
+        assert names(panel)[-2:] == ["Lås", "Stäng av …"], names(panel)[-3:]
+    print("PASS Lås and Stäng av in the side panels")
     settings.select("Skrivbord")
     def look():
         controls = [w for row in settings.content.get_children() if isinstance(row, Gtk.Box)
