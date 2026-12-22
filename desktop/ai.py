@@ -18,6 +18,7 @@ import subprocess
 import time
 import urllib.error
 import urllib.request
+from lang import T
 
 HOST = "http://127.0.0.1:11434"
 LANGUAGE = re.compile(r"[A-Za-z][A-Za-z0-9+#._-]{0,19}")
@@ -42,10 +43,10 @@ def model_status(mode, name, has):
     size = SIZES.get(name)
     sized = f"{name} ({size_text(size)})" if size else name
     if has is None:
-        return f"Modell: {sized} · kontrollerar …"
+        return T("Modell: {sized} · kontrollerar …", sized=sized)
     if has:
-        return f"{name} finns på datorn. Skriv din fråga i fältet nedan."
-    return f"För {WHAT[mode]} behövs {sized}. Den hämtas en gång och körs sedan utan internet."
+        return T("{name} finns på datorn. Skriv din fråga i fältet nedan.", name=name)
+    return T("För {what} behövs {sized}. Den hämtas en gång och körs sedan utan internet.", what=T(WHAT[mode]), sized=sized)
 
 
 # (name, least memory in GB, text and pictures, code). Smallest first.
@@ -178,9 +179,9 @@ class Ollama:
                 detail = json.loads(err.read() or b"{}").get("error", "")
             except ValueError:
                 detail = ""
-            raise Unavailable(detail or f"Ollama svarade {err.code}") from err
+            raise Unavailable(detail or T("Ollama svarade {code}", code=err.code)) from err
         except (urllib.error.URLError, OSError) as err:
-            raise Unavailable("Ollama svarar inte.") from err
+            raise Unavailable(T("Ollama svarar inte.")) from err
 
     def version(self):
         with self.request("/api/version", timeout=2) as response:
@@ -249,7 +250,7 @@ def start(client, run=subprocess.run, spawn=subprocess.Popen, wait=time.sleep, t
     except Unavailable:
         pass
     if not shutil.which("ollama"):
-        raise Unavailable("Ollama är inte installerat.")
+        raise Unavailable(T("Ollama är inte installerat."))
     started = run(["systemctl", "--user", "start", "ollama.service"],
                   capture_output=True, timeout=20).returncode == 0
     if not started:
@@ -261,7 +262,7 @@ def start(client, run=subprocess.run, spawn=subprocess.Popen, wait=time.sleep, t
             return client.version()
         except Unavailable:
             wait(0.25)
-    raise Unavailable("Ollama startade inte.")
+    raise Unavailable(T("Ollama startade inte."))
 
 
 def models_folder(home=None, env=os.environ):

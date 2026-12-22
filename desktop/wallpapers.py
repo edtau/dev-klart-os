@@ -8,6 +8,7 @@ import os
 from pathlib import Path
 import shutil
 import tempfile
+from lang import T
 
 BUILTIN = (("Gryning", "gryning.png"), ("Kväll", "kvall.jpg"), ("Natt", "natt.jpg"), ("Fjäll", "fjall.jpg"))
 TYPES = (".png", ".jpg", ".jpeg", ".webp")
@@ -41,7 +42,7 @@ def adopt(source, home, here, check=lambda path: None, env=os.environ):
     if source.suffix.lower() not in TYPES:
         raise ValueError("Bakgrunden kan vara PNG, JPEG eller WebP.")
     if not source.is_file():
-        raise ValueError(f"{source.name} finns inte.")
+        raise ValueError(T("{name} finns inte.", name=source.name))
     if source.stat().st_size > LIMIT:
         raise ValueError("Bilden är större än 64 MB.")
     if kept(source, home, here, env):

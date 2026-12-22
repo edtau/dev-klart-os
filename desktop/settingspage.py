@@ -278,17 +278,17 @@ class Settings(Gtk.Box):
             return False
         watcher = self.win.app.indexer
         if not P["index_files"]:
-            text = "Filsökning är avstängd. Inget index sparas."
+            text = T("Filsökning är avstängd. Inget index sparas.")
         elif watcher is None:
-            text = "Indexet uppdateras medan skrivbordet körs."
+            text = T("Indexet uppdateras medan skrivbordet körs.")
         elif watcher.error is not None:
-            text = "Indexet kunde inte uppdateras: " + str(watcher.error)
+            text = T("Indexet kunde inte uppdateras: {err}", err=watcher.error)
         elif watcher.count is None:
-            text = "Indexet byggs …"
+            text = T("Indexet byggs …")
         else:
-            text = f"{watcher.count:,} filnamn i indexet".replace(",", " ")
+            text = T("{n} filnamn i indexet", n=f"{watcher.count:,}".replace(",", " "))
             if watcher.count >= findex.LIMIT:
-                text += ". Gränsen är nådd. Välj färre mappar."
+                text += ". " + T("Gränsen är nådd. Välj färre mappar.")
         self.index_label.set_text(text)
         return bool(watcher and watcher.running)
 

@@ -166,7 +166,7 @@ class Window(Gtk.ApplicationWindow):
             mark(row, "current", mode == self.mode)
         self.guide_model.set_text(error or ai.model_status(self.mode, name, has))
         size = ai.SIZES.get(name)
-        self.guide_fetch.set_label(f"Hämta {name}" + (f" · {ai.size_text(size)}" if size else ""))
+        self.guide_fetch.set_label(T("Hämta {name}", name=name) + (f" · {ai.size_text(size)}" if size else ""))
         self.guide_fetch.set_visible(has is False and not error)
 
     def colors(self):
@@ -228,8 +228,8 @@ class Window(Gtk.ApplicationWindow):
             return
         size = ai.SIZES.get(name)
         what = {"skriva": "skriva", "kod": "kod", "bild": "bilder"}[self.mode]
-        self.offer_text.set_text(f"För {what} behövs {name}" + (f" ({ai.size_text(size)})" if size else "")
-                                 + ". Den hämtas en gång och körs sedan utan internet.")
+        self.offer_text.set_text(T("För {what} behövs {sized}. Den hämtas en gång och körs sedan utan internet.",
+                                   what=T(what), sized=name + (f" ({ai.size_text(size)})" if size else "")))
         self.progress.set_fraction(0)
         self.progress.hide()
         self.fetch.show()
@@ -246,10 +246,10 @@ class Window(Gtk.ApplicationWindow):
         def progress(done, total, status):
             for bar in (self.progress, self.guide_progress):
                 GLib.idle_add(bar.set_fraction, done / total if total else 0)
-            GLib.idle_add(self.status.set_text, f"Hämtar {name} · {status}")
+            GLib.idle_add(self.status.set_text, T("Hämtar {name} · {status}", name=name, status=status))
 
         def fetched(_):
-            self.status.set_text(f"{name} är hämtad")
+            self.status.set_text(T("{name} är hämtad", name=name))
             self.guide_progress.hide()
             self.guide_fetch.set_sensitive(True)
             self.check_model()
