@@ -18,7 +18,7 @@ CONF = ("etc/profile.d/klart.sh", "etc/xdg/labwc/autostart",
         "etc/systemd/system/apt-daily-upgrade.service.d/klart-live.conf")
 ASSETS = ("ui.py", "widgets.py", "folder.py", "settingspage.py", "explorer.py", "switcher.py", "windows.py",
           "display.py", "thumbs.py", "palette.py", "foot.ini", "trash.py", "trashpage.py", "notes.py", "notesapp.py", "daylight.py", "installer.py", "installerapp.py", "icons.py", "wayfire.py", "ai.py", "hf.py", "aiwindow.py", "aisettings.py",
-          "model.py", "findex.py", "catalog.py", "programspage.py", "lang.py", "en.json", "storethemes.py", "retro.py", "wallpapers.py", "matning.py", "klart.css", "gryning.png",
+          "model.py", "findex.py", "catalog.py", "programspage.py", "gamemessage.py", "lang.py", "en.json", "storethemes.py", "retro.py", "wallpapers.py", "matning.py", "klart.css", "gryning.png",
           "kvall.jpg", "natt.jpg", "fjall.jpg")
 THEMES = {f"usr/share/themes/KLART/gtk-3.0/{name}": name
           for name in ("gtk.css", "gtk-dark.css", "gtk-office-dark.css", "chrome.css")}
@@ -43,7 +43,7 @@ DEPENDS = ("hunspell-sv, firefox-esr-l10n-sv-se, ristretto, mpv, bluez, blueman,
            "unattended-upgrades, pkexec")
 # Retro games come with updates too. VICE stays on the ISO only: it is in contrib,
 # which an installed system does not have.
-RETRO = ("fs-uae", "dosbox-x", "mednafen", "blastem", "stella", "python3-textual")
+RETRO = ("fs-uae", "dosbox-x", "mednafen", "blastem", "stella", "python3-textual", "lhasa")
 DEPENDS = DEPENDS + ", " + ", ".join(RETRO)
 
 

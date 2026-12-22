@@ -5,11 +5,16 @@ import os
 from pathlib import Path
 
 # widgets first: it selects GTK 3 before gi loads it.
-from widgets import T, HOME, P, add, box, button, glyph_image, label, launch, launch_context, mark, message, places, run_async, scroll
+from widgets import T, HOME, P, add, box, button, glyph_image, label, launch, launch_context, mark, message, place_titles, places, run_async, scroll, side_panel
 from gi.repository import Gtk, Gdk, GdkPixbuf, Gio, GLib, Pango
 import icons
 import wallpapers
 from model import History, address_target, child, crumb_parts, read_folder, transfer
+
+
+# The cards in Home are named by what they hold, in the interface language, like the side panel.
+ROLE_TITLES = {"documents": "Dokument", "pictures": "Bilder", "music": "Musik", "videos": "Video",
+               "projects": "Projekt", "games": "Spel"}
 
 
 class Folder(Gtk.Box):
@@ -37,6 +42,7 @@ class Folder(Gtk.Box):
         self.address.connect("focus-out-event", lambda *_: self.show_crumbs() or False)
         self.address.connect("changed", lambda e: mark(e, "editing", e.get_text() != str(self.history.path)))
         self.search = add(bar, Gtk.SearchEntry(placeholder_text=T("Sök här"), width_chars=11))
+        mark(self.search, "quiet-search")  # Light until it is used (klart.css).
         self.search.get_accessible().set_name(T("Sök i mappen"))
         self.search.connect("search-changed", lambda *_: self.refilter())
         self.search.connect("stop-search", lambda *_: self.clear_search())
@@ -45,8 +51,7 @@ class Folder(Gtk.Box):
         self.more = add(bar, button("Mer", self.menu))
         body = add(self, box(), True)
         side = box(True, cls="side")
-        self.sidebar = add(body, scroll(side))
-        self.sidebar.set_min_content_width(168)
+        self.sidebar = add(body, side_panel(side, 168))
         add(side, label("Utforskaren", "side-title"))
         self.links = {}
         download = GLib.get_user_special_dir(GLib.UserDirectory.DIRECTORY_DOWNLOAD)
@@ -110,8 +115,8 @@ class Folder(Gtk.Box):
         self.tiles = Gtk.ListStore(str, str, GdkPixbuf.Pixbuf)  # Title, filename, tile.
         # Cards with the name inside (KLART LUFT mockup): the picture carries the title.
         system = self.system = Gtk.IconView(model=self.tiles, pixbuf_column=2, item_width=icons.TILE_W,
-                                            item_padding=4, row_spacing=10, column_spacing=10,
-                                            margin_start=14, margin_end=14, tooltip_column=0)
+                                            item_padding=4, row_spacing=14, column_spacing=16,
+                                            margin_start=20, margin_end=20, tooltip_column=0)
         system.get_style_context().add_class("files")
         system.get_style_context().add_class("tiles")
         system.set_selection_mode(Gtk.SelectionMode.SINGLE)
@@ -317,14 +322,14 @@ class Folder(Gtk.Box):
             old.destroy()
         add(self.crumbs, glyph_image("folder", 18)).set_margin_end(4)
         parts = crumb_parts(folder, HOME)
+        titles = place_titles()
         for index, (name, target) in enumerate(parts):
             if index:
                 add(self.crumbs, label("›", "crumb-sep", raw=True))
             if target is None:  # Parts left out of a long path: the field shows them.
                 add(self.crumbs, button("…", self.edit_address, raw=True))
                 continue
-            part = add(self.crumbs, button(T(name) if target == HOME else name,
-                                           lambda t=target: self.load(t), raw=True))
+            part = add(self.crumbs, button(titles.get(target, name), lambda t=target: self.load(t), raw=True))
             mark(part, "crumb")
             mark(part, "current", index == len(parts) - 1)
         self.crumbs.show_all()
@@ -380,7 +385,7 @@ class Folder(Gtk.Box):
                 self.place.set_visible_child_name("crumbs")
             self.fill_crumbs(folder)
             self.address.set_tooltip_text(str(folder))
-            self.win.caption(self, T("Hem") if folder == HOME else folder.name or "/")
+            self.win.caption(self, place_titles().get(folder, folder.name or "/"))
             for target, btn in (*self.links.items(), *self.drive_links.items()):
                 mark(btn, "current", folder == target)
             self.rows = rows
@@ -423,11 +428,14 @@ class Folder(Gtk.Box):
         for col, n in zip(self.tree.get_columns(), (0, 2, 3)):
             col.set_sort_indicator(n == field)
             col.set_sort_order(Gtk.SortType.DESCENDING if reverse else Gtk.SortType.ASCENDING)
+        titles = place_titles() if self.history.path == HOME else {}
         for name, kind, size, stamp in rows:
             text = os.fsencode(name).decode(errors="replace")
             if text != name:
                 continue
-            detail = {"folder": "Mapp", "link": "Länk"}.get(kind)
+            if kind == "folder":
+                text = titles.get(HOME / name, text)  # Hämtningar shows as Hämtade filer, like the side panel.
+            detail = {"folder": T("Mapp"), "link": T("Länk")}.get(kind)
             weight = 500 if kind == "folder" else 400
             modified = datetime.fromtimestamp(stamp).strftime("%Y-%m-%d  %H:%M")
             key = (name, size, stamp)
@@ -513,7 +521,8 @@ class Folder(Gtk.Box):
                     chosen.append((icons.ROLES.index(role), name, role))
         chosen.sort()
         for _order, name, role in chosen:
-            self.tiles.append([name, name, self.pictures.tile(role, dark, name)])
+            title = T(ROLE_TITLES[role])
+            self.tiles.append([title, name, self.pictures.tile(role, dark, title)])
         self.system.set_model(self.tiles)
         self.system_names = {name for _o, name, _r in chosen}
         self.show_tiles()
@@ -531,6 +540,7 @@ class Folder(Gtk.Box):
         if not self.alive:
             return
         needle = self.search.get_text().strip().casefold()
+        mark(self.search, "filled", bool(needle))  # A search in use stays visible when focus moves.
         if needle != self.needle:
             self.needle = needle
             self.refilter_store()

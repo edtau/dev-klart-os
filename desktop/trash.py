@@ -13,6 +13,7 @@ import stat
 from urllib.parse import quote, unquote
 
 from model import move_across, rename_new
+from lang import T
 
 
 @dataclass(frozen=True)
@@ -67,10 +68,10 @@ def parse(text, top):
     path = Path(unquote(raw))
     if not path.is_absolute():
         if top is None:
-            raise ValueError("Relativ sökväg i hemmets papperskorg")
+            raise ValueError(T("Relativ sökväg i hemmets papperskorg"))
         path = Path(top) / path
     if ".." in path.parts:
-        raise ValueError("Sökvägen lämnar disken")
+        raise ValueError(T("Sökvägen lämnar disken"))
     try:
         deleted = datetime.fromisoformat(values.get("DeletionDate", ""))
     except ValueError:
@@ -110,7 +111,7 @@ def restore(item):
     """Put one item back where it was. Never replaces anything."""
     target = item.origin
     if target.exists() or target.is_symlink():
-        raise FileExistsError(f"{target} finns redan. Byt namn på den först.")
+        raise FileExistsError(T("{target} finns redan. Byt namn på den först.", target=target))
     target.parent.mkdir(parents=True, exist_ok=True)
     meta = item.file.lstat()
     if meta.st_dev == target.parent.stat().st_dev:

@@ -125,7 +125,7 @@ window.glass viewport, window.glass scrolledwindow, window.glass treeview, windo
 window.glass row, window.glass notebook, window.glass stack, window.glass .paper,
 window.glass .grid-page, window.glass iconview.files, window.glass treeview header button,
 window.glass .status { background: transparent; }
-window.glass .bar, window.glass .side, window.glass notebook > header { background: alpha(@panel, %(panel)s); }
+window.glass .bar, window.glass .side, window.glass .side-foot, window.glass notebook > header { background: alpha(@panel, %(panel)s); }
 window.glass notebook > header > tabs > tab:checked { background: alpha(@paper, %(reading)s); }
 window.glass textview text, window.glass .reading { background: alpha(@paper, %(reading)s); }
 window.glass .reading textview text, window.glass .reading entry.pagetitle { background: transparent; }
@@ -304,11 +304,49 @@ def wallpaper():
     return path if path.is_file() else HERE / "gryning.png"
 
 
+def side_panel(side, width):
+    """A side panel whose rows scroll, with Lås and Stäng av pinned at its foot: always in view,
+    the same in every tab, so the computer can be locked or shut down from Utforskaren."""
+    column = box(True)
+    rows = add(column, scroll(side), True)
+    rows.set_min_content_width(width)
+    foot = add(column, box(True, cls="side-foot"))
+    add(foot, Gtk.Separator())
+    for title, icon, action in (("Lås", "lock", "lock"), ("Stäng av …", "power", "power")):
+        add(foot, button(title, lambda a=action: spawn(["klart", a]), side=True, icon=icon))
+    return column
+
+
+def spawn(argv):
+    try:
+        subprocess.Popen(argv, start_new_session=True, stdin=subprocess.DEVNULL)
+    except OSError:
+        pass
+
+
+def place_titles():
+    """{folder: title} for Hem and the folders everyone has, in the interface language. The same
+    words in the side panel, on the cards, in the breadcrumbs and on the tab, whatever the folder
+    is called on disk (Hämtningar is Hämtade filer, and Downloads in English)."""
+    return {path: title for title, path in places()}
+
+
 def places():
+    """The side panel's places, as in the next-level mockup: Hem, Dokument, Bilder, Projekt, Spel,
+    Hämtade filer, then Musik and Video when they exist."""
     yield T("Hem"), HOME
-    for name, key in (("Dokument", "DOCUMENTS"), ("Bilder", "PICTURES"),
-                      ("Hämtade filer", "DOWNLOAD"), ("Musik", "MUSIC"), ("Video", "VIDEOS")):
+
+    def special(key):
         path = GLib.get_user_special_dir(getattr(GLib.UserDirectory, "DIRECTORY_" + key))
-        if path and Path(path) != HOME and Path(path).is_dir():
-            yield T(name), Path(path)
+        return Path(path) if path and Path(path) != HOME and Path(path).is_dir() else None
+    for name, key in (("Dokument", "DOCUMENTS"), ("Bilder", "PICTURES")):
+        if special(key):
+            yield T(name), special(key)
+    for name, folders in (("Projekt", ("Projekt", "Projects")), ("Spel", ("Spel", "Games"))):
+        found = next((HOME / f for f in folders if (HOME / f).is_dir()), None)
+        if found:
+            yield T(name), found
+    for name, key in (("Hämtade filer", "DOWNLOAD"), ("Musik", "MUSIC"), ("Video", "VIDEOS")):
+        if special(key):
+            yield T(name), special(key)
 

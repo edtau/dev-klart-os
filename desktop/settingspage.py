@@ -4,7 +4,7 @@ from pathlib import Path
 import shutil
 
 # widgets first: it selects GTK 3 before gi loads it.
-from widgets import T, HERE, HOME, P, add, box, button, label, launch, mark, message, scroll, wallpaper
+from widgets import T, HERE, HOME, P, add, box, button, label, launch, mark, message, scroll, side_panel, wallpaper
 from gi.repository import Gtk, GLib, GdkPixbuf, Pango
 import aisettings
 import daylight
@@ -24,8 +24,7 @@ class Settings(Gtk.Box):
         self.sections.get_accessible().set_name(T("Inställningskategori"))
         body = add(self, box(), True)
         side = box(True, cls="side")
-        sidebar = self.sidebar = add(body, scroll(side))
-        sidebar.set_min_content_width(152)
+        self.sidebar = add(body, side_panel(side, 152))
         add(side, button("Hem", win.home, side=True, icon="home"))
         add(side, Gtk.Separator())
         self.links = {}
@@ -277,17 +276,17 @@ class Settings(Gtk.Box):
             return False
         watcher = self.win.app.indexer
         if not P["index_files"]:
-            text = "Filsökning är avstängd. Inget index sparas."
+            text = T("Filsökning är avstängd. Inget index sparas.")
         elif watcher is None:
-            text = "Indexet uppdateras medan skrivbordet körs."
+            text = T("Indexet uppdateras medan skrivbordet körs.")
         elif watcher.error is not None:
-            text = "Indexet kunde inte uppdateras: " + str(watcher.error)
+            text = T("Indexet kunde inte uppdateras: {err}", err=watcher.error)
         elif watcher.count is None:
-            text = "Indexet byggs …"
+            text = T("Indexet byggs …")
         else:
-            text = f"{watcher.count:,} filnamn i indexet".replace(",", " ")
+            text = T("{n} filnamn i indexet", n=f"{watcher.count:,}".replace(",", " "))
             if watcher.count >= findex.LIMIT:
-                text += ". Gränsen är nådd. Välj färre mappar."
+                text += ". " + T("Gränsen är nådd. Välj färre mappar.")
         self.index_label.set_text(text)
         return bool(watcher and watcher.running)
 

@@ -87,11 +87,11 @@ def show(page, client, states, models):
     for mode, state in states.items():
         name = ai.model_for(mode, P, advice)
         if name in have or name + ":latest" in have:
-            state.text.set_text(f"{name} är hämtad")
+            state.text.set_text(T("{name} är hämtad", name=name))
             state.action.hide()
         else:
             size = ai.SIZES.get(name)
-            state.text.set_text(f"{name} är inte hämtad" + (f" · {ai.size_text(size)}" if size else ""))
+            state.text.set_text(T("{name} är inte hämtad", name=name) + (f" · {ai.size_text(size)}" if size else ""))
             state.action.show()
     for old in page.downloaded.get_children():
         old.destroy()
@@ -113,7 +113,7 @@ def download(page, client, mode, states):
 
     def progress(done, total, status):
         GLib.idle_add(state.bar.set_fraction, done / total if total else 0)
-        GLib.idle_add(state.text.set_text, f"Hämtar {name} · {status}")
+        GLib.idle_add(state.text.set_text, T("Hämtar {name} · {status}", name=name, status=status))
     run_async(lambda: (client.pull(name, progress), client.models())[1],
               lambda models: (state.bar.hide(), state.action.set_sensitive(True), show(page, client, states, models)),
               lambda err: (state.text.set_text(str(err)), state.action.set_sensitive(True)))

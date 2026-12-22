@@ -21,6 +21,7 @@ from .core.store import GameState, LibraryCache
 from .online.downloader import Downloader
 from .online.http import HttpError, Progress
 from .online.models import RemoteFile, RemoteItem, SearchProvider
+from .i18n import _
 
 
 @dataclass
@@ -126,8 +127,8 @@ class EmuService:
             candidates = [e for e in candidates if e.id == emulator_id]
         if not candidates:
             name = systems.get(game.system_id).name
-            return LaunchResult(False, message=f"Ingen installerad emulator för {name}. "
-                                               f"Kör 'emu emulators' för förslag.")
+            return LaunchResult(False, message=_("Ingen installerad emulator för {name}. "
+                                                 "Kör 'emu emulators' för förslag.", name=name))
         emulator = candidates[0]
         result = self._launcher.launch(game, emulator)
         if result.ok:
@@ -170,6 +171,24 @@ class EmuService:
     def online_files(self, item: RemoteItem) -> list[RemoteFile]:
         provider = next(p for p in self._providers if p.id == item.provider)
         return provider.files(item)
+
+    def fetch(self, item: RemoteItem, file: RemoteFile,
+              progress: Progress | None = None) -> list[Path]:
+        """Hämta och packa upp: spelfilerna som går att starta, i rätt systemmapp. Tom lista när
+        ett arkiv inte innehöll någon spelfil (det ligger då kvar i inkorgen)."""
+        from .online import unpack
+        if self._downloader is None:
+            raise RuntimeError("Ingen nedladdare konfigurerad")
+        path = self._downloader.download(item, file, progress)
+        found = (unpack.unpack(path, self._downloader.root, hint=item.system_id)
+                 if unpack.is_archive(path) else [path])
+        self.rescan()
+        return found
+
+    def game_for(self, path: Path) -> Game | None:
+        """Spelet i biblioteket som en fil hör till, efter en hämtning."""
+        path = Path(path)
+        return next((g for g in self.games() if path in g.paths), None)
 
     def download(self, item: RemoteItem, file: RemoteFile,
                  progress: Progress | None = None) -> Path:

@@ -52,6 +52,21 @@ try:
     sp.run(["grim", str(out / "ai-kod.png")], check=True)
     assert answers()[1].startswith("kod\t"), answers()
     print("PASS code mode answered:", answers()[1][:160], flush=True)
+    # A document goes with the question: the answer can only come from it.
+    note = out / "kodord.txt"
+    note.write_text("Mötesanteckning.\nKodordet för festen är BLÅBÄRSPAJ.\nVi ses klockan sju.\n")
+    sp.run(["python3", "-B", "desktop/aiwindow.py", str(note)], env=env, check=True)
+    send("-M", "ctrl", "-k", "1", "-m", "ctrl")
+    time.sleep(1)
+    sp.run(["python3", "-B", "desktop/aiwindow.py", str(note)], env=env, check=True)
+    time.sleep(1)
+    send("Vilket är kodordet för festen?")
+    send("-k", "Return")
+    wait(lambda: len(answers()) >= 3, "an answer about the document", tries=1200)
+    time.sleep(.5)
+    sp.run(["grim", str(out / "ai-dokument.png")], check=True)
+    assert "blåbär" in answers()[2].lower(), answers()[2]
+    print("PASS document mode answered:", answers()[2][:160], flush=True)
 finally:
     app.terminate()
     sp.run(["labwc", "--exit"])

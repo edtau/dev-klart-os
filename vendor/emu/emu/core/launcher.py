@@ -8,6 +8,7 @@ from collections.abc import Callable, Mapping, Sequence
 from pathlib import Path
 
 from .models import ArgToken, Game, InstalledEmulator, LaunchResult
+from ..i18n import _
 
 _PLACEHOLDER = re.compile(r"\{(\w+)\}")
 
@@ -87,7 +88,7 @@ class Launcher:
 
     def launch(self, game: Game, emulator: InstalledEmulator) -> LaunchResult:
         if not emulator.can_run(game):
-            return LaunchResult(False, message=f"{emulator.spec.name} kan inte köra {game.title}")
+            return LaunchResult(False, message=_("{emulator} kan inte köra {title}", emulator=emulator.spec.name, title=game.title))
         command = self.build_command(game, emulator)
         try:
             self._runner(command, emulator.spec.terminal)

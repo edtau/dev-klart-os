@@ -288,7 +288,7 @@ class Window(Gtk.ApplicationWindow):
     # ------------------------------------------------------------------ changes
     def ask(self, title, initial):
         dialog = Gtk.Dialog(title=title, transient_for=self, modal=True, destroy_with_parent=True)
-        dialog.add_buttons("Avbryt", Gtk.ResponseType.CANCEL, "Spara", Gtk.ResponseType.OK)
+        dialog.add_buttons(T("Avbryt"), Gtk.ResponseType.CANCEL, T("Spara"), Gtk.ResponseType.OK)
         dialog.set_default_response(Gtk.ResponseType.OK)
         field = Gtk.Entry(text=initial, width_chars=32, margin=16, activates_default=True)
         dialog.get_content_area().add(field)
@@ -306,7 +306,7 @@ class Window(Gtk.ApplicationWindow):
             self.heading.select_region(0, -1)
 
     def add_section(self):
-        name = self.ask("Nytt avsnitt", "Nytt avsnitt")
+        name = self.ask(T("Nytt avsnitt"), T("Nytt avsnitt"))
         if name and self.notebook:
             try:
                 self.open(notes.new_page(notes.new_section(self.notebook, name)))
@@ -566,7 +566,7 @@ class Window(Gtk.ApplicationWindow):
             target = notes.picture_path(self.page)
             image.savev(str(target), "png", [], [])
         except (OSError, GLib.Error) as err:
-            self.status.set_text(f"Bilden kunde inte sparas: {err}")
+            self.status.set_text(T("Bilden kunde inte sparas: {err}", err=err))
             return True
         start, end, cursor = self.line_at_cursor()
         prefix = "" if cursor.starts_line() else "\n"

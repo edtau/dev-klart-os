@@ -5,6 +5,7 @@ import os
 from pathlib import Path
 import re
 import tempfile
+from lang import T
 
 DEFAULTS = dict(dark=False, app_theme=True, hidden=False, compact=False, titles=True,
                 right=False, wallpaper="", flat=False, motion=False,
@@ -244,6 +245,8 @@ CODIUM_DEFAULTS = {
     "workbench.editor.showIcons": False, "workbench.layoutControl.enabled": False,
     "window.commandCenter": False, "window.menuBarVisibility": "toggle",
     "telemetry.telemetryLevel": "off", "update.mode": "none", "extensions.autoCheckUpdates": False,
+    # å, ä and ö are ordinary letters: never boxed as suspicious, not even in Restricted Mode.
+    "editor.unicodeHighlight.nonBasicASCII": False,
 }
 
 
@@ -441,7 +444,7 @@ def transfer(sources, directory, move=False):
     for src in sources:
         meta = src.lstat()
         if not (stat.S_ISDIR(meta.st_mode) or stat.S_ISLNK(meta.st_mode) or stat.S_ISREG(meta.st_mode)):
-            raise ValueError(f"Kan inte överföra specialfilen {src.name}")
+            raise ValueError(T("Kan inte överföra specialfilen {name}", name=src.name))
         if stat.S_ISDIR(meta.st_mode) and directory.is_relative_to(src.resolve(strict=True)):
             raise ValueError("En mapp kan inte placeras i sig själv.")
         dest = child(directory, src.name)
@@ -453,7 +456,7 @@ def transfer(sources, directory, move=False):
         for dest, (src, meta) in plan.items():
             current = src.lstat()
             if not os.path.samestat(current, meta):
-                raise OSError(f"{src.name} har ändrats. Markera på nytt.")
+                raise OSError(T("{name} har ändrats. Markera på nytt.", name=src.name))
             if move and current.st_dev == device:
                 rename_new(src, dest)
             elif move:
@@ -469,6 +472,6 @@ def transfer(sources, directory, move=False):
             completed.append(dest)
     except OSError as err:
         if completed:
-            raise OSError(f"{len(completed)} av {len(plan)} slutförda. {err}") from err
+            raise OSError(T("{done} av {total} slutförda. {err}", done=len(completed), total=len(plan), err=err)) from err
         raise
     return completed

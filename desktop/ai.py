@@ -9,6 +9,7 @@ both. Code gets its own small coder model.
 """
 from dataclasses import dataclass, field
 import base64
+import html
 import json
 import os
 from pathlib import Path
@@ -18,6 +19,8 @@ import subprocess
 import time
 import urllib.error
 import urllib.request
+import zipfile
+from lang import T
 
 HOST = "http://127.0.0.1:11434"
 LANGUAGE = re.compile(r"[A-Za-z][A-Za-z0-9+#._-]{0,19}")
@@ -42,10 +45,10 @@ def model_status(mode, name, has):
     size = SIZES.get(name)
     sized = f"{name} ({size_text(size)})" if size else name
     if has is None:
-        return f"Modell: {sized} · kontrollerar …"
+        return T("Modell: {sized} · kontrollerar …", sized=sized)
     if has:
-        return f"{name} finns på datorn. Skriv din fråga i fältet nedan."
-    return f"För {WHAT[mode]} behövs {sized}. Den hämtas en gång och körs sedan utan internet."
+        return T("{name} finns på datorn. Skriv din fråga i fältet nedan.", name=name)
+    return T("För {what} behövs {sized}. Den hämtas en gång och körs sedan utan internet.", what=T(WHAT[mode]), sized=sized)
 
 
 # (name, least memory in GB, text and pictures, code). Smallest first.
@@ -59,9 +62,10 @@ TIERS = (
 
 MODES = {
     "skriva": ("Skriva", "Du är skrivhjälpen i KLART OS. Svara på samma språk som frågan, kort och "
-               "tydligt. Hjälp till att skriva, förbättra, översätta och sammanfatta text."),
+               "tydligt. Hjälp till att skriva, förbättra, översätta och sammanfatta text. Ett bifogat "
+               "dokument står mellan <<< och >>>: utgå från det när frågan gäller det."),
     "kod": ("Kod", "Du är programmeringshjälpen i KLART OS. Svara kort. Lägg kod i kodblock med "
-            "språket angivet och förklara bara det som behövs."),
+            "språket angivet och förklara bara det som behövs. En bifogad fil står mellan <<< och >>>."),
     "bild": ("Bild", "Du tittar på bilder som användaren bifogar i KLART OS. Beskriv vad som syns, "
              "läs av text och svara på frågor om bilden. Svara på samma språk som frågan."),
 }
@@ -178,9 +182,9 @@ class Ollama:
                 detail = json.loads(err.read() or b"{}").get("error", "")
             except ValueError:
                 detail = ""
-            raise Unavailable(detail or f"Ollama svarade {err.code}") from err
+            raise Unavailable(detail or T("Ollama svarade {code}", code=err.code)) from err
         except (urllib.error.URLError, OSError) as err:
-            raise Unavailable("Ollama svarar inte.") from err
+            raise Unavailable(T("Ollama svarar inte.")) from err
 
     def version(self):
         with self.request("/api/version", timeout=2) as response:
@@ -217,6 +221,8 @@ class Ollama:
         """Stream an answer. think=False keeps thinking models from writing their reasoning."""
         parts = []
         body = {"model": model, "messages": messages, "stream": True, "think": False}
+        if sum(len(m.get("content", "")) for m in messages) > 6000:  # A document: room to read it.
+            body["options"] = {"num_ctx": LONG_CONTEXT}
         for item in self.stream("/api/chat", body, timeout=900):
             piece = item.get("message", {}).get("content", "")
             if piece:
@@ -229,17 +235,88 @@ class Ollama:
         return "".join(parts)
 
 
-def message(mode, text, images=()):
-    """One user turn. Pictures go as base64, which is what Ollama expects."""
+# Documents in a question: their text goes with it. About 12 000 characters, 3–4 thousand tokens,
+# is what a small local model can still read with room left for the answer.
+DOCUMENT_LIMIT = 12000
+LONG_CONTEXT = 8192  # Ollama's context for a question with a document; the default is too short.
+TEXT_FILES = {".txt", ".md", ".markdown", ".rst", ".tex", ".csv", ".tsv", ".json", ".xml", ".html", ".htm",
+              ".yml", ".yaml", ".toml", ".ini", ".cfg", ".conf", ".log", ".py", ".sh", ".c", ".h", ".cpp",
+              ".hpp", ".js", ".ts", ".css", ".sql", ".rs", ".go", ".java", ".kt", ".dart", ".gd", ".lua", ".rb"}
+DOCUMENTS = TEXT_FILES | {".odt", ".ods", ".odp", ".docx", ".pdf"}
+ZIP_LIMIT = 64 * 1024 * 1024  # A document's XML larger than this is not unpacked.
+
+
+class DocumentError(ValueError):
+    """The document could not be read as text. The message is for the user."""
+
+
+def _zip_xml(path, member):
+    with zipfile.ZipFile(path) as archive:
+        info = archive.getinfo(member)
+        if info.file_size > ZIP_LIMIT:
+            raise DocumentError(T("{name} är för stort för AI.", name=Path(path).name))
+        return archive.read(info).decode("utf-8", "replace")
+
+
+def _xml_text(xml, breaks, tabs):
+    """Paragraphs as lines, tabs as tabs, every other tag removed."""
+    xml = re.sub(breaks, "\n", xml)
+    xml = re.sub(tabs, "\t", xml)
+    xml = re.sub(r'<text:s text:c="(\d+)"\s*/>', lambda m: " " * min(int(m[1]), 40), xml)
+    xml = re.sub(r"<text:s\s*/>", " ", xml)
+    return html.unescape(re.sub(r"<[^>]+>", "", xml))
+
+
+def document_text(path, run=subprocess.run, limit=DOCUMENT_LIMIT):
+    """(text, cut) from a text file, an OpenDocument or Word document, or a PDF. cut is True
+    when the text was longer than limit and only its beginning came along."""
+    path = Path(path)
+    suffix = path.suffix.lower()
+    try:
+        if suffix in (".odt", ".ods", ".odp"):
+            text = _xml_text(_zip_xml(path, "content.xml"), r"</text:(?:p|h)>|<text:(?:p|h)\b[^>]*/>|<text:line-break\s*/>"
+                             r"|</table:table-row>", r"<text:tab\s*/>|</table:table-cell>")
+        elif suffix == ".docx":
+            text = _xml_text(_zip_xml(path, "word/document.xml"), r"</w:p>|<w:br\s*/>|</w:tr>", r"<w:tab\s*/>|</w:tc>")
+        elif suffix == ".pdf":
+            done = run(["pdftotext", "-enc", "UTF-8", "-l", "60", str(path), "-"], capture_output=True, timeout=60)
+            if done.returncode != 0:
+                raise DocumentError(T("PDF-filen {name} kunde inte läsas.", name=path.name))
+            text = done.stdout.decode("utf-8", "replace") if isinstance(done.stdout, bytes) else done.stdout
+        elif suffix in TEXT_FILES:
+            with open(path, "rb") as source:
+                text = source.read(limit * 4 + 4).decode("utf-8", "replace")
+        else:
+            raise DocumentError(T("KLART kan inte läsa {name} som text.", name=path.name))
+    except (zipfile.BadZipFile, KeyError) as err:
+        raise DocumentError(T("{name} kunde inte läsas.", name=path.name)) from err
+    except (OSError, subprocess.TimeoutExpired) as err:
+        raise DocumentError(T("{name} kunde inte läsas.", name=path.name)) from err
+    text = re.sub(r"\n{3,}", "\n\n", text.replace("\r\n", "\n").replace("\x0c", "\n")).strip()
+    if not text:
+        raise DocumentError(T("{name} innehåller ingen text.", name=path.name))
+    return text[:limit], len(text) > limit
+
+
+def message(mode, text, images=(), document=None):
+    """One user turn. Pictures go as base64, which is what Ollama expects. document is
+    (name, text, cut): its text goes with the question, and "shown" is what the chat prints."""
     turn = {"role": "user", "content": text}
     encoded = [base64.b64encode(Path(p).read_bytes()).decode() for p in images]
     if encoded:
         turn["images"] = encoded
+    if document:
+        name, body, cut = document
+        note = "\n" + T("(Bara början av dokumentet kom med.)") if cut else ""
+        turn["content"] = (f"{T('Dokument')}: {name}\n<<<\n{body}\n>>>{note}\n\n{text}")
+        turn["shown"] = f"{text}\n[{name}]"
     return turn
 
 
 def conversation(mode, turns):
-    return [{"role": "system", "content": MODES[mode][1]}, *turns]
+    """What goes to Ollama: only the fields it knows."""
+    return [{"role": "system", "content": MODES[mode][1]},
+            *({k: v for k, v in turn.items() if k in ("role", "content", "images")} for turn in turns)]
 
 
 def start(client, run=subprocess.run, spawn=subprocess.Popen, wait=time.sleep, tries=40):
@@ -249,7 +326,7 @@ def start(client, run=subprocess.run, spawn=subprocess.Popen, wait=time.sleep, t
     except Unavailable:
         pass
     if not shutil.which("ollama"):
-        raise Unavailable("Ollama är inte installerat.")
+        raise Unavailable(T("Ollama är inte installerat."))
     started = run(["systemctl", "--user", "start", "ollama.service"],
                   capture_output=True, timeout=20).returncode == 0
     if not started:
@@ -261,7 +338,7 @@ def start(client, run=subprocess.run, spawn=subprocess.Popen, wait=time.sleep, t
             return client.version()
         except Unavailable:
             wait(0.25)
-    raise Unavailable("Ollama startade inte.")
+    raise Unavailable(T("Ollama startade inte."))
 
 
 def models_folder(home=None, env=os.environ):

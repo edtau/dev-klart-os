@@ -75,12 +75,12 @@ def config(dark=False, tint=None, glass=True, layout="se"):
         "",
         "[blur]",
         "method = kawase",
-        # Strong enough that text behind a window cannot be read; brightened colours, like
-        # frosted architectural glass in daylight.
-        "kawase_iterations = 3",
-        "kawase_offset = 4.0",
+        # Softer and cheaper glass (KLART LUFT, next level): two passes at a small offset. The
+        # windows are opaque enough (palette.GLASS) that what lies behind only tints them.
+        "kawase_iterations = 2",
+        "kawase_offset = 1.2",
         "kawase_degrade = 2",
-        "saturation = 1.15",
+        "saturation = 1.1",
         f"blur_by_default = {GLASS_VIEWS if glass else 'none'}",
         "",
         "[command]",

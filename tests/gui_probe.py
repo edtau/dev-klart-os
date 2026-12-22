@@ -295,6 +295,18 @@ def check():
     win.settings()
     assert win.current() == settings
     print("PASS Hem in the settings side panel")
+    # Lås and Stäng av sit at the foot of every side panel.
+    def names(widget):
+        found = []
+        if isinstance(widget, Gtk.Button):
+            found.append(widget.get_accessible().get_name())
+        if isinstance(widget, Gtk.Container):
+            for child in widget.get_children():
+                found += names(child)
+        return found
+    for panel in (settings.sidebar, win.tabs.get_nth_page(0).sidebar):
+        assert names(panel)[-2:] == ["Lås", "Stäng av …"], names(panel)[-3:]
+    print("PASS Lås and Stäng av in the side panels")
     settings.select("Skrivbord")
     def look():
         controls = [w for row in settings.content.get_children() if isinstance(row, Gtk.Box)
@@ -323,7 +335,8 @@ def check():
     # Categories, not one long list: each program under a heading, the store last in each.
     shown = {row.entry.name: row.entry.category for row in apps.visible_rows()}
     assert shown["Anteckningar"] == "office" and shown["Terminal"] == "code", shown
-    assert apps.links["games"].get_visible() and apps.numbers["store"].get_text() != "0"
+    assert apps.links["games"].get_visible() and apps.numbers["store"].get_text() not in ("", "0")
+    assert apps.numbers["games"].get_text() == "" and apps.numbers["all"].get_text() == ""  # No counters.
     assert apps.home.get_accessible().get_name() == "Hem"
     apps.pick("store")
     assert apps.visible_rows() and all(not row.entry.installed for row in apps.visible_rows())
@@ -486,6 +499,29 @@ def check():
     assert app.change(language="sv")
     wait(lambda: any(w.get_title() and "Utforskaren" in w.get_title() for w in app.get_windows()), "Swedish windows")
     print("PASS English and back, every window rebuilt with its tabs")
+    # klart-spela's message: heading, the command in its own row that copies, and Installera.
+    import gamemessage
+    import retro
+    with patch.object(gamemessage, "installable", return_value=True):
+        note = gamemessage.GameMessage(retro.Missing("VICE spelar spelen.", "Commodore 64 behöver VICE",
+                                                     "sudo apt install vice", "vice"))
+    # One sentence and one action when KLART can install it (KLART LUFT, next level).
+    assert note.install_button is not None and note.install_button.get_label() == "Installera"
+    assert note.code_hint is None and not note.close_button.get_visible()
+    note.destroy()
+    with patch.object(gamemessage, "installable", return_value=False):
+        note = gamemessage.GameMessage(retro.Missing("VICE spelar spelen.", "Commodore 64 behöver VICE",
+                                                     "sudo apt install vice", "vice"))
+    assert note.install_button is None and note.code_hint.get_text() == "Kopiera"
+    note.use_code()
+    assert note.code_hint.get_text() == "Kopierat"
+    note.destroy()
+    with patch.object(gamemessage, "installable", return_value=False):
+        note = gamemessage.GameMessage(retro.Missing("Lägg filerna här.", "Commodore 64 behöver ROM-filer",
+                                                     "~/.local/share/vice/C64", folder=HOME / "c64roms"))
+    assert note.install_button is None and note.code_hint.get_text() == "Öppna mappen"
+    note.destroy()
+    print("PASS game message with its own command row and Installera")
     for window in list(app.get_windows()):
         window.destroy()
     assert not errors, errors

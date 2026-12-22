@@ -14,7 +14,7 @@ import lang  # noqa: E402
 EN = json.loads((DESKTOP / "en.json").read_text(encoding="utf-8"))
 CALLS = {"T", "label", "button", "message", "row", "toggle", "choice", "section", "item", "say", "app"}
 # The windows a person meets first. Their texts must all be in en.json.
-COVERED = ("explorer.py", "folder.py", "programspage.py", "trashpage.py", "settingspage.py")
+COVERED = tuple(sorted(p.name for p in (Path(__file__).resolve().parents[1] / "desktop").glob("*.py")))  # Every module.
 NOT_TEXT = re.compile(r"^$|^[a-z_]+$|^KLART OS$|^[\d.]+ · Alfa \d+$|^Alt \+ Tab$|^Super \+ ")
 
 

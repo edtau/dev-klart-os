@@ -12,6 +12,7 @@ import os
 from pathlib import Path
 import re
 import tempfile
+from lang import T
 
 EXTENSIONS = (".md", ".txt")
 PICTURES = ".bilder"
@@ -48,7 +49,7 @@ def clean(name):
     if not name:
         raise ValueError("Ange ett namn.")
     if len(name.encode()) > 200:
-        raise ValueError("Namnet är för långt.")
+        raise ValueError(T("Namnet är för långt."))
     return name
 
 

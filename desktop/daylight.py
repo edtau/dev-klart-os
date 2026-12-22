@@ -8,6 +8,7 @@ in ~/.config/labwc, which Labwc reads before the system one.
 from datetime import datetime, timedelta
 
 import palette
+from lang import T
 
 DAY_K = 6500  # wlsunset's neutral daylight.
 FADE = 1800   # Seconds the reading light takes to come and go.
@@ -100,7 +101,7 @@ def describe(prefs, now):
         return ""
     when = next_change(now, prefs["light_from"], prefs["dark_from"])
     if when is None:
-        return "Samma tid för ljust och mörkt: KLART är ljust hela dygnet."
-    to = "ljust" if wants_dark(prefs, now) else "mörkt"
-    day = "" if when.date() == now.date() else " i morgon"
-    return f"Blir {to} klockan {when:%H.%M}{day}."
+        return T("Samma tid för ljust och mörkt: KLART är ljust hela dygnet.")
+    to = T("ljust") if wants_dark(prefs, now) else T("mörkt")
+    day = "" if when.date() == now.date() else " " + T("i morgon")
+    return T("Blir {to} klockan {time}{day}.", to=to, time=f"{when:%H.%M}", day=day)

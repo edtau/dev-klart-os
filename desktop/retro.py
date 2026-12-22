@@ -9,6 +9,8 @@ from pathlib import Path
 import shutil
 import textwrap
 
+from lang import T
+
 GAMES = "/usr/games"  # Debian installs some emulators here, and not every PATH has it
 
 
@@ -61,8 +63,20 @@ BY_EXTENSION = {ext: system for system in SYSTEMS for ext in system.extensions}
 DOS = BY_EXTENSION["exe"]
 
 
+# The emulator's own name, for "Commodore 64 behöver VICE".
+EMULATORS = {"vice": "VICE", "fs-uae": "FS-UAE", "mednafen": "Mednafen", "blastem": "BlastEm",
+             "stella": "Stella", "dosbox-x": "DOSBox-X"}
+
+
 class Missing(Exception):
-    """A message for the user. Nothing was started."""
+    """A message for the user. Nothing was started.
+
+    title is a short heading, text the explanation. code is a command or folder for its own row,
+    package an emulator the store can install (catalog key), folder a place to open."""
+
+    def __init__(self, text, title="", code="", package="", folder=None):
+        super().__init__(" ".join(part for part in (title and title + ".", text, code) if part))
+        self.title, self.text, self.code, self.package, self.folder = title, text, code, package, folder
 
 
 def system_for(path):
@@ -110,18 +124,27 @@ def command(path, home=Path.home(), which=None, shared=Path("/usr/share/vice")):
     path = Path(path)
     system = system_for(path)
     if system is None:
-        raise Missing(f"KLART känner inte igen {path.name} som ett spel.")
+        raise Missing(T("KLART vet inte vilket program som öppnar {name}.", name=path.name),
+                      T("Inget spel KLART känner igen"))
     if not path.exists():
-        raise Missing(f"{path.name} finns inte längre.")
+        raise Missing(T("{name} har flyttats eller tagits bort.", name=path.name), T("Filen finns inte längre"))
     if find(system.program, which) is None:
-        raise Missing(f"{system.name} kräver paketet {system.package}. Installera med: sudo apt install {system.package}")
+        emulator = EMULATORS.get(system.package, system.package)
+        raise Missing(T("{emulator} är programmet som spelar {system}-spel. Installera det här, eller med "
+                        "kommandot nedan i en terminal.", emulator=emulator, system=system.name),
+                      T("{system} behöver {emulator}", system=system.name, emulator=emulator),
+                      f"sudo apt install {system.package}", system.package)
     if system.package == "vice" and not has_c64_roms(home, shared):
-        raise Missing("Commodore 64 behöver ROM-filerna kernal, basic och chargen. "
-                      "Lägg dem i ~/.local/share/vice/C64. KLART får inte följa med dem.")
+        raise Missing(T("Lägg filerna kernal, basic och chargen i mappen nedan. De tillhör Commodores "
+                        "rättighetsinnehavare, så KLART får inte följa med dem."),
+                      T("Commodore 64 behöver ROM-filer"), "~/.local/share/vice/C64",
+                      folder=home / ".local/share/vice/C64")
     if system.name == "PlayStation" and not has_psx_bios(home):
-        raise Missing("PlayStation behöver konsolens BIOS: scph5500.bin (Japan), scph5501.bin "
-                      "(Nordamerika) eller scph5502.bin (Europa), samma region som skivan. Lägg den i "
-                      "~/.mednafen/firmware. Den tillhör Sony, så KLART får inte följa med den.")
+        raise Missing(T("Lägg scph5500.bin (Japan), scph5501.bin (Nordamerika) eller scph5502.bin (Europa), "
+                        "samma region som skivan, i mappen nedan. Den tillhör Sony, så KLART får inte "
+                        "följa med den."),
+                      T("PlayStation behöver konsolens BIOS"), "~/.mednafen/firmware",
+                      folder=home / ".mednafen/firmware")
     return system.command(path.resolve())
 
 
@@ -133,7 +156,8 @@ def message_lines(text, width=52):
 
 
 def main(argv, run=os.execvp, tell=print, show=print):
-    """tell explains a problem to the user. show prints the --dry-run command."""
+    """tell explains a problem to the user: a text, or the Missing itself (its str() is the whole
+    message), so klart-spela can show its parts. show prints the --dry-run command."""
     dry = argv[:1] == ["--dry-run"]
     args = argv[1:] if dry else argv
     if len(args) != 1:
@@ -142,7 +166,7 @@ def main(argv, run=os.execvp, tell=print, show=print):
     try:
         cmd = command(args[0])
     except Missing as err:
-        tell(str(err))
+        tell(err)
         return 1
     if dry:
         show(" ".join(cmd))

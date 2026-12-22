@@ -8,6 +8,7 @@ from ..app import EmuService
 from ..core import systems
 from ..core.models import Game
 from ..online.models import RemoteItem
+from ..i18n import _
 
 ALL = "__all__"
 FAVORITES = "__fav__"
@@ -47,8 +48,8 @@ class LibraryPresenter:
     def sidebar(self) -> list[SidebarEntry]:
         games = self.service.games()
         favs = sum(1 for g in games if g.id in self.service.state.favorites)
-        entries = [SidebarEntry(ALL, "Alla spel", len(games)),
-                   SidebarEntry(FAVORITES, "★ Favoriter", favs)]
+        entries = [SidebarEntry(ALL, _("Alla spel"), len(games)),
+                   SidebarEntry(FAVORITES, _("★ Favoriter"), favs)]
         entries += [SidebarEntry(sid, name, n) for sid, name, n in self.service.systems_in_library()]
         return entries
 
@@ -66,16 +67,17 @@ class LibraryPresenter:
     def _info(g: Game) -> str:
         parts = []
         if g.is_multi_disk:
-            parts.append(f"{len(g.paths)} diskar")
+            parts.append(_("{n} diskar", n=len(g.paths)))
         parts.extend(g.tags[:3])
         return " · ".join(parts)
 
     def details(self, g: Game) -> str:
         emus = self.service.emulators_for(g)
         emu_text = (", ".join(e.spec.name for e in emus) if emus
-                    else "ingen installerad emulator")
+                    else _("ingen installerad emulator"))
         plays = self.service.state.plays.get(g.id, {}).get("count", 0)
-        return f"{g.primary}\nEmulatorer: {emu_text}" + (f"\nSpelat {plays} gånger" if plays else "")
+        return (f"{g.primary}\n" + _("Emulatorer: {names}", names=emu_text)
+                + ("\n" + _("Spelat {n} gånger", n=plays) if plays else ""))
 
 
 def remote_rows(items: list[RemoteItem]) -> list[RemoteRow]:

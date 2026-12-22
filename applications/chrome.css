@@ -25,3 +25,7 @@ toolbar image, headerbar image { -gtk-icon-style: symbolic; -gtk-icon-shadow: no
 notebook > header > tabs > tab:checked { box-shadow: inset 0 -2px @mark; }
 entry:focus { border-color: @mark; }
 button:focus { outline-color: @mark; }
+/* KLART's square corners in other GTK 3 programs too: buttons, fields, menus and pop-ups. */
+button, entry, spinbutton, combobox button, popover, popover.background, .frame, frame > border {
+  border-radius: 0;
+}

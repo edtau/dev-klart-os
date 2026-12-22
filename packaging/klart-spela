@@ -6,32 +6,60 @@ import subprocess
 import sys
 
 sys.path.insert(0, "/usr/share/klart")
+import lang  # noqa: E402
 import retro  # noqa: E402
 
 
+def preferences():
+    from model import Preferences
+    config = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config")
+    return Preferences(config / "klart/preferences.json").values
+
+
+try:  # The message in the desktop's language, as everything else.
+    lang.use(preferences()["language"])
+except (ImportError, OSError, KeyError, ValueError):
+    pass
+
+AGAIN = []  # Set when the message installed the emulator: then the game starts.
+
+
 def look():
-    """KLART's colours and type for the message, as in search. Plain fuzzel if they are missing."""
+    """KLART's colours and type for the fallback message, as in search."""
     try:
         import palette
-        from model import Preferences
-        config = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config")
-        values = Preferences(config / "klart/preferences.json").values
-        return palette.fuzzel_args(values["dark"], "Spel   ")
+        return palette.fuzzel_args(preferences()["dark"], lang.T("Spel") + "   ")
     except (ImportError, OSError, KeyError, ValueError):
         return ["--prompt", "Spel   "]
 
 
-def tell(text):
-    print(text, file=sys.stderr)
-    if sys.stdin is None or not sys.stdin.isatty():
-        lines, size = retro.message_lines(text)
-        try:
-            # Size last: fuzzel takes the last --lines and --width it is given.
-            subprocess.run(["fuzzel", "--dmenu", *look(), *size],
-                           input="\n".join(lines) + "\n", text=True, timeout=120, check=False)
-        except (OSError, subprocess.TimeoutExpired):
-            pass
+def window(err):
+    """KLART's own message window (gamemessage). False when GTK cannot show it here."""
+    try:
+        import gamemessage
+    except Exception:  # No display, no GTK: the plain message below is enough.
+        return False
+    gamemessage.show(err, start=lambda: AGAIN.append(True))
+    return True
+
+
+def tell(err):
+    print(err, file=sys.stderr)
+    if sys.stdin is not None and sys.stdin.isatty():
+        return
+    if isinstance(err, retro.Missing) and window(err):
+        return
+    lines, size = retro.message_lines(str(err))
+    try:
+        # Size last: fuzzel takes the last --lines and --width it is given.
+        subprocess.run(["fuzzel", "--dmenu", *look(), *size],
+                       input="\n".join(lines) + "\n", text=True, timeout=120, check=False)
+    except (OSError, subprocess.TimeoutExpired):
+        pass
 
 
 if __name__ == "__main__":
-    sys.exit(retro.main(sys.argv[1:], tell=tell))
+    code = retro.main(sys.argv[1:], tell=tell)
+    if AGAIN:  # The emulator is installed now: start the game as if nothing was missing.
+        code = retro.main(sys.argv[1:], tell=tell)
+    sys.exit(code)

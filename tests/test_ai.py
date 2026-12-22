@@ -253,3 +253,60 @@ class Guide(unittest.TestCase):
         self.assertIn("utan internet", missing)
         self.assertIn("finns på datorn", ai.model_status("kod", "qwen2.5-coder:0.5b", True))
         self.assertIn("kontrollerar", ai.model_status("bild", "qwen3.5:0.8b", None))
+
+
+class Documents(unittest.TestCase):
+    """A document's text goes with the question: text files, Writer, Word and PDF."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.dir = Path(self.tmp.name)
+
+    def zipped(self, name, member, xml):
+        import zipfile
+        path = self.dir / name
+        with zipfile.ZipFile(path, "w") as archive:
+            archive.writestr(member, xml)
+        return path
+
+    def test_text_writer_word_and_pdf(self):
+        (self.dir / "a.md").write_text("# Rubrik\n\nÅäö text.\n")
+        self.assertEqual(ai.document_text(self.dir / "a.md"), ("# Rubrik\n\nÅäö text.", False))
+        odt = self.zipped("b.odt", "content.xml", '<office:document-content><office:body><office:text>'
+                          '<text:h>Rubrik</text:h><text:p>Ett<text:tab/>två<text:s text:c="2"/>tre &amp; fyra</text:p>'
+                          '<text:p/><text:p>Sist</text:p></office:text></office:body></office:document-content>')
+        self.assertEqual(ai.document_text(odt)[0], "Rubrik\nEtt\ttvå  tre & fyra\n\nSist")
+        docx = self.zipped("c.docx", "word/document.xml", '<w:document><w:body><w:p><w:r><w:t>Hej</w:t></w:r>'
+                           '<w:r><w:tab/><w:t>du</w:t></w:r></w:p><w:p><w:r><w:t>Rad två</w:t></w:r></w:p></w:body></w:document>')
+        self.assertEqual(ai.document_text(docx)[0], "Hej\tdu\nRad två")
+
+        class Done:
+            returncode, stdout = 0, b"Sida ett\x0cSida tv\xc3\xa5\n"
+        seen = []
+        pdf = self.dir / "d.pdf"
+        pdf.write_bytes(b"%PDF")
+        self.assertEqual(ai.document_text(pdf, run=lambda argv, **kw: seen.append(argv) or Done())[0], "Sida ett\nSida två")
+        self.assertEqual(seen[0][0], "pdftotext")
+
+    def test_long_documents_are_cut_and_odd_files_refused(self):
+        (self.dir / "lång.txt").write_text("x" * 50)
+        self.assertEqual(ai.document_text(self.dir / "lång.txt", limit=10), ("x" * 10, True))
+        (self.dir / "tom.txt").write_text("  \n")
+        for bad in ("tom.txt", "bild.exe", "saknas.txt"):
+            if bad == "bild.exe":
+                (self.dir / bad).write_bytes(b"MZ")
+            with self.assertRaises(ai.DocumentError):
+                ai.document_text(self.dir / bad)
+        (self.dir / "trasig.docx").write_bytes(b"inte en zip")
+        with self.assertRaises(ai.DocumentError):
+            ai.document_text(self.dir / "trasig.docx")
+
+    def test_the_question_carries_the_document_but_the_chat_shows_the_name(self):
+        turn = ai.message("skriva", "Sammanfatta.", document=("rapport.odt", "Innehåll", True))
+        self.assertIn("rapport.odt\n<<<\nInnehåll\n>>>", turn["content"])
+        self.assertIn("Bara början", turn["content"])
+        self.assertTrue(turn["content"].endswith("Sammanfatta."))
+        self.assertEqual(turn["shown"], "Sammanfatta.\n[rapport.odt]")
+        sent = ai.conversation("skriva", [turn])
+        self.assertEqual(set(sent[1]), {"role", "content"})  # Ollama gets only what it knows.

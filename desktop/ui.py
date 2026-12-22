@@ -22,7 +22,7 @@ import storethemes
 import switcher  # noqa: F401  Tests read switcher constants through ui.switcher.
 from switcher import Switcher
 from model import codium_settings, geany_settings, retire_desktop, seed, write_gtk_settings, write_ini
-from widgets import CSS, HERE, HOME, P, PREFS, glass_active, mark, message, run_async, style, wallpaper, wallpaper_tint
+from widgets import CSS, HERE, HOME, P, T, PREFS, glass_active, mark, message, run_async, style, wallpaper, wallpaper_tint
 
 
 class Session(Gtk.Application):
@@ -73,7 +73,7 @@ class Session(Gtk.Application):
             try:
                 GdkPixbuf.Pixbuf.new_from_file_at_scale(str(candidate), 128, 72, True)
             except GLib.Error as err:
-                raise ValueError("Bilden kunde inte läsas: " + err.message) from None
+                raise ValueError(T("Bilden kunde inte läsas: {err}", err=err.message)) from None
         try:
             kept = wallpapers.adopt(path, HOME, HERE, check)
         except (OSError, ValueError) as err:

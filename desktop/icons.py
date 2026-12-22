@@ -121,17 +121,17 @@ def render_svg(text, size):
         return None
 
 
-# Utforskaren's Home: the folders everyone has, as square cards in a discreet colour each (the
-# first KLART LUFT mockup), so the eye finds Dokument or Bilder before reading. Light is soft, dark
-# almost monochrome. Downloads and Desktop are ordinary folders there, among the user's own.
+# Utforskaren's Home: the folders everyone has, as square, almost colourless surfaces that melt
+# into the page (KLART LUFT, next level), each folder in a discreet colour of its own (the first
+# mockup), so the eye finds Dokument or Bilder before reading. Dark is almost monochrome. Downloads and Desktop are ordinary folders there, among the user's own.
 ROLES = ("documents", "pictures", "music", "videos", "projects", "games")
 CARDS = {  # (card, folder, symbol) for (light, dark).
-    "documents": (("#e3ebf4", "#b3c8e1", "#56769c"), ("#2c343b", "#3c4650", "#9fb2c6")),
-    "pictures": (("#f2e9de", "#dcc6a8", "#8e7151"), ("#353230", "#4a443f", "#c2b19c")),
-    "music": (("#e5ede2", "#bccdb5", "#59744f"), ("#2e3530", "#3e4a40", "#a8baa2")),
-    "videos": (("#e4e6eb", "#bfc4cd", "#59616e"), ("#2f3238", "#40444c", "#aeb4c0")),
-    "projects": (("#ebebe8", "#cfcfcb", "#6f6f68"), ("#33332f", "#46463f", "#b5b5ad")),
-    "games": (("#e8e6ec", "#cbc6d3", "#665f73"), ("#322f37", "#443f4b", "#b3abbf")),
+    "documents": (("#f2f6fa", "#b3c8e1", "#56769c"), ("#252c32", "#3c4650", "#9fb2c6")),
+    "pictures": (("#f9f5f0", "#dcc6a8", "#8e7151"), ("#2a2b2c", "#4a443f", "#c2b19c")),
+    "music": (("#f3f7f2", "#bccdb5", "#59744f"), ("#262c2c", "#3e4a40", "#a8baa2")),
+    "videos": (("#f3f4f6", "#bfc4cd", "#59616e"), ("#262b30", "#40444c", "#aeb4c0")),
+    "projects": (("#f6f6f5", "#cfcfcb", "#6f6f68"), ("#292b2b", "#46463f", "#b5b5ad")),
+    "games": (("#f5f4f6", "#cbc6d3", "#665f73"), ("#28292f", "#443f4b", "#b3abbf")),
 }
 TILE_W, TILE_H = 108, 104  # A system folder's card, the name inside it at the bottom.
 
@@ -174,6 +174,8 @@ def role_of(path, special, home):
 # 1.5 px strokes in the secondary text colour, no fill, as the folder and file symbols.
 GLYPHS = {
     "home": '<path d="M4 11l8-7 8 7v8.5a1.5 1.5 0 0 1-1.5 1.5H15v-6h-6v6H5.5A1.5 1.5 0 0 1 4 19.5z"/>',
+    "lock": '<rect x="5.5" y="11" width="13" height="9"/><path d="M8.5 11V8a3.5 3.5 0 0 1 7 0v3"/>',
+    "power": '<path d="M12 4v7"/><path d="M7.4 7.2a7 7 0 1 0 9.2 0"/>',
     "download": '<path d="M12 4v11M7.5 10.5L12 15l4.5-4.5M5 19.5h14"/>',
     "programs": '<path d="M12 3l8 4.5v9L12 21l-8-4.5v-9zM4 7.5l8 4.5 8-4.5M12 12v9"/>',
     "trash": '<path d="M5 7h14M10 4h4M7 7l1 13h8l1-13M10.5 10.5v6M13.5 10.5v6"/>',

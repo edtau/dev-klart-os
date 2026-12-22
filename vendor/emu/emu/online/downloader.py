@@ -26,6 +26,10 @@ class Downloader:
         self._http = http
         self._root = Path(root)
 
+    @property
+    def root(self) -> Path:
+        return self._root
+
     def target(self, item: RemoteItem, file: RemoteFile) -> Path:
         # En unik filändelse (.gbc, .adf …) avgör mappen, annars källans gissning.
         ext = "." + file.name.rsplit(".", 1)[-1].lower() if "." in file.name else ""
