@@ -249,6 +249,14 @@ def apply():
                            ("tab_outline", LINE), ("title", INK)):
             put(area, key, value)
         put(area, "back", PAPER if space in ("properties", "outliner", "text_editor", "preferences") else PANEL)
+        panels = getattr(area, "panelcolors", None)
+        if panels is not None:
+            put(panels, "header", TABS)
+            put(panels, "back", PAPER)
+            put(panels, "sub_back", PANEL)
+        editor = getattr(theme, space, None)
+        put(editor, "time_scrub_background", TABS)
+        put(editor, "grid", LINE)
 
 
 def register():
