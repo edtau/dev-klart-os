@@ -25,7 +25,8 @@ function program() {
   wtype -M alt -k F4 -m alt; sleep 1
   kill "$pid" 2>/dev/null; sleep 0.5; pkill -f "$1" 2>/dev/null; sleep 0.5
 }
-program 6 70-thunderbird thunderbird --profile "$HOME/tb" --no-remote
+mkdir -p "$HOME/tb"
+program 8 70-thunderbird thunderbird --profile "$HOME/tb" --no-remote
 program 3 71-zathura zathura "$HOME/prov.pdf"
 program 4 72-keepassxc keepassxc
 program 10 73-gimp gimp --no-splash
@@ -39,4 +40,9 @@ program 3 80-diskar gnome-disks
 # Blender's look comes from KLART's startup script: check it applied, without a GPU.
 version=$(ls /usr/share/blender | grep -E '^[0-9]' | head -1)
 blender -b --python-expr 'import bpy; t = bpy.context.preferences.themes[0]; print("BLENDER_THEME", tuple(round(v, 3) for v in t.view_3d.space.gradients.high_gradient), t.user_interface.wcol_menu_back.roundness)' 2>&1 | grep BLENDER_THEME || echo "BLENDER_THEME unavailable"
+echo "DEBUG gimp themes: $(ls /usr/share/gimp/3.0/themes 2>&1 | tr '\n' ' ')"
+echo "DEBUG blender share: $(ls /usr/share/blender 2>&1 | tr '\n' ' ') config: $(ls "$HOME/.config/blender" 2>&1 | tr '\n' ' ')"
+echo "DEBUG audacity: $(grep -i theme "$HOME/.config/audacity/audacity.cfg" 2>&1 | tr '\n' ' ') $(ls "$HOME/.config/audacity" "$HOME/.audacity-data" 2>&1 | tr '\n' ' ')"
+echo "DEBUG gimprc: $(grep -i theme "$HOME/.config/GIMP/3.0/gimprc" 2>&1 | tr '\n' ' ')"
+echo "DEBUG inkscape: $(grep -o '<group id="theme"[^>]*' "$HOME/.config/inkscape/preferences.xml" 2>&1)"
 touch "$out/done"

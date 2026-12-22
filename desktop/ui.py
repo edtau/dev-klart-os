@@ -180,7 +180,7 @@ class Session(Gtk.Application):
                     mine.unlink(missing_ok=True)
             # The store's programs (Program → Hämta fler), each in the way it can be themed.
             if P["app_theme"]:
-                versions = [v.name for v in Path("/usr/share/blender").glob("[0-9]*") if v.is_dir()]
+                versions = storethemes.blender_versions()
                 for path, make in storethemes.files(P, wallpaper_tint(), config, Path(GLib.get_user_data_dir()),
                                                     shutil.which, versions):
                     write_ini(path, make)

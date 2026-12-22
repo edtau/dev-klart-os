@@ -153,6 +153,34 @@ def gimprc(existing=""):
     return existing + ("" if not existing or existing.endswith("\n") else "\n") + '(theme "System")\n'
 
 
+# Inkscape ----------------------------------------------------------------------------------
+
+INKSCAPE_EMPTY = ('<?xml version="1.0" encoding="UTF-8" standalone="no"?>\n'
+                  '<inkscape version="1" xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd" '
+                  'xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape">\n</inkscape>\n')
+
+
+def inkscape(existing, dark):
+    """Inkscape picks its own GTK theme and starts dark: KLART's GTK theme, light or dark with
+    KLART, while the theme is unset or KLART's. A theme picked in Inkscape stays."""
+    import xml.etree.ElementTree as ET
+    try:
+        root = ET.fromstring(existing or INKSCAPE_EMPTY)
+    except ET.ParseError:
+        return existing
+    theme = next((g for g in root.findall("group") if g.get("id") == "theme"), None)
+    if theme is None:
+        theme = ET.SubElement(root, "group", {"id": "theme"})
+    if theme.get("gtkTheme") not in (None, MARK):
+        return existing
+    flag = "1" if dark else "0"
+    theme.set("gtkTheme", MARK)
+    theme.set("defaultGtkTheme", MARK)
+    theme.set("preferDarkTheme", flag)
+    theme.set("darkTheme", flag)
+    return '<?xml version="1.0" encoding="UTF-8" standalone="no"?>\n' + ET.tostring(root, encoding="unicode") + "\n"
+
+
 # Blender -----------------------------------------------------------------------------------
 
 def blender_startup(dark, tint=None):
@@ -247,7 +275,19 @@ def files(prefs, tint, config, data, which, blender_versions=()):
                 (config / "kritarc", kritarc)]
     if which("gimp"):
         out.append((config / "GIMP/3.0/gimprc", gimprc))
+    if which("inkscape"):
+        out.append((config / "inkscape/preferences.xml", lambda old: inkscape(old, dark)))
     for version in blender_versions:
         out.append((config / "blender" / version / "scripts/startup/klart_theme.py",
                     lambda _old: blender_startup(dark, tint)))
     return out
+
+
+def blender_versions(status="/var/lib/dpkg/status"):
+    """Blender keeps its settings per version (~/.config/blender/4.3): the installed version from dpkg."""
+    try:
+        text = open(status, encoding="utf-8").read()
+    except OSError:
+        return []
+    found = re.search(r"^Package: blender\n(?:(?!\n\n).)*?^Version: (?:\d+:)?(\d+\.\d+)", text, re.M | re.S)
+    return [found.group(1)] if found else []

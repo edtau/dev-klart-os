@@ -77,6 +77,26 @@ class Choices(unittest.TestCase):
         self.assertEqual(st.gimprc(own), own)
         self.assertTrue(st.gimprc("(icon-theme \"Symbolic\")").endswith('\n(theme "System")\n'))
 
+    def test_inkscape_uses_klart_gtk_theme_light_or_dark(self):
+        light = st.inkscape("", False)
+        self.assertIn('gtkTheme="KLART"', light)
+        self.assertIn('preferDarkTheme="0"', light)
+        dark = st.inkscape(light, True)
+        self.assertIn('preferDarkTheme="1"', dark)
+        own = st.INKSCAPE_EMPTY.replace("</inkscape>", '<group id="theme" gtkTheme="Adwaita" /></inkscape>')
+        self.assertEqual(st.inkscape(own, True), own)
+        self.assertEqual(st.inkscape("<broken", True), "<broken")
+        kept = st.inkscape(st.INKSCAPE_EMPTY.replace("</inkscape>", '<group id="tools" x="1" /></inkscape>'), False)
+        self.assertIn('<group id="tools" x="1" />', kept)
+
+    def test_blender_version_from_dpkg(self):
+        import tempfile
+        with tempfile.NamedTemporaryFile("w", delete=False) as f:
+            f.write("Package: blender-data\nVersion: 4.3.2+dfsg-2\n\nPackage: blender\nStatus: install ok installed\n"
+                    "Version: 4.3.2+dfsg-2\nDepends: x\n\nPackage: gimp\nVersion: 3.0.4-3\n")
+        self.assertEqual(st.blender_versions(f.name), ["4.3"])
+        self.assertEqual(st.blender_versions("/does/not/exist"), [])
+
     def test_zathura_includes_klart_once_and_first(self):
         once = st.zathurarc("set guioptions none\n")
         self.assertTrue(once.startswith("include klart-colors\n"))
