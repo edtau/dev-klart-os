@@ -4,7 +4,7 @@ name: Store themes
 on:
   workflow_dispatch:
   push:
-    branches: [main]
+    branches: [main, teman]
     paths: ['desktop/storethemes.py', 'desktop/catalog.py', 'tests/store_tour.sh', '.github/workflows/store.yml']
 permissions:
   contents: read
@@ -20,7 +20,6 @@ jobs:
       - name: Install the desktop and every program in the store
         run: |
           apt-get update -qq
-          packages=$(python3 -c 'import sys; sys.path.insert(0, "desktop"); import catalog; print(" ".join(p for o in catalog.STORE for p in o.packages))' 2>/dev/null || true)
           DEBIAN_FRONTEND=noninteractive apt-get install -y -qq python3 > /dev/null
           packages=$(python3 -c 'import sys; sys.path.insert(0, "desktop"); import catalog; print(" ".join(p for o in catalog.STORE for p in o.packages))')
           DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends \
