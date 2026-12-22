@@ -319,7 +319,8 @@ def codium_theme(dark):
                "scrollbarSlider.activeBackground": c["muted"] + "77",
                "editorWidget.border": c["line"], "widget.shadow": "#00000018",
                "welcomePage.tileBackground": c["panel"], "welcomePage.tileHoverBackground": c["sel"],
-               "welcomePage.tileBorder": c["line"], "walkThrough.embeddedEditorBackground": c["panel"]})
+               "welcomePage.tileBorder": c["line"], "walkThrough.embeddedEditorBackground": c["panel"],
+               "editorUnicodeHighlight.border": c["line"], "editorUnicodeHighlight.background": "#00000000"})
     scopes = (("comment, punctuation.definition.comment", k["comment"], "italic"),
               ("keyword, storage, keyword.control", k["keyword"], ""),
               ("string, string.quoted, markup.inline.raw", k["string"], ""),

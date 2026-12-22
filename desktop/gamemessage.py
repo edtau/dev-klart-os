@@ -13,7 +13,7 @@ import sys
 import threading
 
 # widgets first: it selects GTK 3, reads the preferences and the language.
-from widgets import T, add, box, glass, label, mark, style
+from widgets import CSS, T, add, box, glass, label, mark, style
 from gi.repository import Gdk, GLib, Gtk, Pango
 import catalog
 
@@ -157,6 +157,7 @@ class GameMessage(Gtk.Window):
 def show(err, start=None):
     """Show the message and wait until it is closed. start runs the game after an install."""
     GLib.set_prgname("se.klart.Spel")  # Frosted like KLART's other windows (wayfire.GLASS_VIEWS).
+    Gtk.StyleContext.add_provider_for_screen(Gdk.Screen.get_default(), CSS, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
     style()
     window = GameMessage(err, start)
     window.connect("destroy", lambda *_: Gtk.main_quit())

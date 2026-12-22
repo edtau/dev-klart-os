@@ -244,6 +244,8 @@ CODIUM_DEFAULTS = {
     "workbench.editor.showIcons": False, "workbench.layoutControl.enabled": False,
     "window.commandCenter": False, "window.menuBarVisibility": "toggle",
     "telemetry.telemetryLevel": "off", "update.mode": "none", "extensions.autoCheckUpdates": False,
+    # å, ä and ö are ordinary letters: never boxed as suspicious, not even in Restricted Mode.
+    "editor.unicodeHighlight.nonBasicASCII": False,
 }
 
 

@@ -156,6 +156,17 @@ class VSCodium(unittest.TestCase):
             self.assertEqual(theme["colors"]["editor.foreground"], c["ink"])
             self.assertTrue(all(v.startswith("#") for v in theme["colors"].values()))
             self.assertGreaterEqual(len(theme["tokenColors"]), 8)
+            # Nothing left in VSCodium's own blue: the banner and highlighted status items too.
+            for key in ("banner.background", "statusBarItem.remoteBackground", "statusBarItem.prominentBackground"):
+                self.assertIn(theme["colors"][key], (c["sel"], c["panel"]), key)
+        first = __import__("json").loads(M["codium_settings"]({"dark": False}, ""))
+        self.assertIs(first["editor.unicodeHighlight.nonBasicASCII"], False)  # å, ä, ö are letters.
+
+    def test_klart_and_its_gtk_theme_are_square(self):
+        import re
+        for css in (ROOT / "desktop/klart.css", *sorted((ROOT / "applications").glob("*.css"))):
+            self.assertIsNone(re.search(r"radius:\s*[1-9]", css.read_text()), css.name)
+        self.assertIn("border-radius: 0", (ROOT / "applications/chrome.css").read_text())
 
     def test_the_iso_gets_the_pinned_package_and_nothing_else(self):
         C = runpy.run_path(str(ROOT / "scripts/codium-deb"))
