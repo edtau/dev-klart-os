@@ -36,7 +36,7 @@ DEPENDS = ("hunspell-sv, firefox-esr-l10n-sv-se, ristretto, mpv, bluez, blueman,
            "libreoffice-writer, libreoffice-calc, libreoffice-impress, libreoffice-l10n-sv, libreoffice-gtk3, libreoffice-style-sifr, "
            "gir1.2-gtklayershell-0.1, gir1.2-libxfce4windowing-0.0, adwaita-icon-theme, wdisplays, wlr-randr, gvfs, "
            "fonts-inter, fonts-jetbrains-mono, mypaint, wlsunset, pencil2d, pitivi, udisks2, "
-           "qt5-gtk-platformtheme, qtwayland5, libqt5svg5, librsvg2-common, "
+           "qt5-gtk-platformtheme, qt5ct, qtwayland5, libqt5svg5, librsvg2-common, "
            "firefox-esr, wayfire, labwc, foot, fuzzel, swaybg, swaylock, python3, python3-gi, python3-gi-cairo, "
            "gir1.2-gtk-3.0, gir1.2-gtk-4.0, gir1.2-adw-1, webp-pixbuf-loader, xdg-utils, xdg-user-dirs, network-manager, network-manager-gnome, "
            "pavucontrol, lxpolkit, grim, procps, dbus-user-session, libpam-systemd, systemd-timesyncd, xkb-data, "

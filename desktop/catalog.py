@@ -135,7 +135,7 @@ STORE = (
     Offer("audacity", "Audacity", "media", "Spela in och redigera ljud.", "Record and edit sound.",
           "audacity", ("audacity",)),
     Offer("obs", "OBS Studio", "media", "Spela in skärmen och sänd direkt.", "Record the screen and stream live.",
-          "obs", ("obs-studio",)),
+          "obs", ("obs-studio", "qt6ct", "qt6-gtk-platformtheme")),  # Qt 6: KLART's palette through qt6ct.
     Offer("godot", "Godot", "code", "Gör spel i 2D och 3D med Godot 4.",
           "Make 2D and 3D games with Godot 4.", "godot", (), GODOT),
     Offer("git", "Git", "code", "Versionshantera dina projekt.", "Version control for your projects.",

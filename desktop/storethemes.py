@@ -5,8 +5,8 @@ nothing a person set themselves is overwritten:
 
 - GTK 3 (Thunderbird, Inkscape, Audacity's widgets, Xarchiver) and GTK 4 (Diskar) already follow
   KLART through gtk-3.0/settings.ini and gtk-4.0/gtk.css. Nothing to write.
-- Qt 5 (KeePassXC, OBS Studio) follows the GTK theme through QT_QPA_PLATFORMTHEME=gtk3 when the
-  program uses its platform style: KeePassXC "classic", OBS "System".
+- Qt (Pencil2D, KeePassXC, OBS Studio) takes KLART's palette from qt5ct/qt6ct, which KLART writes,
+  when the program uses its platform style: KeePassXC "classic", OBS "System".
 - Zathura, Krita, GIMP, Audacity's tracks and Blender have their own colour settings: KLART
   writes its colours there, in files or keys KLART owns, and points the program at them once.
 - Git and SuperTuxKart have no window to theme (a command and a game with its own look).
@@ -118,6 +118,74 @@ def obs(existing=""):
     """OBS Studio's System theme draws with the platform style, so KLART's colours through Qt."""
     return _ini_set(existing, "Appearance", "Theme", "com.obsproject.System",
                     only_if=("com.obsproject.Yami.Original", "com.obsproject.Yami.Default"))
+
+
+# Qt (Pencil2D on the ISO; KeePassXC and OBS from the store) ----------------------------------
+# Qt 5 does not take colours from the GTK theme, so Pencil2D showed Qt's own blue. qt5ct (and
+# qt6ct for Qt 6) reads a palette file: KLART writes its colours there, Fusion, Inter, and keeps
+# GTK's file dialogs. klart-session sets QT_QPA_PLATFORMTHEME=qt5ct, which qt6ct answers too.
+
+QT_MARK = "; KLART:"
+
+
+def qt_palette(dark, tint=None):
+    """qt5ct/qt6ct colour scheme: the 21 colour roles of QPalette, active, disabled, inactive."""
+    c = palette.tinted(dark, tint)
+    ink, paper, panel, tabs, line = c["ink"], c["paper"], c["panel"], c["tabs"], c["line"]
+    faint = palette.mix(ink, panel, 0.55)
+    mid = palette.mix(line, ink, 0.25)
+    # WindowText, Button, Light, Midlight, Dark, Mid, Text, BrightText, ButtonText, Base, Window,
+    # Shadow, Highlight, HighlightedText, Link, LinkVisited, AlternateBase, NoRole, ToolTipBase,
+    # ToolTipText, PlaceholderText.
+    def roles(text, sel_text):
+        return [text, tabs, paper, panel, line, mid, text, paper if dark else "#ffffff", text, paper, panel,
+                "#000000", c["sel"], sel_text, c["accent"], c["mark"], panel, panel, paper, ink, c["muted"]]
+    groups = {"active_colors": roles(ink, ink), "inactive_colors": roles(ink, ink),
+              "disabled_colors": roles(faint, faint)}
+    lines = [f"{QT_MARK} written by KLART, again at each light and dark switch.", "[ColorScheme]"]
+    lines += [f"{name}=" + ", ".join("#ff" + value.lstrip("#") for value in values) for name, values in groups.items()]
+    return "\n".join(lines) + "\n"
+
+
+def qtct(existing, colors, qt6=False):
+    """qt5ct.conf or qt6ct.conf: KLART's palette, Fusion, Inter, GTK's dialogs. Written only while
+    the file is KLART's or missing; once someone saves their own in qt5ct, it stays theirs."""
+    if existing.strip() and not existing.startswith(QT_MARK):
+        return existing
+    font = "Inter,10,-1,5,400,0,0,0,0,0,0,0,0,0,0,1" if qt6 else "Inter,10,-1,5,50,0,0,0,0,0"
+    fixed = font.replace("Inter", "JetBrains Mono")
+    return (f"{QT_MARK} written by KLART. Save your own in qt{'6' if qt6 else '5'}ct and KLART leaves it.\n"
+            "[Appearance]\n"
+            f"color_scheme_path={colors}\n"
+            "custom_palette=true\n"
+            "icon_theme=Adwaita\n"
+            "standard_dialogs=gtk3\n"
+            "style=Fusion\n\n"
+            "[Fonts]\n"
+            f'fixed="{fixed}"\n'
+            f'general="{font}"\n\n'
+            "[Interface]\n"
+            "buttonbox_layout=3\n"
+            "dialog_buttons_have_icons=0\n"
+            "menus_have_icons=false\n"
+            "toolbutton_style=4\n"
+            "underline_shortcut=1\n")
+
+
+# MyPaint (on the ISO) --------------------------------------------------------------------------
+
+def mypaint(existing, dark):
+    """MyPaint asks GTK for its dark variant by its own setting, which starts on: light or dark
+    with KLART instead. Every other setting in the file stays."""
+    import json
+    try:
+        settings = json.loads(existing) if existing.strip() else {}
+    except ValueError:
+        return existing  # A file KLART cannot read stays as it is.
+    if not isinstance(settings, dict):
+        return existing
+    settings["ui.dark_theme_variant"] = bool(dark)
+    return json.dumps(settings, indent=2, ensure_ascii=False) + "\n"
 
 
 def krita_colors(dark, tint=None):
@@ -349,6 +417,13 @@ def files(prefs, tint, config, data, which, blender_versions=()):
         out.append((config / "inkscape/preferences.xml", lambda old: inkscape(old, dark)))
     if which("pitivi"):
         out.append((config / "pitivi/pitivi.conf", lambda old: pitivi(old, dark)))
+    if which("mypaint"):
+        out.append((config / "mypaint/settings.json", lambda old: mypaint(old, dark)))
+    for kind in ("qt5ct", "qt6ct"):
+        if which(kind):
+            colors = config / kind / "colors/KLART.conf"
+            out += [(colors, lambda _old: qt_palette(dark, tint)),
+                    (config / kind / f"{kind}.conf", lambda old, c=colors, k=kind: qtct(old, c, k == "qt6ct"))]
     if which("godot"):
         version = catalog.GODOT.version
         out.append((config / "godot" / f"editor_settings-{version}.tres", lambda old: godot(old, dark, tint)))

@@ -47,6 +47,61 @@ class Files(unittest.TestCase):
             self.assertIsInstance(make(""), str)
 
 
+def ratio(a, b):
+    """WCAG contrast between two colours."""
+    def luminance(color):
+        values = [v / 255 for v in palette._rgb(color)]
+        r, g, b = (v / 12.92 if v <= 0.03928 else ((v + 0.055) / 1.055) ** 2.4 for v in values)
+        return 0.2126 * r + 0.7152 * g + 0.0722 * b
+    light, darker = sorted((luminance(a), luminance(b)), reverse=True)
+    return (light + 0.05) / (darker + 0.05)
+
+
+class Qt(unittest.TestCase):
+    def test_the_palette_has_every_colour_role_in_klarts_colours(self):
+        for dark in (False, True):
+            text = st.qt_palette(dark)
+            c = palette.colors(dark)
+            rows = dict(line.split("=", 1) for line in text.splitlines() if "=" in line)
+            self.assertEqual(set(rows), {"active_colors", "inactive_colors", "disabled_colors"})
+            for row in rows.values():
+                colors = [v.strip() for v in row.split(",")]
+                self.assertEqual(len(colors), 21)
+                self.assertTrue(all(len(v) == 9 and v.startswith("#ff") for v in colors), colors)
+            active = [v.strip()[3:] for v in rows["active_colors"].split(",")]
+            self.assertEqual("#" + active[12], c["sel"])  # Highlight: KLART's, not Qt's blue.
+            self.assertEqual("#" + active[10], c["panel"])  # Window.
+            self.assertGreaterEqual(ratio("#" + active[0], "#" + active[10]), 7)
+
+    def test_qtct_is_written_only_while_it_is_klarts(self):
+        made = st.qtct("", "/c/qt5ct/colors/KLART.conf")
+        self.assertTrue(made.startswith(st.QT_MARK))
+        self.assertIn("color_scheme_path=/c/qt5ct/colors/KLART.conf", made)
+        self.assertIn("custom_palette=true", made)
+        self.assertIn("standard_dialogs=gtk3", made)  # GTK's file dialogs, in KLART's theme.
+        self.assertIn('general="Inter,10', made)
+        self.assertEqual(st.qtct(made, "/x"), st.qtct("", "/x"))  # KLART's own: rewritten.
+        own = "[Appearance]\nstyle=Windows\n"
+        self.assertEqual(st.qtct(own, "/x"), own)  # Saved in qt5ct: theirs.
+        self.assertIn(",400,", st.qtct("", "/x", qt6=True))  # Qt 6 writes font weights its own way.
+
+    def test_qt_files_only_when_qt5ct_or_qt6ct_is_there(self):
+        config, data = Path("/c"), Path("/d")
+        paths = {str(p) for p, _m in st.files({"dark": True}, None, config, data, lambda c: c == "qt5ct")}
+        self.assertEqual(paths, {"/c/qt5ct/colors/KLART.conf", "/c/qt5ct/qt5ct.conf"})
+        self.assertIn("qt6ct", catalog.BY_KEY["obs"].packages)
+
+
+class MyPaint(unittest.TestCase):
+    def test_follows_light_and_dark_and_keeps_the_rest(self):
+        import json
+        self.assertIs(json.loads(st.mypaint("", False))["ui.dark_theme_variant"], False)
+        kept = json.loads(st.mypaint('{"ui.dark_theme_variant": true, "input.device_mode": "screen"}', False))
+        self.assertEqual(kept, {"ui.dark_theme_variant": False, "input.device_mode": "screen"})
+        self.assertIs(json.loads(st.mypaint("{}", True))["ui.dark_theme_variant"], True)
+        self.assertEqual(st.mypaint("{trasig", True), "{trasig")
+
+
 class Choices(unittest.TestCase):
     """A choice the person made in the program itself is never overwritten."""
 
