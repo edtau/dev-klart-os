@@ -4,7 +4,7 @@ name: Store themes
 on:
   workflow_dispatch:
   push:
-    branches: [main, teman]
+    branches: [main]
     paths: ['desktop/storethemes.py', 'desktop/catalog.py', 'tests/store_tour.sh', '.github/workflows/store.yml']
 permissions:
   contents: read
