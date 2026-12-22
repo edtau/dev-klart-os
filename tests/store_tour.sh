@@ -39,7 +39,7 @@ program 3 79-xarchiver xarchiver
 program 3 80-diskar gnome-disks
 # Blender's look comes from KLART's startup script: check it applied, without a GPU.
 version=$(ls /usr/share/blender | grep -E '^[0-9]' | head -1)
-blender -b --python-expr 'import bpy; t = bpy.context.preferences.themes[0]; print("BLENDER_THEME", tuple(round(v, 3) for v in t.view_3d.space.gradients.high_gradient), t.user_interface.wcol_menu_back.roundness)' 2>&1 | grep BLENDER_THEME || echo "BLENDER_THEME unavailable"
+blender -b --python-expr 'import bpy; t = bpy.context.preferences.themes[0]; print("BLENDER_THEME", tuple(round(v, 3) for v in t.view_3d.space.gradients.high_gradient), t.user_interface.wcol_menu_back.roundness, tuple(round(v, 3) for v in t.user_interface.wcol_text.inner))' 2>&1 | grep BLENDER_THEME || echo "BLENDER_THEME unavailable"
 echo "DEBUG gimp themes: $(ls /usr/share/gimp/3.0/themes 2>&1 | tr '\n' ' ')"
 echo "DEBUG blender share: $(ls /usr/share/blender 2>&1 | tr '\n' ' ') config: $(ls "$HOME/.config/blender" 2>&1 | tr '\n' ' ')"
 echo "DEBUG audacity: $(grep -i theme "$HOME/.config/audacity/audacity.cfg" 2>&1 | tr '\n' ' ') $(ls "$HOME/.config/audacity" "$HOME/.audacity-data" 2>&1 | tr '\n' ' ')"

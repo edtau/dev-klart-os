@@ -218,20 +218,23 @@ def apply():
     for name in ("wcol_regular", "wcol_tool", "wcol_toolbar_item", "wcol_tab", "wcol_text", "wcol_option",
                  "wcol_radio", "wcol_num", "wcol_numslider", "wcol_box", "wcol_scroll", "wcol_progress",
                  "wcol_menu", "wcol_menu_back", "wcol_pulldown", "wcol_tooltip", "wcol_pie_menu",
-                 "wcol_menu_item", "wcol_list_item", "wcol_state"):
+                 "wcol_menu_item", "wcol_list_item"):
         widget = getattr(ui, name, None)
         if widget is None:
             continue
         field = name in ("wcol_text", "wcol_num", "wcol_numslider", "wcol_menu_back", "wcol_menu", "wcol_tooltip",
                          "wcol_pulldown", "wcol_pie_menu")
-        if name not in ("wcol_menu_item", "wcol_list_item", "wcol_state"):
+        if name not in ("wcol_menu_item", "wcol_list_item"):
             put(widget, "inner", PAPER if field else TABS)
         put(widget, "outline", LINE)
         put(widget, "text", INK)
         put(widget, "text_sel", INK)
         put(widget, "inner_sel", SEL)
         put(widget, "item", MARK)
-        widget.roundness = 0.0
+        try:
+            widget.roundness = 0.0
+        except (AttributeError, TypeError, ValueError):
+            pass
     put(theme.view_3d.space.gradients, "high_gradient", PANEL)
     for space in ("view_3d", "properties", "outliner", "file_browser", "text_editor", "node_editor",
                   "image_editor", "sequence_editor", "dopesheet_editor", "graph_editor", "info", "console",
