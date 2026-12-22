@@ -101,8 +101,13 @@ class Programs(Gtk.Box):
             name = add(words, label(entry.name, "program-name", limit=40, raw=True))
             name.set_ellipsize(Pango.EllipsizeMode.END)
             if entry.text:
+                # At most two lines, broken between words, the rest as "…": rows stay even.
                 text = add(words, label(entry.text, "small", raw=True))
+                text.set_line_wrap(True)
+                text.set_line_wrap_mode(Pango.WrapMode.WORD_CHAR)
+                text.set_lines(2)
                 text.set_ellipsize(Pango.EllipsizeMode.END)
+                text.set_max_width_chars(72)
             # Installing and removing happen in the row: a thin progress line and what apt is doing.
             row.work = add(words, Gtk.ProgressBar())
             row.work.set_no_show_all(True)
@@ -139,12 +144,11 @@ class Programs(Gtk.Box):
         row.set_header(head)
 
     def count(self):
-        # The numbers count what is on the computer; Hämta fler counts what can be installed.
-        installed, present, offers = catalog.counts(self.rows, self.search.get_text())
-        self.numbers[ALL].set_text(str(sum(installed.values())))
-        self.numbers[STORE].set_text(str(offers))
+        # KLART LUFT: no numbers beside the categories. Only Hämta fler says, quietly, how many
+        # programs can be installed.
+        _installed, present, offers = catalog.counts(self.rows, self.search.get_text())
+        self.numbers[STORE].set_text(str(offers) if offers else "")
         for key in catalog.KEYS:
-            self.numbers[key].set_text(str(installed[key]) if installed[key] else "")
             # An empty category is not a place to go: it hides while the search leaves it empty.
             self.links[key].set_visible(key in present or self.category == key)
 

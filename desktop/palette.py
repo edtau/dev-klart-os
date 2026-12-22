@@ -305,7 +305,21 @@ def codium_theme(dark):
     ui.update({"button.foreground": c["paper"], "badge.foreground": c["paper"],
                "editor.findMatchBackground": c["warn"] + "55",
                "editor.inactiveSelectionBackground": c["sel"] + "88",
-               "editor.selectionHighlightBackground": c["mark"] + "33"})
+               "editor.selectionHighlightBackground": c["mark"] + "33",
+               # The parts VSCodium otherwise paints in its own blue: banners (Restricted Mode),
+               # the status bar's highlighted items, bracket and word highlights, scroll bars.
+               "banner.background": c["sel"], "banner.foreground": c["ink"], "banner.iconForeground": c["accent"],
+               "statusBarItem.remoteBackground": c["panel"], "statusBarItem.remoteForeground": c["accent"],
+               "statusBarItem.prominentBackground": c["sel"], "statusBarItem.prominentForeground": c["ink"],
+               "statusBarItem.hoverBackground": c["sel"], "statusBarItem.prominentHoverBackground": c["sel"],
+               "editorBracketMatch.background": c["sel"], "editorBracketMatch.border": c["line"],
+               "editor.wordHighlightBackground": c["mark"] + "22",
+               "editor.wordHighlightStrongBackground": c["mark"] + "33",
+               "scrollbarSlider.background": c["muted"] + "33", "scrollbarSlider.hoverBackground": c["muted"] + "55",
+               "scrollbarSlider.activeBackground": c["muted"] + "77",
+               "editorWidget.border": c["line"], "widget.shadow": "#00000018",
+               "welcomePage.tileBackground": c["panel"], "welcomePage.tileHoverBackground": c["sel"],
+               "welcomePage.tileBorder": c["line"], "walkThrough.embeddedEditorBackground": c["panel"]})
     scopes = (("comment, punctuation.definition.comment", k["comment"], "italic"),
               ("keyword, storage, keyword.control", k["keyword"], ""),
               ("string, string.quoted, markup.inline.raw", k["string"], ""),

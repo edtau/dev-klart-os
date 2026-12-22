@@ -323,7 +323,8 @@ def check():
     # Categories, not one long list: each program under a heading, the store last in each.
     shown = {row.entry.name: row.entry.category for row in apps.visible_rows()}
     assert shown["Anteckningar"] == "office" and shown["Terminal"] == "code", shown
-    assert apps.links["games"].get_visible() and apps.numbers["store"].get_text() != "0"
+    assert apps.links["games"].get_visible() and apps.numbers["store"].get_text() not in ("", "0")
+    assert apps.numbers["games"].get_text() == "" and apps.numbers["all"].get_text() == ""  # No counters.
     assert apps.home.get_accessible().get_name() == "Hem"
     apps.pick("store")
     assert apps.visible_rows() and all(not row.entry.installed for row in apps.visible_rows())

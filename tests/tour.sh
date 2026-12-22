@@ -70,6 +70,8 @@ program 5 43-pencil2d pencil2d
 program 9 44-pitivi env $(python3 -B -c 'import sys; sys.path.insert(0, "/usr/share/klart"); import model
 from pathlib import Path; p = model.Preferences(Path.home() / ".config/klart/preferences.json").values
 print(" ".join(f"{k}={v}" for k, v in model.app_environment("pitivi", p).items()))') pitivi
+ls /usr/share/pitivi/ui 2>/dev/null | tr '\n' ' ' | sed 's/^/PITIVI_LS /'; echo
+grep -rn -i "welcome\|greeter\|logo\|pixel.size\|icon.name" /usr/share/pitivi/ui/greeter*.ui /usr/lib/python3/dist-packages/pitivi/greeterperspective.py 2>/dev/null | head -40 | sed 's/^/PITIVI_UI /'
 python3 -B -c 'from gi.repository import Gio; from pathlib import Path; Gio.File.new_for_path(str(Path.home() / "Projekt/Planering.txt")).trash(None)'
 program 2.5 45-papperskorg klart trash
 program 3 46-ai klart ai
