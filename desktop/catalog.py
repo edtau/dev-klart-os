@@ -67,8 +67,22 @@ def title(key, lang="sv"):
 
 
 @dataclass(frozen=True)
+class Download:
+    """A program Debian 13 has no current version of: the project's own build, pinned by version
+    and SHA-512 here, in a root-owned file. klart-program fetches the zip, checks it, and puts
+    the one program file in /opt/klart/<key>, with a link in /usr/local/bin and its menu entry
+    and icon (shipped with KLART in /usr/share/klart/<key>) in /usr/local/share."""
+    version: str
+    url: str
+    sha512: str
+    member: str  # The program file inside the zip.
+    size: int  # Bytes, for the progress bar.
+
+
+@dataclass(frozen=True)
 class Offer:
-    """A program the store can install. packages are Debian 13 package names."""
+    """A program the store can install. packages are Debian 13 package names; a program that
+    comes from its own project instead has download set and no packages."""
     key: str
     name: str
     category: str
@@ -76,13 +90,23 @@ class Offer:
     en: str
     command: str
     packages: tuple
+    download: Download = None
 
     def text(self, lang):
         return self.en if lang == "en" else self.sv
 
 
-# Debian 13 main only, so apt on every KLART computer finds them. One program per task, and
-# nothing KLART already has (LibreOffice, Firefox, VSCodium, MyPaint, Pencil2D, Pitivi, mpv).
+# Godot 4: Debian 13 has only Godot 3.6. The official Linux build is one self-contained file.
+GODOT = Download(
+    "4.8",
+    "https://github.com/godotengine/godot/releases/download/4.8-stable/Godot_v4.8-stable_linux.x86_64.zip",
+    "3b56f9fe8f0ea24c9af9ed820d6f7897664aef4aa0fba5fa8cfc2ed6022782bba1a7a1ca69b940e680b0e942b3e154c651db1609c9eb9c96f31f2fad8352193b",
+    "Godot_v4.8-stable_linux.x86_64", 66987858)
+
+
+# Debian 13 main, so apt on every KLART computer finds them, and Godot 4 from its own project.
+# One program per task, and nothing KLART already has (LibreOffice, Firefox, VSCodium, MyPaint,
+# Pencil2D, Pitivi, mpv).
 STORE = (
     Offer("thunderbird", "Thunderbird", "internet", "E-post, kalender och kontakter.",
           "Email, calendar and contacts.", "thunderbird", ("thunderbird", "thunderbird-l10n-sv-se")),
@@ -102,6 +126,8 @@ STORE = (
           "audacity", ("audacity",)),
     Offer("obs", "OBS Studio", "media", "Spela in skärmen och sänd direkt.", "Record the screen and stream live.",
           "obs", ("obs-studio",)),
+    Offer("godot", "Godot", "code", "Gör spel i 2D och 3D med Godot 4.",
+          "Make 2D and 3D games with Godot 4.", "godot", (), GODOT),
     Offer("git", "Git", "code", "Versionshantera dina projekt.", "Version control for your projects.",
           "git", ("git",)),
     Offer("supertuxkart", "SuperTuxKart", "games", "Racing med kartar, för en eller flera.",
@@ -140,7 +166,10 @@ def progress_line(line):
 
 def install_command(offer):
     """What the terminal runs to install an offer. apt may never remove anything, and it still
-    asks before it installs, so the person sees exactly what comes with the program."""
+    asks before it installs, so the person sees exactly what comes with the program. A program
+    from its own project goes through the same checked helper as in the window."""
+    if offer.download:
+        return ["sudo", HELPER, "install", offer.key]
     return ["sudo", "apt-get", "--no-remove", "install", *offer.packages]
 
 

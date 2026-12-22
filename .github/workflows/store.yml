@@ -5,7 +5,8 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['desktop/storethemes.py', 'desktop/catalog.py', 'tests/store_tour.sh', '.github/workflows/store.yml']
+    paths: ['desktop/storethemes.py', 'desktop/catalog.py', 'tests/store_tour.sh', '.github/workflows/store.yml',
+            'packaging/klart-program', 'packaging/godot/**']
 permissions:
   contents: read
 jobs:
@@ -37,6 +38,15 @@ jobs:
           install -m644 applications/*.css /usr/share/themes/KLART/gtk-3.0/
           cp live/config/includes.chroot/etc/xdg/labwc/* /tmp/labtest/
           : > /tmp/labtest/autostart
+      - name: Install Godot through the store's helper, as Program does
+        run: |
+          install -m755 packaging/klart-program /usr/sbin/klart-program
+          ln -s "$PWD/packaging/godot" /usr/share/klart/godot
+          DEBIAN_FRONTEND=noninteractive apt-get install -y -qq ca-certificates libfontconfig1 > /dev/null
+          /usr/sbin/klart-program install godot | tail -4
+          ls -l /opt/klart/godot /usr/local/bin/godot /usr/local/share/applications/klart-godot.desktop \
+            /usr/local/share/icons/hicolor/scalable/apps/klart-godot.svg
+          /usr/local/bin/godot --headless --version
       - name: Open every program in headless Labwc
         run: |
           useradd -m -s /bin/bash klart
@@ -45,10 +55,15 @@ jobs:
           chmod 700 /tmp/seat
           runuser -u klart -- env HOME=/home/klart XDG_RUNTIME_DIR=/tmp/seat XDG_SESSION_TYPE=wayland \
             WLR_BACKENDS=headless WLR_RENDERER=pixman WLR_LIBINPUT_NO_DEVICES=1 GDK_BACKEND=wayland \
-            NO_AT_BRIDGE=1 LANG=C.UTF-8 QT_QPA_PLATFORMTHEME=gtk3 QT_QPA_PLATFORM=wayland PATH=/usr/bin:/bin:/usr/games \
+            NO_AT_BRIDGE=1 LANG=C.UTF-8 QT_QPA_PLATFORMTHEME=gtk3 QT_QPA_PLATFORM=wayland PATH=/usr/local/bin:/usr/bin:/bin:/usr/games \
             LIBGL_ALWAYS_SOFTWARE=1 KLART_SOURCE="$PWD" EVIDENCE="$PWD/evidence" \
             dbus-run-session -- timeout 900 labwc -C /tmp/labtest -s "bash $PWD/tests/store_tour.sh"
           test -f evidence/done || { tail -20 evidence/*.log; exit 1; }
+      - name: Remove Godot again through the helper
+        run: |
+          /usr/sbin/klart-program remove godot | tail -2
+          ! test -e /usr/local/bin/godot
+          ! test -e /opt/klart/godot
       - name: Print the photos
         if: always()
         run: |
