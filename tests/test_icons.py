@@ -85,26 +85,25 @@ class Mockup(unittest.TestCase):
         self.assertEqual(icons.role_of(home / "Videoklipp", special, home), "videos")
         self.assertIsNone(icons.role_of(home / "Hämtade filer", special, home))
         self.assertIsNone(icons.role_of(home / "Skrivbord", special, home))
-        self.assertGreater(icons.TILE_H, icons.TILE_W)
 
-    def test_every_card_has_its_own_folder_colour_and_a_deeper_symbol(self):
+    def test_cards_are_soft_and_alike_the_name_tells_them_apart(self):
+        # Refined mockup: one quiet card and a plain folder for every role, the name on the card.
         for dark in (False, True):
-            cards = [icons.tile_svg(role, dark, "X") for role in icons.ROLES]
-            for role, card in zip(icons.ROLES, cards):
-                folder, symbol = icons.FOLDERS[role][1 if dark else 0]
-                self.assertIn(f'fill="{folder}"', card)
-                self.assertIn(f'stroke="{symbol}"', card)
+            cards = {role: icons.tile_svg(role, dark, "Namn") for role in icons.ROLES}
+            for card in cards.values():
                 ET.fromstring(card)
-            self.assertEqual(len({icons.FOLDERS[r][1 if dark else 0][0] for r in icons.ROLES}), len(icons.ROLES))
+                self.assertIn(f'fill="{icons.CARD[dark]}"', card)
+                self.assertIn(f'fill="{icons.FOLDER[dark][0]}"', card)
+                self.assertNotIn("stroke-width", card)  # No symbol on the folder.
+            self.assertEqual(len(set(cards.values())), 1)
+        with self.assertRaises(KeyError):
+            icons.tile_svg("downloads", False)
 
-    def test_dark_cards_stay_almost_monochrome(self):
+    def test_cards_stay_almost_grey(self):
         from palette import _rgb
-        for role in icons.ROLES:
-            for dark in (False, True):
-                for color in (icons.TINTS[role][dark], icons.FOLDERS[role][dark][0]):
-                    r, g, b = _rgb(color)
-                    spread = max(r, g, b) - min(r, g, b)  # 0-255: how far from grey.
-                    self.assertLessEqual(spread, 22 if dark else 56, (role, dark, color))
+        for color in (*icons.CARD, *icons.FOLDER[0], *icons.FOLDER[1]):
+            r, g, b = _rgb(color)
+            self.assertLessEqual(max(r, g, b) - min(r, g, b), 22, color)
 
     def test_photos_fill_a_portrait_card_cropped_from_the_middle(self):
         w, h = icons.PREVIEW_W, icons.PREVIEW_H

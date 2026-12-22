@@ -11,14 +11,13 @@ import threading
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 # widgets first: it selects GTK 3 before gi loads it.
-from widgets import T, CSS, P, add, glass, glyph_image, box, button, follow, label, mark, message, Notice, run_async, scroll, style
+from widgets import T, CSS, P, add, glass, box, button, follow, label, mark, message, Notice, run_async, scroll, style
 from gi.repository import Gtk, Gdk, Gio, GLib, Pango
 import ai
 import palette
 
 GLib.set_prgname("se.klart.AI")
 TRANSCRIPT = os.environ.get("KLART_AI_TRANSCRIPT")  # Tests read finished answers here.
-GLYPH = {"skriva": "pencil", "kod": "code", "bild": "picture"}
 PICTURES = ("image/png", "image/jpeg", "image/webp", "image/gif", "image/bmp")
 
 
@@ -52,7 +51,9 @@ class Window(Gtk.ApplicationWindow):
         bar.set_center_widget(modes)
         right = box(space=6)
         self.model_label = add(right, label("", "small"))
-        add(right, button("Ny konversation · Ctrl+N", self.clear, glyph="+"))
+        # A new conversation is only something to offer once there is one (Ctrl+N always works).
+        self.new_button = add(right, button("Ny konversation · Ctrl+N", self.clear, glyph="+"))
+        self.new_button.set_no_show_all(True)
         bar.pack_end(right, False, False, 0)
 
         self.view = Gtk.TextView(editable=False, cursor_visible=False, wrap_mode=Gtk.WrapMode.WORD_CHAR)
@@ -92,9 +93,8 @@ class Window(Gtk.ApplicationWindow):
         field = Gtk.ScrolledWindow(min_content_height=44, max_content_height=140, propagate_natural_height=True)
         field.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
         field.add(self.entry)
-        # The question field as in the mockup: a sparkle in front and "Vad vill du göra?" while empty.
-        spark = add(compose, glyph_image("sparkle", 22))
-        spark.set_valign(Gtk.Align.CENTER)
+        # The question field as in the refined mockup: "Vad vill du göra?" while empty, a round
+        # send arrow at the end.
         holder = Gtk.Overlay()
         holder.add(field)
         self.hint = label("Vad vill du göra?", "hint")
@@ -106,18 +106,15 @@ class Window(Gtk.ApplicationWindow):
         add(compose, holder, True)
         mark(compose, "ask")
         self.entry.connect("key-press-event", self.key)
-        self.send_button = add(compose, button("Skicka", self.send))
+        self.send_button = add(compose, button("Skicka", self.send, glyph="↑"))
+        mark(self.send_button, "send")
+        self.send_button.set_valign(Gtk.Align.CENTER)
         keys = "Enter skickar · Skift + Enter ny rad · Esc stoppar"
         self.entry.set_tooltip_text(keys)
         self.send_button.set_tooltip_text(keys)
 
         # Only messages and progress. Where the AI runs is said once, beside the model; the keys
         # are told where they are used.
-        # Said once, quietly, under the field: where the AI runs.
-        where = add(page, box(space=8))
-        where.set_halign(Gtk.Align.CENTER)
-        mark(where, "ai-foot")
-        add(where, label("Lokal AI på den här datorn. Allt körs här.", "small"))
         self.status = Notice(page, "Startar lokal AI …", limit=70)
         if ai.live_session():
             self.status.set_tooltip_text(T("I livesystemet hamnar modeller i arbetsminnet och försvinner vid omstart."))
@@ -138,19 +135,21 @@ class Window(Gtk.ApplicationWindow):
         inner = add(outer, box(True, space=10), True)
         inner.set_halign(Gtk.Align.CENTER)
         inner.set_valign(Gtk.Align.CENTER)
-        inner.set_size_request(460, -1)
-        # Three large cards, one per mode, with a glyph and the key; what each does is the tooltip.
+        inner.set_size_request(600, -1)
+        # Three soft cards side by side, one per mode: the name and its key; what each does is the tooltip.
         self.guide_rows = {}
+        cards = add(inner, Gtk.Box(spacing=14, homogeneous=True))
         for mode, (title, _) in ai.MODES.items():
             row = mark(Gtk.Button(), "guide-row")
-            inside = box(space=18)
-            add(inside, glyph_image(GLYPH[mode], 28))
-            add(inside, label(f"{T(title)}  ·  Ctrl + {list(ai.MODES).index(mode) + 1}", "guide-name", raw=True), True)
-            row.add(inside)
+            words = Gtk.Label(xalign=0.5)
+            words.set_markup(f"<b>{GLib.markup_escape_text(T(title))}</b>"
+                             f"<span alpha='60%'>  ·  Ctrl + {list(ai.MODES).index(mode) + 1}</span>")
+            mark(words, "guide-name")
+            row.add(words)
             row.set_tooltip_text(T(ai.GUIDE[mode]))
             row.get_accessible().set_description(T(ai.GUIDE[mode]))
             row.connect("clicked", lambda _b, m=mode: self.switch(m))
-            self.guide_rows[mode] = add(inner, row)
+            self.guide_rows[mode] = add(cards, row)
         self.guide_model = add(inner, label(""))
         self.guide_model.set_line_wrap(True)
         line = add(inner, box(space=10))
@@ -264,6 +263,7 @@ class Window(Gtk.ApplicationWindow):
     # ------------------------------------------------------------------ conversation
     def render(self):
         self.text.set_text("")
+        self.new_button.set_visible(bool(self.turns[self.mode]))
         if not self.turns[self.mode]:
             self.pages.set_visible_child_name("guide")
             self.update_guide()
@@ -314,6 +314,7 @@ class Window(Gtk.ApplicationWindow):
         if not self.turns[mode]:
             self.text.set_text("")
             self.pages.set_visible_child_name("chat")
+            self.new_button.show()
         self.turns[mode].append(turn)
         self.show_turn("user", turn["content"], "images" in turn)
         self.entry.get_buffer().set_text("")
@@ -322,7 +323,9 @@ class Window(Gtk.ApplicationWindow):
         start = self.text.get_end_iter().get_offset()
         self.busy = True
         self.stop.clear()
-        self.send_button.set_label("Stoppa")
+        self.send_button.set_label("■")
+        self.send_button.set_tooltip_text(T("Stoppa · Esc"))
+        self.send_button.get_accessible().set_name(T("Stoppa"))
         self.status.set_text(f"{name} svarar …")
         history = ai.conversation(mode, list(self.turns[mode]))
 
@@ -346,7 +349,9 @@ class Window(Gtk.ApplicationWindow):
 
     def finish(self, mode, start, answer):
         self.busy = False
-        self.send_button.set_label("Skicka")
+        self.send_button.set_label("↑")
+        self.send_button.set_tooltip_text(T("Skicka · Enter"))
+        self.send_button.get_accessible().set_name(T("Skicka"))
         if answer:
             self.turns[mode].append({"role": "assistant", "content": answer})
             self.status.set_text("")

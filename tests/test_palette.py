@@ -43,9 +43,9 @@ class Palette(unittest.TestCase):
         self.assertEqual(options["--background-color"], "fffffff0")
         self.assertEqual(options["--text-color"], palette.LIGHT["ink"][1:] + "ff")
         self.assertEqual(options["--selection-color"], palette.LIGHT["sel"][1:] + "ff")
-        self.assertEqual(options["--font"], "Inter:size=12")
-        self.assertEqual(options["--border-radius"], "8")
-        self.assertEqual(options["--line-height"], "28")
+        self.assertEqual(options["--font"], "Inter:size=12.5")
+        self.assertEqual(options["--border-radius"], "0")  # Square, as every window.
+        self.assertEqual(options["--line-height"], "32")  # Airy rows, refined mockup.
         self.assertIn("--no-icons", light)
         self.assertIn("--placeholder", light)
         self.assertNotIn("--placeholder", dark)

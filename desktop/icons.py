@@ -121,61 +121,31 @@ def render_svg(text, size):
         return None
 
 
-# Utforskaren's Home: the folders everyone has, as quiet tinted cards (KLART LUFT mockup).
-# Downloads and Desktop are ordinary folders there, among the user's own. The tint is only a hint:
-# light mode is soft, dark mode almost monochrome.
+# Utforskaren's Home: the folders everyone has, as quiet square cards (refined mockups):
+# a light, almost neutral card, a plain folder in a quiet blue-grey and the name inside the card.
+# Downloads and Desktop are ordinary folders there, among the user's own.
 ROLES = ("documents", "pictures", "music", "videos", "projects", "games")
-TINTS = {  # The card: (light, dark).
-    "documents": ("#e3ebf4", "#2c343b"), "pictures": ("#f2e9de", "#353230"),
-    "music": ("#e5ede2", "#2e3530"), "videos": ("#e4e6eb", "#2f3238"),
-    "projects": ("#ebebe8", "#33332f"), "games": ("#e8e6ec", "#322f37"),
-}
-FOLDERS = {  # The folder on the card and the symbol on it: (light, dark), each (folder, symbol).
-    "documents": (("#b3c8e1", "#56769c"), ("#3c4650", "#9fb2c6")),
-    "pictures": (("#dcc6a8", "#8e7151"), ("#4a443f", "#c2b19c")),
-    "music": (("#bccdb5", "#59744f"), ("#3e4a40", "#a8baa2")),
-    "videos": (("#bfc4cd", "#59616e"), ("#40444c", "#aeb4c0")),
-    "projects": (("#cfcfcb", "#6f6f68"), ("#46463f", "#b5b5ad")),
-    "games": (("#cbc6d3", "#665f73"), ("#443f4b", "#b3abbf")),
-}
-SYMBOLS = {  # Drawn on the folder's front, which spans 26–78 × 38–76 on the card.
-    "documents": '<path d="M46 47h9l5 5v15h-14z"/><path d="M55 47v5h5M49 57h8M49 61h8"/>',
-    "pictures": '<rect x="42" y="47" width="20" height="17" rx="1.5"/><path d="M42 61l6-5.5 4.5 4 4-3 5.5 4.5"/>'
-                '<circle cx="56.5" cy="52" r="1.6"/>',
-    "music": '<path d="M50 63.5V50l10-2.2v13.5"/><circle cx="47.5" cy="63.5" r="2.5"/><circle cx="57.5" cy="61.3" r="2.5"/>',
-    "videos": '<rect x="42" y="50" width="20" height="14" rx="1.5"/><path d="M42 54.5h20M45 50l-2-4.5 18-1.5 1 4.5"/>'
-              '<path d="M50.5 57v5l4-2.5z"/>',
-    "projects": '<path d="M52 46l9 4.6v10l-9 4.8-9-4.8v-10zM43 50.6l9 4.6 9-4.6M52 55.2v10.2"/>',
-    "games": '<path d="M45.5 51h13a4 4 0 0 1 3.9 4.9l-.9 4a2.6 2.6 0 0 1-4.5 1.1l-2-2.4h-6l-2 2.4'
-             'a2.6 2.6 0 0 1-4.5-1.1l-.9-4a4 4 0 0 1 3.9-4.9z"/><path d="M47.5 54.5v3.6M45.7 56.3h3.6"/>'
-             '<circle cx="56" cy="55.3" r=".9"/><circle cx="58.3" cy="57.4" r=".9"/>',
-}
-
-
-TILE_W, TILE_H = 104, 116  # A system folder: the tinted card with its folder, the name below it.
-CARD_H = 86
+CARD = ("#f3f5f7", "#2a2f34")  # The card: (light, dark). The same for every role.
+FOLDER = (("#cfd8e2", "#bac4cf"), ("#454e58", "#3a424b"))  # (front, back) for light and dark.
+TILE_W, TILE_H = 108, 104  # A system folder's card, the name inside it at the bottom.
 
 
 def tile_svg(role, dark, title=""):
-    """A card for a folder everyone has (KLART LUFT mockup): a softly tinted rounded card with a
-    hairline edge and a filled folder in the role's colour with a thin symbol in a deeper shade,
-    and the name under the card. Light is soft, dark almost monochrome."""
+    """A card for a folder everyone has: soft and quiet, a plain folder, the name below it on
+    the card. The card is the same for every role; the name tells them apart."""
+    if role not in ROLES:
+        raise KeyError(role)
     c = colors(dark)
-    fill = TINTS[role][1 if dark else 0]
-    folder, symbol = FOLDERS[role][1 if dark else 0]
-    back = mix(folder, c["ink"], 0.08)  # The back and tab sit a shade deeper than the front.
-    stroke = LINE.format(line=symbol)
+    front, back = FOLDER[1 if dark else 0]
     name = html.escape(title if len(title) <= 14 else title[:13].rstrip() + "…")
     return (f'<svg xmlns="http://www.w3.org/2000/svg" width="{TILE_W}" height="{TILE_H}" '
             f'viewBox="0 0 {TILE_W} {TILE_H}">'
-            f'<rect x="0.5" y="0.5" width="{TILE_W - 1}" height="{CARD_H - 1}" rx="10" fill="{fill}" '
-            f'stroke="{c["muted"]}" stroke-opacity="0.16"/>'
-            f'<g transform="translate(0 -9)">'
-            f'<path d="M26 30.5a2.5 2.5 0 0 1 2.5-2.5h13.2a2.5 2.5 0 0 1 1.8.8l3.1 3.2h28.9a2.5 2.5 0 0 1 2.5 2.5'
-            f'v8H26z" fill="{back}"/>'
-            f'<rect x="26" y="36" width="52" height="40" rx="2.5" fill="{folder}"/>'
-            f'<g {stroke}>{SYMBOLS[role]}</g></g>'
-            f'<text x="{TILE_W / 2}" y="{TILE_H - 8}" text-anchor="middle" font-family="Inter, sans-serif" '
+            f'<rect x="0.5" y="0.5" width="{TILE_W - 1}" height="{TILE_H - 1}" fill="{CARD[1 if dark else 0]}" '
+            f'stroke="{c["muted"]}" stroke-opacity="0.12"/>'
+            f'<path d="M34 26.5a2.5 2.5 0 0 1 2.5-2.5h11.2a2.5 2.5 0 0 1 1.8.8l2.6 2.7h19.4a2.5 2.5 0 0 1 2.5 2.5'
+            f'v6H34z" fill="{back}"/>'
+            f'<rect x="34" y="31" width="40" height="30" rx="2.5" fill="{front}"/>'
+            f'<text x="{TILE_W / 2}" y="{TILE_H - 20}" text-anchor="middle" font-family="Inter, sans-serif" '
             f'font-size="12.5" fill="{c["ink"]}">{name}</text></svg>')
 
 

@@ -20,6 +20,9 @@ class Explorer(Gtk.ApplicationWindow):
         self.tabs.set_action_widget(plus, Gtk.PackType.END)
         plus.show_all()
         self.tabs.connect("switch-page", self.switched)
+        # One tab needs no tab bar (KLART LUFT): it appears with the second, Ctrl+T or "Öppna i ny flik".
+        for signal in ("page-added", "page-removed"):
+            self.tabs.connect(signal, lambda *_: self.tabs.set_show_tabs(self.tabs.get_n_pages() > 1))
         self.connect("key-press-event", self.key)
         self.connect("focus-in-event", lambda *_: app.remember(self))
         mark(self, "compact", P["compact"])
@@ -114,8 +117,7 @@ class Explorer(Gtk.ApplicationWindow):
             elif k == Gdk.KEY_l:
                 if not page.address.get_visible():
                     page.clear_search()
-                page.address.grab_focus()
-                page.address.select_region(0, -1)
+                page.edit_address()
             elif k == Gdk.KEY_f:
                 page.find()
             elif k == Gdk.KEY_h: self.app.change(hidden=not P["hidden"])

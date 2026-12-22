@@ -281,7 +281,7 @@ def main(action, *rest):
     if action == "lock":
         shelf("forget")  # Window pictures never outlive an unlocked session.
         if Path("/run/live/medium").is_dir():
-            choose(["Låsning är avstängd i livesystemet"], "KLART")
+            choose(["Låsning är avstängd i livesystemet"], "Lås")
             return 0
         sys.path.insert(0, "/usr/share/klart")
         try:

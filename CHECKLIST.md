@@ -316,5 +316,6 @@ Provet på en HP Pavilion med 13-tums skärm visade för liten text, en kolumn s
 - [x] Engelska: `desktop/lang.py` och `desktop/en.json`, valet Språk · Language under Skrivbord, fönstren byggs om med samma flikar. Alla fasta texter i Utforskaren, Program, Papperskorg och Inställningar har engelsk text. `tests/test_lang.py`, `tests/gui_probe.py`.
 - [x] Finputs: AI-fönstret säger ett startfel en gång, Inställningar → Program listar inte programmen en gång till, ingen dubbel förhandsvisning av bakgrunden.
 - [x] Mockups för Spel, AI och Utforskaren: emu får namngivna CSS-klasser (edtau/emu `klart-luft`), KLART:s GTK 4-stil ger listan utan kort och siffror och emulatormenyn bara på raden som används, frostat glas bakom spelbiblioteket. AI: centrerade flikar, stora kort med glyfer, fältet ”Vad vill du göra?”. Utforskaren: tunna glyfer i sidopanelen, namnen under korten. `tests/test_palette.py`, `tests/test_icons.py`.
+- [x] Förfinade mockups: brödsmulor (Hem › Dokument) i stället för sökvägen, flikraden bara med två flikar, rubriken Utforskaren i sidopanelen, lugna neutrala kort; AI med kort i rad och skicka-pil; spelbiblioteket med rubrik, meny och tunna linjer; luftigare sök. Inga rundade hörn, och KLART står bara där namnet behövs. `tests/test_crumbs.py`, `tests/test_icons.py`, `tests/test_palette.py`.
 - [ ] Prova butiken, VSCodium och engelska på HP:n.
 

@@ -154,12 +154,12 @@ class Settings(Gtk.Box):
             if P["warm"] != "off":
                 self.choice("Värme", "warm_k", ((5000, "Lätt"), (4500, "Lagom"), (4000, "Varm"), (3400, "Mycket varm")))
             note = add(self.content, label("Läsläget tonar skärmen gulare så att den blir lugnare för ögonen på "
-                                           "kvällen. KLART:s egna fönster byter mellan ljust och mörkt direkt, "
+                                           "kvällen. Systemets egna fönster byter mellan ljust och mörkt direkt, "
                                            "andra program när de startas om.", "small"))
             note.set_line_wrap(True)
             note.set_max_width_chars(52)
             section("Rörelse")
-            self.toggle("Animationer i KLART", "motion")
+            self.toggle("Animationer", "motion")
             section("Alt + Tab")
             self.toggle("Visa bilder av fönstren", "thumbs")
             self.toggle("Visa fönstertitlar", "titles")
@@ -211,7 +211,7 @@ class Settings(Gtk.Box):
             note.set_max_width_chars(46)
             self.index_status()
         elif title == "Program":
-            self.toggle("Använd KLART-temat i program", "app_theme")
+            self.toggle("Samma färger i andra program", "app_theme")
             note = add(self.content, label("Starta om programmet efter ett temabyte. "
                                           "Välj ljust eller mörkt läge under Skrivbord.", "small"))
             note.set_line_wrap(True)
@@ -250,7 +250,7 @@ class Settings(Gtk.Box):
             self.row("KLART OS", label("0.5 · Alfa 16"))
             self.row("Grundsystem", label(GLib.get_os_info("PRETTY_NAME") or "Linux"))
             self.row("Ledigt i hemkatalogen", label(GLib.format_size(shutil.disk_usage(HOME).free)))
-            self.row("KLART-processens minne", button("Mät", self.measure))
+            self.row("Skrivbordets minne", button("Mät", self.measure))
             self.measurement = add(self.content, label("", "small"))
             self.measurement.set_line_wrap(True)
             self.measurement.set_max_width_chars(44)

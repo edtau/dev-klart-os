@@ -349,6 +349,23 @@ def memory_snapshot(path=Path("/proc/self/status")):
     return values
 
 
+def crumb_parts(folder, home, keep=4):
+    """Breadcrumbs for a folder: (name, path) from Home ("Hem") or from /, the last `keep`
+    parts with a (…, None) in front when parts were left out."""
+    folder, home = Path(folder), Path(home)
+    if folder == home or home in folder.parents:
+        parts = [("Hem", home)]
+        for name in folder.relative_to(home).parts:
+            parts.append((name, parts[-1][1] / name))
+    else:
+        parts = [("/", Path("/"))]
+        for name in folder.parts[1:]:
+            parts.append((name, parts[-1][1] / name))
+    if len(parts) > keep + 1:
+        parts = [parts[0], ("…", None), *parts[-keep + 1:]]
+    return parts
+
+
 def address_target(current, value):
     """Treat the entry as a path, never a command. Spaces are part of names."""
     if not value:

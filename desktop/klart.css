@@ -30,8 +30,8 @@ notebook tab button { min-width: 12px; min-height: 14px; padding: 2px; }
 .bar, .side, .status, .preview { background: @panel; color: @ink; }
 .bar { padding: 6px 9px; border-bottom: 1px solid @line; }
 .side { border-right: 1px solid @line; padding: 9px 0; }
-/* Side panels (KLART LUFT mockups): soft rounded rows, the current one filled, no edge bar. */
-.side button { padding: 7px 12px; margin: 1px 8px; border-radius: 8px; }
+/* Side panels: quiet rows, the current one filled, no edge bar, square like the rest. */
+.side button { padding: 7px 12px; margin: 1px 8px; }
 .side button.current { background: @sel; }
 .accent { color: @accent; }
 .status { padding: 5px 12px; border-top: 1px solid @line; }
@@ -79,12 +79,12 @@ button.destructive-action:disabled { background: alpha(@danger, 0.35); color: al
 /* Utforskaren's grid: calm cells, the selection a soft tint with rounded corners. */
 iconview.files { background: @paper; color: @ink; }
 iconview.files:hover { background-color: transparent; }
-iconview.files:selected { background-color: @sel; color: @ink; border-radius: 8px; }
+iconview.files:selected { background-color: @sel; color: @ink; }
 /* Home's two groups: a quiet heading, generous space, no boxes around them. */
 .grid-page { background: @paper; }
 .grid-page label.group { color: @muted; font-size: 12px; margin: 16px 18px 4px; }
 iconview.tiles { font-size: 12px; }
-iconview.tiles:selected { background-color: alpha(@accent, 0.22); border-radius: 12px; }
+iconview.tiles:selected { background-color: alpha(@accent, 0.22); }
 separator.groupline { margin: 14px 18px 0; background: @line; min-height: 1px; }
 /* Title bars that GTK draws itself (under Wayfire): part of the window, title centred,
    monochrome buttons on the right, small corners, a soft shadow. Never coloured circles. */
@@ -105,24 +105,31 @@ headerbar:backdrop { border-bottom-color: alpha(@line, 0.6); }
 
 /* AI: the first page, before any question. */
 .guide-title { font-size: 18px; font-weight: 600; color: @ink; }
-/* AI (KLART LUFT mockup): centred tabs with a line, three large cards, a calm question field. */
+/* AI: centred tabs with a line, three large cards side by side, a calm question field. */
 .ai-head .modes button { background: none; border: none; box-shadow: none; border-radius: 0; padding: 6px 2px;
     border-bottom: 2px solid transparent; color: @muted; font-size: 15px; }
 .ai-head .modes button:checked { color: @ink; border-bottom-color: @ink; font-weight: 600; }
 .ai-head .modes button:hover { color: @ink; }
 .guide-name { font-weight: 500; font-size: 19px; color: @ink; }
-button.guide-row { padding: 16px 24px; border: 1px solid alpha(@line, 0.8); border-radius: 22px; background: @paper;
+button.guide-row { padding: 22px 24px; border: 1px solid alpha(@line, 0.8); background: @paper;
     margin: 4px 0; }
 button.guide-row:hover { background: alpha(@sel, 0.6); }
 button.guide-row.current { border-color: alpha(@ink, 0.25); background: @sel; }
 .ask { padding: 10px 14px; }
-.ask scrolledwindow, .ask textview, .ask textview text { border-radius: 14px; }
 label.hint { color: @dim; font-size: 15px; }
-.ai-foot { margin: 0 0 8px 0; }
+button.send { min-width: 34px; min-height: 34px; padding: 0; font-size: 16px; }
 
 /* Program: one list with a quiet heading per category; the store is the last rows. */
 list.programs row { border-bottom: 1px solid alpha(@line, 0.6); }
 list.programs label.program-name { font-weight: 500; }
 list.programs label.section { margin-bottom: 2px; }
-list.programs button { padding: 4px 12px; border-radius: 4px; }
+list.programs button { padding: 4px 12px; }
 .side button label.small { color: @muted; }
+
+/* Utforskaren, refined mockup: the path as quiet breadcrumbs, a title above the side panel. */
+.crumbs { padding: 0 10px; min-height: 30px; background: alpha(@paper, 0.7); border: 1px solid alpha(@line, 0.7); }
+.crumbs button { background: none; border: none; box-shadow: none; padding: 2px 4px; color: @muted; }
+.crumbs button:hover { color: @ink; background: none; }
+.crumbs button.current { color: @ink; }
+label.crumb-sep { color: @dim; margin: 0 2px; }
+label.side-title { color: @muted; font-size: 15px; padding: 6px 20px 14px 20px; }

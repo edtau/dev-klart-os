@@ -5,11 +5,11 @@ import os
 from pathlib import Path
 
 # widgets first: it selects GTK 3 before gi loads it.
-from widgets import T, HOME, P, add, box, button, label, launch, launch_context, mark, message, places, run_async, scroll
+from widgets import T, HOME, P, add, box, button, glyph_image, label, launch, launch_context, mark, message, places, run_async, scroll
 from gi.repository import Gtk, Gdk, GdkPixbuf, Gio, GLib, Pango
 import icons
 import wallpapers
-from model import History, address_target, child, read_folder, transfer
+from model import History, address_target, child, crumb_parts, read_folder, transfer
 
 
 class Folder(Gtk.Box):
@@ -22,10 +22,19 @@ class Folder(Gtk.Box):
         bar = add(self, box(space=3, cls="bar"))
         self.back = add(bar, button("Bakåt · Alt+←", lambda: self.step(-1), glyph="←"))
         self.forward = add(bar, button("Framåt · Alt+→", lambda: self.step(1), glyph="→"))
-        add(bar, button("Upp · Alt+↑", lambda: self.load(self.history.path.parent), glyph="↑"))
-        self.address = add(bar, Gtk.Entry(width_chars=6), True)
+        # The path as breadcrumbs (KLART LUFT, refined mockup): Hem › Dokument, each part a way
+        # back. Ctrl+L or a click beside the parts turns it into the address field for typing.
+        self.place = add(bar, Gtk.Stack(), True)
+        crumbs = Gtk.EventBox()
+        crumbs.connect("button-press-event", lambda *_: self.edit_address())
+        self.crumbs = box(space=2, cls="crumbs")
+        crumbs.add(self.crumbs)
+        self.place.add_named(crumbs, "crumbs")
+        self.address = Gtk.Entry(width_chars=6)
+        self.place.add_named(self.address, "entry")
         self.address.get_accessible().set_name(T("Sökväg"))
         self.address.connect("activate", self.submit_address)
+        self.address.connect("focus-out-event", lambda *_: self.show_crumbs() or False)
         self.address.connect("changed", lambda e: mark(e, "editing", e.get_text() != str(self.history.path)))
         self.search = add(bar, Gtk.SearchEntry(placeholder_text=T("Sök här"), width_chars=11))
         self.search.get_accessible().set_name(T("Sök i mappen"))
@@ -37,7 +46,8 @@ class Folder(Gtk.Box):
         body = add(self, box(), True)
         side = box(True, cls="side")
         self.sidebar = add(body, scroll(side))
-        self.sidebar.set_min_content_width(152)
+        self.sidebar.set_min_content_width(168)
+        add(side, label("Utforskaren", "side-title"))
         self.links = {}
         download = GLib.get_user_special_dir(GLib.UserDirectory.DIRECTORY_DOWNLOAD)
         for title, folder in places():
@@ -198,7 +208,7 @@ class Folder(Gtk.Box):
         self.sidebar.set_visible(area.width >= 570)
         self.datecol.set_visible(area.width >= 630 or 510 <= area.width < 570)
         self.search.set_visible(area.width >= 440 or self.search.has_focus() or bool(self.search.get_text()))
-        self.address.set_visible(area.width >= 440 or not self.search.get_visible())
+        self.show_place(area.width >= 440 or not self.search.get_visible())
         if previous != (self.sidebar.get_visible(), self.search.get_visible(), self.address.get_visible()):
             GLib.idle_add(self.queue_resize)
 
@@ -287,6 +297,38 @@ class Folder(Gtk.Box):
         if 0 <= h.index + step < len(h.paths):
             self.load(h.paths[h.index + step], step)
 
+    def show_place(self, shown):
+        """The path (crumbs or field) shows or hides as one; compact windows trade it for search."""
+        self.place.set_visible(shown)
+        self.address.set_visible(shown)
+
+    def edit_address(self):
+        self.show_place(True)
+        self.place.set_visible_child_name("entry")
+        self.address.grab_focus()
+        self.address.select_region(0, -1)
+
+    def show_crumbs(self):
+        if self.address.get_text() in ("", str(self.history.path)):
+            self.place.set_visible_child_name("crumbs")
+
+    def fill_crumbs(self, folder):
+        for old in self.crumbs.get_children():
+            old.destroy()
+        add(self.crumbs, glyph_image("folder", 18)).set_margin_end(4)
+        parts = crumb_parts(folder, HOME)
+        for index, (name, target) in enumerate(parts):
+            if index:
+                add(self.crumbs, label("›", "crumb-sep", raw=True))
+            if target is None:  # Parts left out of a long path: the field shows them.
+                add(self.crumbs, button("…", self.edit_address, raw=True))
+                continue
+            part = add(self.crumbs, button(T(name) if target == HOME else name,
+                                           lambda t=target: self.load(t), raw=True))
+            mark(part, "crumb")
+            mark(part, "current", index == len(parts) - 1)
+        self.crumbs.show_all()
+
     def submit_address(self, entry):
         try:
             self.load(address_target(self.history.path, entry.get_text()))
@@ -296,6 +338,7 @@ class Folder(Gtk.Box):
     def reset_address(self):
         self.address.set_text(str(self.history.path))
         self.address.set_position(-1)
+        self.show_crumbs()
         self.view().grab_focus()
         self.update_count()
 
@@ -324,7 +367,7 @@ class Folder(Gtk.Box):
                 self.search.set_text("")
                 if self.get_allocated_width() < 440:
                     self.search.hide()
-                    self.address.show()
+                    self.show_place(True)
                 self.unselect_all()
             self.history.go(folder, step)
             self.back.set_sensitive(self.history.index > 0)
@@ -334,6 +377,8 @@ class Folder(Gtk.Box):
                 self.address.set_position(-1)
                 if self.address.has_focus() or self.search.has_focus():
                     self.view().grab_focus()
+                self.place.set_visible_child_name("crumbs")
+            self.fill_crumbs(folder)
             self.address.set_tooltip_text(str(folder))
             self.win.caption(self, T("Hem") if folder == HOME else folder.name or "/")
             for target, btn in (*self.links.items(), *self.drive_links.items()):
@@ -536,7 +581,7 @@ class Folder(Gtk.Box):
 
     def find(self):
         if self.get_allocated_width() < 440:
-            self.address.hide()
+            self.show_place(False)
         self.search.show()
         self.search.grab_focus()
         self.search.select_region(0, -1)
@@ -547,7 +592,7 @@ class Folder(Gtk.Box):
         self.view().grab_focus()
         if self.get_allocated_width() < 440:
             self.search.hide()
-            self.address.show()
+            self.show_place(True)
 
     def open_path(self, name):
         path = self.history.path / name
@@ -702,8 +747,10 @@ def portrait(path):
     return scaled.new_subpixbuf(x, y, icons.PREVIEW_W, icons.PREVIEW_H).copy()
 
 
-def rounded(picture, radius=10):
-    """A photo with soft corners, as in KLART LUFT: the picture is the content, no frame."""
+def rounded(picture, radius=0):
+    """A photo, square by default (no rounded corners in KLART): the picture is the content, no frame."""
+    if radius <= 0:
+        return picture
     try:
         import cairo
     except ImportError:

@@ -55,9 +55,10 @@ class LibraryPage(Gtk.Box):
         self.append(side_scroll)
         self.append(Gtk.Separator(orientation=Gtk.Orientation.VERTICAL))
 
-        right = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6, hexpand=True,
-                        margin_top=6, margin_bottom=6, margin_start=12, margin_end=12)
-        self.search = Gtk.SearchEntry(placeholder_text="Sök i biblioteket …")
+        right = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10, hexpand=True,
+                        margin_top=6, margin_bottom=6, margin_start=18, margin_end=18)
+        right.append(Gtk.Label(label="Spelbibliotek", xalign=0, css_classes=["title-2", "page-title"]))
+        self.search = Gtk.SearchEntry(placeholder_text="Sök spel …")
         self.search.connect("search-changed", self._on_search)
         self.search.connect("activate", lambda *_: self._launch(self._selected()))
         right.append(self.search)
@@ -251,18 +252,26 @@ class EmuWindow(Adw.ApplicationWindow):
         self.service = service
         self.toasts = Adw.ToastOverlay()
 
-        stack = Adw.ViewStack()
+        stack = self.stack = Adw.ViewStack()
         self.library = LibraryPage(self)
         self.online = OnlinePage(self)
         stack.add_titled_with_icon(self.library, "library", "Bibliotek",
                                    "input-gaming-symbolic")
         stack.add_titled_with_icon(self.online, "online", "Hämta", "folder-download-symbolic")
 
-        header = Adw.HeaderBar(title_widget=Adw.ViewSwitcher(
-            stack=stack, policy=Adw.ViewSwitcherPolicy.WIDE))
-        rescan = Gtk.Button(icon_name="view-refresh-symbolic", tooltip_text="Skanna om (F5)")
-        rescan.connect("clicked", lambda *_: self.rescan())
-        header.pack_start(rescan)
+        # A quiet header: the library is the window; fetching games and rescanning are in a menu.
+        header = Adw.HeaderBar(title_widget=Gtk.Label(label=""))
+        menu = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
+        popover = Gtk.Popover(child=menu)
+        for text, action in (("Bibliotek", lambda: stack.set_visible_child_name("library")),
+                             ("Hämta spel …", lambda: stack.set_visible_child_name("online")),
+                             ("Skanna om (F5)", self.rescan)):
+            item = Gtk.Button(label=text, css_classes=["flat"])
+            item.connect("clicked", lambda _b, act=action: (popover.popdown(), act()))
+            menu.append(item)
+        more = Gtk.MenuButton(icon_name="open-menu-symbolic", popover=popover,
+                              tooltip_text="Meny", css_classes=["flat", "main-menu"])
+        header.pack_end(more)
 
         view = Adw.ToolbarView(content=stack)
         view.add_top_bar(header)

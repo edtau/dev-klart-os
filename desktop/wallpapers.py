@@ -39,7 +39,7 @@ def adopt(source, home, here, check=lambda path: None, env=os.environ):
     """Return the path to store in the preferences. check(path) raises if the picture cannot be shown."""
     source = Path(source)
     if source.suffix.lower() not in TYPES:
-        raise ValueError("KLART kan använda PNG, JPEG och WebP som bakgrund.")
+        raise ValueError("Bakgrunden kan vara PNG, JPEG eller WebP.")
     if not source.is_file():
         raise ValueError(f"{source.name} finns inte.")
     if source.stat().st_size > LIMIT:

@@ -61,7 +61,7 @@ class Wallpapers(TestCase):
         self.assertFalse(wallpapers.folder(self.home, self.env).exists())
 
     def test_refusals_leave_nothing_behind(self):
-        for name, text in (("dokument.pdf", "PNG, JPEG och WebP"), ("borta.png", "finns inte")):
+        for name, text in (("dokument.pdf", "PNG, JPEG eller WebP"), ("borta.png", "finns inte")):
             if name.endswith(".pdf"):
                 (self.home / name).write_bytes(b"x")
             with self.assertRaisesRegex(ValueError, text):

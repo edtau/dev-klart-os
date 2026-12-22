@@ -90,8 +90,8 @@ def fuzzel_args(dark, prompt, placeholder="", tint=None, glass=False):
     icons. The text stays fully opaque."""
     c = tinted(dark, tint)
     args = [
-        "--font", f"{SANS}:size=12",
-        "--line-height", "28",
+        "--font", f"{SANS}:size=12.5",
+        "--line-height", "32",
         "--prompt", prompt,
         # Frosted where Wayfire blurs behind it; nearly opaque where nothing does.
         "--background-color", hex8(c["paper"], "e0" if glass else "f0"),
@@ -104,12 +104,12 @@ def fuzzel_args(dark, prompt, placeholder="", tint=None, glass=False):
         "--selection-match-color", hex8(c["accent"]),
         "--border-color", hex8(c["line"]),
         "--border-width", "1",
-        "--border-radius", "8",
-        "--width", "52",
-        "--lines", "12",
-        "--horizontal-pad", "24",
-        "--vertical-pad", "16",
-        "--inner-pad", "10",
+        "--border-radius", "0",
+        "--width", "46",
+        "--lines", "10",
+        "--horizontal-pad", "28",
+        "--vertical-pad", "22",
+        "--inner-pad", "14",
         "--no-icons",
     ]
     if placeholder:
@@ -223,30 +223,33 @@ def _rgba(color, alpha):
 
 
 def emu_css(dark, tint=None, glass=False):
-    """The game library (emu, window.emu) as in the KLART LUFT mockup: the list straight on the
-    window, no cards or counts, larger names, the system quiet below, star and play on the right,
-    the menu with emulators only on the row under the pointer or with focus. With glass, the
-    window is frosted like KLART's own (Wayfire blurs behind app_id se.edtau.Emu)."""
+    """The game library (emu, window.emu) as in the refined mockup: a typographic list straight
+    on the window with thin lines between rows, generous row height, the system small and quiet
+    below the name, star and play on the right, the emulator menu only on the row in use. A side
+    panel of plain text, no counts, square like every KLART window. With glass, the window is
+    frosted like KLART's own (Wayfire blurs behind app_id se.edtau.Emu)."""
     c = tinted(dark, tint)
     window = _rgba(c["paper"], GLASS[dark]["window"]) if glass else c["paper"]
     panel = _rgba(c["panel"], GLASS[dark]["panel"]) if glass else c["panel"]
+    line = _rgba(c["line"], 0.7)
     return "\n".join([
         f"window.emu, window.emu .background {{ background-color: {window}; }}",
-        "window.emu headerbar, window.emu toolbarview > revealer > windowhandle { background: transparent; "
-        "box-shadow: none; }",
+        "window.emu headerbar { background: transparent; box-shadow: none; border: none; }",
+        "window.emu * { border-radius: 0; }",
         f"window.emu .navigation-sidebar {{ background-color: {panel}; padding: 18px 10px; }}",
-        "window.emu .navigation-sidebar > row { padding: 8px 12px; margin: 2px 0; border-radius: 8px; font-size: 15px; }",
+        "window.emu .navigation-sidebar > row { padding: 9px 12px; margin: 1px 0; font-size: 14px; }",
         "window.emu .navigation-sidebar .count { opacity: 0; }",
-        "window.emu searchentry { min-height: 40px; border-radius: 10px; padding: 0 14px; font-size: 15px; }",
+        "window.emu label.page-title { font-size: 21px; font-weight: 500; margin: 2px 0 4px 2px; }",
+        "window.emu searchentry { min-height: 36px; padding: 0 12px; font-size: 14px; }",
         "window.emu list.games { background: transparent; box-shadow: none; border: none; }",
-        "window.emu list.games > row { background: transparent; border: none; box-shadow: none; padding: 10px 6px; "
-        "border-radius: 8px; }",
-        "window.emu list.games > row label.title { font-size: 17px; font-weight: 600; }",
-        f"window.emu list.games > row label.subtitle {{ font-size: 14px; font-weight: 400; color: {c['muted']}; "
+        f"window.emu list.games > row {{ background: transparent; border: none; box-shadow: none; "
+        f"border-bottom: 1px solid {line}; padding: 12px 4px; }}",
+        "window.emu list.games > row label.title { font-size: 15px; font-weight: 500; }",
+        f"window.emu list.games > row label.subtitle {{ font-size: 12px; font-weight: 400; color: {c['muted']}; "
         "opacity: 1; }",
         f"window.emu list.games > row:hover {{ background-color: {_rgba(c['ink'], 0.05)}; }}",
         "window.emu list.games > row:selected { background-color: var(--klart-sel); }",
-        "window.emu list.games button.favorite, window.emu list.games button.play { min-width: 40px; min-height: 40px; }",
+        "window.emu list.games button.favorite, window.emu list.games button.play { min-width: 36px; min-height: 36px; }",
         f"window.emu list.games button.favorite {{ color: {c['muted']}; }}",
         "window.emu list.games menubutton.more { opacity: 0; transition: opacity 120ms; }",
         "window.emu list.games > row:hover menubutton.more, window.emu list.games > row:selected menubutton.more, "

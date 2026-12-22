@@ -137,13 +137,13 @@ def recommend(hw):
     notes = []
     if not hw.avx2 and level:
         level -= 1
-        notes.append("Processorn saknar AVX2, så KLART väljer en mindre modell som svarar snabbare.")
+        notes.append("Processorn saknar AVX2, så en mindre modell väljs som svarar snabbare.")
     while level and SIZES[TIERS[level][2]] + SIZES[TIERS[level][3]] + 1 > hw.free_gb:
         level -= 1
         if "disk" not in " ".join(notes):
-            notes.append("Det finns lite ledigt diskutrymme, så KLART väljer mindre modeller.")
+            notes.append("Det finns lite ledigt diskutrymme, så mindre modeller väljs.")
     if any(maker == "NVIDIA" for maker, _, _ in hw.gpus):
-        notes.append("Grafikkortet används inte än. Ollama i KLART räknar på processorn.")
+        notes.append("Grafikkortet används inte än. AI räknar på processorn.")
     name, _, text, code = TIERS[level]
     return Advice(name, text, code, notes)
 
