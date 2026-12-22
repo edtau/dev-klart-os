@@ -16,7 +16,7 @@ Efter de förfinade mockuparna visar Utforskaren sökvägen som brödsmulor (Hem
 
 **Nytt i Alfa 16: frostat glas.** KLART följer designsystemet [KLART LUFT](docs/DESIGN.md). Wayfire gör bakgrunden suddig bakom KLART:s egna fönster, sökrutan och Alt + Tab; text och knappar är alltid helt täckande, och ytor där du läser och skriver är mer täckande än verktygsraderna. Bakgrundsbilden färgar ytorna en aning. Fönsterlisterna hör till fönstret: titeln i mitten, svartvita knappar till höger, små rundade hörn. Saknar datorn grafikdrivrutin startar KLART med Labwc, utan glas; `klart glas` slår på glaset ändå (processorn ritar, långsamt). Inställningar → Skrivbord har **Frostat glas** och **Låt bakgrunden färga fönstren**. Program med GTK 4 och libadwaita, som spelbiblioteket, får KLART:s färger i stället för Adwaitas blå.
 
-Också i Alfa 16 är KLART:s eget installationsprogram på svenska: välj disk, skriv ditt namn och lösenord, bekräfta en tydlig varning och följ förloppet. Disken startar både med BIOS och UEFI. Debians installationsprogram finns kvar i startmenyn för avancerade val. Se [Installera](docs/INSTALLERA.md). Utforskaren visar nu mappar och filer i ett rutnät med KLART:s egna, diskreta bilder; listan med kolumner finns kvar under Mer. Hem följer mockupen: Dokument, Bilder, Musik, Film, Projekt och Spel som dämpat färgade kort överst, Hämtade filer och dina egna mappar under. Sidopanelen i Hem upprepar inte korten. KLART visar inga filer på skrivbordet, så en tom Skrivbord-mapp tas bort och skapas inte igen; ligger det filer i den får den vara kvar. I en bildmapp visas bilderna som jämna, stående kort med namnet utan filändelse. Alt + Tab stannar så länge Alt hålls nere.
+Också i Alfa 16 är KLART:s eget installationsprogram på svenska: välj disk, skriv ditt namn och lösenord, bekräfta en tydlig varning och följ förloppet. Disken startar både med BIOS och UEFI. Debians installationsprogram finns kvar i startmenyn för avancerade val. Se [Installera](docs/INSTALLERA.md). Utforskaren visar nu mappar och filer i ett rutnät med KLART:s egna, diskreta bilder; listan med kolumner finns kvar under Mer. Hem följer mockupen: Dokument, Bilder, Musik, Film, Projekt och Spel som dämpat färgade kort överst, Hämtade filer och dina egna mappar under. Sidopanelen ser likadan ut överallt, också i Hem. KLART visar inga filer på skrivbordet, så en tom Skrivbord-mapp tas bort och skapas inte igen; ligger det filer i den får den vara kvar. I en bildmapp visas bilderna som jämna, stående kort med namnet utan filändelse. Alt + Tab stannar så länge Alt hålls nere.
 
 **Nytt i Alfa 15** är snabbare start och mindre minne. Starten väntar inte längre på nätverket, och tjänster som de flesta sällan använder (skrivare, USB-diskar, Bluetooth-hjälpen, nätverksupptäckt) startar först när något behöver dem. ModemManager är borttaget och loggen hålls liten. Skrivbordet laddar Utforskaren först när ett fönster öppnas.
 
@@ -87,21 +87,21 @@ Källkod och byggrecept ligger här. Debians egna paket hämtas från Debian und
 
 Varje lyckat bygge av privata `main` får en förhandsversion med taggen `iso-<byggnummer>`. Det går även att starta **Actions → Debian Live → Run workflow → main**. Testerna av installation och återställning körs separat när nedladdningen är tillgänglig.
 
-**Linux**. Hämta `.iso.001`, `.iso.002`, `SHA256SUMS` och `build.txt` från samma förhandsversion till en ny, tom katalog. Kör där.
+**Linux**. Hämta `klart-os-trixie-amd64.iso`, `SHA256SUMS` och `build.txt` från samma förhandsversion till en ny, tom katalog. Kör där.
 
 ```sh
-cat klart-os-trixie-amd64.iso.001 klart-os-trixie-amd64.iso.002 > klart-os-trixie-amd64.iso
 sha256sum --check SHA256SUMS
 ```
 
 **Windows**. Öppna PowerShell i motsvarande tomma nedladdningsmapp med filerna. Jämför resultatet med SHA-256 i förhandsversionen.
 
 ```powershell
-cmd /c copy /b klart-os-trixie-amd64.iso.001+klart-os-trixie-amd64.iso.002 klart-os-trixie-amd64.iso
 Get-FileHash ./klart-os-trixie-amd64.iso -Algorithm SHA256
 ```
 
-**Codespaces**. `make cloud-start` hämtar och sammanfogar delarna automatiskt. Vid lokal QEMU-körning ska den färdiga ISO:n och kontrollfilen ligga i projektets `dist/`. Jämför raden `git=` i `build.txt` med `git rev-parse HEAD` från projektroten och med `cat /etc/klart-build` i livegästen.
+Ett bygge över 2 GB kommer i två delar, `.iso.001` och `.iso.002`, som sätts ihop först: `cat klart-os-trixie-amd64.iso.001 klart-os-trixie-amd64.iso.002 > klart-os-trixie-amd64.iso` (Windows: `cmd /c copy /b klart-os-trixie-amd64.iso.001+klart-os-trixie-amd64.iso.002 klart-os-trixie-amd64.iso`). Releasens beskrivning säger vilket.
+
+**Codespaces**. `make cloud-start` hämtar ISO:n och sammanfogar delarna automatiskt när den kommer i två. Vid lokal QEMU-körning ska den färdiga ISO:n och kontrollfilen ligga i projektets `dist/`. Jämför raden `git=` i `build.txt` med `git rev-parse HEAD` från projektroten och med `cat /etc/klart-build` i livegästen.
 
 Kontrollsumman upptäcker skadade nedladdningar. Den utgör inget separat bevis för avsändaren.
 

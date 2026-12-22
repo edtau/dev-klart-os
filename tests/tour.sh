@@ -60,11 +60,16 @@ function program() {
   wtype -M alt -k F4 -m alt; sleep 1
   kill "$pid" 2>/dev/null || true; sleep 0.5
 }
-program 3 40-geany geany "$HOME/Projekt/Källkod/hej.py"
+# VSCodium (Electron) through Xwayland, as on KLART; no sandbox or GPU in a CI container.
+program 12 40-vscodium codium --no-sandbox --disable-gpu "$HOME/Projekt/Källkod/hej.py"
+pkill -f /usr/share/codium 2>/dev/null || true; sleep 0.5
 program 3 41-anteckningar klart notes
 program 5 42-mypaint mypaint
 program 5 43-pencil2d pencil2d
-program 9 44-pitivi pitivi
+# Started with the environment search gives it, as a person starts it.
+program 9 44-pitivi env $(python3 -B -c 'import sys; sys.path.insert(0, "/usr/share/klart"); import model
+from pathlib import Path; p = model.Preferences(Path.home() / ".config/klart/preferences.json").values
+print(" ".join(f"{k}={v}" for k, v in model.app_environment("pitivi", p).items()))') pitivi
 python3 -B -c 'from gi.repository import Gio; from pathlib import Path; Gio.File.new_for_path(str(Path.home() / "Projekt/Planering.txt")).trash(None)'
 program 2.5 45-papperskorg klart trash
 program 3 46-ai klart ai

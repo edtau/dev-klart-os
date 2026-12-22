@@ -77,8 +77,8 @@ def check():
     assert "Projekt" in tiles and home.system.get_visible() and home.system_title.get_visible(), tiles
     assert "Projekt" not in [row[0] for row in home.store]
     assert all(row[2] is not None and row[2].get_width() == icons.TILE_W for row in home.tiles)
-    # The cards are Home's way into Dokument and Bilder: the side panel does not list them twice.
-    assert not home.links[HOME / "Dokument"].get_visible() and home.links[HOME].get_visible()
+    # The side panel stays the same in Home (mockup): Hem and the system folders beside the cards.
+    assert home.links[HOME / "Dokument"].get_visible() and home.links[HOME].get_visible()
     assert folder_picture is not file_picture
     entries = {row[0]: (row[1], row[2]) for row in home.listing}
     assert entries["Projekt"] == (500, "Mapp")
@@ -289,6 +289,12 @@ def check():
     win.resize(876,573)
     wait(lambda: settings.sidebar.get_mapped() and not settings.quick.get_visible(), "full settings")
     print("PASS compact categories, saved theme toggle and narrow file search")
+    # Hem tops every side panel: from Inställningar one click goes back to the files, in Hem.
+    win.home()
+    wait(lambda: win.current().kind == "files" and win.current().history.path == HOME, "Hem from settings")
+    win.settings()
+    assert win.current() == settings
+    print("PASS Hem in the settings side panel")
     settings.select("Skrivbord")
     def look():
         controls = [w for row in settings.content.get_children() if isinstance(row, Gtk.Box)
@@ -318,6 +324,7 @@ def check():
     shown = {row.entry.name: row.entry.category for row in apps.visible_rows()}
     assert shown["Anteckningar"] == "office" and shown["Terminal"] == "code", shown
     assert apps.links["games"].get_visible() and apps.numbers["store"].get_text() != "0"
+    assert apps.home.get_accessible().get_name() == "Hem"
     apps.pick("store")
     assert apps.visible_rows() and all(not row.entry.installed for row in apps.visible_rows())
     apps.pick("all")

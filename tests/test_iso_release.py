@@ -28,10 +28,12 @@ case "$1 $2" in
   'release create')
     test "$3" = iso-18
     mkdir "$STORE"
-    cp "${@: -6}" "$STORE/" ;;
+    for arg in "$@"; do if test -f "$arg" && [[ $arg != */notes ]]; then cp "$arg" "$STORE/"; fi; done ;;
   'release download')
     test "$3" = iso-18
-    cp "$STORE"/* "$7/" ;;
+    dir=""; prev=""
+    for arg in "$@"; do if [[ $prev == --dir ]]; then dir=$arg; fi; prev=$arg; done
+    cp "$STORE"/* "$dir/" ;;
   *) exit 2 ;;
 esac
 """)
@@ -46,19 +48,41 @@ esac
         (d/"build.txt").write_text("git=" + self.env["GITHUB_SHA"] + "\n")
         (d/"packages.status").write_text("test")
         (d/"licenses.md").write_text("# Licenser")
+
+    def publish(self, limit=None):
+        if limit:
+            self.env["KLART_ASSET_LIMIT"] = str(limit)
         self.script("publish-iso").check_returncode()
+        return sorted(p.name for p in (self.root/"release").iterdir())
 
     def script(self, name, *args):
         # Captured: a deliberate checksum failure must not look like a real one in the CI log.
         return subprocess.run(["bash", ROOT/"scripts"/name, *args], cwd=self.root, env=self.env, capture_output=True)
 
+    def test_one_file_when_it_fits(self):
+        self.assertIn(ISO, self.publish())
+        self.assertNotIn(ISO + ".001", sorted(p.name for p in (self.root/"release").iterdir()))
+        notes = (self.root/"summary").read_text()
+        self.assertNotIn(".001", notes)
+        self.script("fetch-iso", "100", "18", "new").check_returncode()
+        self.assertEqual((self.root/"new"/ISO).read_bytes(), self.data)
+
+    def test_two_parts_when_it_is_too_big(self):
+        names = self.publish(limit=len(self.data) - 1)
+        self.assertIn(ISO + ".001", names)
+        self.assertIn(ISO + ".002", names)
+        self.assertNotIn(ISO, names)
+        self.assertIn(f"cat {ISO}.001 {ISO}.002 > {ISO}", (self.root/"summary").read_text())
+
     def test_roundtrip(self):
+        self.publish(limit=len(self.data) - 1)
         self.script("fetch-iso", "100", "18", "new").check_returncode()
         self.assertEqual((self.root/"new"/ISO).read_bytes(), self.data)
         self.assertNotEqual(self.script("fetch-iso", "100", "18", "new").returncode, 0)
         self.assertNotEqual(self.script("fetch-iso", "100", "19", "other").returncode, 0)
 
     def test_reject_corruption_and_wrong_revision(self):
+        self.publish(limit=len(self.data) - 1)
         (self.root/"release"/(ISO+".002")).write_bytes(b"broken")
         self.assertNotEqual(self.script("fetch-iso", "100", "18", "bad").returncode, 0)
         self.env["GITHUB_SHA"] = "b"*40

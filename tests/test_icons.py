@@ -86,27 +86,40 @@ class Mockup(unittest.TestCase):
         self.assertIsNone(icons.role_of(home / "Hämtade filer", special, home))
         self.assertIsNone(icons.role_of(home / "Skrivbord", special, home))
 
-    def test_cards_are_soft_and_alike_with_one_faint_symbol(self):
-        # Refined mockup: one quiet card and a plain folder for every role, the name on the card.
+    def test_cards_have_a_discreet_colour_and_symbol_each(self):
+        # The first mockup: Dokument blue, Bilder warm, Musik green and so on, square and soft.
         for dark in (False, True):
             cards = {role: icons.tile_svg(role, dark, "Namn") for role in icons.ROLES}
-            for card in cards.values():
-                ET.fromstring(card)
-                self.assertIn(f'fill="{icons.CARD[dark]}"', card)
-                self.assertIn(f'fill="{icons.FOLDER[dark][0]}"', card)
-                self.assertNotIn(' rx="', card)  # Square, as every KLART surface.
-            # One faint symbol each, so the folders differ at a glance; everything else is alike.
-            self.assertEqual(len(set(cards.values())), len(icons.ROLES))
             for role, card in cards.items():
+                ET.fromstring(card)
+                fill, front, _symbol = icons.CARDS[role][dark]
+                self.assertIn(f'fill="{fill}"', card)
+                self.assertIn(f'fill="{front}"', card)
                 self.assertIn(icons.GLYPHS[icons.ROLE_GLYPH[role]], card)
+                self.assertNotIn(' rx="', card)  # Square, as every KLART surface.
+            self.assertEqual(len({icons.CARDS[r][dark][0] for r in icons.ROLES}), len(icons.ROLES))
         with self.assertRaises(KeyError):
             icons.tile_svg("downloads", False)
 
-    def test_cards_stay_almost_grey(self):
+    def test_colours_stay_discreet_and_names_readable(self):
         from palette import _rgb
-        for color in (*icons.CARD, *icons.FOLDER[0], *icons.FOLDER[1]):
-            r, g, b = _rgb(color)
-            self.assertLessEqual(max(r, g, b) - min(r, g, b), 22, color)
+
+        def luminance(color):
+            parts = [v / 255 for v in _rgb(color)]
+            r, g, b = (v / 12.92 if v <= 0.03928 else ((v + 0.055) / 1.055) ** 2.4 for v in parts)
+            return 0.2126 * r + 0.7152 * g + 0.0722 * b
+
+        def contrast(a, b):
+            high, low = sorted((luminance(a), luminance(b)), reverse=True)
+            return (high + 0.05) / (low + 0.05)
+        for role in icons.ROLES:
+            for dark in (False, True):
+                card, front, symbol = icons.CARDS[role][dark]
+                for color in (card, front):
+                    r, g, b = _rgb(color)
+                    self.assertLessEqual(max(r, g, b) - min(r, g, b), 52, (role, color))
+                self.assertGreaterEqual(contrast(icons.colors(dark)["ink"], card), 7, (role, dark))
+                self.assertGreaterEqual(contrast(symbol, front), 2.2, (role, dark))
 
     def test_photos_fill_a_portrait_card_cropped_from_the_middle(self):
         w, h = icons.PREVIEW_W, icons.PREVIEW_H

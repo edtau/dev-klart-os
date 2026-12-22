@@ -95,6 +95,13 @@ def _ini_set(existing, section, key, value, only_if=None):
     return "\n".join(out) + "\n"
 
 
+def pitivi(existing, dark):
+    """Pitivi (on the ISO) asks GTK for its dark variant by its own setting, which starts on:
+    light or dark with KLART instead."""
+    return _ini_set(existing, "user-interface", "use-dark-theme", "True" if dark else "False",
+                    only_if=("True", "False"))
+
+
 def keepassxc(existing=""):
     """KeePassXC's own themes ignore the desktop; "classic" uses the platform style, which is
     KLART's through Qt's GTK platform theme. Only set while the person has not chosen."""
@@ -340,6 +347,8 @@ def files(prefs, tint, config, data, which, blender_versions=()):
         out.append((config / "GIMP/3.0/gimprc", lambda old: gimprc(old, dark)))
     if which("inkscape"):
         out.append((config / "inkscape/preferences.xml", lambda old: inkscape(old, dark)))
+    if which("pitivi"):
+        out.append((config / "pitivi/pitivi.conf", lambda old: pitivi(old, dark)))
     if which("godot"):
         version = catalog.GODOT.version
         out.append((config / "godot" / f"editor_settings-{version}.tres", lambda old: godot(old, dark, tint)))

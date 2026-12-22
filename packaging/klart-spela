@@ -1,5 +1,7 @@
 #!/usr/bin/python3
 """Start a retro game file with the emulator that KLART OS picks for it."""
+import os
+from pathlib import Path
 import subprocess
 import sys
 
@@ -7,12 +9,26 @@ sys.path.insert(0, "/usr/share/klart")
 import retro  # noqa: E402
 
 
+def look():
+    """KLART's colours and type for the message, as in search. Plain fuzzel if they are missing."""
+    try:
+        import palette
+        from model import Preferences
+        config = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config")
+        values = Preferences(config / "klart/preferences.json").values
+        return palette.fuzzel_args(values["dark"], "Spel   ")
+    except (ImportError, OSError, KeyError, ValueError):
+        return ["--prompt", "Spel   "]
+
+
 def tell(text):
     print(text, file=sys.stderr)
     if sys.stdin is None or not sys.stdin.isatty():
+        lines, size = retro.message_lines(text)
         try:
-            subprocess.run(["fuzzel", "--dmenu", "--prompt", "Spel: ", "--lines", "1"],
-                           input=text, text=True, timeout=120, check=False)
+            # Size last: fuzzel takes the last --lines and --width it is given.
+            subprocess.run(["fuzzel", "--dmenu", *look(), *size],
+                           input="\n".join(lines) + "\n", text=True, timeout=120, check=False)
         except (OSError, subprocess.TimeoutExpired):
             pass
 

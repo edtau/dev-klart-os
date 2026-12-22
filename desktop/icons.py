@@ -121,12 +121,18 @@ def render_svg(text, size):
         return None
 
 
-# Utforskaren's Home: the folders everyone has, as quiet square cards (refined mockups):
-# a light, almost neutral card, a plain folder in a quiet blue-grey and the name inside the card.
-# Downloads and Desktop are ordinary folders there, among the user's own.
+# Utforskaren's Home: the folders everyone has, as square cards in a discreet colour each (the
+# first KLART LUFT mockup), so the eye finds Dokument or Bilder before reading. Light is soft, dark
+# almost monochrome. Downloads and Desktop are ordinary folders there, among the user's own.
 ROLES = ("documents", "pictures", "music", "videos", "projects", "games")
-CARD = ("#f3f5f7", "#2a2f34")  # The card: (light, dark). The same for every role.
-FOLDER = (("#cfd8e2", "#bac4cf"), ("#454e58", "#3a424b"))  # (front, back) for light and dark.
+CARDS = {  # (card, folder, symbol) for (light, dark).
+    "documents": (("#e3ebf4", "#b3c8e1", "#56769c"), ("#2c343b", "#3c4650", "#9fb2c6")),
+    "pictures": (("#f2e9de", "#dcc6a8", "#8e7151"), ("#353230", "#4a443f", "#c2b19c")),
+    "music": (("#e5ede2", "#bccdb5", "#59744f"), ("#2e3530", "#3e4a40", "#a8baa2")),
+    "videos": (("#e4e6eb", "#bfc4cd", "#59616e"), ("#2f3238", "#40444c", "#aeb4c0")),
+    "projects": (("#ebebe8", "#cfcfcb", "#6f6f68"), ("#33332f", "#46463f", "#b5b5ad")),
+    "games": (("#e8e6ec", "#cbc6d3", "#665f73"), ("#322f37", "#443f4b", "#b3abbf")),
+}
 TILE_W, TILE_H = 108, 104  # A system folder's card, the name inside it at the bottom.
 
 
@@ -135,22 +141,19 @@ ROLE_GLYPH = {"documents": "doc", "pictures": "picture", "music": "note", "video
 
 
 def tile_svg(role, dark, title=""):
-    """A card for a folder everyone has: soft and quiet, a plain folder with one small, faint
-    symbol on it, the name below it on the card. The card is the same for every role; the symbol
-    lets the eye find a folder before reading its name."""
-    if role not in ROLES:
-        raise KeyError(role)
+    """A card for a folder everyone has: a square card in the role's discreet colour, a folder a
+    shade deeper with the role's thin symbol on it, and the name on the card."""
     c = colors(dark)
-    front, back = FOLDER[1 if dark else 0]
-    mark_line = LINE.format(line=mix(front, c["ink"], 0.4))
+    card, front, symbol = CARDS[role][1 if dark else 0]
+    back = mix(front, c["ink"], 0.08)  # The back and tab sit a shade deeper than the front.
     name = html.escape(title if len(title) <= 14 else title[:13].rstrip() + "…")
     return (f'<svg xmlns="http://www.w3.org/2000/svg" width="{TILE_W}" height="{TILE_H}" '
             f'viewBox="0 0 {TILE_W} {TILE_H}">'
-            f'<rect x="0.5" y="0.5" width="{TILE_W - 1}" height="{TILE_H - 1}" fill="{CARD[1 if dark else 0]}" '
+            f'<rect x="0.5" y="0.5" width="{TILE_W - 1}" height="{TILE_H - 1}" fill="{card}" '
             f'stroke="{c["muted"]}" stroke-opacity="0.12"/>'
             f'<path d="M34 24h14l3 3h23v6H34z" fill="{back}"/>'
             f'<rect x="34" y="31" width="40" height="30" fill="{front}"/>'
-            f'<g transform="translate(45 37) scale(0.75)" {mark_line}>{GLYPHS[ROLE_GLYPH[role]]}</g>'
+            f'<g transform="translate(45 37) scale(0.75)" {LINE.format(line=symbol)}>{GLYPHS[ROLE_GLYPH[role]]}</g>'
             f'<text x="{TILE_W / 2}" y="{TILE_H - 20}" text-anchor="middle" font-family="Inter, sans-serif" '
             f'font-size="12.5" fill="{c["ink"]}">{name}</text></svg>')
 

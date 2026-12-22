@@ -15,10 +15,14 @@ mkdir "$out"
 if (( number < 18 )); then
   gh run download "$run" -R "$repo" --name "klart-os-trixie-amd64-$number" --dir "$out"
 else
+  # One file when the ISO fits under GitHub's 2 GiB, otherwise two parts that are joined here.
   gh release download "iso-$number" -R "$repo" --dir "$out" \
-    -p "$iso.001" -p "$iso.002" -p SHA256SUMS -p build.txt -p packages.status
-  cat "$out/$iso.001" "$out/$iso.002" > "$out/$iso"
-  rm -- "$out/$iso.001" "$out/$iso.002"
+    -p "$iso" -p "$iso.00[12]" -p SHA256SUMS -p build.txt -p packages.status
+  if test -e "$out/$iso.001"; then
+    test ! -e "$out/$iso"
+    cat "$out/$iso.001" "$out/$iso.002" > "$out/$iso"
+    rm -- "$out/$iso.001" "$out/$iso.002"
+  fi
 fi
 cd "$out"
 test "$(grep '^git=' build.txt)" = "git=$sha"

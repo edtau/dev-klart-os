@@ -45,6 +45,9 @@ class Programs(Gtk.Box):
         self.sidebar = add(body, scroll(side))
         self.sidebar.set_min_content_width(168)
         self.links, self.numbers = {}, {}
+        # Hem first, as in every side panel of Utforskaren: one click back to the files.
+        self.home = add(side, button("Hem", win.home, side=True, icon="home"))
+        add(side, Gtk.Separator())
         for key, title in ((ALL, "Alla program"), *((k, catalog.title(k, lang.current())) for k in catalog.KEYS),
                            (STORE, "Hämta fler")):
             if key == STORE:

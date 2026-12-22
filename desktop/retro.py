@@ -7,6 +7,7 @@ module says where when it is missing.
 import os
 from pathlib import Path
 import shutil
+import textwrap
 
 GAMES = "/usr/games"  # Debian installs some emulators here, and not every PATH has it
 
@@ -122,6 +123,13 @@ def command(path, home=Path.home(), which=None, shared=Path("/usr/share/vice")):
                       "(Nordamerika) eller scph5502.bin (Europa), samma region som skivan. Lägg den i "
                       "~/.mednafen/firmware. Den tillhör Sony, så KLART får inte följa med den.")
     return system.command(path.resolve())
+
+
+def message_lines(text, width=52):
+    """A message for fuzzel, which shows one row per line and cuts what does not fit: wrapped
+    into rows of at most width characters, with the size options that show all of them."""
+    lines = textwrap.wrap(" ".join(text.split()), width, break_on_hyphens=False) or [""]
+    return lines, ["--lines", str(len(lines)), "--width", str(width + 4)]
 
 
 def main(argv, run=os.execvp, tell=print, show=print):
