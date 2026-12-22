@@ -117,8 +117,8 @@ class Folder(Gtk.Box):
         self.tiles = Gtk.ListStore(str, str, GdkPixbuf.Pixbuf)  # Title, filename, tile.
         # Cards with the name inside (KLART LUFT mockup): the picture carries the title.
         system = self.system = Gtk.IconView(model=self.tiles, pixbuf_column=2, item_width=icons.TILE_W,
-                                            item_padding=4, row_spacing=10, column_spacing=10,
-                                            margin_start=14, margin_end=14, tooltip_column=0)
+                                            item_padding=4, row_spacing=14, column_spacing=16,
+                                            margin_start=20, margin_end=20, tooltip_column=0)
         system.get_style_context().add_class("files")
         system.get_style_context().add_class("tiles")
         system.set_selection_mode(Gtk.SelectionMode.SINGLE)

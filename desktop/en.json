@@ -399,5 +399,7 @@
  "KLART kan inte läsa {name} som text.": "KLART cannot read {name} as text.",
  "{name} kunde inte läsas.": "{name} could not be read.",
  "{name} innehåller ingen text.": "{name} contains no text.",
- "(Bara början av dokumentet kom med.)": "(Only the beginning of the document was included.)"
+ "(Bara början av dokumentet kom med.)": "(Only the beginning of the document was included.)",
+ "Hur kan jag stötta dig idag?": "How can I help you today?",
+ "Jag kan svara på frågor, ge perspektiv eller hjälpa dig framåt.": "I can answer questions, offer perspective or help you move forward."
 }

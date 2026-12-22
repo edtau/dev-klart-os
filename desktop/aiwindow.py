@@ -141,6 +141,12 @@ class Window(Gtk.ApplicationWindow):
         inner.set_halign(Gtk.Align.CENTER)
         inner.set_valign(Gtk.Align.CENTER)
         inner.set_size_request(600, -1)
+        # One calm question first (KLART LUFT, next level), then the three ways to answer it.
+        question = add(inner, label("Hur kan jag stötta dig idag?", "ai-question"))
+        question.set_halign(Gtk.Align.CENTER)
+        helps = add(inner, label("Jag kan svara på frågor, ge perspektiv eller hjälpa dig framåt.", "ai-subline"))
+        helps.set_halign(Gtk.Align.CENTER)
+        helps.set_margin_bottom(18)
         # Three soft cards side by side, one per mode: the name and its key; what each does is the tooltip.
         self.guide_rows = {}
         cards = add(inner, Gtk.Box(spacing=14, homogeneous=True))

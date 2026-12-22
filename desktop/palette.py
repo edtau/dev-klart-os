@@ -6,15 +6,18 @@ the terminal all take their colours from here, so the desktop looks like one thi
 
 # warn and danger are for warnings that must be read and for buttons that erase.
 NAMES = ("paper", "ink", "line", "muted", "panel", "tabs", "sel", "accent", "dim", "mark", "warn", "danger")
+# accent (light): one muted, cool lake blue (KLART LUFT, next level: #5a7a8a, a shade deeper so text
+# in it keeps WCAG AA on frosted glass over any backdrop). Dark keeps a light lake blue,
+# so text in the accent stays readable on the dark surfaces.
 LIGHT = dict(zip(NAMES, ("#ffffff", "#202a30", "#dce1e3", "#52616b", "#f6f8f8",
-                         "#edf0f1", "#dfeaed", "#274e5b", "#56656d", "#376472", "#d08770", "#b0503a")))
+                         "#edf0f1", "#dfeaed", "#4e6b7a", "#56656d", "#376472", "#d08770", "#b0503a")))
 DARK = dict(zip(NAMES, ("#1c2226", "#ecf0f1", "#384349", "#b3c0c6", "#222b30",
                         "#182025", "#344a52", "#b9dbe4", "#a6b3b8", "#97c5d1", "#d08770", "#c0614a")))
 # Frosted glass: how opaque each layer is. Wayfire blurs only what lies behind the window's own
 # area. Text sits on at least the window layer, which is opaque enough for WCAG AA (4.5:1) even
 # over a black or white backdrop; tests/test_palette.py checks it.
-GLASS = {False: {"window": 0.88, "panel": 0.55, "reading": 0.96, "control": 0.92, "title": 0.90},
-         True: {"window": 0.86, "panel": 0.55, "reading": 0.96, "control": 0.92, "title": 0.90}}
+GLASS = {False: {"window": 0.91, "panel": 0.55, "reading": 0.97, "control": 0.92, "title": 0.90},
+         True: {"window": 0.87, "panel": 0.55, "reading": 0.97, "control": 0.92, "title": 0.90}}
 NAV = "#304e58"  # Title bars and the sidebar marker, the same in light and dark.
 FRAME = "#87959c"  # Window and menu borders against white.
 FLAT = "#29485b"  # The plain background when no picture is wanted.

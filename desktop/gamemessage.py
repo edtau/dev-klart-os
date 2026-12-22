@@ -49,9 +49,13 @@ class GameMessage(Gtk.Window):
         page.set_border_width(28)
         self.add(page)
         add(page, wrapped(err.title or T("Spelet kunde inte starta"), "message-title"))
-        if err.text:
+        # KLART LUFT, next level: one sentence and one action. When KLART can install what is
+        # missing, the heading and Installera are enough; otherwise the explanation and the
+        # command or folder say what to do.
+        can_install = installable(err.package)
+        if err.text and not can_install:
             add(page, wrapped(err.text))
-        if err.code:
+        if err.code and not can_install:
             add(page, self.code_row(err))
         self.progress = add(page, Gtk.ProgressBar())
         self.progress.set_no_show_all(True)
@@ -60,13 +64,15 @@ class GameMessage(Gtk.Window):
         buttons = add(page, box(space=8))
         add(buttons, box(), True)
         self.close_button = add(buttons, self.make_button(T("Stäng"), self.destroy))
+        self.close_button.set_no_show_all(can_install)  # Esc and the title bar close it then.
         self.install_button = None
-        if installable(err.package):
+        if can_install:
             self.install_button = add(buttons, self.make_button(T("Installera"), self.install, "primary"))
             self.install_button.set_can_default(True)
             self.install_button.grab_default()
         self.show_all()
         (self.install_button or self.close_button).grab_focus()
+        self.code_hint = getattr(self, "code_hint", None)
 
     def make_button(self, title, action, cls=None):
         b = Gtk.Button(label=title)

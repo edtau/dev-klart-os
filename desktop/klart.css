@@ -32,7 +32,7 @@ notebook tab button { min-width: 12px; min-height: 14px; padding: 2px; }
 .side { border-right: 1px solid @line; padding: 9px 0; }
 /* Side panels: quiet rows. The current one is filled and carries a thin mark on its left edge,
    the same in Utforskaren, Inställningar and Program, so a filter in use is plain to see. */
-.side button { padding: 7px 12px; margin: 1px 8px; }
+.side button { padding: 8px 14px; margin: 2px 10px; }
 .side button.current { background: @sel; border-color: transparent; box-shadow: inset 3px 0 @mark; }
 .accent { color: @accent; }
 .status { padding: 5px 12px; border-top: 1px solid @line; }
@@ -83,12 +83,12 @@ iconview.files:hover { background-color: transparent; }
 iconview.files:selected { background-color: @sel; color: @ink; }
 /* Home's two groups: a quiet heading, generous space, no boxes around them. */
 .grid-page { background: @paper; }
-.grid-page label.group { color: @muted; font-size: 12px; margin: 16px 18px 4px; }
+.grid-page label.group { color: @muted; font-size: 12px; margin: 22px 26px 8px; }
 /* More air above the own folders, so Hämtade filer and the rest sit quietly under the cards. */
-.grid-page separator.groupline + label.group { margin-top: 22px; }
+.grid-page separator.groupline + label.group { margin-top: 28px; }
 iconview.tiles { font-size: 12px; }
 iconview.tiles:selected { background-color: alpha(@accent, 0.22); }
-separator.groupline { margin: 20px 18px 0; background: alpha(@line, 0.7); min-height: 1px; }
+separator.groupline { margin: 24px 26px 0; background: alpha(@line, 0.6); min-height: 1px; }
 /* Title bars that GTK draws itself (under Wayfire): part of the window, title centred,
    monochrome buttons on the right, square corners, a soft shadow. Never coloured circles. */
 headerbar, .titlebar { background: @tabs; border: 0; border-bottom: 1px solid @line; box-shadow: none;
@@ -114,6 +114,8 @@ headerbar:backdrop { border-bottom-color: alpha(@line, 0.6); }
 .ai-head .modes button:checked { color: @ink; border-bottom-color: @ink; font-weight: 600; }
 .ai-head .modes button:hover { color: @ink; }
 .guide-name { font-weight: 500; font-size: 19px; color: @ink; }
+label.ai-question { font-size: 26px; font-weight: 500; color: @ink; }
+label.ai-subline { font-size: 14px; color: @muted; }
 button.guide-row { padding: 22px 24px; border: 1px solid alpha(@line, 0.8); background: @paper;
     margin: 4px 0; }
 button.guide-row:hover { background: alpha(@sel, 0.6); }
@@ -135,7 +137,7 @@ list.programs button { padding: 4px 12px; }
 .crumbs button:hover { color: @ink; background: none; }
 .crumbs button.current { color: @ink; }
 label.crumb-sep { color: @dim; margin: 0 2px; }
-label.side-title { color: @muted; font-size: 15px; padding: 6px 20px 14px 20px; }
+label.side-title { color: @muted; font-size: 15px; padding: 8px 24px 16px 24px; }
 
 /* Messages (klart-spela): a heading, the explanation wrapped, the command or folder in a quiet row
    of its own that copies or opens with a click, one clear button for what to do. */

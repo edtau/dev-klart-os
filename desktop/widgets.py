@@ -328,10 +328,21 @@ def place_titles():
 
 
 def places():
+    """The side panel's places, as in the next-level mockup: Hem, Dokument, Bilder, Projekt, Spel,
+    Hämtade filer, then Musik and Video when they exist."""
     yield T("Hem"), HOME
-    for name, key in (("Dokument", "DOCUMENTS"), ("Bilder", "PICTURES"),
-                      ("Hämtade filer", "DOWNLOAD"), ("Musik", "MUSIC"), ("Video", "VIDEOS")):
+
+    def special(key):
         path = GLib.get_user_special_dir(getattr(GLib.UserDirectory, "DIRECTORY_" + key))
-        if path and Path(path) != HOME and Path(path).is_dir():
-            yield T(name), Path(path)
+        return Path(path) if path and Path(path) != HOME and Path(path).is_dir() else None
+    for name, key in (("Dokument", "DOCUMENTS"), ("Bilder", "PICTURES")):
+        if special(key):
+            yield T(name), special(key)
+    for name, folders in (("Projekt", ("Projekt", "Projects")), ("Spel", ("Spel", "Games"))):
+        found = next((HOME / f for f in folders if (HOME / f).is_dir()), None)
+        if found:
+            yield T(name), found
+    for name, key in (("Hämtade filer", "DOWNLOAD"), ("Musik", "MUSIC"), ("Video", "VIDEOS")):
+        if special(key):
+            yield T(name), special(key)
 

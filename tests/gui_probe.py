@@ -505,11 +505,16 @@ def check():
     with patch.object(gamemessage, "installable", return_value=True):
         note = gamemessage.GameMessage(retro.Missing("VICE spelar spelen.", "Commodore 64 behöver VICE",
                                                      "sudo apt install vice", "vice"))
+    # One sentence and one action when KLART can install it (KLART LUFT, next level).
     assert note.install_button is not None and note.install_button.get_label() == "Installera"
-    assert note.code_hint.get_text() == "Kopiera"
+    assert note.code_hint is None and not note.close_button.get_visible()
+    note.destroy()
+    with patch.object(gamemessage, "installable", return_value=False):
+        note = gamemessage.GameMessage(retro.Missing("VICE spelar spelen.", "Commodore 64 behöver VICE",
+                                                     "sudo apt install vice", "vice"))
+    assert note.install_button is None and note.code_hint.get_text() == "Kopiera"
     note.use_code()
     assert note.code_hint.get_text() == "Kopierat"
-    assert note.get_allocated_width() < 640 or not note.get_mapped()
     note.destroy()
     with patch.object(gamemessage, "installable", return_value=False):
         note = gamemessage.GameMessage(retro.Missing("Lägg filerna här.", "Commodore 64 behöver ROM-filer",

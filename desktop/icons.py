@@ -121,17 +121,17 @@ def render_svg(text, size):
         return None
 
 
-# Utforskaren's Home: the folders everyone has, as square cards in a discreet colour each (the
-# first KLART LUFT mockup), so the eye finds Dokument or Bilder before reading. Light is soft, dark
-# almost monochrome. Downloads and Desktop are ordinary folders there, among the user's own.
+# Utforskaren's Home: the folders everyone has, as square, almost colourless surfaces that melt
+# into the page (KLART LUFT, next level), each folder in a discreet colour of its own (the first
+# mockup), so the eye finds Dokument or Bilder before reading. Dark is almost monochrome. Downloads and Desktop are ordinary folders there, among the user's own.
 ROLES = ("documents", "pictures", "music", "videos", "projects", "games")
 CARDS = {  # (card, folder, symbol) for (light, dark).
-    "documents": (("#e3ebf4", "#b3c8e1", "#56769c"), ("#2c343b", "#3c4650", "#9fb2c6")),
-    "pictures": (("#f2e9de", "#dcc6a8", "#8e7151"), ("#353230", "#4a443f", "#c2b19c")),
-    "music": (("#e5ede2", "#bccdb5", "#59744f"), ("#2e3530", "#3e4a40", "#a8baa2")),
-    "videos": (("#e4e6eb", "#bfc4cd", "#59616e"), ("#2f3238", "#40444c", "#aeb4c0")),
-    "projects": (("#ebebe8", "#cfcfcb", "#6f6f68"), ("#33332f", "#46463f", "#b5b5ad")),
-    "games": (("#e8e6ec", "#cbc6d3", "#665f73"), ("#322f37", "#443f4b", "#b3abbf")),
+    "documents": (("#f2f6fa", "#b3c8e1", "#56769c"), ("#252c32", "#3c4650", "#9fb2c6")),
+    "pictures": (("#f9f5f0", "#dcc6a8", "#8e7151"), ("#2a2b2c", "#4a443f", "#c2b19c")),
+    "music": (("#f3f7f2", "#bccdb5", "#59744f"), ("#262c2c", "#3e4a40", "#a8baa2")),
+    "videos": (("#f3f4f6", "#bfc4cd", "#59616e"), ("#262b30", "#40444c", "#aeb4c0")),
+    "projects": (("#f6f6f5", "#cfcfcb", "#6f6f68"), ("#292b2b", "#46463f", "#b5b5ad")),
+    "games": (("#f5f4f6", "#cbc6d3", "#665f73"), ("#28292f", "#443f4b", "#b3abbf")),
 }
 TILE_W, TILE_H = 108, 104  # A system folder's card, the name inside it at the bottom.
 
