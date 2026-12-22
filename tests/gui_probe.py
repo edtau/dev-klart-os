@@ -289,6 +289,12 @@ def check():
     win.resize(876,573)
     wait(lambda: settings.sidebar.get_mapped() and not settings.quick.get_visible(), "full settings")
     print("PASS compact categories, saved theme toggle and narrow file search")
+    # Hem tops every side panel: from Inställningar one click goes back to the files, in Hem.
+    win.home()
+    wait(lambda: win.current().kind == "files" and win.current().history.path == HOME, "Hem from settings")
+    win.settings()
+    assert win.current() == settings
+    print("PASS Hem in the settings side panel")
     settings.select("Skrivbord")
     def look():
         controls = [w for row in settings.content.get_children() if isinstance(row, Gtk.Box)
@@ -318,6 +324,7 @@ def check():
     shown = {row.entry.name: row.entry.category for row in apps.visible_rows()}
     assert shown["Anteckningar"] == "office" and shown["Terminal"] == "code", shown
     assert apps.links["games"].get_visible() and apps.numbers["store"].get_text() != "0"
+    assert apps.home.get_accessible().get_name() == "Hem"
     apps.pick("store")
     assert apps.visible_rows() and all(not row.entry.installed for row in apps.visible_rows())
     apps.pick("all")

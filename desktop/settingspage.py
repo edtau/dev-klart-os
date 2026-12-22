@@ -19,14 +19,14 @@ class Settings(Gtk.Box):
         super().__init__(orientation=Gtk.Orientation.VERTICAL)
         self.win = win
         self.quick = add(self, box(space=6, cls="bar"))
-        add(self.quick, button("Till filer", win.files))
+        add(self.quick, button("Hem", win.home))
         self.sections = add(self.quick, Gtk.ComboBoxText(), True)
         self.sections.get_accessible().set_name(T("Inställningskategori"))
         body = add(self, box(), True)
         side = box(True, cls="side")
         sidebar = self.sidebar = add(body, scroll(side))
         sidebar.set_min_content_width(152)
-        add(side, button("Till filer", win.files, side=True))
+        add(side, button("Hem", win.home, side=True, icon="home"))
         add(side, Gtk.Separator())
         self.links = {}
         for title in ("Skrivbord", "Fönster", "Filer", "Program", "AI", "Bildskärm", "Ljud", "Nätverk", "System"):

@@ -22,6 +22,7 @@ class TrashPage(Gtk.Box):
         self.connect("destroy", self.dispose_page)
         self.connect("map", lambda *_: GLib.idle_add(self.focus))
         bar = add(self, box(space=6, cls="bar"))
+        add(bar, button("Hem", win.home))
         self.restore_button = add(bar, button("Återställ", self.restore))
         self.delete_button = add(bar, button("Radera för alltid", self.delete))
         add(bar, box(), True)
