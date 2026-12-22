@@ -1,11 +1,9 @@
 name: ISO-prov
 # Build the ISO from any branch without publishing it: its size, whether it fits in one GitHub
-# file, and what apt left out. For changes to the package set before they reach main.
+# file, and what apt left out. For changes to the package set before they reach main. Run by hand
+# (Actions → ISO-prov → Run workflow → the branch).
 on:
   workflow_dispatch:
-  push:
-    branches: [slank]
-    paths: ['live/config/**', 'scripts/build', 'scripts/check-iso']
 permissions:
   contents: read
 jobs:
