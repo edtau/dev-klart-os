@@ -235,7 +235,7 @@ def emu_css(dark, tint=None, glass=False):
     return "\n".join([
         f"window.emu, window.emu .background {{ background-color: {window}; }}",
         "window.emu headerbar { background: transparent; box-shadow: none; border: none; }",
-        "window.emu * { border-radius: 0; }",
+        "window.emu, window.emu.csd, window.emu * { border-radius: 0; }",
         f"window.emu .navigation-sidebar {{ background-color: {panel}; padding: 18px 10px; }}",
         "window.emu .navigation-sidebar > row { padding: 9px 12px; margin: 1px 0; font-size: 14px; }",
         "window.emu .navigation-sidebar .count { opacity: 0; }",
