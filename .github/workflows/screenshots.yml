@@ -3,7 +3,7 @@ name: Skärmbilder
 on:
   workflow_dispatch:
   push:
-    branches: [main, luft2]
+    branches: [main]
     paths: ['desktop/**', 'vendor/emu/emu/ui/**', 'applications/**', 'live/config/includes.chroot/etc/xdg/**',
             'tests/gui_tour.py', 'tests/tour.sh', '.github/workflows/screenshots.yml']
 permissions:
