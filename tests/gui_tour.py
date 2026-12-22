@@ -73,6 +73,20 @@ for number, name in enumerate(settings.links, 20):
         settings.measure()
         settings.health_button.clicked()
         wait(lambda: settings.health_button.get_sensitive() and settings.health.get_children(), "health check", 30)
+        shot(f"{number}-installningar-{slug(name)}")
+        # The CI machine is healthy; an old laptop with a full disk shows what the suggestions look like.
+        import health
+        import healthsettings
+        old = dict(klart="0.5.0~alpha16", os="Debian GNU/Linux 13 (trixie)", kernel="6.12", cpu="Intel Core i5-3320M",
+                   cores=4, avx2=True, gpus=["Intel"], ram_gb=3.8, available_gb=0.3, swap_gb=2.0, swap_used_gb=1.4,
+                   home_free_gb=3.2, home_total_gb=120.0, desktop="wayfire", glass=True, index_files=True,
+                   boot_s=74.0, slowest=["31.2s NetworkManager-wait-online.service", "9.4s apt-daily.service"],
+                   temp_c=88, battery_pct=52, models_gb=3.1, ai_fits=("qwen3.5:0.8b", "qwen2.5-coder:0.5b"),
+                   top_memory=["firefox 912 MiB", "ollama 640 MiB"], failed=["cups.service"], trash_mb=1400,
+                   thumbnails_mb=380, reboot_needed=True, updates_days=1, live=False, ai_text="", ai_code="")
+        healthsettings.show(settings, old, health.findings(old))
+        settings.sw.get_vadjustment().set_value(0)
+        name = "System med förslag"
     shot(f"{number}-installningar-{slug(name)}")
 assert app.change(dark=True)
 settings.select("Skrivbord")

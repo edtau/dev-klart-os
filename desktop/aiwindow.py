@@ -410,8 +410,10 @@ class Window(Gtk.ApplicationWindow):
         if self.mode != "skriva":
             self.switch("skriva")
         self.set_document(str(path))
-        self.entry.get_buffer().set_text(T("Förklara hälsorapporten kort. Vad ska jag göra först, och vad kan "
-                                           "vänta? Säg vad KLART kan göra med en knapp i Datorns hälsa."))
+        self.entry.get_buffer().set_text(T("Läs hälsorapporten och svara i högst fem korta punkter: vad ska jag "
+                                           "göra först, och vad kan vänta? Utgå från raderna under Förslag. Nämn "
+                                           "bara knappar som står inom [knapp: …]. Hitta inte på knappar, kommandon "
+                                           "eller program. Står det Inget att anmärka, säg att allt ser bra ut."))
         self.send_when_ready = True
         if self.ready and self.has.get(self.model()):
             self.send_when_ready = False

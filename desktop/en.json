@@ -486,7 +486,7 @@
  "Om datorn": "About the computer",
  "{major}.{minor} · Alfa {n}": "{major}.{minor} · Alpha {n}",
  "Nu {now} MiB   ·   Som mest {peak} MiB": "Now {now} MiB   ·   At most {peak} MiB",
- "Förklara hälsorapporten kort. Vad ska jag göra först, och vad kan vänta? Säg vad KLART kan göra med en knapp i Datorns hälsa.": "Explain the health report briefly. What should I do first, and what can wait? Say what KLART can do with a button in Computer health.",
+ "Läs hälsorapporten och svara i högst fem korta punkter: vad ska jag göra först, och vad kan vänta? Utgå från raderna under Förslag. Nämn bara knappar som står inom [knapp: …]. Hitta inte på knappar, kommandon eller program. Står det Inget att anmärka, säg att allt ser bra ut.": "Read the health report and answer in at most five short points: what should I do first, and what can wait? Start from the lines under Suggestions. Only name buttons written inside [button: …]. Do not invent buttons, commands or programs. If it says Nothing to remark on, say that everything looks fine.",
  "{done} av {n} raderade.": "{done} of {n} deleted.",
  "{done} av {n} flyttade.": "{done} of {n} moved."
 }
