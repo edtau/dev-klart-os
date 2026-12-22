@@ -147,7 +147,15 @@ STORE = (
     Offer("disks", "Diskar", "system", "Se och formatera diskar och USB-minnen.",
           "View and format disks and USB sticks.", "gnome-disks", ("gnome-disk-utility",)),
 )
-BY_KEY = {offer.key: offer for offer in STORE}
+# The emulators klart-spela needs. They come with KLART, so they are not listed in the store, but
+# when one has been removed the game's message installs it again through the same helper.
+EMULATORS = tuple(Offer(package, name, "games", f"Spelar {system}-spel.", f"Plays {system} games.", program,
+                        (package,))
+                  for package, name, system, program in (
+                      ("vice", "VICE", "Commodore 64", "x64sc"), ("fs-uae", "FS-UAE", "Amiga", "fs-uae"),
+                      ("mednafen", "Mednafen", "Nintendo", "mednafen"), ("blastem", "BlastEm", "Mega Drive", "blastem"),
+                      ("stella", "Stella", "Atari 2600", "stella"), ("dosbox-x", "DOSBox-X", "DOS", "dosbox-x")))
+BY_KEY = {offer.key: offer for offer in (*STORE, *EMULATORS)}
 
 
 HELPER = "/usr/sbin/klart-program"

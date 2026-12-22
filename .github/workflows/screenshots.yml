@@ -3,7 +3,7 @@ name: Skärmbilder
 on:
   workflow_dispatch:
   push:
-    branches: [main]
+    branches: [main, luft2]
     paths: ['desktop/**', 'vendor/emu/emu/ui/**', 'applications/**', 'live/config/includes.chroot/etc/xdg/**',
             'tests/gui_tour.py', 'tests/tour.sh', '.github/workflows/screenshots.yml']
 permissions:
@@ -25,7 +25,7 @@ jobs:
             gir1.2-gtklayershell-0.1 gir1.2-libxfce4windowing-0.0 adwaita-icon-theme librsvg2-common \
             fonts-dejavu-core wtype wlrctl grim python3-pil xdg-user-dirs procps webp-pixbuf-loader \
             fonts-inter fonts-jetbrains-mono \
-            fs-uae dosbox-x mednafen mypaint pencil2d pitivi xwayland ca-certificates qt5-gtk-platformtheme qtwayland5 libqt5svg5 systemd > /tmp/apt.log
+            fs-uae dosbox-x mednafen mypaint pencil2d pitivi xwayland ca-certificates pkexec qt5-gtk-platformtheme qtwayland5 libqt5svg5 systemd > /tmp/apt.log
       - name: Install KLART like the package does
         run: |
           mkdir -p /usr/share/klart /tmp/labtest
@@ -33,6 +33,7 @@ jobs:
           ln -s "$PWD/vendor" /usr/share/klart/vendor
           install -m755 live/config/includes.chroot/usr/local/bin/klart /usr/bin/klart
           install -m755 packaging/klart-spela packaging/emu /usr/bin/
+          install -m755 packaging/klart-program /usr/sbin/klart-program  # So the game message offers Installera.
           install -d /usr/share/themes/KLART/gtk-3.0
           install -m644 applications/*.css /usr/share/themes/KLART/gtk-3.0/
           cp live/config/includes.chroot/etc/xdg/labwc/* /tmp/labtest/

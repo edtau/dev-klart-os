@@ -42,7 +42,7 @@ klart search & sleep 1.2; wtype inst; photo 33-sok-installningar 0.8
 wtype -k Escape; sleep 0.5
 klart power & photo 34-strom
 wtype -k Escape; sleep 0.5
-klart-spela "$HOME/Spel/c64/Giana Sisters.d64" < /dev/null & photo 35-c64-utan-rom
+klart-spela "$HOME/Spel/c64/Giana Sisters.d64" < /dev/null & photo 35-c64-utan-rom 2.5
 wtype -k Escape; sleep 0.5
 # Windows keep their own size. Holding Alt shows the switcher with pictures and numbers.
 klart files & sleep 2.5; photo 36-utforskaren

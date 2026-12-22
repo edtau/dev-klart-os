@@ -19,7 +19,7 @@ HOW = {
 
 class Coverage(unittest.TestCase):
     def test_every_store_program_is_accounted_for(self):
-        self.assertEqual(set(HOW), set(catalog.BY_KEY))
+        self.assertEqual(set(HOW), {offer.key for offer in catalog.STORE})
 
     def test_gtk_programs_get_the_klart_theme_when_started_from_klart(self):
         import runpy

@@ -93,8 +93,29 @@ class Commands(TestCase):
             self.run_for("a.gba", which=lambda name, path=None: None if name == "mednafen" else "/usr/bin/" + name)
         with self.assertRaisesRegex(retro.Missing, "finns inte längre"):
             retro.command(self.home / "borta.nes", home=self.home, which=EVERYTHING)
-        with self.assertRaisesRegex(retro.Missing, "känner inte igen"):
+        with self.assertRaisesRegex(retro.Missing, "Inget spel KLART känner igen"):
             self.run_for("brev.odt")
+
+    def test_a_missing_emulator_is_a_heading_a_command_and_a_package(self):
+        with self.assertRaises(retro.Missing) as caught:
+            self.run_for("giana.d64", which=lambda name, path=None: None)
+        err = caught.exception
+        self.assertEqual(err.title, "Commodore 64 behöver VICE")
+        self.assertEqual((err.code, err.package, err.folder), ("sudo apt install vice", "vice", None))
+        self.assertIn("Installera det här", err.text)
+        import catalog
+        self.assertIn(err.package, catalog.BY_KEY)  # The store's helper can install it.
+        for system in retro.SYSTEMS:
+            self.assertIn(system.package, retro.EMULATORS)
+            self.assertIn(system.package, catalog.BY_KEY)
+            self.assertEqual(catalog.BY_KEY[system.package].command, system.program)
+
+    def test_missing_firmware_points_at_its_folder(self):
+        with self.assertRaises(retro.Missing) as caught:
+            self.run_for("giana.d64")
+        self.assertEqual(caught.exception.folder, self.home / ".local/share/vice/C64")
+        self.assertEqual(caught.exception.code, "~/.local/share/vice/C64")
+        self.assertEqual(caught.exception.package, "")
 
     def test_main(self):
         said, started = [], []
@@ -238,7 +259,14 @@ class Message(TestCase):
         self.assertGreater(len(lines), 1)
         self.assertEqual(retro.message_lines(""), ([""], ["--lines", "1", "--width", "56"]))
 
-    def test_the_script_sizes_the_box_last(self):
+    def test_the_script_shows_a_window_and_falls_back_to_a_sized_box(self):
         script = (Path(__file__).resolve().parents[1] / "packaging/klart-spela").read_text()
+        self.assertIn("gamemessage.show(err", script)
         self.assertIn('["fuzzel", "--dmenu", *look(), *size]', script)
+
+    def test_main_hands_the_whole_message_over(self):
+        said = []
+        self.assertEqual(retro.main(["/nowhere/x.d64"], run=lambda *a: None, tell=said.append), 1)
+        self.assertIsInstance(said[0], retro.Missing)
+        self.assertIn("finns inte längre", str(said[0]))
 

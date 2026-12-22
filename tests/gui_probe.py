@@ -486,6 +486,24 @@ def check():
     assert app.change(language="sv")
     wait(lambda: any(w.get_title() and "Utforskaren" in w.get_title() for w in app.get_windows()), "Swedish windows")
     print("PASS English and back, every window rebuilt with its tabs")
+    # klart-spela's message: heading, the command in its own row that copies, and Installera.
+    import gamemessage
+    import retro
+    with patch.object(gamemessage, "installable", return_value=True):
+        note = gamemessage.GameMessage(retro.Missing("VICE spelar spelen.", "Commodore 64 behöver VICE",
+                                                     "sudo apt install vice", "vice"))
+    assert note.install_button is not None and note.install_button.get_label() == "Installera"
+    assert note.code_hint.get_text() == "Kopiera"
+    note.use_code()
+    assert note.code_hint.get_text() == "Kopierat"
+    assert note.get_allocated_width() < 640 or not note.get_mapped()
+    note.destroy()
+    with patch.object(gamemessage, "installable", return_value=False):
+        note = gamemessage.GameMessage(retro.Missing("Lägg filerna här.", "Commodore 64 behöver ROM-filer",
+                                                     "~/.local/share/vice/C64", folder=HOME / "c64roms"))
+    assert note.install_button is None and note.code_hint.get_text() == "Öppna mappen"
+    note.destroy()
+    print("PASS game message with its own command row and Installera")
     for window in list(app.get_windows()):
         window.destroy()
     assert not errors, errors
