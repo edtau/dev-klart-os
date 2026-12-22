@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE policyconfig PUBLIC "-//freedesktop//DTD PolicyKit Policy Configuration 1.0//EN"
+ "http://www.freedesktop.org/standards/PolicyKit/1/policyconfig.dtd">
+<policyconfig>
+  <vendor>KLART OS</vendor>
+  <action id="se.klart.program">
+    <description>Install or remove a program from Program</description>
+    <description xml:lang="sv">Installera eller ta bort ett program från Program</description>
+    <message>Authentication is required to install or remove a program</message>
+    <message xml:lang="sv">Ange ditt lösenord för att installera eller ta bort ett program</message>
+    <defaults>
+      <allow_any>no</allow_any>
+      <allow_inactive>no</allow_inactive>
+      <allow_active>auth_admin_keep</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/sbin/klart-program</annotate>
+  </action>
+</policyconfig>

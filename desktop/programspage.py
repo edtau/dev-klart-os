@@ -4,6 +4,7 @@ KLART LUFT: a quiet side panel with the categories, one search field, and a list
 category has a plain heading. Programs that are not installed sit last in their category with
 an Installera button; the store is the same list, so there is one place to look.
 """
+import os
 import shutil
 
 # widgets first: it selects GTK 3 before gi loads it.
@@ -99,10 +100,22 @@ class Programs(Gtk.Box):
             if entry.text:
                 text = add(words, label(entry.text, "small", raw=True))
                 text.set_ellipsize(Pango.EllipsizeMode.END)
+            # Installing and removing happen in the row: a thin progress line and what apt is doing.
+            row.work = add(words, Gtk.ProgressBar())
+            row.work.set_no_show_all(True)
+            row.note = add(words, label("", "small", raw=True))
+            row.note.set_no_show_all(True)
             if not entry.installed:
-                action = add(line, button("Installera", lambda e=entry: self.install(e)))
-                action.set_valign(Gtk.Align.CENTER)
+                action = add(line, button("Installera", lambda e=entry, r=row: self.install(e, r)))
                 action.get_accessible().set_name(T("Installera {name}", name=entry.name))
+            elif entry.offer:  # Came from the store, so the store can take it away again.
+                action = add(line, mark(button("Ta bort", lambda e=entry, r=row: self.remove(e, r)), "flat"))
+                action.get_accessible().set_name(T("Ta bort {name}", name=entry.name))
+            else:
+                action = None
+            if action is not None:
+                action.set_valign(Gtk.Align.CENTER)
+            row.action = action
             row.add(line)
             self.list.add(row)
         self.list.show_all()
@@ -160,19 +173,80 @@ class Programs(Gtk.Box):
         except GLib.Error as err:
             message(self.win, str(err))
 
-    def install(self, entry):
+    def install(self, entry, row=None):
         offer = catalog.BY_KEY[entry.key]
-        if not message(self.win, T("Installera {name}? Programmet hämtas från Debian. "
-                                   "Ett terminalfönster visar vad som installeras och frågar innan.", name=offer.name), True):
+        if not message(self.win, T("Installera {name}? Programmet hämtas från Debian.", name=offer.name), True):
             return
-        argv = catalog.terminal_command(offer, lang.current())
+        self.change("install", offer, row)
+
+    def remove(self, entry, row=None):
+        offer = catalog.BY_KEY[entry.offer]
+        if not message(self.win, T("Ta bort {name}? Dina egna filer ligger kvar.", name=offer.name), True):
+            return
+        self.change("remove", offer, row)
+
+    def change(self, action, offer, row):
+        """In the window when the helper is there (pkexec asks for the password once); otherwise
+        in a terminal, where apt shows what it does and asks first."""
+        if shutil.which("pkexec") and os.path.exists(catalog.HELPER) and row is not None:
+            argv = catalog.helper_command(action, offer.key)
+        elif action == "install":
+            argv = catalog.terminal_command(offer, lang.current())
+            row = None
+        else:
+            return
         try:
-            done = Gio.Subprocess.new(argv, Gio.SubprocessFlags.NONE)
+            flags = Gio.SubprocessFlags.STDOUT_PIPE if row else Gio.SubprocessFlags.NONE
+            proc = Gio.Subprocess.new(argv, flags)
         except GLib.Error as err:
             message(self.win, str(err))
             return
-        # When the terminal closes, the list shows what is on the computer now.
-        done.wait_async(None, lambda *_: self.alive and self.fill())
+        if row is None:
+            proc.wait_async(None, lambda *_: self.alive and self.fill())
+            return
+        if row.action is not None:
+            row.action.set_sensitive(False)
+        row.work.set_fraction(0)
+        row.work.show()
+        row.note.set_text(T("Väntar på lösenordet …"))
+        row.note.show()
+        lines = Gio.DataInputStream.new(proc.get_stdout_pipe())
+        state = {"failed": ""}
+
+        def read(stream, result):
+            try:
+                line, _length = stream.read_line_finish_utf8(result)
+            except GLib.Error:
+                line = None
+            if line is None:  # The helper is done (or pkexec was cancelled).
+                proc.wait_async(None, finished)
+                return
+            step = catalog.progress_line(line)
+            if step and self.alive:
+                if step[0] == "progress":
+                    row.work.set_fraction(step[1] / 100)
+                    row.note.set_text(step[2])
+                elif step[0] == "failed":
+                    state["failed"] = step[1]
+            stream.read_line_async(GLib.PRIORITY_DEFAULT, None, read)
+
+        def finished(process, result):
+            try:
+                process.wait_finish(result)
+                ok = process.get_successful()
+            except GLib.Error:
+                ok = False
+            if not self.alive:
+                return
+            if ok:
+                self.fill()
+                return
+            row.work.hide()
+            row.note.set_text(state["failed"] or T("Det gick inte. Inget ändrades."))
+            if row.action is not None:
+                row.action.set_sensitive(True)
+
+        lines.read_line_async(GLib.PRIORITY_DEFAULT, None, read)
 
     def visible_rows(self):
         return [row for row in self.list.get_children() if self.visible(row)]

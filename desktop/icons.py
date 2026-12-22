@@ -130,21 +130,27 @@ FOLDER = (("#cfd8e2", "#bac4cf"), ("#454e58", "#3a424b"))  # (front, back) for l
 TILE_W, TILE_H = 108, 104  # A system folder's card, the name inside it at the bottom.
 
 
+ROLE_GLYPH = {"documents": "doc", "pictures": "picture", "music": "note", "videos": "film",
+              "projects": "programs", "games": "gamepad"}
+
+
 def tile_svg(role, dark, title=""):
-    """A card for a folder everyone has: soft and quiet, a plain folder, the name below it on
-    the card. The card is the same for every role; the name tells them apart."""
+    """A card for a folder everyone has: soft and quiet, a plain folder with one small, faint
+    symbol on it, the name below it on the card. The card is the same for every role; the symbol
+    lets the eye find a folder before reading its name."""
     if role not in ROLES:
         raise KeyError(role)
     c = colors(dark)
     front, back = FOLDER[1 if dark else 0]
+    mark_line = LINE.format(line=mix(front, c["ink"], 0.4))
     name = html.escape(title if len(title) <= 14 else title[:13].rstrip() + "…")
     return (f'<svg xmlns="http://www.w3.org/2000/svg" width="{TILE_W}" height="{TILE_H}" '
             f'viewBox="0 0 {TILE_W} {TILE_H}">'
             f'<rect x="0.5" y="0.5" width="{TILE_W - 1}" height="{TILE_H - 1}" fill="{CARD[1 if dark else 0]}" '
             f'stroke="{c["muted"]}" stroke-opacity="0.12"/>'
-            f'<path d="M34 26.5a2.5 2.5 0 0 1 2.5-2.5h11.2a2.5 2.5 0 0 1 1.8.8l2.6 2.7h19.4a2.5 2.5 0 0 1 2.5 2.5'
-            f'v6H34z" fill="{back}"/>'
-            f'<rect x="34" y="31" width="40" height="30" rx="2.5" fill="{front}"/>'
+            f'<path d="M34 24h14l3 3h23v6H34z" fill="{back}"/>'
+            f'<rect x="34" y="31" width="40" height="30" fill="{front}"/>'
+            f'<g transform="translate(45 37) scale(0.75)" {mark_line}>{GLYPHS[ROLE_GLYPH[role]]}</g>'
             f'<text x="{TILE_W / 2}" y="{TILE_H - 20}" text-anchor="middle" font-family="Inter, sans-serif" '
             f'font-size="12.5" fill="{c["ink"]}">{name}</text></svg>')
 
@@ -168,15 +174,22 @@ GLYPHS = {
     "download": '<path d="M12 4v11M7.5 10.5L12 15l4.5-4.5M5 19.5h14"/>',
     "programs": '<path d="M12 3l8 4.5v9L12 21l-8-4.5v-9zM4 7.5l8 4.5 8-4.5M12 12v9"/>',
     "trash": '<path d="M5 7h14M10 4h4M7 7l1 13h8l1-13M10.5 10.5v6M13.5 10.5v6"/>',
-    "settings": '<circle cx="12" cy="12" r="3"/><path d="M12 3.5v2.5M12 18v2.5M3.5 12H6M18 12h2.5M6 6l1.8 1.8'
-                'M16.2 16.2L18 18M6 18l1.8-1.8M16.2 7.8L18 6"/>',
+    # Settings as sliders: the earlier rayed gear read as a sun (light mode).
+    "settings": '<path d="M4 7h9M17 7h3M4 12h3M11 12h9M4 17h11M19 17h1"/><circle cx="15" cy="7" r="2"/>'
+                '<circle cx="9" cy="12" r="2"/><circle cx="17" cy="17" r="2"/>',
+    "doc": '<path d="M7 3.5h7l4 4v13H7z"/><path d="M14 3.5v4h4M9.5 12h6M9.5 15.5h6"/>',
+    "note": '<path d="M9 17.5V6l10-2v11.5"/><circle cx="6.5" cy="17.5" r="2.5"/><circle cx="16.5" cy="15.5" r="2.5"/>',
+    "film": '<rect x="3.5" y="5.5" width="17" height="13"/><path d="M3.5 9.5h17M3.5 14.5h17M8 5.5v4M16 5.5v4'
+            'M8 14.5v4M16 14.5v4"/>',
+    "gamepad": '<path d="M7 8h10a4 4 0 0 1 4 4.5l-.6 3a2.5 2.5 0 0 1-4.3 1.2L14.5 15h-5l-1.6 1.7a2.5 2.5 0 0 1-4.3-1.2'
+               'l-.6-3A4 4 0 0 1 7 8z"/><path d="M8.5 10.5v3M7 12h3"/><circle cx="15.5" cy="11" r=".6"/><circle cx="17" cy="13" r=".6"/>',
     "folder": '<path d="M3.5 7a1.5 1.5 0 0 1 1.5-1.5h4.2l2 2H19a1.5 1.5 0 0 1 1.5 1.5v9A1.5 1.5 0 0 1 19 19.5H5'
               'A1.5 1.5 0 0 1 3.5 18z"/>',
-    "drive": '<rect x="3.5" y="8" width="17" height="9" rx="1.5"/><path d="M7 12.5h.01M11 12.5h6"/>',
+    "drive": '<rect x="3.5" y="8" width="17" height="9"/><path d="M7 12.5h.01M11 12.5h6"/>',
     "back": '<path d="M14.5 6l-6 6 6 6"/>',
     "pencil": '<path d="M15.5 4.5l4 4L9 19l-5 1 1-5zM13.5 6.5l4 4"/>',
     "code": '<path d="M9 7l-5 5 5 5M15 7l5 5-5 5"/>',
-    "picture": '<rect x="3.5" y="5" width="17" height="14" rx="1.5"/><circle cx="9" cy="10" r="1.5"/>'
+    "picture": '<rect x="3.5" y="5" width="17" height="14"/><circle cx="9" cy="10" r="1.5"/>'
                '<path d="M3.5 16l5-4.5 4 3.5 3-2.5 5 4"/>',
     "sparkle": '<path d="M10 4l1.6 4.4L16 10l-4.4 1.6L10 16l-1.6-4.4L4 10l4.4-1.6zM17.5 14.5l.8 2.2 2.2.8-2.2.8'
                '-.8 2.2-.8-2.2-2.2-.8 2.2-.8z"/>',

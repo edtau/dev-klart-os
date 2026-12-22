@@ -129,3 +129,117 @@ class Rows(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class Helper(unittest.TestCase):
+    """klart-program: installs and removes store programs as root, and nothing else."""
+
+    def setUp(self):
+        import runpy
+        self.H = runpy.run_path(str(ROOT / "packaging/klart-program"))
+        self.calls = []
+
+    def fake_run(self, args, **kw):
+        self.calls.append(args)
+
+        class Done:
+            returncode = 0
+            stdout = self.plan
+        return Done()
+
+    def fake_apt(self, args):
+        self.calls.append(["APT", *args])
+        return 0, ""
+
+    def main(self, *argv, plan=""):
+        import io
+        import contextlib
+        self.plan = plan
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            code = self.H["main"](list(argv), catalog, self.fake_run, self.fake_apt)
+        return code, out.getvalue().splitlines()
+
+    def test_only_store_keys_and_two_actions(self):
+        self.assertEqual(self.main("install", "bash")[0], 2)
+        self.assertEqual(self.main("purge", "gimp")[0], 2)
+        self.assertEqual(self.main("install")[0], 2)
+        self.assertEqual(self.main("install", "gimp; rm -rf /")[0], 2)
+        self.assertEqual(self.calls, [])
+
+    def test_install_never_removes_and_reports_done(self):
+        code, lines = self.main("install", "thunderbird")
+        self.assertEqual(code, 0)
+        self.assertEqual(self.calls[-1], ["APT", "install", "-y", "--no-remove", "thunderbird", "thunderbird-l10n-sv-se"])
+        self.assertEqual(lines[-1], "klart")
+        self.assertEqual(catalog.progress_line(lines[-1]), ("done",))
+
+    def test_remove_stops_when_apt_would_take_more(self):
+        code, lines = self.main("remove", "gimp", plan="Remv gimp [2.10]\nRemv libgimp2.0 [2.10]\n")
+        self.assertEqual(code, 1)
+        self.assertNotIn(["APT", "remove", "-y", "gimp"], self.calls)
+        self.assertEqual(catalog.progress_line(lines[-1])[0], "failed")
+        code, lines = self.main("remove", "gimp", plan="Remv gimp [2.10]\n")
+        self.assertEqual(code, 0)
+        self.assertEqual(self.calls[-1], ["APT", "remove", "-y", "gimp"])
+        self.assertEqual(self.main("remove", "gimp", plan="")[0], 1)  # Nothing to remove is not success.
+
+    def test_apt_status_becomes_progress(self):
+        self.assertEqual(self.H["progress"]("dlstatus:gimp:50.0:Hämtar gimp\n"), (20, "Hämtar gimp"))
+        self.assertEqual(self.H["progress"]("pmstatus:gimp:50:Installing gimp"), (70, "Installing gimp"))
+        self.assertIsNone(self.H["progress"]("media-change:x"))
+        self.assertIsNone(self.H["progress"]("pmstatus:gimp:x:y"))
+        self.assertEqual(catalog.progress_line("70\tInstalling gimp"), ("progress", 70, "Installing gimp"))
+        self.assertEqual(catalog.progress_line("fel\tNo space"), ("failed", "No space"))
+        self.assertIsNone(catalog.progress_line("junk"))
+
+    def test_policy_asks_for_the_password_and_names_the_helper(self):
+        policy = (ROOT / "packaging/se.klart.program.policy").read_text()
+        self.assertIn("<allow_active>auth_admin_keep</allow_active>", policy)
+        self.assertIn("<allow_any>no</allow_any>", policy)
+        self.assertIn('key="org.freedesktop.policykit.exec.path">/usr/sbin/klart-program<', policy)
+        self.assertEqual(catalog.helper_command("remove", "gimp"), ["pkexec", "/usr/sbin/klart-program", "remove", "gimp"])
+        with self.assertRaises(ValueError):
+            catalog.helper_command("install", "../etc")
+
+    def test_store_programs_can_be_removed_others_not(self):
+        apps = [("gimp.desktop", "GIMP", "", "Graphics;", "/usr/bin/gimp"),
+                ("firefox-esr.desktop", "Firefox", "", "Network;", "/usr/bin/firefox-esr")]
+        rows = {r.name: r for r in catalog.entries(apps, lambda c: False) if r.installed}
+        self.assertEqual(rows["GIMP"].offer, "gimp")
+        self.assertEqual(rows["Firefox"].offer, "")
+
+
+class SecurityUpdates(unittest.TestCase):
+    """Debian's security updates install by themselves on an installed KLART, never on the live USB."""
+
+    def test_status_text(self):
+        import os
+        import tempfile
+        from model import security_status
+        with tempfile.TemporaryDirectory() as tmp:
+            stamp, reboot = Path(tmp) / "stamp", Path(tmp) / "reboot"
+            self.assertEqual(security_status(stamp, reboot, True)[0][0], "Sker på en installerad dator, inte i livesystemet")
+            self.assertEqual(security_status(stamp, reboot, False), [("Automatiska", {}), ("inte körda än", {})])
+            stamp.touch()
+            now = stamp.stat().st_mtime
+            self.assertEqual(security_status(stamp, reboot, False, now + 60)[1], ("i dag", {}))
+            self.assertEqual(security_status(stamp, reboot, False, now + 86400 * 1.5)[1], ("i går", {}))
+            self.assertEqual(security_status(stamp, reboot, False, now + 86400 * 5)[1], ("för {n} dagar sedan", {"n": 5}))
+            reboot.touch()
+            self.assertEqual(security_status(stamp, reboot, False, now)[-1], ("starta om för att slutföra", {}))
+
+    def test_on_by_default_without_restarts_and_off_live(self):
+        base = ROOT / "live/config/includes.chroot/etc"
+        conf = (base / "apt/apt.conf.d/52klart-auto-upgrades").read_text()
+        self.assertIn('APT::Periodic::Unattended-Upgrade "1";', conf)
+        self.assertIn('Unattended-Upgrade::Automatic-Reboot "false";', conf)
+        for unit in ("apt-daily", "apt-daily-upgrade"):
+            drop = (base / f"systemd/system/{unit}.service.d/klart-live.conf").read_text()
+            self.assertIn("ConditionPathExists=!/run/live/medium", drop)
+        import runpy
+        D = runpy.run_path(str(ROOT / "scripts/desktop-deb"))
+        depends = {d.strip() for d in D["DEPENDS"].split(",")}
+        self.assertTrue({"unattended-upgrades", "pkexec"} <= depends)
+        self.assertIn("etc/apt/apt.conf.d/52klart-auto-upgrades", D["CONF"])
+        self.assertIn("usr/sbin/klart-program", D["EXTRA"])

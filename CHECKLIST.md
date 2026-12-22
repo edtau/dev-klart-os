@@ -318,4 +318,9 @@ Provet på en HP Pavilion med 13-tums skärm visade för liten text, en kolumn s
 - [x] Mockups för Spel, AI och Utforskaren: emu får namngivna CSS-klasser (edtau/emu `klart-luft`), KLART:s GTK 4-stil ger listan utan kort och siffror och emulatormenyn bara på raden som används, frostat glas bakom spelbiblioteket. AI: centrerade flikar, stora kort med glyfer, fältet ”Vad vill du göra?”. Utforskaren: tunna glyfer i sidopanelen, namnen under korten. `tests/test_palette.py`, `tests/test_icons.py`.
 - [x] Förfinade mockups: brödsmulor (Hem › Dokument) i stället för sökvägen, flikraden bara med två flikar, rubriken Utforskaren i sidopanelen, lugna neutrala kort; AI med kort i rad och skicka-pil; spelbiblioteket med rubrik, meny och tunna linjer; luftigare sök. Inga rundade hörn, och KLART står bara där namnet behövs. `tests/test_crumbs.py`, `tests/test_icons.py`, `tests/test_palette.py`.
 - [ ] Prova butiken, VSCodium och engelska på HP:n.
+- [x] Automatiska säkerhetsuppdateringar: unattended-upgrades med Debians säkerhetskällor, en gång om dygnet, ingen automatisk omstart, avstängt i livesystemet. Inställningar → System visar senaste körning och om omstart behövs. `tests/test_catalog.py` (SecurityUpdates).
+- [x] Program installerar och tar bort i fönstret: `klart-program` via pkexec (lösenord en gång), bara butikens nycklar, apt får aldrig ta bort något vid installation och borttagning stoppas om apt vill ta mer än programmets egna paket. Förlopp i raden. `tests/test_catalog.py` (Helper).
+- [x] Systemmappskorten har en svag symbol var, Inställningar har en reglage-glyf i stället för solen.
+- [ ] Prova installera och ta bort GIMP på en installerad KLART och kontrollera lösenordsrutan från lxpolkit.
+- [ ] Kontrollera att unattended-upgrades kör på en installerad dator efter ett dygn.
 

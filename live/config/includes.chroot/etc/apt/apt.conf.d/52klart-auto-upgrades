@@ -1,0 +1,7 @@
+// KLART OS: Debian's security updates install by themselves once a day (unattended-upgrades).
+// Only the security origins in 50unattended-upgrades are used; the computer never restarts by
+// itself. Settings → System says when it last ran and when a restart is needed.
+APT::Periodic::Update-Package-Lists "1";
+APT::Periodic::Unattended-Upgrade "1";
+APT::Periodic::AutocleanInterval "7";
+Unattended-Upgrade::Automatic-Reboot "false";

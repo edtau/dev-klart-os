@@ -86,7 +86,7 @@ class Mockup(unittest.TestCase):
         self.assertIsNone(icons.role_of(home / "Hämtade filer", special, home))
         self.assertIsNone(icons.role_of(home / "Skrivbord", special, home))
 
-    def test_cards_are_soft_and_alike_the_name_tells_them_apart(self):
+    def test_cards_are_soft_and_alike_with_one_faint_symbol(self):
         # Refined mockup: one quiet card and a plain folder for every role, the name on the card.
         for dark in (False, True):
             cards = {role: icons.tile_svg(role, dark, "Namn") for role in icons.ROLES}
@@ -94,8 +94,11 @@ class Mockup(unittest.TestCase):
                 ET.fromstring(card)
                 self.assertIn(f'fill="{icons.CARD[dark]}"', card)
                 self.assertIn(f'fill="{icons.FOLDER[dark][0]}"', card)
-                self.assertNotIn("stroke-width", card)  # No symbol on the folder.
-            self.assertEqual(len(set(cards.values())), 1)
+                self.assertNotIn(' rx="', card)  # Square, as every KLART surface.
+            # One faint symbol each, so the folders differ at a glance; everything else is alike.
+            self.assertEqual(len(set(cards.values())), len(icons.ROLES))
+            for role, card in cards.items():
+                self.assertIn(icons.GLYPHS[icons.ROLE_GLYPH[role]], card)
         with self.assertRaises(KeyError):
             icons.tile_svg("downloads", False)
 

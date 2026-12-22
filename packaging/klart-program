@@ -1,0 +1,103 @@
+#!/usr/bin/python3 -I
+"""Install or remove one program from KLART's store, for Program in Utforskaren.
+
+Run as root through pkexec (polkit action se.klart.program, asks for the password once).
+Only the programs in /usr/share/klart/catalog.py can be named, by their key; the package
+names come from that root-owned file, never from the caller. apt may never remove anything
+while installing, and removing a program removes nothing but its own packages: apt's plan is
+read first, and anything else in it stops the removal before a file is touched.
+
+Progress goes to standard output as "percent<TAB>text" lines; the last line is "klart" or
+"fel<TAB>message". Exit status 0 on success.
+"""
+import os
+from pathlib import Path
+import re
+import subprocess as sp
+import sys
+
+SHARE = Path("/usr/share/klart")
+APT = ["apt-get", "-q", "-o", "Dpkg::Options::=--force-confdef", "-o", "Dpkg::Options::=--force-confold"]
+ENV = {"PATH": "/usr/sbin:/usr/bin:/sbin:/bin", "DEBIAN_FRONTEND": "noninteractive", "LANG": "C.UTF-8"}
+
+
+def load_catalog(share=SHARE):
+    sys.path.insert(0, str(share))
+    import catalog
+    return catalog
+
+
+def removals(simulation):
+    """Package names apt would remove, from `apt-get -s remove` output ("Remv name [version]")."""
+    return {m.group(1) for m in re.finditer(r"^Remv (\S+)", simulation, re.M)}
+
+
+def removal_ok(simulation, offer):
+    """Removing may only take the offer's own packages."""
+    gone = removals(simulation)
+    return bool(gone) and gone <= set(offer.packages)
+
+
+def progress(line):
+    """apt's status lines ("pmstatus:pkg:percent:text", "dlstatus:...") as (percent, text), or None."""
+    parts = line.rstrip("\n").split(":", 3)
+    if len(parts) != 4 or parts[0] not in ("pmstatus", "dlstatus"):
+        return None
+    try:
+        percent = float(parts[2])
+    except ValueError:
+        return None
+    share = 0.4 if parts[0] == "dlstatus" else 0.6  # Downloading first, then installing.
+    start = 0.0 if parts[0] == "dlstatus" else 40.0
+    return round(start + percent * share), parts[3].strip()
+
+
+def say(*parts):
+    print("\t".join(str(p) for p in parts), flush=True)
+
+
+def run_apt(args, run=sp.Popen):
+    """apt with its status on a pipe, turned into progress lines."""
+    read, write = os.pipe()
+    proc = run([*APT, "-o", f"APT::Status-Fd={write}", *args], pass_fds=(write,), env=ENV,
+               stdout=sp.DEVNULL, stderr=sp.PIPE, text=True)
+    os.close(write)
+    with os.fdopen(read) as status:
+        for line in status:
+            step = progress(line)
+            if step:
+                say(*step)
+    err = proc.stderr.read() if proc.stderr else ""
+    return proc.wait(), err
+
+
+def main(argv, catalog=None, run=sp.run, apt=run_apt):
+    if len(argv) != 2 or argv[0] not in ("install", "remove"):
+        say("fel", "Användning: klart-program install|remove NYCKEL")
+        return 2
+    catalog = catalog or load_catalog()
+    offer = catalog.BY_KEY.get(argv[1])
+    if offer is None:
+        say("fel", "Okänt program")
+        return 2
+    if argv[0] == "install":
+        say(0, "Hämtar paketlistor …")
+        run([*APT, "update"], env=ENV, stdout=sp.DEVNULL, stderr=sp.DEVNULL, check=False)
+        code, err = apt(["install", "-y", "--no-remove", *offer.packages])
+    else:
+        plan = run([*APT, "-s", "remove", *offer.packages], env=ENV, capture_output=True, text=True, check=False)
+        if plan.returncode != 0 or not removal_ok(plan.stdout, offer):
+            say("fel", "Att ta bort programmet skulle ta bort mer än programmet självt.")
+            return 1
+        code, err = apt(["remove", "-y", *offer.packages])
+    if code != 0:
+        last = [line for line in err.splitlines() if line.strip()][-1:] or ["apt misslyckades"]
+        say("fel", last[0][:200])
+        return 1
+    say(100, "Klart")
+    say("klart")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

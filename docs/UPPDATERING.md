@@ -4,7 +4,7 @@
 
 Varje grönt bygge på `main` lägger det signerade paketet `klart-desktop` i releasen **uppdatering**. Samma paket finns i ISO:n. `klart-update` hämtar det en gång om dygnet, kontrollerar signaturen, sparar den gamla versionen och backar själv om installationen misslyckas. Medan förrådet är privat hämtar datorn med en token som bara kan läsa. När förrådet blir publikt tar du bort token. Inget annat ändras.
 
-Debian och vanliga program uppdateras som vanligt med `sudo apt update && sudo apt upgrade`. Emulatorerna följer med `klart-desktop`. VICE (C64) finns bara i ISO:n, eftersom det ligger i Debians contrib.
+Debians säkerhetsuppdateringar installeras automatiskt en gång om dygnet med unattended-upgrades (`/etc/apt/apt.conf.d/52klart-auto-upgrades`), aldrig i livesystemet och utan automatisk omstart. Inställningar → System visar när de senast kördes och om en omstart behövs. Övriga uppdateringar görs som vanligt med `sudo apt update && sudo apt upgrade`. Emulatorerna följer med `klart-desktop`. VICE (C64) finns bara i ISO:n, eftersom det ligger i Debians contrib.
 
 ### 1. Signeringsnyckel, en gång
 

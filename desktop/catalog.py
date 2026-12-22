@@ -114,6 +114,30 @@ STORE = (
 BY_KEY = {offer.key: offer for offer in STORE}
 
 
+HELPER = "/usr/sbin/klart-program"
+
+
+def helper_command(action, key):
+    """Install or remove in the window: pkexec asks for the password once, the helper takes only
+    a store key and reads the package names from its own root-owned copy of this file."""
+    if action not in ("install", "remove") or key not in BY_KEY:
+        raise ValueError(key)
+    return ["pkexec", HELPER, action, key]
+
+
+def progress_line(line):
+    """A line from the helper: ("progress", percent, text), ("done",) or ("failed", text)."""
+    parts = line.rstrip("\n").split("\t", 1)
+    if parts[0] == "klart":
+        return ("done",)
+    if parts[0] == "fel":
+        return ("failed", parts[1] if len(parts) > 1 else "")
+    try:
+        return ("progress", max(0, min(100, int(float(parts[0])))), parts[1] if len(parts) > 1 else "")
+    except ValueError:
+        return None
+
+
 def install_command(offer):
     """What the terminal runs to install an offer. apt may never remove anything, and it still
     asks before it installs, so the person sees exactly what comes with the program."""
@@ -145,6 +169,7 @@ class Entry:
     installed: bool
     key: str  # The .desktop id for installed programs, the offer key for the store.
     search: str
+    offer: str = ""  # For a program the store installed: its offer key, so it can be removed again.
 
 
 def entries(apps, have, lang="sv"):
@@ -152,13 +177,16 @@ def entries(apps, have, lang="sv"):
     for programs on the computer. have(command) tells whether a command exists. Offers that are
     already installed are not offered again."""
     rows, commands = [], set()
+    by_command = {offer.command: offer.key for offer in STORE}
     for app_id, name, text, categories, executable in apps:
         if app_id in HIDDEN:
             continue
         cat = category_of(categories, app_id)
-        commands.add((executable or "").rsplit("/", 1)[-1])
+        command = (executable or "").rsplit("/", 1)[-1]
+        commands.add(command)
         rows.append(Entry(name, text or "", cat, True, app_id,
-                          " ".join((name, text or "", title(cat, "sv"), title(cat, "en"), executable or "")).casefold()))
+                          " ".join((name, text or "", title(cat, "sv"), title(cat, "en"), executable or "")).casefold(),
+                          by_command.get(command, "")))
     for offer in STORE:
         if offer.command in commands or have(offer.command):
             continue

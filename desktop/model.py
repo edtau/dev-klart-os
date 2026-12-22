@@ -349,6 +349,25 @@ def memory_snapshot(path=Path("/proc/self/status")):
     return values
 
 
+def security_status(stamp, reboot, live, now=None):
+    """What Settings → System says about Debian's automatic security updates (unattended-upgrades),
+    as (text, fields) parts for translation. stamp: the file apt touches after each run;
+    reboot: /run/reboot-required; live: running from USB."""
+    import time
+    if live:
+        return [("Sker på en installerad dator, inte i livesystemet", {})]
+    parts = [("Automatiska", {})]
+    try:
+        days = int(((now or time.time()) - Path(stamp).stat().st_mtime) // 86400)
+    except OSError:
+        parts.append(("inte körda än", {}))
+    else:
+        parts.append(("i dag", {}) if days <= 0 else ("i går", {}) if days == 1 else ("för {n} dagar sedan", {"n": days}))
+    if Path(reboot).exists():
+        parts.append(("starta om för att slutföra", {}))
+    return parts
+
+
 def crumb_parts(folder, home, keep=4):
     """Breadcrumbs for a folder: (name, path) from Home ("Hem") or from /, the last `keep`
     parts with a (…, None) in front when parts were left out."""

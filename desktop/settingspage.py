@@ -11,7 +11,7 @@ import daylight
 import lang
 import findex
 import wallpapers
-from model import FOLDERS, SCALES, memory_snapshot
+from model import FOLDERS, SCALES, memory_snapshot, security_status
 
 
 class Settings(Gtk.Box):
@@ -258,6 +258,10 @@ class Settings(Gtk.Box):
             if Path("/run/live/medium").is_dir():
                 app("Installera KLART OS", "klart", "install")
             app("Hårdvarukontroll", "foot", "--hold", "klart-hardware")
+            # Debian's security updates install by themselves (52klart-auto-upgrades); said here, quietly.
+            status = security_status("/var/lib/apt/periodic/unattended-upgrades-stamp", "/run/reboot-required",
+                                     Path("/run/live/medium").is_dir())
+            self.row("Säkerhetsuppdateringar", label("  ·  ".join(T(text, **fields) for text, fields in status), raw=True))
             app("Uppdateringsstatus", "foot", "--hold", "/usr/sbin/klart-update", "status")
             app("Lås sessionen", "klart", "lock")
             app("Ström", "klart", "power")

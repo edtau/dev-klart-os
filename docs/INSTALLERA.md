@@ -66,7 +66,7 @@ KLART:s installation fungerar inte med Secure Boot påslaget. Den säger till in
 ## 6. Efter installationen
 
 - Logga in med kontot du skapade. Skrivbordet startar direkt.
-- Debian och vanliga program uppdateras med `sudo apt update && sudo apt upgrade`.
+- Debians säkerhetsuppdateringar installeras automatiskt. Övriga uppdateringar görs med `sudo apt update && sudo apt upgrade`.
 - Automatiska uppdateringar av KLART slås på enligt [uppdateringsguiden](UPPDATERING.md).
 - Spel läggs i `~/Spel`. ROM-filer för Commodore 64 och Kickstart för Amiga lägger du in själv.
 
