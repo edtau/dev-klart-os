@@ -225,3 +225,20 @@ class Library(TestCase):
         self.assertIn('"$(CURDIR)/vendor:/src/vendor:ro"', (ROOT / "Makefile").read_text())
         desktop = (ROOT / "packaging/klart-spel.desktop").read_text()
         self.assertTrue(re.search(r"^Exec=emu gtk$", desktop, re.M))
+
+class Message(TestCase):
+    """klart-spela tells what is missing in a fuzzel box: every word must be visible."""
+
+    def test_long_messages_wrap_instead_of_being_cut(self):
+        text = "Commodore 64 kräver paketet vice. Installera med: sudo apt install vice"
+        lines, size = retro.message_lines(text)
+        self.assertEqual(" ".join(lines), text)
+        self.assertTrue(all(len(line) <= 52 for line in lines))
+        self.assertEqual(size, ["--lines", str(len(lines)), "--width", "56"])
+        self.assertGreater(len(lines), 1)
+        self.assertEqual(retro.message_lines(""), ([""], ["--lines", "1", "--width", "56"]))
+
+    def test_the_script_sizes_the_box_last(self):
+        script = (Path(__file__).resolve().parents[1] / "packaging/klart-spela").read_text()
+        self.assertIn('["fuzzel", "--dmenu", *look(), *size]', script)
+

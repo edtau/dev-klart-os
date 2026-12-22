@@ -3,7 +3,7 @@ name: Skärmbilder
 on:
   workflow_dispatch:
   push:
-    branches: [main]
+    branches: [main, slank]
     paths: ['desktop/**', 'vendor/emu/emu/ui/**', 'applications/**', 'live/config/includes.chroot/etc/xdg/**',
             'tests/gui_tour.py', 'tests/tour.sh', '.github/workflows/screenshots.yml']
 permissions:
@@ -11,7 +11,7 @@ permissions:
 jobs:
   tour:
     runs-on: ubuntu-24.04
-    timeout-minutes: 12
+    timeout-minutes: 16
     container: debian:trixie
     steps:
       - uses: actions/checkout@v4
@@ -25,7 +25,7 @@ jobs:
             gir1.2-gtklayershell-0.1 gir1.2-libxfce4windowing-0.0 adwaita-icon-theme librsvg2-common \
             fonts-dejavu-core wtype wlrctl grim python3-pil xdg-user-dirs procps webp-pixbuf-loader \
             fonts-inter fonts-jetbrains-mono \
-            fs-uae dosbox-x mednafen geany mypaint pencil2d pitivi qt5-gtk-platformtheme qtwayland5 libqt5svg5 systemd > /tmp/apt.log
+            fs-uae dosbox-x mednafen mypaint pencil2d pitivi xwayland qt5-gtk-platformtheme qtwayland5 libqt5svg5 systemd > /tmp/apt.log
       - name: Install KLART like the package does
         run: |
           mkdir -p /usr/share/klart /tmp/labtest
@@ -37,9 +37,21 @@ jobs:
           install -m644 applications/*.css /usr/share/themes/KLART/gtk-3.0/
           cp live/config/includes.chroot/etc/xdg/labwc/* /tmp/labtest/
           : > /tmp/labtest/autostart
-          install -d /usr/share/geany/colorschemes
-          python3 -c 'import sys; sys.path.insert(0, "desktop"); import palette
-          for dark, name in palette.GEANY.items(): open("/usr/share/geany/colorschemes/" + name, "w").write(palette.geany_scheme(dark))'
+      - name: Install VSCodium as the ISO has it, with KLART's themes
+        run: |
+          python3 scripts/codium-deb --out /tmp/codium --cache /tmp/codium-cache
+          DEBIAN_FRONTEND=noninteractive apt-get install -y -qq /tmp/codium/codium_*.deb > /tmp/apt-codium.log
+          python3 - <<'PY'
+          import json, sys
+          from pathlib import Path
+          sys.path.insert(0, "desktop")
+          import palette
+          theme = Path("/usr/share/codium/resources/app/extensions/klart-theme")
+          (theme / "themes").mkdir(parents=True, exist_ok=True)
+          (theme / "package.json").write_text(json.dumps(palette.codium_extension(), ensure_ascii=False))
+          for dark, name in ((False, "dag.json"), (True, "natt.json")):
+              (theme / "themes" / name).write_text(json.dumps(palette.codium_theme(dark), ensure_ascii=False))
+          PY
       - name: Take the tour in headless Labwc
         run: |
           useradd -m -s /bin/bash klart

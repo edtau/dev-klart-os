@@ -42,6 +42,16 @@ FIXED = {
 }
 
 
+# Programs on the ISO whose menu entries have no Swedish description. By command.
+SWEDISH = {
+    "mypaint": "Måla digitalt med penslar.",
+    "pencil2d": "Rita animationer bild för bild.",
+    "pitivi": "Klipp och redigera film.",
+    "codium": "Skriv och redigera kod.",
+    "foot": "Kommandon i en terminal.",
+}
+
+
 # Helpers that come with a program but are not something a person opens: one Terminal is enough.
 HIDDEN = {"org.codeberg.dnkl.footclient.desktop", "org.codeberg.dnkl.foot-server.desktop",
           "footclient.desktop", "foot-server.desktop"}
@@ -213,6 +223,8 @@ def entries(apps, have, lang="sv"):
         cat = category_of(categories, app_id)
         command = (executable or "").rsplit("/", 1)[-1]
         commands.add(command)
+        if lang != "en" and command in SWEDISH:
+            text = SWEDISH[command]
         rows.append(Entry(name, text or "", cat, True, app_id,
                           " ".join((name, text or "", title(cat, "sv"), title(cat, "en"), executable or "")).casefold(),
                           by_command.get(command, "")))

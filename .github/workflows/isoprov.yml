@@ -5,6 +5,7 @@ on:
   workflow_dispatch:
   push:
     branches: [slank]
+    paths: ['live/config/**', 'scripts/build', 'scripts/check-iso']
 permissions:
   contents: read
 jobs:

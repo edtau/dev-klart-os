@@ -107,6 +107,15 @@ class Rows(unittest.TestCase):
                 ("org.codeberg.dnkl.foot-server.desktop", "Foot Server", "", "System;TerminalEmulator;", "foot")]
         self.assertEqual([r.name for r in catalog.entries(apps, lambda c: True) if r.installed], ["Foot"])
 
+    def test_iso_programs_without_swedish_text_get_it(self):
+        apps = [("org.mypaint.MyPaint.desktop", "MyPaint", "Painting program for digital artists", "Graphics;", "mypaint"),
+                ("org.pitivi.Pitivi.desktop", "Pitivi", "Create and edit your own movies", "AudioVideo;", "/usr/bin/pitivi")]
+        sv = {r.name: r.text for r in catalog.entries(apps, lambda c: True) if r.installed}
+        self.assertEqual(sv, {"MyPaint": "Måla digitalt med penslar.", "Pitivi": "Klipp och redigera film."})
+        en = {r.name: r.text for r in catalog.entries(apps, lambda c: True, "en") if r.installed}
+        self.assertEqual(en["Pitivi"], "Create and edit your own movies")
+        self.assertIn("klipp", [r for r in catalog.entries(apps, lambda c: True) if r.name == "Pitivi"][0].search)
+
     def test_an_offer_found_on_the_computer_is_not_offered(self):
         rows = catalog.entries([], lambda command: command == "git")
         self.assertNotIn("Git", [r.name for r in rows])
