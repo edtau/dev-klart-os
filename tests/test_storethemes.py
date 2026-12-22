@@ -72,10 +72,11 @@ class Choices(unittest.TestCase):
         self.assertIn("Theme=KLART", st.kritarc("[theme]\nTheme=Krita dark\n"))
         own = "[theme]\nTheme=Breeze\n"
         self.assertEqual(st.kritarc(own), own)
-        self.assertEqual(st.gimprc(""), '(theme "System")\n')
-        own = '(theme "Default")\n'
-        self.assertEqual(st.gimprc(own), own)
-        self.assertTrue(st.gimprc("(icon-theme \"Symbolic\")").endswith('\n(theme "System")\n'))
+        self.assertEqual(st.gimprc(""), '(theme "Default")\n(theme-color-scheme light)\n')
+        dark = st.gimprc('(icon-theme "Symbolic")\n(theme "System")\n(theme-color-scheme light)\n', True)
+        self.assertEqual(dark, '(icon-theme "Symbolic")\n(theme "Default")\n(theme-color-scheme dark)\n')
+        own = '(theme "Compact")\n(theme-color-scheme gray)\n'
+        self.assertEqual(st.gimprc(own, False), own)
 
     def test_inkscape_uses_klart_gtk_theme_light_or_dark(self):
         light = st.inkscape("", False)

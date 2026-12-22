@@ -145,12 +145,15 @@ def kritarc(existing=""):
 
 # GIMP 3 ------------------------------------------------------------------------------------
 
-def gimprc(existing=""):
-    """GIMP's "System" theme draws with the GTK theme, which is KLART's. Only added while the
-    person has not picked a theme in GIMP."""
-    if re.search(r"^\(theme ", existing, re.M):
+def gimprc(existing="", dark=False):
+    """GIMP 3 starts dark: its Default theme in KLART's light or dark, while the person keeps
+    GIMP's Default (or System) theme. Another theme picked in GIMP stays."""
+    theme = re.search(r'^\(theme "([^"]*)"\)', existing, re.M)
+    if theme and theme.group(1) not in ("Default", "System"):
         return existing
-    return existing + ("" if not existing or existing.endswith("\n") else "\n") + '(theme "System")\n'
+    lines = [line for line in existing.splitlines() if not re.match(r"\((theme|theme-color-scheme) ", line)]
+    lines += ['(theme "Default")', f"(theme-color-scheme {'dark' if dark else 'light'})"]
+    return "\n".join(lines) + "\n"
 
 
 # Inkscape ----------------------------------------------------------------------------------
@@ -195,8 +198,8 @@ def blender_startup(dark, tint=None):
     return f'''"""KLART: Blender in KLART's colours. Written by KLART at each light and dark switch."""
 import bpy
 
-PAPER, PANEL, TABS, INK, MUTED, SEL, MARK = {rgb(c["paper"])}, {rgb(c["panel"])}, {rgb(c["tabs"])}, \\
-    {rgb(c["ink"])}, {rgb(c["muted"])}, {rgb(c["sel"])}, {rgb(c["mark"])}
+PAPER, PANEL, TABS, INK, MUTED, SEL, MARK, LINE = {rgb(c["paper"])}, {rgb(c["panel"])}, {rgb(c["tabs"])}, \\
+    {rgb(c["ink"])}, {rgb(c["muted"])}, {rgb(c["sel"])}, {rgb(c["mark"])}, {rgb(c["line"])}
 
 
 def put(owner, name, value):
@@ -212,34 +215,36 @@ def put(owner, name, value):
 def apply():
     theme = bpy.context.preferences.themes[0]
     ui = theme.user_interface
-    for name in ("wcol_regular", "wcol_tool", "wcol_toolbar_item", "wcol_menu_item", "wcol_list_item",
-                 "wcol_tab", "wcol_text", "wcol_option", "wcol_radio", "wcol_num", "wcol_numslider"):
+    for name in ("wcol_regular", "wcol_tool", "wcol_toolbar_item", "wcol_tab", "wcol_text", "wcol_option",
+                 "wcol_radio", "wcol_num", "wcol_numslider", "wcol_box", "wcol_scroll", "wcol_progress",
+                 "wcol_menu", "wcol_menu_back", "wcol_pulldown", "wcol_tooltip", "wcol_pie_menu",
+                 "wcol_menu_item", "wcol_list_item", "wcol_state"):
         widget = getattr(ui, name, None)
         if widget is None:
             continue
+        field = name in ("wcol_text", "wcol_num", "wcol_numslider", "wcol_menu_back", "wcol_menu", "wcol_tooltip",
+                         "wcol_pulldown", "wcol_pie_menu")
+        if name not in ("wcol_menu_item", "wcol_list_item", "wcol_state"):
+            put(widget, "inner", PAPER if field else TABS)
+        put(widget, "outline", LINE)
         put(widget, "text", INK)
         put(widget, "text_sel", INK)
         put(widget, "inner_sel", SEL)
+        put(widget, "item", MARK)
         widget.roundness = 0.0
-    for name in ("wcol_menu", "wcol_menu_back", "wcol_pulldown", "wcol_tooltip"):
-        widget = getattr(ui, name, None)
-        if widget is None:
-            continue
-        put(widget, "inner", PAPER)
-        put(widget, "text", INK)
-        widget.roundness = 0.0
-    put(ui.wcol_regular, "inner", TABS)
-    put(ui.wcol_tool, "inner", TABS)
     put(theme.view_3d.space.gradients, "high_gradient", PANEL)
     for space in ("view_3d", "properties", "outliner", "file_browser", "text_editor", "node_editor",
                   "image_editor", "sequence_editor", "dopesheet_editor", "graph_editor", "info", "console",
-                  "preferences", "topbar", "statusbar"):
+                  "preferences", "topbar", "statusbar", "nla_editor", "clip_editor", "spreadsheet"):
         area = getattr(getattr(theme, space, None), "space", None)
         if area is None:
             continue
-        put(area, "header", TABS)
-        put(area, "text", INK)
-        put(area, "text_hi", INK)
+        for key, value in (("header", TABS), ("header_text", INK), ("header_text_hi", INK), ("text", INK),
+                           ("text_hi", INK), ("button", TABS), ("button_title", INK), ("button_text", INK),
+                           ("button_text_hi", INK), ("navigation_bar", TABS), ("execution_buts", TABS),
+                           ("tab_active", PAPER), ("tab_inactive", TABS), ("tab_back", TABS),
+                           ("tab_outline", LINE), ("title", INK)):
+            put(area, key, value)
         put(area, "back", PAPER if space in ("properties", "outliner", "text_editor", "preferences") else PANEL)
 
 
@@ -274,7 +279,7 @@ def files(prefs, tint, config, data, which, blender_versions=()):
         out += [(data / "krita/color-schemes/KLART.colors", lambda _old: krita_colors(dark, tint)),
                 (config / "kritarc", kritarc)]
     if which("gimp"):
-        out.append((config / "GIMP/3.0/gimprc", gimprc))
+        out.append((config / "GIMP/3.0/gimprc", lambda old: gimprc(old, dark)))
     if which("inkscape"):
         out.append((config / "inkscape/preferences.xml", lambda old: inkscape(old, dark)))
     for version in blender_versions:
