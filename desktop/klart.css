@@ -169,5 +169,5 @@ button.health-dot { min-width: 14px; min-height: 14px; padding: 0; margin: 0 10p
   border-radius: 50%; background: @mark; background-image: none; box-shadow: none; }
 button.health-dot:hover { background: shade(@mark, 1.25); }
 button.health-dot:focus { outline: 2px solid @mark; outline-offset: 3px; }
-popover.health-offer { padding: 0; }
+popover.health-offer { padding: 0; border-radius: 0; }
 popover.health-offer .setting { padding: 6px 0; }
