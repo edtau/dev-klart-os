@@ -192,7 +192,7 @@ class Start(TestCase):
         pins = (LIVE / "archives/klart.pref.chroot").read_text()
         self.assertIn("Package: modemmanager\nPin: release *\nPin-Priority: -1", pins)
         # SciPy (and the C compiler it recommends) and an English speech model: the ISO fits in one file.
-        for package in ("python3-scipy", "pocketsphinx-en-us", "python3-smbc", "yt-dlp"):
+        for package in ("python3-scipy", "pocketsphinx-en-us", "python3-smbc", "yt-dlp", "x11-xserver-utils"):
             self.assertIn(f"Package: {package}\nPin: release *\nPin-Priority: -1", pins)
             self.assertIn(package, (ROOT / "scripts/check-iso").read_text())
         # The installer adds GRUB after the image hook ran, so its boot note is masked instead.

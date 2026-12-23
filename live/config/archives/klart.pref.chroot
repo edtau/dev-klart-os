@@ -34,3 +34,9 @@ Pin-Priority: -1
 Package: yt-dlp
 Pin: release *
 Pin-Priority: -1
+
+# xdg-utils recommends the X11 server tools (xset, xrdb), and xrdb pulls in the C preprocessor
+# (cpp-14, 35 MiB). KLART is Wayland: nothing here runs them. check-iso fails if they come back.
+Package: x11-xserver-utils
+Pin: release *
+Pin-Priority: -1
