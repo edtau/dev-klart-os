@@ -26,7 +26,7 @@ jobs:
             fonts-dejavu-core wtype wlrctl grim python3-pil xdg-user-dirs procps webp-pixbuf-loader \
             fonts-inter fonts-jetbrains-mono \
             fs-uae dosbox-x mednafen mypaint pencil2d pitivi xwayland ca-certificates pkexec qt5-gtk-platformtheme qtwayland5 libqt5svg5 systemd \
-            qt5ct ristretto tumbler pavucontrol pipewire pipewire-pulse wireplumber mpv system-config-printer wdisplays firefox-esr > /tmp/apt.log
+            gir1.2-vte-2.91 fonts-jetbrains-mono qt5ct ristretto tumbler pavucontrol pipewire pipewire-pulse wireplumber mpv system-config-printer wdisplays firefox-esr > /tmp/apt.log
       - name: What Ristretto needs for thumbnails
         run: |
           apt-cache show ristretto | grep -E '^(Depends|Recommends)' | sed 's/^/RISTRETTO /'
@@ -39,7 +39,7 @@ jobs:
           for f in desktop/*; do ln -s "$PWD/$f" /usr/share/klart/; done
           ln -s "$PWD/vendor" /usr/share/klart/vendor
           install -m755 live/config/includes.chroot/usr/local/bin/klart /usr/bin/klart
-          install -m755 packaging/klart-spela packaging/emu /usr/bin/
+          install -m755 packaging/klart-spela packaging/emu packaging/klart-terminal /usr/bin/
           install -m755 packaging/klart-program /usr/sbin/klart-program  # So the game message offers Installera.
           install -d /usr/share/themes/KLART/gtk-3.0
           install -m644 applications/*.css /usr/share/themes/KLART/gtk-3.0/

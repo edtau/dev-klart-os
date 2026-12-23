@@ -9,6 +9,7 @@ from widgets import T, HERE, HOME, P, add, box, button, label, launch, mark, mes
 from gi.repository import Gtk, GLib, GdkPixbuf, Pango
 import aisettings
 import healthsettings
+import termopts
 import daylight
 import lang
 import findex
@@ -257,7 +258,7 @@ class Settings(Gtk.Box):
             app("Volym, in- och utgångar", "pavucontrol")
             app("Bluetooth-enheter", "blueman-manager")
         elif title == "Nätverk":
-            app("Wi-Fi och anslutningar", "foot", "nmtui")
+            app("Wi-Fi och anslutningar", termopts.terminal(), "nmtui")
             app("Sparade nätverk", "nm-connection-editor")
             app("Bluetooth-enheter", "blueman-manager")
             app("Skrivare", "system-config-printer")
@@ -271,15 +272,15 @@ class Settings(Gtk.Box):
             self.measurement = add(self.content, label("", "small"))
             self.measurement.set_line_wrap(True)
             self.measurement.set_max_width_chars(44)
-            app("Diagnostik på begäran", "foot", "top")
+            app("Diagnostik på begäran", termopts.terminal(), "top")
             if Path("/run/live/medium").is_dir():
                 app("Installera KLART OS", "klart", "install")
-            app("Hårdvarukontroll", "foot", "--hold", "klart-hardware")
+            app("Hårdvarukontroll", termopts.terminal(), "--hold", "klart-hardware")
             # Debian's security updates install by themselves (52klart-auto-upgrades); said here, quietly.
             status = security_status("/var/lib/apt/periodic/unattended-upgrades-stamp", "/run/reboot-required",
                                      Path("/run/live/medium").is_dir())
             self.row("Säkerhetsuppdateringar", label("  ·  ".join(T(text, **fields) for text, fields in status), raw=True))
-            app("Uppdateringsstatus", "foot", "--hold", "/usr/sbin/klart-update", "status")
+            app("Uppdateringsstatus", termopts.terminal(), "--hold", "/usr/sbin/klart-update", "status")
             app("Lås sessionen", "klart", "lock")
             app("Ström", "klart", "power")
         self.content.show_all()

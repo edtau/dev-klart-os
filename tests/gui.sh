@@ -29,10 +29,15 @@ python3 -B tests/gui_probe.py > evidence/probe.log 2>&1 || { cat evidence/probe.
 cat evidence/probe.log
 if grep -E 'Traceback|CRITICAL|Error:' evidence/probe.log; then exit 1; fi
 python3 -B tests/gui_scratch.py
+python3 -B tests/terminal_probe.py > evidence/terminal.log 2>&1 || { cat evidence/terminal.log; exit 1; }
+cat evidence/terminal.log
 kill "$backdrop"
 mkdir -p "$HOME"/Dokument/{Ekonomi,Manus,Resor} "$HOME"/Projekt/{Design,Källkod,Tester}
 echo 'KLART OS' > "$HOME/Projekt/Planering.txt"
 mkdir -p "$HOME/.config/klart" && echo '{"appearance": "light"}' > "$HOME/.config/klart/preferences.json"  # Same photos day and night.
+# A dark foot.ini of the person's own (no KLART line): the window pictures below compare a dark
+# terminal against the light explorer, and KLART leaves a foot.ini of your own alone.
+mkdir -p "$HOME/.config/foot" && sed 1d desktop/foot.ini > "$HOME/.config/foot/foot.ini"
 (cd "$HOME" && exec klart desktop) >evidence/session.log 2>&1 &
 sleep 1
 klart files

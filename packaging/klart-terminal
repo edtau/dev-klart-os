@@ -1,0 +1,3 @@
+#!/bin/sh
+# KLART Terminal: GTK 3 and VTE, KLART's look. Takes foot's options; see /usr/share/klart/terminal.py.
+exec /usr/bin/python3 -B /usr/share/klart/terminal.py "$@"

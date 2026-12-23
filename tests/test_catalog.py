@@ -105,7 +105,12 @@ class Rows(unittest.TestCase):
         apps = [("org.codeberg.dnkl.foot.desktop", "Foot", "", "System;TerminalEmulator;", "foot"),
                 ("org.codeberg.dnkl.footclient.desktop", "Foot Client", "", "System;TerminalEmulator;", "footclient"),
                 ("org.codeberg.dnkl.foot-server.desktop", "Foot Server", "", "System;TerminalEmulator;", "foot")]
-        self.assertEqual([r.name for r in catalog.entries(apps, lambda c: True) if r.installed], ["Foot"])
+        without = lambda c: c != "klart-terminal"
+        self.assertEqual([r.name for r in catalog.entries(apps, without) if r.installed], ["Foot"])
+        # With KLART Terminal there, one Terminal is enough: foot is a reserve, out of sight.
+        mine = [("se.klart.Terminal.desktop", "Terminal", "", "System;TerminalEmulator;", "klart-terminal")]
+        rows = [r for r in catalog.entries(apps + mine, lambda c: True) if r.installed]
+        self.assertEqual([(r.name, r.category, r.text) for r in rows], [("Terminal", "code", "Kommandon i en terminal.")])
 
     def test_iso_programs_without_swedish_text_get_it(self):
         apps = [("org.mypaint.MyPaint.desktop", "MyPaint", "Painting program for digital artists", "Graphics;", "mypaint"),

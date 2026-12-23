@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=Terminal
+Name[en]=Terminal
+Comment=Kommandon i en terminal
+Comment[en]=Commands in a terminal
+Exec=klart-terminal
+Icon=utilities-terminal
+Terminal=false
+StartupWMClass=se.klart.Terminal
+Categories=System;TerminalEmulator;
+Keywords=terminal;skal;kommando;bash;shell;command;

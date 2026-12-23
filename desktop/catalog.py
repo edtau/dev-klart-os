@@ -38,7 +38,8 @@ RULES = (
 FIXED = {
     "klart-ai": "create", "klart-anteckningar": "office", "org.pitivi.Pitivi": "create",
     "pitivi": "create", "ristretto": "media", "org.xfce.ristretto": "media", "codium": "code",
-    "foot": "code", "org.codeberg.dnkl.foot": "code", "firefox-esr": "internet",
+    "foot": "code", "org.codeberg.dnkl.foot": "code", "se.klart.Terminal": "code", "klart-terminal": "code",
+    "firefox-esr": "internet",
 }
 
 
@@ -49,12 +50,22 @@ SWEDISH = {
     "pitivi": "Klipp och redigera film.",
     "codium": "Skriv och redigera kod.",
     "foot": "Kommandon i en terminal.",
+    "klart-terminal": "Kommandon i en terminal.",
 }
 
 
-# Helpers that come with a program but are not something a person opens: one Terminal is enough.
+# Helpers that come with a program but are not something a person opens: one Terminal is enough,
+# and that is KLART's own. foot stays installed as a reserve, out of sight.
 HIDDEN = {"org.codeberg.dnkl.footclient.desktop", "org.codeberg.dnkl.foot-server.desktop",
-          "footclient.desktop", "foot-server.desktop"}
+          "footclient.desktop", "foot-server.desktop", "org.codeberg.dnkl.foot.desktop", "foot.desktop"}
+
+
+def hidden(app_id, have=None):
+    """foot is hidden only where KLART Terminal is there to take its place."""
+    import shutil
+    if app_id in ("org.codeberg.dnkl.foot.desktop", "foot.desktop"):
+        return bool((have or shutil.which)("klart-terminal"))
+    return app_id in HIDDEN
 
 
 def category_of(categories, app_id=""):
@@ -198,12 +209,13 @@ SCRIPT = ('done="$1"; failed="$2"; shift 2; '
 
 
 def terminal_command(offer, lang="sv"):
-    """foot running apt, then waiting for Enter so the result can be read."""
+    """The terminal running apt, then waiting for Enter so the result can be read."""
     if lang == "en":
         done, failed = "Done. Press Enter to close.", "That did not work. Press Enter to close."
     else:
         done, failed = "Klart. Tryck Enter för att stänga.", "Det gick inte. Tryck Enter för att stänga."
-    return ["foot", "--title", offer.name, "bash", "-c", SCRIPT, "klart-butik", done, failed,
+    import termopts
+    return [termopts.terminal(), "--title", offer.name, "bash", "-c", SCRIPT, "klart-butik", done, failed,
             *install_command(offer)]
 
 
@@ -226,7 +238,7 @@ def entries(apps, have, lang="sv"):
     rows, commands = [], set()
     by_command = {offer.command: offer.key for offer in STORE}
     for app_id, name, text, categories, executable in apps:
-        if app_id in HIDDEN:
+        if hidden(app_id, have):
             continue
         cat = category_of(categories, app_id)
         command = (executable or "").rsplit("/", 1)[-1]

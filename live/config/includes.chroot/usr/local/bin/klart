@@ -7,14 +7,16 @@ import sys
 import tempfile
 
 SEP = "  ·  "  # Same as findex.SEP: name first, then what it is.
+# KLART Terminal, or foot where it is missing (both take the same options).
+TERM = "klart-terminal" if os.path.exists("/usr/bin/klart-terminal") else "foot"
 SETTINGS = {
     "Nätverk" + SEP + "inställning": ("nm-connection-editor",),
-    "Wi-Fi" + SEP + "inställning": ("foot", "nmtui"),
+    "Wi-Fi" + SEP + "inställning": (TERM, "nmtui"),
     "Ljud" + SEP + "inställning": ("pavucontrol",),
     "Bluetooth" + SEP + "inställning": ("blueman-manager",),
     "Skrivare" + SEP + "inställning": ("system-config-printer",),
-    "Hårdvara" + SEP + "inställning": ("foot", "--hold", "klart-hardware"),
-    "Diagnostik" + SEP + "inställning": ("foot", "top"),
+    "Hårdvara" + SEP + "inställning": (TERM, "--hold", "klart-hardware"),
+    "Diagnostik" + SEP + "inställning": (TERM, "top"),
     "Mörkt läge" + SEP + "utseende": ("klart", "appearance", "dark"),
     "Ljust läge" + SEP + "utseende": ("klart", "appearance", "light"),
     "Ljust och mörkt efter klockan" + SEP + "utseende": ("klart", "appearance", "auto"),
@@ -65,7 +67,9 @@ def shown(entries):
 # VICE installs a launcher per Commodore model. Search keeps the C64 and VIC-20.
 # Utforskaren is in the list already.
 HIDDEN = frozenset({"x128.desktop", "xcbm2.desktop", "xpet.desktop", "xplus4.desktop",
-                    "klart-utforskaren.desktop"})
+                    "klart-utforskaren.desktop", "se.klart.Terminal.desktop",  # Terminal is in CORE.
+                    "org.codeberg.dnkl.footclient.desktop", "org.codeberg.dnkl.foot-server.desktop"}
+                   | ({"org.codeberg.dnkl.foot.desktop"} if TERM != "foot" else set()))  # foot: a reserve.
 
 
 def look(title, placeholder=""):
@@ -320,7 +324,7 @@ def main(action, *rest):
         # Picture the window in use while nothing covers it yet, for Alt + Tab.
         shelf("capture")
     if action == "terminal":
-        os.execvp("foot", ["foot"])
+        os.execvp(TERM, [TERM, *rest])
     if action in ("scratch", "notes", "writer", "calc", "impress", "search"):
         sys.path.insert(0, "/usr/share/klart")
     if action == "ai":
