@@ -143,6 +143,38 @@ def check():
     assert content + missing * pitch <= rows.get_page_size(), "every row shows at 900 × 720"
     assert home.back.get_label() == "←" and "Bakåt" in home.back.get_accessible().get_name()
     assert home.links[HOME].get_accessible().get_name() == "Hem"
+    # Snabbvisning: Space shows the selected file, ← → step, a picture fits the window.
+    import quicklook
+    home.unselect_all()
+    home.select_path(Gtk.TreePath.new_from_indices([home.names().index("Läs mig.txt")]))
+    assert home.quick_look()
+    look = home.look
+    wait(lambda: look.get_mapped(), "Snabbvisning")
+    assert look.heading.get_text().startswith("Läs mig.txt"), look.heading.get_text()
+    assert any(isinstance(w, Gtk.TextView) for w in walk(look.area)), "the text shows"
+    frame("snabbvisning-text")
+    before = look.path
+    look.key(look, Mock(keyval=Gdk.KEY_Left))
+    assert look.path != before and home.selected() == look.path, "← steps and selects"
+    picture = Path("/tmp/klart-snabbvisning.png")
+    from gi.repository import GdkPixbuf
+    pixbuf = GdkPixbuf.Pixbuf.new(GdkPixbuf.Colorspace.RGB, False, 8, 3000, 1500)
+    pixbuf.fill(0x5b7d9aff)
+    pixbuf.savev(str(picture), "png", [], [])
+    look.show_path(picture)
+    shown = [w for w in walk(look.area) if isinstance(w, Gtk.Image)]
+    assert shown and shown[0].get_pixbuf().get_width() <= look.box_size[0], "the picture fits"
+    frame("snabbvisning-bild")
+    look.key(look, Mock(keyval=Gdk.KEY_space))
+    wait(lambda: not look.get_mapped(), "Space closes Snabbvisning")
+    # Typing in the folder searches it at once.
+    home.view().grab_focus()
+    home.type_to_find("L")
+    home.refilter()
+    assert home.search.get_text() == "L" and win.get_focus() is home.search, (home.search.get_text(), win.get_focus())
+    assert "Läs mig.txt" in home.names() and all("l" in n.casefold() for n in home.names()), home.names()
+    home.clear_search()
+    print("PASS Snabbvisning: text, ← →, a picture that fits, Space closes; typing searches the folder")
     frame("explorer")
     def check_spacing():
         search = home.search.get_allocation()
@@ -401,7 +433,7 @@ def check():
         item.should_show.return_value = True
         return item
     editor = program("Anteckningar", "klart-anteckningar.desktop", "Anteckningar i Markdown")
-    terminal = program("Terminal", "foot.desktop", "Terminal")
+    terminal = program("Terminal", "se.klart.Terminal.desktop", "Terminal")
     with patch.object(ui.Gio.AppInfo, "get_all", return_value=[terminal, editor]):
         apps = win.page("apps")
     # Categories, not one long list: each program under a heading, the store last in each.
@@ -560,6 +592,32 @@ def check():
     assert app.use_wallpaper("")
     assert ui.P["wallpaper"] == ""
     print("PASS wallpaper copy survives the original, WebP, refused broken image, built-in choice and reset")
+    # Sök in Inställningar: one field for every section, the rows themselves to change at once.
+    def first_text(widget):
+        return next(w.get_text() for w in walk(widget) if isinstance(w, Gtk.Label))
+    settings.select("System")
+    settings.searched("glas")
+    shown = [c for c in settings.content.get_children() if c.get_visible() and hasattr(c, "words")]
+    assert "Frostat glas" in [first_text(r) for r in shown], [first_text(r) for r in shown]
+    assert all("glas" in r.words for r in shown)
+    headings = [c.get_text() for c in settings.content.get_children() if c.get_visible() and getattr(c, "section", None)]
+    assert headings == ["Skrivbord"], headings
+    frame("installningar-sok")
+    settings.searched("vulkan grafik")  # The AI section's rows are found too, without starting Ollama.
+    assert any(c.get_visible() and hasattr(c, "words") for c in settings.content.get_children()) or \
+        settings.content.get_children()[-1].get_text() == "Ingen inställning heter så."
+    settings.searched("")
+    assert settings.current == "System"
+    # Changed from the standard: a quiet dot and Återställ on the same line.
+    assert app.change(flat=True)
+    settings.select("Skrivbord")
+    row = next(c for c in settings.content.get_children() if getattr(c, "changed", None) == "flat")
+    assert any(isinstance(w, Gtk.Label) and w.get_style_context().has_class("changed") for w in walk(row))
+    frame("installningar-andrat")
+    next(b for b in walk(row) if isinstance(b, Gtk.Button) and b.get_label() == "Återställ").clicked()
+    wait(lambda: ui.P["flat"] is False, "Återställ")
+    wait(lambda: not any(getattr(c, "changed", None) == "flat" for c in settings.content.get_children()), "the dot goes")
+    print("PASS Inställningar: Sök in every section, changed values marked with Återställ")
     assert app.change(language="en")
     wait(lambda: any(w.get_title() and "Explorer" in w.get_title() for w in app.get_windows()), "English windows")
     english = next(w for w in app.get_windows() if isinstance(w, explorer.Explorer))

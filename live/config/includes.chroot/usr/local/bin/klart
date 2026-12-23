@@ -263,10 +263,20 @@ def search_entries():
     entries = shown(CORE)
     settings = shown(SETTINGS)
     apps = {}
+    try:
+        sys.path.insert(0, "/usr/share/klart")
+        import catalog
+        language = preferences()["language"]
+        named = lambda app: catalog.search_title(app.get_id() or "", app.get_display_name(), language, SEP)
+        own = catalog.NAMES
+    except (ImportError, OSError, KeyError, ValueError):
+        named, own = (lambda app: app.get_display_name()), {}
     for app in Gio.AppInfo.get_all():
-        title = app.get_display_name()
+        title = named(app)
         if app.should_show() and title.isprintable() and app.get_id() not in HIDDEN:
             if title in entries or title in settings:
+                if app.get_id() in own:
+                    continue  # KLART's own line is this program: Ljud  ·  inställning is pavucontrol.
                 title += SEP + T("program")
             apps.setdefault(title, app)
     entries.update(sorted(apps.items(), key=lambda item: item[0].casefold()))
@@ -317,7 +327,7 @@ def hand_over(command):
 def main(action, *rest):
     if action == "shortcuts":
         action = "keys"  # Utforskaren's tab Kortkommandon.
-    if action in ("desktop", "files", "settings", "apps", "trash", "keys"):
+    if action in ("desktop", "files", "settings", "apps", "trash", "keys", "welcome"):
         extra = list(rest[:1]) if action in ("files", "settings") else []
         return hand_over(["/usr/bin/python3", "-B", "/usr/share/klart/ui.py", action, *extra])
     if action in LOOKS and len(rest) == 1:

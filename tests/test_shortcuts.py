@@ -67,6 +67,26 @@ class Shortcuts(unittest.TestCase):
             self.assertIn(name, D["ASSETS"])
 
 
+class FirstStart(unittest.TestCase):
+    def test_the_sheet_comes_once_with_the_five_keys(self):
+        import welcome
+        with tempfile.TemporaryDirectory() as config:
+            self.assertTrue(welcome.due(config, {}))
+            self.assertFalse(welcome.due(config, {"KLART_WELCOME": "0"}))
+            welcome.seen(config)
+            self.assertFalse(welcome.due(config, {}))
+        lang.use("sv")
+        self.assertEqual([keys for keys, _what in welcome.rows()],
+                         ["Super + Mellanslag", "Super + E", "Super + T", "Super + A", "Super + F1"])
+        self.assertIn("? för att fråga AI", welcome.rows()[0][1])
+        ui = (ROOT / "desktop/ui.py").read_text()
+        self.assertIn("if welcome.due(GLib.get_user_config_dir(), os.environ):", ui)
+        for script in ("tests/gui.sh", "tests/tour.sh", "tests/store_tour.sh"):
+            self.assertIn("KLART_WELCOME=0 exec klart desktop", (ROOT / script).read_text(), script)
+        smoke = (ROOT / "scripts/smoke").read_text()
+        self.assertIn('send("esc")', smoke.split("deadline = time.monotonic() + timeout")[0])
+
+
 class Requests(unittest.TestCase):
     def test_how_klart_asks_the_ai(self):
         self.assertEqual(aiactions.request("?hur byter jag skrivare"), ("fråga", "hur byter jag skrivare"))

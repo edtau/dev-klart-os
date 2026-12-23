@@ -9,6 +9,12 @@ from trashpage import TrashPage
 from keyspage import KeysPage
 
 
+def typed(event):
+    """The letter or digit a key types, for searching a folder by typing; None for other keys."""
+    char = chr(Gdk.keyval_to_unicode(event.keyval) or 0)
+    return char if char.isprintable() and not char.isspace() and char != "\0" else None
+
+
 def fitting_size(width=900, height=720, area=None):
     """900 wide for Hem's five cards in one row beside the side panel, 720 high so every row of the
     side panel shows (Hem, the places, Program, Papperskorg, Inställningar, Kortkommandon, Lås and
@@ -141,6 +147,8 @@ class Explorer(Gtk.ApplicationWindow):
             elif page.kind == "apps" and k == Gdk.KEY_f:
                 page.search.grab_focus()
                 page.search.select_region(0, -1)
+            elif isinstance(page, Settings) and k == Gdk.KEY_f:
+                page.find()
             elif not isinstance(page, Folder): return False
             elif k == Gdk.KEY_l:
                 if not page.address.get_visible():
@@ -161,6 +169,11 @@ class Explorer(Gtk.ApplicationWindow):
                 page.step(1 if k == Gdk.KEY_Right else -1)
             elif state == alt and k == Gdk.KEY_Up: page.load(page.history.path.parent)
             elif state == (ctrl | shift) and k == Gdk.KEY_n: page.mkdir()
+            elif state == (ctrl | alt) and k == Gdk.KEY_t: page.terminal_here()
+            elif not state and k == Gdk.KEY_space and page.has_view_focus():
+                return page.quick_look()
+            elif state in (0, shift) and page.has_view_focus() and typed(event):
+                page.type_to_find(typed(event))
             elif state: return False
             elif k == Gdk.KEY_Escape:
                 if self.get_focus() == page.address:

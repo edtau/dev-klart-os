@@ -137,9 +137,12 @@ def deb_version(package, status="/var/lib/dpkg/status"):
 
 
 def obs(existing=""):
-    """OBS Studio's System theme draws with the platform style, so KLART's colours through Qt."""
-    return _ini_set(existing, "Appearance", "Theme", "com.obsproject.System",
+    """OBS Studio's System theme draws with the platform style, so KLART's colours through Qt.
+    The auto-configuration wizard that OBS opens over itself at first start stays away
+    (FirstRun, as OBS writes it after that start); it is in Verktyg whenever it is wanted."""
+    text = _ini_set(existing, "Appearance", "Theme", "com.obsproject.System",
                     only_if=("com.obsproject.Yami.Original", "com.obsproject.Yami.Default"))
+    return _ini_set(text, "General", "FirstRun", "true", only_if=()) if not existing.strip() else text
 
 
 # Qt (Pencil2D on the ISO; KeePassXC and OBS from the store) ----------------------------------
@@ -399,14 +402,26 @@ def kritarc(existing=""):
 
 # GIMP 3 ------------------------------------------------------------------------------------
 
-def gimprc(existing="", dark=False):
+GIMP_WELCOME = "show-welcome-dialog"  # Welcome → Create → Show on Start; checked by store CI.
+
+
+def gimprc(existing="", dark=False, version=None):
     """GIMP 3 starts dark: its Default theme in KLART's light or dark, while the person keeps
-    GIMP's Default (or System) theme. Another theme picked in GIMP stays."""
+    GIMP's Default (or System) theme. Another theme picked in GIMP stays.
+
+    On a first start (no gimprc yet) its Welcome dialog stays away: GIMP 3.0 shows it when its
+    config-version is missing or older than the GIMP running (a new install or an update), and
+    at every start while Show on Start is on. After an update GIMP shows it once, as it means to."""
+    first = not existing.strip()
     theme = re.search(r'^\(theme "([^"]*)"\)', existing, re.M)
     if theme and theme.group(1) not in ("Default", "System"):
         return existing
     lines = [line for line in existing.splitlines() if not re.match(r"\((theme|theme-color-scheme) ", line)]
     lines += ['(theme "Default")', f"(theme-color-scheme {'dark' if dark else 'light'})"]
+    if first:
+        if version:
+            lines.append('(config-version "{}.{}.{}")'.format(*version))
+        lines.append(f"({GIMP_WELCOME} no)")
     return "\n".join(lines) + "\n"
 
 
@@ -625,7 +640,8 @@ def files(prefs, tint, config, data, which, blender_versions=(), mozilla=None, t
         out += [(data / "krita/color-schemes/KLART.colors", lambda _old: krita_colors(dark, tint)),
                 (config / "kritarc", kritarc)]
     if which("gimp"):
-        out.append((config / "GIMP/3.0/gimprc", lambda old: gimprc(old, dark)))
+        gimp = deb_version("gimp", status)
+        out.append((config / "GIMP/3.0/gimprc", lambda old: gimprc(old, dark, gimp)))
     if which("inkscape"):
         out.append((config / "inkscape/preferences.xml", lambda old: inkscape(old, dark)))
     if which("pitivi"):

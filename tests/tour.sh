@@ -29,10 +29,13 @@ swaybg -i /usr/share/klart/gryning.png -m fill &
 python3 -B tests/gui_tour.py "$out"
 # The running desktop: background, minimized windows and the file index for search.
 mkdir -p "$HOME/.config/klart" && echo '{"appearance": "light"}' > "$HOME/.config/klart/preferences.json"  # Same photos day and night.
-(cd "$HOME" && exec klart desktop) > "$out/session.log" 2>&1 &
+(cd "$HOME" && KLART_WELCOME=0 exec klart desktop) > "$out/session.log" 2>&1 &  # The sheet is photographed on its own.
 for _ in $(seq 50); do test -s "$HOME/.cache/klart/filnamn.idx" && break; sleep 0.2; done
 sleep 1
 photo 01-skrivbord
+# KLART's first start: one sheet with five keys (welcome.py), here opened by hand.
+klart welcome & photo 02-valkommen 2
+wtype -k Escape; sleep 0.8
 klart search & photo 30-sok
 wtype amiga; photo 31-sok-amiga 0.8
 wtype -k Escape; sleep 0.5
@@ -60,6 +63,8 @@ for window in $(seq 4); do wtype -M alt -k F4 -m alt; sleep 0.6; done
 klart terminal & sleep 2.5
 wtype 'cd ~/Projekt && ls --color=always /usr/share/klart | head -5; printf "\e[31mröd \e[32mgrön \e[33mgul \e[34mblå \e[35mlila \e[36mcyan \e[1;90mgrå\e[0m\n"'
 wtype -k Return; photo 47-terminal 1.2
+wtype -M ctrl -M shift -k f -m shift -m ctrl; sleep 0.5; wtype 'grön'; photo 47-terminal-sok 1
+wtype -k Escape; sleep 0.5
 wtype -M ctrl -M shift -k t -m shift -m ctrl; sleep 0.8; wtype 'cd ~/Bilder'; wtype -k Return; photo 47-terminal-flikar 1
 klart appearance dark; photo 47-terminal-morkt 2
 klart appearance light; sleep 1.5

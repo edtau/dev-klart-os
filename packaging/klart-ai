@@ -6,6 +6,7 @@
   klart-ai fraga --kod TEXT      ask the code model
   klart-ai fraga --bild FIL TEXT ask about a picture
   klart-ai hamta [skriva|kod]    download the recommended model
+  klart-ai matt                  how fast the writing model answers on the processor and the graphics card
   klart-ai hf ORD                GGUF models on Hugging Face that fit this computer
 """
 import os
@@ -36,8 +37,11 @@ def main(argv, out=print):
     if command == "dator":
         out(f"Arbetsminne  {hw.ram_gb:.1f} GB")
         out(f"Processor    {hw.cpu or 'okänd'}, {hw.cores} kärnor, AVX2 {'ja' if hw.avx2 else 'nej'}")
-        for maker, card, memory in hw.gpus:
-            out(f"Grafik       {maker} ({card})" + (f", {memory:.0f} GB" if memory else ""))
+        import accel
+        for card in accel.cards():
+            out(f"Grafik       {accel.card_text(card)}")
+        for npu in accel.npus():
+            out(f"NPU          {accel.npu_text(npu)}")
         out(f"Ledigt       {hw.free_gb:.0f} GB")
         out(f"Nivå         {advice.tier}")
         out(f"Skriva, bild {advice.text} ({ai.size_text(ai.SIZES[advice.text])})")
@@ -73,8 +77,18 @@ def main(argv, out=print):
                 print(f"Hämtar {name} …", file=sys.stderr)
                 client.pull(name)
             turns = ai.conversation(mode, [ai.message(mode, " ".join(rest), images)])
-            client.chat(name, turns, lambda piece: print(piece, end="", flush=True))
+            client.chat(name, turns, lambda piece: print(piece, end="", flush=True),
+                        gpu=prefs.get("ai_gpu", "auto") != "off")
             print()
+            return 0
+        if command == "matt":
+            import accel
+            name = ai.model_for("skriva", prefs, advice)
+            if not client.has(name):
+                print(f"Hämta {name} först: klart-ai hamta", file=sys.stderr)
+                return 1
+            result = accel.measure(client, name, any(c.vulkan for c in accel.cards()))
+            out(f"{name}  {accel.summary(result)}")
             return 0
     except ai.Unavailable as err:
         print(f"klart-ai: {err}", file=sys.stderr)

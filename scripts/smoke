@@ -124,6 +124,9 @@ def probe(channel, target, timeout, workspace=False, *, live=True):
         capture("menu")
         send("ret")
         time.sleep(55)
+    # KLART's first start shows one sheet (welcome.py); Esc closes it, and on an empty desktop does nothing.
+    send("esc")
+    time.sleep(2)
     deadline = time.monotonic() + timeout
     while time.monotonic() < deadline:
         base = capture("desktop")

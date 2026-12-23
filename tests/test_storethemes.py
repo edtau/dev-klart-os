@@ -221,7 +221,13 @@ class Choices(unittest.TestCase):
         self.assertIn("Theme=KLART", st.kritarc("[theme]\nTheme=Krita dark\n"))
         own = "[theme]\nTheme=Breeze\n"
         self.assertEqual(st.kritarc(own), own)
-        self.assertEqual(st.gimprc(""), '(theme "Default")\n(theme-color-scheme light)\n')
+        self.assertEqual(st.gimprc(""), '(theme "Default")\n(theme-color-scheme light)\n(show-welcome-dialog no)\n')
+        # A first start: the installed version as the last run, so GIMP's Welcome stays away.
+        self.assertEqual(st.gimprc("", True, (3, 0, 4)), '(theme "Default")\n(theme-color-scheme dark)\n'
+                         '(config-version "3.0.4")\n(show-welcome-dialog no)\n')
+        # OBS: no auto-configuration wizard at first start; a global.ini OBS wrote stays as it is.
+        self.assertIn("[General]\nFirstRun=true", st.obs(""))
+        self.assertNotIn("FirstRun", st.obs("[General]\nLanguage=sv-SE\n"))
         dark = st.gimprc('(icon-theme "Symbolic")\n(theme "System")\n(theme-color-scheme light)\n', True)
         self.assertEqual(dark, '(icon-theme "Symbolic")\n(theme "Default")\n(theme-color-scheme dark)\n')
         own = '(theme "Compact")\n(theme-color-scheme gray)\n'

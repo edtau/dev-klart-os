@@ -2,6 +2,7 @@
 # widgets first: it selects GTK 3 before gi loads it.
 from widgets import T, P, add, box, button, label, launch, message, run_async
 from gi.repository import Gtk, GLib, Pango
+import accel
 import ai
 
 AUTO = "auto"
@@ -25,14 +26,13 @@ def fill(page):
     add(page.content, label("Den här datorn", "section"))
     page.row("Arbetsminne", label(f"{hw.ram_gb:.1f} GB".replace(".", ",")))
     page.row("Processor", label(T("{n} kärnor", n=hw.cores) + ("" if hw.avx2 else " · " + T("utan AVX2")), "small", raw=True))
-    for maker, card, memory in hw.gpus:
-        page.row("Grafik", label(maker + (f" · {memory:.0f} GB" if memory else ""), "small"))
     page.row("Ledigt utrymme", label(ai.size_text(hw.free_gb)))
     page.row("Nivå", label(advice.tier, "accent"))
     for text in advice.notes:
         note(page, text)
     if ai.live_session():
         note(page, "Livesystem: modeller hamnar i arbetsminnet och försvinner vid omstart.")
+    graphics(page, client, advice)
 
     add(page.content, label("Modeller", "section"))
     states = {}
@@ -70,9 +70,75 @@ def fill(page):
     for state in states.values():
         state.action.hide()
         state.bar.hide()
+    if getattr(page, "searching", False):
+        return  # Sök in Inställningar builds every section: no Ollama for that.
     run_async(lambda: (ai.start(client), client.models())[1],
               lambda models: show(page, client, states, models),
               lambda err: [s.text.set_text(str(err)) for s in states.values()])
+
+
+def graphics(page, client, advice):
+    """Grafik och NPU: each card with Vulkan and whether the AI uses it, each NPU, and Mät, which
+    asks the same short question on the processor and the graphics card and keeps the faster."""
+    add(page.content, label("Grafik och NPU", "section"))
+    found, chips = accel.cards(), accel.npus()
+    page.ai_cards = []
+    for card in found:
+        text = label(accel.card_text(card), "small", raw=True)
+        text.set_line_wrap(True)
+        text.set_max_width_chars(34)
+        page.row("Grafik", text)
+        page.ai_cards.append((card, text))
+    if not found:
+        page.row("Grafik", label("Ingen hittades", "small"))
+    for npu in chips:
+        text = label(accel.npu_text(npu), "small", raw=True)
+        text.set_line_wrap(True)
+        text.set_max_width_chars(34)
+        page.row("NPU", text)
+    usable = any(card.vulkan for card in found)
+    if usable:
+        switch = Gtk.Switch(active=P["ai_gpu"] != "off")
+        switch.get_accessible().set_name(T("Använd grafikkortet"))
+        switch.connect("state-set", lambda s, on: not page.win.app.change(ai_gpu="auto" if on else "off"))
+        page.row("Använd grafikkortet", switch)
+        page.ai_gpu_switch = switch
+    row = add(page.content, box(space=10, cls="setting"))
+    page.ai_speed = add(row, label("Mät hur fort AI svarar på den här datorn.", "small"), True)
+    page.ai_speed.set_line_wrap(True)
+    page.ai_speed.set_max_width_chars(40)
+    page.ai_measure = add(row, button("Mät", lambda: measure(page, client, advice, usable)))
+    if chips:
+        note(page, "NPU:er kräver program skrivna för just det chippet, som OpenVINO för Intel och "
+                   "Lemonade för AMD. De ingår inte i KLART än.")
+
+
+def measure(page, client, advice, usable):
+    name = ai.model_for("skriva", P, advice)
+    page.ai_measure.set_sensitive(False)
+    page.ai_speed.set_text(T("Mäter med {name} …", name=name))
+
+    def work():
+        if not client.has(name):
+            raise ai.Unavailable(T("Hämta {name} först.", name=name))
+        return accel.measure(client, name, usable)
+
+    def done(result):
+        page.ai_measure.set_sensitive(True)
+        page.ai_speed.set_text(accel.summary(result))
+        choice = accel.choose(result)
+        page.win.app.change(ai_gpu=choice)
+        if getattr(page, "ai_gpu_switch", None):
+            page.ai_gpu_switch.set_active(choice != "off")
+        for card, text in page.ai_cards:
+            if card.vulkan:
+                text.set_text(accel.card_text(card, result.get("used"),
+                                              "processor" if result.get("used") and choice == "off" else None))
+
+    def failed(err):
+        page.ai_measure.set_sensitive(True)
+        page.ai_speed.set_text(str(err))
+    run_async(work, done, failed)
 
 
 def change(page, key, value):

@@ -61,6 +61,17 @@ jobs:
           test -x root/usr/lib/libreoffice/program/soffice
           grep -F "libreoffice --writer" inventory/program.tsv
           grep -F "libreoffice --calc" inventory/program.tsv
+          # Every program a person sees has KLART's own name in Swedish and English (catalog.NAMES).
+          python3 - <<'PY'
+          import csv, sys
+          sys.path.insert(0, "desktop")
+          import catalog
+          rows = csv.DictReader(open("inventory/program.tsv", encoding="utf-8"), delimiter="\t")
+          missing = [r["Startfil"] for r in rows if "NoDisplay=true" not in r["Villkor"]
+                     and r["Startfil"] not in catalog.NAMES and not catalog.hidden(r["Startfil"], lambda c: True)]
+          print("PASS every program has KLART's name" if not missing else f"Without KLART's name: {missing}")
+          sys.exit(1 if missing else 0)
+          PY
       - uses: actions/upload-artifact@v4
         # Evidence only. Test failures above remain fatal.
         continue-on-error: true

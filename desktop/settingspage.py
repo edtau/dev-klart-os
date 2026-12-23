@@ -14,7 +14,10 @@ import daylight
 import lang
 import findex
 import wallpapers
-from model import FOLDERS, SCALES, memory_snapshot, security_status
+from model import DEFAULTS, FOLDERS, SCALES, memory_snapshot, security_status
+
+SECTIONS = ("Skrivbord", "Fönster", "Filer", "Program", "AI", "Bildskärm", "Ljud", "Nätverk", "System")
+SEARCH = "Sök"  # Not a section: every section's rows that match what is typed.
 
 
 def version():
@@ -35,6 +38,14 @@ class Settings(Gtk.Box):
     def __init__(self, win):
         super().__init__(orientation=Gtk.Orientation.VERTICAL)
         self.win = win
+        self.query, self.searching, self.subsection, self.chosen = "", False, "", "Skrivbord"
+        # Ctrl + F: one field for every section. "glas" shows Frostat glas and Låt bakgrunden färga fönstren.
+        top = add(self, box(space=6, cls="bar"))
+        self.search = add(top, Gtk.SearchEntry(), True)
+        self.search.set_placeholder_text(T("Sök inställning"))
+        self.search.get_accessible().set_name(T("Sök inställning"))
+        self.search.connect("search-changed", lambda entry: self.searched(entry.get_text()))
+        self.search.connect("stop-search", lambda entry: entry.set_text(""))
         self.quick = add(self, box(space=6, cls="bar"))
         add(self.quick, button("Hem", win.home))
         self.sections = add(self.quick, Gtk.ComboBoxText(), True)
@@ -45,7 +56,7 @@ class Settings(Gtk.Box):
         add(side, button("Hem", win.home, side=True, icon="home"))
         add(side, Gtk.Separator())
         self.links = {}
-        for title in ("Skrivbord", "Fönster", "Filer", "Program", "AI", "Bildskärm", "Ljud", "Nätverk", "System"):
+        for title in SECTIONS:
             self.sections.append(title, T(title))
             self.links[title] = add(side, button(title, lambda name=title: self.select(name), side=True))
         self.sections.connect("changed", self.pick)
@@ -67,20 +78,46 @@ class Settings(Gtk.Box):
         if name and name != self.current:
             self.select(name)
 
-    def row(self, title, widget):
+    def row(self, title, widget, key=None):
+        """One setting. With its preference key, a value changed from the standard gets a quiet dot
+        and Återställ on the same line."""
         row = add(self.content, box(space=10, cls="setting"))
         text = add(row, label(title), True)
         text.set_line_wrap(True)
         text.set_line_wrap_mode(Pango.WrapMode.WORD_CHAR)
         text.set_max_width_chars(34)
         widget.set_valign(Gtk.Align.CENTER)
+        if key is not None and P[key] != DEFAULTS[key]:
+            dot = add(row, label("●", "changed", raw=True))
+            dot.set_tooltip_text(T("Ändrat från standard"))
+            dot.get_accessible().set_name(T("Ändrat från standard"))
+            reset = add(row, button("Återställ", lambda: self.reset(key)))
+            reset.get_accessible().set_name(T("Återställ") + " " + T(title))
+            row.changed = key
         add(row, widget)
+        shown = widget.get_text() if isinstance(widget, Gtk.Label) else ""
+        row.words = " ".join((T(title), shown, T(self.subsection) if self.subsection else "",
+                              T(self.building))).casefold()
+
+    def reset(self, key):
+        if self.win.app.change(**{key: DEFAULTS[key]}):
+            GLib.idle_add(self.select, self.current)
+
+    def section(self, name):
+        self.subsection = name
+        heading = add(self.content, label(name, "section"))
+        heading.inner = True
+
+    def app_row(self, name, command, *args):
+        action = button("Öppna", lambda: launch(self.win, command, *args))
+        action.get_accessible().set_name(T("Öppna") + " " + T(name))
+        self.row(name, action)
 
     def toggle(self, text, key):
         widget = Gtk.Switch(active=P[key])
         widget.get_accessible().set_name(text)
         widget.connect("state-set", lambda s, value: not self.win.app.change(**{key:value}))
-        self.row(text, widget)
+        self.row(text, widget, key)
 
     def choice(self, text, key, options):
         """A drop-down for one setting. options: (value, label) pairs."""
@@ -92,8 +129,49 @@ class Settings(Gtk.Box):
         kind = type(P[key])
         widget.connect("changed", lambda w: self.win.app.change(**{key: kind(w.get_active_id())})
                        and GLib.idle_add(self.select, self.current))
-        self.row(text, widget)
+        self.row(text, widget, key)
         return widget
+
+    # ------------------------------------------------------------------ Sök
+    def find(self):
+        self.search.grab_focus()
+        self.search.select_region(0, -1)
+
+    def searched(self, text):
+        self.query = text.strip()
+        self.select(SEARCH if self.query else self.chosen)
+
+    def build_search(self):
+        """Every section's rows, then only those whose words match; the sections' names above."""
+        add(self.content, label(T("Sökning: {query}", query=self.query), "title", raw=True))
+        self.searching = True
+        try:
+            for title in SECTIONS:
+                heading = add(self.content, label(title, "section"))
+                heading.section = title
+                self.building, self.subsection = title, ""
+                self.build(title)
+        finally:
+            self.searching = False
+
+    def filter_rows(self):
+        words = self.query.casefold().split()
+        heading, any_shown, found = None, False, 0
+        for child in self.content.get_children()[1:]:
+            if getattr(child, "section", None):
+                if heading is not None:
+                    heading.set_visible(any_shown)
+                heading, any_shown = child, False
+                continue
+            shown = hasattr(child, "words") and all(word in child.words for word in words)
+            child.set_visible(shown)
+            any_shown |= shown
+            found += shown
+        if heading is not None:
+            heading.set_visible(any_shown)
+        if not found:
+            add(self.content, label(T("Ingen inställning heter så."), "small", raw=True)).show()
+        return found
 
     def open_named(self, name):
         """A section by name, also typed without å, ä and ö: "klart settings natverk"."""
@@ -105,19 +183,32 @@ class Settings(Gtk.Box):
         return False
 
     def select(self, title):
+        if title != SEARCH:
+            self.chosen = title
+            if self.search.get_text():
+                self.query = ""
+                self.search.set_text("")  # Runs searched(""), which selects title again.
+                return
         self.current = title
-        self.sections.set_active_id(title)
+        self.sections.set_active_id(title if title != SEARCH else None)
         for key, btn in self.links.items():
             mark(btn, "current", key == title)
         for w in self.content.get_children():
             w.destroy()
-        add(self.content, label(title, "title"))
-        def section(name):
-            add(self.content, label(name, "section"))
-        def app(name, command, *args):
-            action = button("Öppna", lambda: launch(self.win, command, *args))
-            action.get_accessible().set_name(T("Öppna") + " " + name)
-            self.row(name, action)
+        if title == SEARCH:
+            self.build_search()
+        else:
+            add(self.content, label(title, "title"))
+            self.building, self.subsection = title, ""
+            self.build(title)
+        self.content.show_all()
+        if title == SEARCH:
+            self.filter_rows()
+        self.sw.get_vadjustment().set_value(0)
+
+    def build(self, title):
+        """One section's rows. Sök builds them all, in order, to find among them."""
+        section, app = self.section, self.app_row
         if title == "Skrivbord":
             # In both languages, so whoever reads either finds it.
             language = Gtk.ComboBoxText()
@@ -283,8 +374,6 @@ class Settings(Gtk.Box):
             app("Uppdateringsstatus", termopts.terminal(), "--hold", "/usr/sbin/klart-update", "status")
             app("Lås sessionen", "klart", "lock")
             app("Ström", "klart", "power")
-        self.content.show_all()
-        self.sw.get_vadjustment().set_value(0)
 
     def private(self, app):
         if self.win.app.change(private_apps=[a for a in P["private_apps"] if a != app]):

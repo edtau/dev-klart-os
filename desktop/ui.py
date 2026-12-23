@@ -331,7 +331,14 @@ class Session(Gtk.Application):
                 GLib.timeout_add_seconds(90, lambda: self.check_health() and False)
                 self.watch_firefox()
                 GLib.timeout_add_seconds(12 * 3600, lambda: self.check_health() or True)
+                import welcome
+                if welcome.due(GLib.get_user_config_dir(), os.environ):  # Once per person: five keys.
+                    GLib.timeout_add_seconds(2, lambda: welcome.show(self, GLib.get_user_config_dir()) and False)
                 self.hold()
+            return 0
+        if mode == "welcome":  # klart welcome: the first start's sheet again.
+            import welcome
+            welcome.show(self, GLib.get_user_config_dir())
             return 0
         if self.desktop:
             self.desktop.capture()  # The window in front, before a KLART window covers it.

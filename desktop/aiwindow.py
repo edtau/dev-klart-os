@@ -259,6 +259,10 @@ class Window(Gtk.ApplicationWindow):
         if has and getattr(self, "send_when_ready", False):
             self.send_when_ready = False
             GLib.idle_add(self.send)
+        if getattr(self, "fetch_when_ready", False):  # KLART's first start: Hämta AI-modell nu.
+            self.fetch_when_ready = False
+            if not has:
+                GLib.idle_add(self.download)
         self.update_guide()
         if has or self.pages.get_visible_child_name() == "guide":
             self.offer.hide()  # The guide offers the model itself.
@@ -409,7 +413,8 @@ class Window(Gtk.ApplicationWindow):
         def failed(err):
             self.finish(mode, start, "")
             self.status.set_text(str(err))
-        run_async(lambda: self.client.chat(name, history, piece, self.stop.is_set), done, failed)
+        run_async(lambda: self.client.chat(name, history, piece, self.stop.is_set, gpu=P["ai_gpu"] != "off"),
+                  done, failed)
         GLib.idle_add(self.scroll_down)
 
     def stream(self, mode, text):
@@ -646,10 +651,18 @@ class App(Gtk.Application):
             win.switch(args[0])
         elif args and args[0] == "halsa":  # Inställningar → System → Fråga AI
             win.ask_about_health()
+        elif args and args[0] == "hamta":  # KLART's first start: Hämta AI-modell nu.
+            win.fetch_when_ready = True
+            if win.ready and win.model() in win.has:
+                win.offer_model(win.model(), win.has[win.model()])
         elif args and aiactions.request(args[0]):
             kind, what = aiactions.request(args[0])
             if kind == "fråga":  # Super + Mellanslag: ? fråga
                 win.ask(what)
+            elif kind == "förklara":  # The terminal: Förklara med AI, in Kod, in a thread of its own.
+                import termopts
+                win.switch("kod")
+                win.ask(termopts.explain_question(what, line.get_cwd()))
             else:
                 path = Path(line.get_cwd() or ".") / what
                 if kind == "sammanfatta":  # Utforskaren: Sammanfatta med AI

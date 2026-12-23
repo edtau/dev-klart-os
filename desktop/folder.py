@@ -613,6 +613,52 @@ class Folder(Gtk.Box):
             self.focus_first()
         return True
 
+    # ------------------------------------------------------------------ Snabbvisning and typing
+    def names(self):
+        """The folder's names in the order the view shows them."""
+        return [row[4] for row in self.store]
+
+    def quick_look(self):
+        """Space: the selected item, or the one under the cursor, in Snabbvisning."""
+        target = self.selected()
+        if target is None:
+            cursor = self.grid.get_cursor() if P["view"] == "grid" else self.tree.get_cursor()
+            path = cursor[1] if P["view"] == "grid" else cursor[0]
+            if path is not None and path.get_indices()[0] < len(self.store):
+                target = self.history.path / self.store[path][4]
+        if target is None:
+            return False
+        from quicklook import QuickLook
+        self.look = QuickLook(self, target)
+        self.look.show_all()
+        return True
+
+    def look_step(self, current, delta):
+        """← and → in Snabbvisning: the next item, selected in the view too."""
+        import preview
+        name = preview.step(self.names(), Path(current).name, delta)
+        if name is None:
+            return None
+        index = self.names().index(name)
+        path = Gtk.TreePath.new_from_indices([index])
+        self.unselect_all()
+        self.select_path(path)
+        if P["view"] == "grid":
+            self.grid.set_cursor(path, None, False)
+            self.grid.scroll_to_path(path, False, 0, 0)
+        else:
+            self.tree.set_cursor(path)
+        return self.history.path / name
+
+    def type_to_find(self, char):
+        """Typing in a folder searches it at once: "rap" shows Rapport.odt."""
+        self.find()
+        self.search.set_text(char)  # A new search; the next letters go straight to the field.
+        self.search.set_position(-1)
+
+    def terminal_here(self):
+        launch(self.win, termopts.terminal(), "--working-directory=" + str(self.history.path))
+
     def find(self):
         if self.get_allocated_width() < 440:
             self.show_place(False)
@@ -701,8 +747,7 @@ class Folder(Gtk.Box):
         item("Visa som lista" if P["view"] == "grid" else "Visa som rutnät",
              lambda: self.win.app.change(view="list" if P["view"] == "grid" else "grid"))
         item("Dölj dolda filer" if P["hidden"] else "Visa dolda filer", lambda: self.win.app.change(hidden=not P["hidden"]))
-        item("Öppna terminal här", lambda: launch(self.win, termopts.terminal(),
-                                                  "--working-directory=" + str(self.history.path)))
+        item("Öppna terminal här   Ctrl+Alt+T", self.terminal_here)
         item("Inställningar", self.win.settings)
         menu.show_all()
         if event:

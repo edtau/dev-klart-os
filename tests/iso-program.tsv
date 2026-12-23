@@ -1,0 +1,50 @@
+Startfil	Namn	Startkommando	Villkor
+blastem.desktop	BlastEm	blastem	
+blueman-adapters.desktop	Blåtandsadaptrar	blueman-adapters	OnlyShowIn=XFCE;MATE;
+blueman-manager.desktop	Bluetooth hanterare	blueman-manager	
+com.dosbox_x.DOSBox-X.desktop	DOSBox-X	dosbox-x	
+com.visualstudio.CodeOSS.UrlHandler.desktop	VSCodium - URL Handler	/usr/share/codium/codium --open-url %U	NoDisplay=true
+com.visualstudio.CodeOSS.desktop	VSCodium	/usr/share/codium/codium %F	
+firefox-esr.desktop	Firefox ESR	/usr/lib/firefox-esr/firefox-esr %u	
+foot-server.desktop	Foot Server	foot --server	
+foot.desktop	Foot	foot	
+footclient.desktop	Foot Client	footclient	
+fs-uae.desktop	FS-UAE	fs-uae %f	NoDisplay=true TryExec=fs-uae
+gcr-prompter.desktop	Åtkomstbegäran	/usr/libexec/gcr-prompter	NoDisplay=true
+gcr-viewer.desktop	Visa fil	/usr/bin/gcr-viewer	NoDisplay=true
+klart-amiga.desktop	Amiga	fs-uae	TryExec=fs-uae
+klart-spel.desktop	Spel	emu gtk	
+klart-spela.desktop	Spela med KLART	klart-spela %f	NoDisplay=true
+klart-utforskaren.desktop	Utforskaren	klart files %f	NoDisplay=true
+libreoffice-calc.desktop	LibreOffice Calc	libreoffice --calc %U	
+libreoffice-draw.desktop	LibreOffice Draw	libreoffice --draw %U	
+libreoffice-impress.desktop	LibreOffice Impress	libreoffice --impress %U	
+libreoffice-math.desktop	LibreOffice Math	libreoffice --math %U	NotShowIn=GNOME;
+libreoffice-startcenter.desktop	LibreOffice	libreoffice %U	
+libreoffice-writer.desktop	LibreOffice Writer	libreoffice --writer %U	
+libreoffice-xsltfilter.desktop	LibreOffice XSLT based filters	libreoffice %U	NoDisplay=true
+mednafen.desktop	Mednafen	/usr/games/mednafen %f	NoDisplay=true
+mednaffe.desktop	Mednaffe	mednaffe	
+mpv.desktop	mpv Media Player	mpv --player-operation-mode=pseudo-gui -- %U	TryExec=mpv
+mypaint.desktop	MyPaint	mypaint %f	TryExec=mypaint
+network.cycles.wdisplays.desktop	Displays	wdisplays	
+nm-applet.desktop	Miniprogram för nätverkshantering	nm-applet	NoDisplay=true NotShowIn=KDE;GNOME;
+nm-connection-editor.desktop	Avancerad nätverkskonfiguration	nm-connection-editor	
+notification-daemon.desktop	Aviseringsdemon	/usr/lib/notification-daemon/notification-daemon	NoDisplay=true
+org.freedesktop.Xwayland.desktop	Xwayland	/usr/bin/Xwayland -decorate -displayfd 1	NoDisplay=true
+org.pencil2d.Pencil2D.desktop	Pencil2D	pencil2d %f	
+org.pitivi.Pitivi.desktop	Pitivi	pitivi %f	
+org.pulseaudio.pavucontrol.desktop	Volymkontroll	pavucontrol	
+org.xfce.ristretto.desktop	Ristretto bildvisare	ristretto %U	
+python3.13.desktop	Python (v3.13)	/usr/bin/python3.13	NoDisplay=true
+qt5ct.desktop	Qt5 Settings	qt5ct	
+se.klart.Terminal.desktop	Terminal	klart-terminal	
+stella.desktop	Stella	stella %f	
+system-config-printer.desktop	Skrivarinställningar	system-config-printer	
+vim.desktop	Vim	vim %F	TryExec=vim
+x128.desktop	Commodore 128	/usr/bin/x128	
+x64.desktop	Commodore 64	/usr/bin/x64sc	
+xcbm2.desktop	Commodore CBM-II	/usr/bin/xcbm2	
+xpet.desktop	Commodore PET	/usr/bin/xpet	
+xplus4.desktop	Commodore Plus/4	/usr/bin/xplus4	
+xvic.desktop	Commodore VIC-20	/usr/bin/xvic	

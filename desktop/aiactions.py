@@ -25,7 +25,10 @@ EXTENSIONS = {"python": ".py", "py": ".py", "bash": ".sh", "sh": ".sh", "shell":
 
 
 def request(argument):
-    """('fråga', text), ('sammanfatta', path), ('fil', path), or None for anything else."""
+    """('fråga', text), ('förklara', text), ('sammanfatta', path), ('fil', path), or None."""
+    if argument.startswith("förklara:"):  # The terminal's Förklara med AI.
+        text = argument[len("förklara:"):].strip()
+        return ("förklara", text) if text else None
     if argument.startswith("?"):
         text = argument[1:].strip()
         return ("fråga", text) if text else None

@@ -12,6 +12,7 @@ command, until Enter, so a result can be read (the store's installs, the hardwar
 import os
 from pathlib import Path
 import sys
+import time
 from urllib.parse import unquote, urlparse
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -21,6 +22,7 @@ import gi
 gi.require_version("Vte", "2.91")
 from gi.repository import Gtk, Gdk, Gio, GLib, Pango, Vte
 import palette
+import termopts
 from termopts import folder_title, parse
 
 GLib.set_prgname("se.klart.Terminal")
@@ -29,9 +31,12 @@ HOME = Path.home()
 BASHRC = HERE / "terminal-bashrc"
 URL = r"\b(?:https?|ftp|file)://[^\s<>\"'()]+[^\s<>\"'().,;:!?]"
 PCRE2_MULTILINE = 0x00000400
+PCRE2_CASELESS = 0x00000008
 TERMINAL_CSS = b"""
 vte-terminal { padding: 10px 14px; }
 window.terminal notebook > header { padding: 2px 4px 0; }
+window.terminal .finder { padding: 4px 10px; border-top: 1px solid alpha(currentColor, 0.15); }
+window.terminal label.done-dot { color: @mark; font-size: 9px; }
 """
 
 
@@ -51,12 +56,12 @@ def shell():
 
 
 class Tab(Gtk.Box):
-    """One terminal with its own shell or command."""
+    """One terminal with its own shell or command, and a thin search line under it."""
 
     def __init__(self, win, cwd=None, command=(), hold=False, title=None):
-        super().__init__()
+        super().__init__(orientation=Gtk.Orientation.VERTICAL)
         self.win, self.hold, self.fixed_title, self.pid, self.waiting = win, hold, title, None, False
-        self.closing = False
+        self.closing, self.finished, self.path_tag = False, termopts.Finished(), None
         self.term = Vte.Terminal()
         self.term.set_scrollback_lines(10000)
         self.term.set_mouse_autohide(True)
@@ -66,6 +71,8 @@ class Tab(Gtk.Box):
         try:
             regex = Vte.Regex.new_for_match(URL, -1, PCRE2_MULTILINE)
             self.term.match_add_regex(regex, 0)
+            # Ctrl + click on a path opens it in Utforskaren (termopts.PATH).
+            self.path_tag = self.term.match_add_regex(Vte.Regex.new_for_match(termopts.PATH, -1, PCRE2_MULTILINE), 0)
         except GLib.Error:
             pass
         self.term.connect("child-exited", self.exited)
@@ -76,8 +83,21 @@ class Tab(Gtk.Box):
         self.colours()
         scroll = Gtk.Scrollbar(orientation=Gtk.Orientation.VERTICAL, adjustment=self.term.get_vadjustment())
         scroll.get_style_context().add_class("overlay-indicator")
-        add(self, self.term, True)
-        add(self, scroll)
+        row = add(self, box(), True)
+        add(row, self.term, True)
+        add(row, scroll)
+        # Ctrl + Shift + F: a thin line at the bottom that searches what the terminal has shown.
+        self.finder = add(self, box(space=8, cls="finder"))
+        self.finder.set_no_show_all(True)
+        self.needle = add(self.finder, Gtk.SearchEntry(), True)
+        self.needle.set_placeholder_text(T("Sök i terminalen · Enter äldre · Shift + Enter nyare"))
+        self.needle.get_accessible().set_name(T("Sök i terminalen"))
+        self.needle.connect("search-changed", lambda *_: self.search(-1, again=True))
+        self.needle.connect("activate", lambda *_: self.search(-1))
+        self.needle.connect("key-press-event", self.finder_key)
+        self.found = add(self.finder, label("", "small", raw=True))
+        for widget in (self.needle, self.found):
+            widget.show()
         self.cwd = str(Path(cwd).expanduser()) if cwd and Path(cwd).expanduser().is_dir() else str(HOME)
         user = shell()
         if command:
@@ -149,18 +169,96 @@ class Tab(Gtk.Box):
             return True
         return False
 
+    # ------------------------------------------------------------------ Sök
+    def open_find(self):
+        self.finder.show()
+        self.needle.grab_focus()
+        self.needle.select_region(0, -1)
+
+    def close_find(self):
+        self.finder.hide()
+        try:
+            self.term.search_set_regex(None, 0)
+        except TypeError:
+            pass
+        self.term.unselect_all()
+        self.term.grab_focus()
+
+    def finder_key(self, entry, event):
+        k = event.keyval
+        if k == Gdk.KEY_Escape:
+            self.close_find()
+        elif k in (Gdk.KEY_Return, Gdk.KEY_KP_Enter) and event.state & Gdk.ModifierType.SHIFT_MASK:
+            self.search(1)
+        elif k == Gdk.KEY_Up:
+            self.search(-1)
+        elif k == Gdk.KEY_Down:
+            self.search(1)
+        else:
+            return False
+        return True
+
+    def search(self, direction, again=False):
+        """-1 finds the next older match, 1 the next newer, from the bottom up as you read back."""
+        text = self.needle.get_text()
+        if not text:
+            self.found.set_text("")
+            return False
+        if again or self.term.search_get_regex() is None:
+            self.term.search_set_regex(Vte.Regex.new_for_search(termopts.search_pattern(text), -1,
+                                                                PCRE2_MULTILINE | PCRE2_CASELESS), 0)
+            self.term.search_set_wrap_around(True)
+            self.term.unselect_all()
+        hit = self.term.search_find_previous() if direction < 0 else self.term.search_find_next()
+        self.found.set_text("" if hit else T("Hittades inte"))
+        return hit
+
+    # ------------------------------------------------------------------ the AI and Utforskaren
+    def selected_text(self):
+        term = self.term
+        if not term.get_has_selection():
+            return ""
+        if hasattr(term, "get_text_selected"):
+            return term.get_text_selected(Vte.Format.TEXT) or ""
+        return ""
+
+    def explain(self):
+        """Förklara med AI: the selected text, the folder, the code model, a thread of its own."""
+        argument = termopts.explain_argument(self.selected_text())
+        if argument:
+            launcher = Gio.SubprocessLauncher.new(Gio.SubprocessFlags.NONE)
+            launcher.set_cwd(self.folder())
+            launcher.spawnv(["klart", "ai", argument])
+        return argument
+
     def pressed(self, term, event):
         if event.button == 3:
             self.win.menu(self, event)
             return True
         if event.button == 1 and event.state & Gdk.ModifierType.CONTROL_MASK:
             link = term.hyperlink_check_event(event) if hasattr(term, "hyperlink_check_event") else None
+            tag = None
             if not link:
-                link, _tag = term.match_check_event(event)
+                link, tag = term.match_check_event(event)
+            if link and tag is not None and tag == self.path_tag:
+                return self.open_path(link)
             if link:
                 Gtk.show_uri_on_window(self.win, link, Gtk.get_current_event_time())
                 return True
         return False
+
+    def open_path(self, text):
+        """Ctrl + click on a path: its folder in Utforskaren. Nothing for a path that is not there."""
+        target = termopts.path_target(text, self.folder())
+        if target is None:
+            return False
+        Gio.Subprocess.new(["klart", "files", str(termopts.folder_of(target))], Gio.SubprocessFlags.NONE)
+        return True
+
+    def done(self, on):
+        """The small dot in a background tab whose long command has finished."""
+        if getattr(self, "dot", None) is not None:
+            self.dot.set_visible(on)
 
 
 class Window(Gtk.ApplicationWindow):
@@ -176,11 +274,25 @@ class Window(Gtk.ApplicationWindow):
         self.add(self.tabs)
         self.connect("delete-event", self.closing)
         self.connect("key-press-event", self.shortcut)
+        self.tabs.connect("switch-page", lambda _n, page, _i: page.done(False))
+        watcher = GLib.timeout_add_seconds(1, self.watch)
+        self.connect("destroy", lambda *_: GLib.source_remove(watcher))
+
+    def watch(self):
+        """Once a second: a long command that ended in a tab you are not looking at gets a dot."""
+        now, current = time.monotonic(), self.current()
+        for page in self.tabs.get_children():
+            if page.finished.update(page.busy(), now) and page is not current:
+                page.done(True)
+        return True
 
     def tab(self, cwd=None, command=(), hold=False, title=None):
         page = Tab(self, cwd, command, hold, title)
         head = box(space=7)
         head.set_size_request(130, -1)
+        page.dot = add(head, label("●", "done-dot", raw=True))
+        page.dot.get_accessible().set_name(T("Klart"))
+        page.dot.set_no_show_all(True)
         page.caption = add(head, label(page.title(), limit=18, raw=True), True)
         add(head, button("Stäng flik", lambda: self.ask_close_tab(page), glyph="×"))
         head.show_all()
@@ -243,7 +355,8 @@ class Window(Gtk.ApplicationWindow):
                        Gdk.KEY_t: lambda: self.tab(page.folder()),
                        Gdk.KEY_w: lambda: self.ask_close_tab(page),
                        Gdk.KEY_n: lambda: self.get_application().window(page.folder()),
-                       Gdk.KEY_a: lambda: page.term.select_all()}
+                       Gdk.KEY_a: lambda: page.term.select_all(),
+                       Gdk.KEY_f: page.open_find}
             if key in actions:
                 actions[key]()
                 return True
@@ -268,6 +381,9 @@ class Window(Gtk.ApplicationWindow):
         items = [("Kopiera", term.get_has_selection(), lambda: term.copy_clipboard_format(Vte.Format.TEXT)),
                  ("Klistra in", True, term.paste_clipboard),
                  ("Markera allt", True, term.select_all),
+                 ("Sök   Ctrl+Shift+F", True, page.open_find),
+                 (None, True, None),
+                 ("Förklara med AI", term.get_has_selection(), page.explain),
                  (None, True, None),
                  ("Ny flik", True, lambda: self.tab(page.folder())),
                  ("Öppna mappen i Utforskaren", True,

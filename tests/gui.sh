@@ -38,7 +38,7 @@ mkdir -p "$HOME/.config/klart" && echo '{"appearance": "light"}' > "$HOME/.confi
 # A dark foot.ini of the person's own (no KLART line): the window pictures below compare a dark
 # terminal against the light explorer, and KLART leaves a foot.ini of your own alone.
 mkdir -p "$HOME/.config/foot" && sed 1d desktop/foot.ini > "$HOME/.config/foot/foot.ini"
-(cd "$HOME" && exec klart desktop) >evidence/session.log 2>&1 &
+(cd "$HOME" && KLART_WELCOME=0 exec klart desktop) >evidence/session.log 2>&1 &  # No first-start sheet over the tests.
 sleep 1
 klart files
 photo files
