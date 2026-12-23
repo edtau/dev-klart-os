@@ -23,6 +23,16 @@ const assert = require('node:assert/strict');
     if (a.length !== b.length) return 1;
     return a.reduce((n,x,i)=>n+(Math.abs(x-b[i])>6),0)/a.length;
   }
+  // As shown_again in scripts/smoke: where `covered` hid the window seen `alone`, the share of it
+  // that shows again in `after`. Light windows over light windows change little of the screen.
+  function shownAgain(desktop, alone, covered, after) {
+    if (![alone, covered, after].every(x => x.length === desktop.length)) return 0;
+    const over = [];
+    for (let i = 0; i < alone.length; i++)
+      if (Math.abs(alone[i]-desktop[i]) > 6 && Math.abs(alone[i]-covered[i]) > 6) over.push(i);
+    if (over.length < Math.max(1, Math.floor(alone.length / 2000))) return 0;
+    return over.filter(i => Math.abs(after[i]-alone[i]) <= 6).length / over.length;
+  }
   try {
     await page.goto('http://127.0.0.1:6080/');
     await page.waitForSelector('body[data-connected=true]',{timeout:20000});
@@ -57,9 +67,14 @@ const assert = require('node:assert/strict');
       const terminal = await pixels('terminal-in-front');
       await page.click('#switch'); await wait(3500);
       const back = await pixels('explorer-back');
-      assert(delta(terminal, back)>0.025, 'Alt+Tab brings the explorer back on top');
       await page.click('#close'); await wait(3500);
-      assert(delta(back, await pixels('terminal-again'))>0.025, 'closing leaves the terminal');
+      const alone = await pixels('terminal-again');
+      assert(delta(back, alone)>0.025, 'closing leaves the terminal');
+      // The explorer on top hid part of the terminal, which shows there again once it is alone;
+      // had Alt + Tab done nothing, Alt + F4 would have closed the terminal instead.
+      const shown = shownAgain(restored, alone, back, terminal);
+      console.log('Alt+Tab back, terminal shown again', delta(terminal, back), shown);
+      assert(shown >= 0.6, 'Alt+Tab brings the explorer back on top');
       await page.click('#close'); await wait(3500);
       assert(delta(restored, await pixels('desktop-again'))<0.015, 'empty desktop again');
       // Only exercise new controls when the guest contains the packaged workspace.
