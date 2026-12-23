@@ -118,8 +118,42 @@ class Rows(unittest.TestCase):
         sv = {r.name: r.text for r in catalog.entries(apps, lambda c: True) if r.installed}
         self.assertEqual(sv, {"MyPaint": "Måla digitalt med penslar.", "Pitivi": "Klipp och redigera film."})
         en = {r.name: r.text for r in catalog.entries(apps, lambda c: True, "en") if r.installed}
-        self.assertEqual(en["Pitivi"], "Create and edit your own movies")
+        self.assertEqual(en["Pitivi"], "Cut and edit films.")  # KLART's own English, not the entry's.
         self.assertIn("klipp", [r for r in catalog.entries(apps, lambda c: True) if r.name == "Pitivi"][0].search)
+
+    def test_every_program_on_the_iso_has_klarts_name_in_both_languages(self):
+        # tests/iso-program.tsv is the ISO inventory's program.tsv; the inventory checks the same
+        # against every new ISO, so a new program with an English name stops there.
+        import csv
+        rows = list(csv.DictReader((ROOT / "tests/iso-program.tsv").open(encoding="utf-8"), delimiter="\t"))
+        shown = [r["Startfil"] for r in rows if "NoDisplay=true" not in r["Villkor"]]
+        self.assertGreater(len(shown), 35)
+        self.assertEqual([app for app in shown if app not in catalog.NAMES and not catalog.hidden(app, lambda c: True)], [])
+        for app, (sv, kind, text, en, en_kind, en_text) in catalog.NAMES.items():
+            self.assertTrue(all((sv, kind, text, en, en_kind, en_text)), app)
+            self.assertTrue(text.endswith(".") and en_text.endswith("."), app)
+            self.assertTrue(text[0].isupper() and en_text[0].isupper(), app)
+
+    def test_klarts_names_in_program_and_the_search(self):
+        apps = [("firefox-esr.desktop", "Firefox ESR Web Browser", "Browse the World Wide Web", "Network;WebBrowser;",
+                 "/usr/lib/firefox-esr/firefox-esr"),
+                ("org.pulseaudio.pavucontrol.desktop", "Volymkontroll", "Justera volymen", "AudioVideo;Audio;", "pavucontrol")]
+        sv = {r.name: r.text for r in catalog.entries(apps, lambda c: True) if r.installed}
+        self.assertEqual(sv, {"Firefox": "Webben, med KLART:s utseende.",
+                              "Ljud": "Volym, högtalare och mikrofon för varje program."})
+        en = {r.name: r.text for r in catalog.entries(apps, lambda c: True, "en") if r.installed}
+        self.assertEqual(en["Sound"], "Volume, speakers and microphone for each program.")
+        sound = next(r for r in catalog.entries(apps, lambda c: True) if r.name == "Ljud")
+        self.assertIn("volymkontroll", sound.search)  # The program's own name still finds it.
+        self.assertIn("pavucontrol", sound.search)
+        self.assertEqual(catalog.search_title("firefox-esr.desktop", "Firefox ESR"), "Firefox  ·  webbläsare")
+        self.assertEqual(catalog.search_title("firefox-esr.desktop", "Firefox ESR", "en"), "Firefox  ·  web browser")
+        self.assertEqual(catalog.search_title("okänd.desktop", "Okänd"), "Okänd")
+        # Ljud  ·  inställning is KLART's own search line for pavucontrol: the same words, so once.
+        klart = (ROOT / "live/config/includes.chroot/usr/local/bin/klart").read_text()
+        self.assertIn('"Ljud" + SEP + "inställning": ("pavucontrol",)', klart)
+        self.assertEqual(catalog.search_title("org.pulseaudio.pavucontrol.desktop", "Volymkontroll"), "Ljud  ·  inställning")
+        self.assertIn("continue  # KLART's own line is this program", klart)
 
     def test_an_offer_found_on_the_computer_is_not_offered(self):
         rows = catalog.entries([], lambda command: command == "git")
@@ -129,7 +163,7 @@ class Rows(unittest.TestCase):
         rows = catalog.entries(self.APPS, lambda command: False, "en")
         self.assertTrue(any(r.text == "Kart racing, alone or together." for r in rows))
         games = [r.name for r in rows if catalog.matches(r, "games")]
-        self.assertEqual(set(games), {"Spel", "SuperTuxKart", "Godot"})  # Godot makes games.
+        self.assertEqual(set(games), {"Games", "SuperTuxKart", "Godot"})  # Godot makes games.
         installed, present, offers = catalog.counts(rows)
         self.assertEqual(installed["games"], 1)  # Spel; SuperTuxKart is in the store.
         self.assertEqual(installed["office"], 1)

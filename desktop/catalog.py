@@ -43,6 +43,89 @@ FIXED = {
 }
 
 
+# Every program on the ISO under KLART's own name, by menu entry: (Swedish name, what it is, a
+# sentence, then the same in English). The search shows "Firefox  ·  webbläsare", Program shows the
+# name and the sentence. Where KLART already has a line for the program, as Ljud  ·  inställning
+# for pavucontrol, the name and kind are that line's, so it is listed once. tests/test_catalog.py
+# checks the ISO's own list (ISO inventory) against this table.
+NAMES = {
+    "firefox-esr.desktop": ("Firefox", "webbläsare", "Webben, med KLART:s utseende.",
+                            "Firefox", "web browser", "The web, in KLART's look."),
+    "com.visualstudio.CodeOSS.desktop": ("VSCodium", "kod", "Skriv och redigera kod, utan telemetri.",
+                                         "VSCodium", "code", "Write and edit code, without telemetry."),
+    "libreoffice-writer.desktop": ("Writer", "dokument", "Skriv brev, rapporter och böcker.",
+                                   "Writer", "documents", "Write letters, reports and books."),
+    "libreoffice-calc.desktop": ("Calc", "kalkylblad", "Räkna i tabeller och kalkylblad.",
+                                 "Calc", "spreadsheets", "Calculate in tables and spreadsheets."),
+    "libreoffice-impress.desktop": ("Impress", "presentation", "Gör presentationer med bilder.",
+                                    "Impress", "presentations", "Make presentations with slides."),
+    "libreoffice-draw.desktop": ("Draw", "figurer och PDF", "Rita figurer och redigera PDF.",
+                                 "Draw", "diagrams and PDF", "Draw diagrams and edit PDFs."),
+    "libreoffice-math.desktop": ("Math", "formler", "Skriv matematiska formler.",
+                                 "Math", "formulas", "Write mathematical formulas."),
+    "libreoffice-startcenter.desktop": ("LibreOffice", "kontor", "Startsidan för Writer, Calc och Impress.",
+                                        "LibreOffice", "office", "The start page for Writer, Calc and Impress."),
+    "mpv.desktop": ("mpv", "film och musik", "Spela film och musik.", "mpv", "film and music", "Play films and music."),
+    "org.xfce.ristretto.desktop": ("Ristretto", "bilder", "Visa bilder och bläddra mellan dem.",
+                                   "Ristretto", "pictures", "View pictures and browse between them."),
+    "mypaint.desktop": ("MyPaint", "måla", "Måla digitalt med penslar.",
+                        "MyPaint", "painting", "Paint digitally with brushes."),
+    "org.pencil2d.Pencil2D.desktop": ("Pencil2D", "animation", "Rita animationer bild för bild.",
+                                      "Pencil2D", "animation", "Draw animations frame by frame."),
+    "org.pitivi.Pitivi.desktop": ("Pitivi", "film", "Klipp och redigera film.", "Pitivi", "video", "Cut and edit films."),
+    "org.pulseaudio.pavucontrol.desktop": ("Ljud", "inställning", "Volym, högtalare och mikrofon för varje program.",
+                                           "Sound", "setting", "Volume, speakers and microphone for each program."),
+    "nm-connection-editor.desktop": ("Nätverk", "inställning", "Wi-Fi, VPN och fasta adresser i detalj.",
+                                     "Network", "setting", "Wi-Fi, VPN and fixed addresses in detail."),
+    "blueman-manager.desktop": ("Bluetooth", "inställning", "Para ihop hörlurar, möss och tangentbord.",
+                                "Bluetooth", "setting", "Pair headphones, mice and keyboards."),
+    "blueman-adapters.desktop": ("Bluetooth-adaptrar", "inställning", "Datorns Bluetooth-delar.",
+                                 "Bluetooth adapters", "setting", "The computer's Bluetooth parts."),
+    "system-config-printer.desktop": ("Skrivare", "inställning", "Lägg till och välj skrivare.",
+                                      "Printers", "setting", "Add and choose printers."),
+    "network.cycles.wdisplays.desktop": ("Skärmar", "inställning", "Upplösning, placering och skala för skärmarna.",
+                                         "Displays", "setting", "Resolution, position and scale of the screens."),
+    "qt5ct.desktop": ("Qt-färger", "inställning", "Färger och typsnitt för Qt-program. KLART sköter dem själv.",
+                      "Qt colours", "setting", "Colours and fonts for Qt programs. KLART sets them itself."),
+    "se.klart.Terminal.desktop": ("Terminal", "kommandon", "Kommandon i en terminal.",
+                                  "Terminal", "commands", "Commands in a terminal."),
+    "foot.desktop": ("Foot", "reservterminal", "Kommandon i en terminal.", "Foot", "spare terminal", "Commands in a terminal."),
+    "vim.desktop": ("Vim", "textredigerare", "Redigera text i terminalen.", "Vim", "text editor", "Edit text in the terminal."),
+    "klart-spel.desktop": ("Spel", "retrospel", "Spelbiblioteket: Amiga, C64, NES och fler.",
+                           "Games", "retro games", "The game library: Amiga, C64, NES and more."),
+    "klart-amiga.desktop": ("Amiga", "emulator", "Starta Amiga-emulatorn FS-UAE.",
+                            "Amiga", "emulator", "Start the FS-UAE Amiga emulator."),
+    "blastem.desktop": ("BlastEm", "Mega Drive", "Spela Sega Mega Drive-spel.", "BlastEm", "Mega Drive", "Play Sega Mega Drive games."),
+    "com.dosbox_x.DOSBox-X.desktop": ("DOSBox-X", "DOS", "Spela gamla DOS-spel.", "DOSBox-X", "DOS", "Play old DOS games."),
+    "mednaffe.desktop": ("Mednaffe", "emulator", "NES, Game Boy och PlayStation med Mednafen.",
+                         "Mednaffe", "emulator", "NES, Game Boy and PlayStation with Mednafen."),
+    "stella.desktop": ("Stella", "Atari 2600", "Spela Atari 2600-spel.", "Stella", "Atari 2600", "Play Atari 2600 games."),
+    "x64.desktop": ("Commodore 64", "emulator", "Spela C64-spel med VICE.", "Commodore 64", "emulator", "Play C64 games with VICE."),
+    "xvic.desktop": ("Commodore VIC-20", "emulator", "Spela VIC-20-spel med VICE.",
+                     "Commodore VIC-20", "emulator", "Play VIC-20 games with VICE."),
+    "x128.desktop": ("Commodore 128", "emulator", "Spela C128-spel med VICE.", "Commodore 128", "emulator", "Play C128 games with VICE."),
+    "xcbm2.desktop": ("Commodore CBM-II", "emulator", "CBM-II med VICE.", "Commodore CBM-II", "emulator", "CBM-II with VICE."),
+    "xpet.desktop": ("Commodore PET", "emulator", "PET med VICE.", "Commodore PET", "emulator", "PET with VICE."),
+    "xplus4.desktop": ("Commodore Plus/4", "emulator", "Plus/4 med VICE.", "Commodore Plus/4", "emulator", "Plus/4 with VICE."),
+}
+
+
+def named(app_id, name, text, lang="sv"):
+    """KLART's name and sentence for a program on the ISO, or what its own menu entry says."""
+    entry = NAMES.get(app_id)
+    if not entry:
+        return name, text
+    return (entry[3], entry[5]) if lang == "en" else (entry[0], entry[2])
+
+
+def search_title(app_id, display, lang="sv", sep="  ·  "):
+    """The line in Super + Mellanslag: "Firefox  ·  webbläsare", or the menu entry's own name."""
+    entry = NAMES.get(app_id)
+    if not entry:
+        return display
+    return entry[3] + sep + entry[4] if lang == "en" else entry[0] + sep + entry[1]
+
+
 # Programs on the ISO whose menu entries have no Swedish description. By command.
 SWEDISH = {
     "mypaint": "Måla digitalt med penslar.",
@@ -245,8 +328,11 @@ def entries(apps, have, lang="sv"):
         commands.add(command)
         if lang != "en" and command in SWEDISH:
             text = SWEDISH[command]
+        own, words = name, text or ""
+        name, text = named(app_id, name, text, lang)
         rows.append(Entry(name, text or "", cat, True, app_id,
-                          " ".join((name, text or "", title(cat, "sv"), title(cat, "en"), executable or "")).casefold(),
+                          " ".join((name, text or "", own, words, *NAMES.get(app_id, ()), title(cat, "sv"),
+                                    title(cat, "en"), executable or "")).casefold(),
                           by_command.get(command, "")))
     for offer in STORE:
         if offer.command in commands or have(offer.command):
