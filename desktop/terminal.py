@@ -56,6 +56,7 @@ class Tab(Gtk.Box):
     def __init__(self, win, cwd=None, command=(), hold=False, title=None):
         super().__init__()
         self.win, self.hold, self.fixed_title, self.pid, self.waiting = win, hold, title, None, False
+        self.closing = False
         self.term = Vte.Terminal()
         self.term.set_scrollback_lines(10000)
         self.term.set_mouse_autohide(True)
@@ -133,6 +134,8 @@ class Tab(Gtk.Box):
 
     def exited(self, term, status):
         self.pid = None
+        if self.closing:  # The tab is being closed: its shell ends with it, nothing more to do.
+            return
         if self.hold:
             text = T("Klart. Tryck Enter för att stänga.")
             term.feed(("\r\n\x1b[2m" + text + "\x1b[0m").encode())
@@ -205,6 +208,7 @@ class Window(Gtk.ApplicationWindow):
         if self.tabs.get_n_pages() <= 1:
             self.destroy()
             return
+        page.closing = True  # Its shell ends with it; that must not close the window too.
         number = self.tabs.page_num(page)
         if number >= 0:
             self.tabs.remove_page(number)
