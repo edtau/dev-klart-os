@@ -60,7 +60,7 @@ if [[ -n ${2:-} ]]; then
   # which keep the ISO in one file.
   for package in firmware-netronome firmware-marvell-prestera firmware-nvidia-tesla-535-gsp firmware-qlogic \
     firmware-cavium firmware-bnx2x retroarch retroarch-assets fonts-noto-extra polkit-kde-agent-1 thunar mousepad zim geany modemmanager \
-    python3-scipy g++-14 pocketsphinx-en-us python3-smbc samba-libs yt-dlp; do
+    python3-scipy g++-14 pocketsphinx-en-us python3-smbc samba-libs yt-dlp x11-xserver-utils cpp-14; do
     if grep -Fxq "Package: $package" "$2"; then echo "Unwanted package in the ISO: $package"; exit 1; fi
   done
 fi
