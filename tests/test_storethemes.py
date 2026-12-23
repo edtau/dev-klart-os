@@ -47,6 +47,118 @@ class Files(unittest.TestCase):
             self.assertIsInstance(make(""), str)
 
 
+def ratio(a, b):
+    """WCAG contrast between two colours."""
+    def luminance(color):
+        values = [v / 255 for v in palette._rgb(color)]
+        r, g, b = (v / 12.92 if v <= 0.03928 else ((v + 0.055) / 1.055) ** 2.4 for v in values)
+        return 0.2126 * r + 0.7152 * g + 0.0722 * b
+    light, darker = sorted((luminance(a), luminance(b)), reverse=True)
+    return (light + 0.05) / (darker + 0.05)
+
+
+class Qt(unittest.TestCase):
+    def test_the_palette_has_every_colour_role_in_klarts_colours(self):
+        for dark in (False, True):
+            text = st.qt_palette(dark)
+            c = palette.colors(dark)
+            rows = dict(line.split("=", 1) for line in text.splitlines() if "=" in line)
+            self.assertEqual(set(rows), {"active_colors", "inactive_colors", "disabled_colors"})
+            for row in rows.values():
+                colors = [v.strip() for v in row.split(",")]
+                self.assertEqual(len(colors), 21)
+                self.assertTrue(all(len(v) == 9 and v.startswith("#ff") for v in colors), colors)
+            active = [v.strip()[3:] for v in rows["active_colors"].split(",")]
+            self.assertEqual("#" + active[12], c["sel"])  # Highlight: KLART's, not Qt's blue.
+            self.assertEqual("#" + active[10], c["panel"])  # Window.
+            self.assertGreaterEqual(ratio("#" + active[0], "#" + active[10]), 7)
+
+    def test_qtct_is_written_only_while_it_is_klarts(self):
+        made = st.qtct("", "/c/qt5ct/colors/KLART.conf")
+        self.assertTrue(made.startswith(st.QT_MARK))
+        self.assertIn("color_scheme_path=/c/qt5ct/colors/KLART.conf", made)
+        self.assertIn("custom_palette=true", made)
+        self.assertIn("standard_dialogs=gtk3", made)  # GTK's file dialogs, in KLART's theme.
+        self.assertIn('general="Inter,10', made)
+        self.assertEqual(st.qtct(made, "/x"), st.qtct("", "/x"))  # KLART's own: rewritten.
+        own = "[Appearance]\nstyle=Windows\n"
+        self.assertEqual(st.qtct(own, "/x"), own)  # Saved in qt5ct: theirs.
+        self.assertIn(",400,", st.qtct("", "/x", qt6=True))  # Qt 6 writes font weights its own way.
+
+    def test_qt_files_only_when_qt5ct_or_qt6ct_is_there(self):
+        config, data = Path("/c"), Path("/d")
+        paths = {str(p) for p, _m in st.files({"dark": True}, None, config, data, lambda c: c == "qt5ct")}
+        self.assertEqual(paths, {"/c/qt5ct/colors/KLART.conf", "/c/qt5ct/qt5ct.conf"})
+        self.assertIn("qt6ct", catalog.BY_KEY["obs"].packages)
+
+
+class Firefox(unittest.TestCase):
+    def test_profiles_from_profiles_ini(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as base:
+            mozilla = Path(base)
+            (mozilla / "abcd.default-esr").mkdir()
+            (mozilla / "profiles.ini").write_text(
+                "[Install4F96D1932A9F858E]\nDefault=abcd.default-esr\n\n[Profile0]\nName=default-esr\nIsRelative=1\n"
+                "Path=abcd.default-esr\n\n[Profile1]\nName=borta\nIsRelative=1\nPath=finns-inte\n\n"
+                "[Profile2]\nName=ut\nIsRelative=1\nPath=../../etc\n\n[General]\nStartWithLastProfile=1\n")
+            self.assertEqual(st.firefox_profiles(mozilla), [mozilla / "abcd.default-esr"])
+            self.assertEqual(st.firefox_profiles(mozilla / "ingen"), [])
+            paths = {str(p.relative_to(mozilla)) for p, _m in
+                     st.files({"dark": False}, None, Path("/c"), Path("/d"), lambda c: c == "firefox-esr", mozilla=mozilla)}
+            self.assertEqual(paths, {"abcd.default-esr/chrome/userChrome.css", "abcd.default-esr/user.js"})
+
+    def test_userchrome_has_both_palettes_square_corners_and_stays_out_of_the_way(self):
+        css = st.userchrome("")
+        self.assertTrue(css.startswith(st.FIREFOX_MARK))
+        self.assertIn(palette.colors(False)["paper"], css)
+        self.assertIn("@media (prefers-color-scheme: dark)", css)
+        self.assertIn(palette.colors(True)["paper"], css)
+        self.assertIn("--tab-border-radius: 0px", css)
+        self.assertIn("Inter", css)
+        self.assertEqual(css.count("{"), css.count("}"))
+        own = "/* mitt eget */\n#nav-bar { display: none }\n"
+        self.assertEqual(st.userchrome(own), own)
+
+    def test_userjs_block_is_kept_up_to_date_and_nothing_else_changes(self):
+        made = st.firefox_userjs('user_pref("browser.startup.page", 3);\n')
+        self.assertIn('"toolkit.legacyUserProfileCustomizations.stylesheets", true', made)
+        self.assertIn('"browser.tabs.inTitlebar", 0', made)
+        self.assertIn('user_pref("browser.startup.page", 3);', made)
+        self.assertEqual(st.firefox_userjs(made), made)
+        self.assertEqual(made.count(st.USERJS_START), 1)
+
+
+class ThunderbirdAndMpv(unittest.TestCase):
+    def test_thunderbird_gets_the_same_look_and_its_own_title_bar_setting(self):
+        css = st.userchrome("", app="thunderbird")
+        self.assertIn("--spaces-bg-color", css)
+        self.assertEqual(css.count("{"), css.count("}"))
+        self.assertNotIn("--spaces-bg-color", st.userchrome(""))
+        js = st.firefox_userjs("", "thunderbird")
+        self.assertIn('"mail.tabs.drawInTitlebar", false', js)
+        self.assertNotIn("browser.tabs.inTitlebar", js)
+
+    def test_mpv_block_and_the_rest_of_the_file(self):
+        made = st.mpv("volume=70\n", False)
+        self.assertIn("osd-font='Inter'", made)
+        self.assertIn("osc-layout=bottombar", made)
+        self.assertTrue(made.endswith("volume=70\n"))  # The person's own lines come after and win.
+        self.assertEqual(st.mpv(made, True), made)
+        paths = {str(p) for p, _m in st.files({"dark": False}, None, Path("/c"), Path("/d"), lambda c: c == "mpv")}
+        self.assertEqual(paths, {"/c/mpv/mpv.conf"})
+
+
+class MyPaint(unittest.TestCase):
+    def test_follows_light_and_dark_and_keeps_the_rest(self):
+        import json
+        self.assertIs(json.loads(st.mypaint("", False))["ui.dark_theme_variant"], False)
+        kept = json.loads(st.mypaint('{"ui.dark_theme_variant": true, "input.device_mode": "screen"}', False))
+        self.assertEqual(kept, {"ui.dark_theme_variant": False, "input.device_mode": "screen"})
+        self.assertIs(json.loads(st.mypaint("{}", True))["ui.dark_theme_variant"], True)
+        self.assertEqual(st.mypaint("{trasig", True), "{trasig")
+
+
 class Choices(unittest.TestCase):
     """A choice the person made in the program itself is never overwritten."""
 

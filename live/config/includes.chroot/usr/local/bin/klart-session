@@ -8,6 +8,13 @@ mkdir -p "$state" "$config"
 if grep -q '"language": "en"' "$config/preferences.json" 2>/dev/null; then
     export LANGUAGE=en_GB:en
 fi
+# Qt programs (Pencil2D, KeePassXC, OBS) in KLART's colours: qt5ct reads the palette KLART writes,
+# and qt6ct answers to the same name. Without qt5ct, Qt's GTK theme (fonts and file dialogs) stays.
+for plugin in /usr/lib/*/qt5/plugins/platformthemes/libqt5ct.so; do
+    if [ -e "$plugin" ]; then
+        export QT_QPA_PLATFORMTHEME=qt5ct
+    fi
+done
 if [ "${KLART_COMPOSITOR:-}" != labwc ] && [ ! -e "$config/labwc" ] && command -v wayfire >/dev/null; then
     python3 /usr/share/klart/wayfire.py --write "$config/wayfire.ini" || true
     # Glass drawn by the processor ("klart glas"): slow, for computers without a graphics driver.

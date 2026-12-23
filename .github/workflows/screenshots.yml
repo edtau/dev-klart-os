@@ -11,7 +11,7 @@ permissions:
 jobs:
   tour:
     runs-on: ubuntu-24.04
-    timeout-minutes: 16
+    timeout-minutes: 20
     container: debian:trixie
     steps:
       - uses: actions/checkout@v4
@@ -25,7 +25,14 @@ jobs:
             gir1.2-gtklayershell-0.1 gir1.2-libxfce4windowing-0.0 adwaita-icon-theme librsvg2-common \
             fonts-dejavu-core wtype wlrctl grim python3-pil xdg-user-dirs procps webp-pixbuf-loader \
             fonts-inter fonts-jetbrains-mono \
-            fs-uae dosbox-x mednafen mypaint pencil2d pitivi xwayland ca-certificates pkexec qt5-gtk-platformtheme qtwayland5 libqt5svg5 systemd > /tmp/apt.log
+            fs-uae dosbox-x mednafen mypaint pencil2d pitivi xwayland ca-certificates pkexec qt5-gtk-platformtheme qtwayland5 libqt5svg5 systemd \
+            qt5ct ristretto tumbler pavucontrol pipewire pipewire-pulse wireplumber mpv system-config-printer wdisplays firefox-esr > /tmp/apt.log
+      - name: What Ristretto needs for thumbnails
+        run: |
+          apt-cache show ristretto | grep -E '^(Depends|Recommends)' | sed 's/^/RISTRETTO /'
+          apt-cache show tumbler | grep -E '^(Depends|Recommends|Installed-Size)' | sed 's/^/TUMBLER /'
+          apt-get install -s --no-install-recommends tumbler | grep '^Inst' | sed 's/^/TUMBLER_NEW /'
+          dpkg -l | grep -E 'xfconf|tumbler' | sed 's/^/HAVE /' || true
       - name: Install KLART like the package does
         run: |
           mkdir -p /usr/share/klart /tmp/labtest
@@ -37,6 +44,7 @@ jobs:
           install -d /usr/share/themes/KLART/gtk-3.0
           install -m644 applications/*.css /usr/share/themes/KLART/gtk-3.0/
           cp live/config/includes.chroot/etc/xdg/labwc/* /tmp/labtest/
+          cp live/config/includes.chroot/etc/fonts/conf.d/60-klart.conf /etc/fonts/conf.d/ && fc-cache -f >/dev/null  # Inter, as on the ISO.
           : > /tmp/labtest/autostart
       - name: Install VSCodium as the ISO has it, with KLART's themes
         run: |
@@ -61,9 +69,9 @@ jobs:
           chmod 700 /tmp/seat
           runuser -u klart -- env HOME=/home/klart XDG_RUNTIME_DIR=/tmp/seat XDG_SESSION_TYPE=wayland \
             WLR_BACKENDS=headless WLR_RENDERER=pixman WLR_LIBINPUT_NO_DEVICES=1 GDK_BACKEND=wayland \
-            NO_AT_BRIDGE=1 LANG=C.UTF-8 PYTHONDONTWRITEBYTECODE=1 QT_QPA_PLATFORMTHEME=gtk3 QT_QPA_PLATFORM=wayland PATH=/usr/bin:/bin:/usr/games \
+            NO_AT_BRIDGE=1 LANG=C.UTF-8 PYTHONDONTWRITEBYTECODE=1 QT_QPA_PLATFORMTHEME=qt5ct QT_QPA_PLATFORM=wayland PATH=/usr/bin:/bin:/usr/games \
             KLART_SOURCE="$PWD" EVIDENCE="$PWD/evidence" \
-            dbus-run-session -- timeout 330 labwc -C /tmp/labtest -s "bash $PWD/tests/tour.sh"
+            dbus-run-session -- timeout 480 labwc -C /tmp/labtest -s "bash $PWD/tests/tour.sh"
           test -f evidence/done || { cat evidence/*.log; exit 1; }
       - name: Print the photos
         if: always()

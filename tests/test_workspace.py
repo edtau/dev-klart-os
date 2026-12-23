@@ -201,6 +201,8 @@ class Workspace(unittest.TestCase):
             self.assertEqual(env(app, prefs), {"GTK_THEME": "KLART"}, app)
         self.assertEqual(env("pencil2d", prefs), {})  # Qt: themed through QT_QPA_PLATFORMTHEME instead.
         self.assertEqual(env("firefox-esr", prefs), {})
+        self.assertEqual(env("/usr/bin/obs", prefs), {"QT_QPA_PLATFORMTHEME": "qt6ct"})  # Qt 6.
+        self.assertEqual(env("pavucontrol", prefs), {})  # GTK 4: KLART's gtk-4.0/gtk.css instead.
         self.assertEqual(env(None, prefs), {})
         prefs["dark"] = True
         self.assertEqual(env("libreoffice", prefs), {"GTK_THEME": "KLART:office-dark", "SAL_USE_VCLPLUGIN": "gtk3"})

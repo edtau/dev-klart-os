@@ -8,6 +8,10 @@ out=$EVIDENCE
 trap 'labwc --exit' EXIT
 mkdir -p "$HOME/.config/klart" && echo '{"appearance": "light"}' > "$HOME/.config/klart/preferences.json"
 swaybg -i /usr/share/klart/gryning.png -m fill &
+# Thunderbird's profile as Thunderbird makes it on first start; KLART puts its look in it.
+mkdir -p "$HOME/.thunderbird/klart.default-esr"
+printf '[Profile0]\nName=default-esr\nIsRelative=1\nPath=klart.default-esr\nDefault=1\n\n[General]\nStartWithLastProfile=1\n' \
+  > "$HOME/.thunderbird/profiles.ini"
 (cd "$HOME" && exec klart desktop) > "$out/session.log" 2>&1 &
 for _ in $(seq 60); do test -f "$HOME/.config/zathura/klart-colors" && break; sleep 0.25; done
 echo "CONFIG files KLART wrote:"
@@ -25,8 +29,8 @@ function program() {
   wtype -M alt -k F4 -m alt; sleep 1
   kill "$pid" 2>/dev/null; sleep 0.5; pkill -f "$1" 2>/dev/null; sleep 0.5
 }
-mkdir -p "$HOME/tb"
-program 8 70-thunderbird thunderbird --profile "$HOME/tb" --no-remote
+ls "$HOME/.thunderbird/klart.default-esr/chrome" 2>&1 | sed 's/^/THUNDERBIRD_CHROME /'
+program 8 70-thunderbird thunderbird --profile "$HOME/.thunderbird/klart.default-esr" --no-remote
 program 3 71-zathura zathura "$HOME/prov.pdf"
 program 4 72-keepassxc keepassxc
 program 10 73-gimp gimp --no-splash
@@ -34,7 +38,7 @@ program 8 74-inkscape inkscape
 program 12 75-krita krita --nosplash
 program 10 76-blender blender
 program 6 77-audacity audacity
-program 8 78-obs obs
+program 8 78-obs env QT_QPA_PLATFORMTHEME=qt6ct obs  # As KLART starts it (model.app_environment).
 program 3 79-xarchiver xarchiver
 # Godot 4: a small project, opened in the editor (OpenGL, since there is no GPU here).
 mkdir -p "$HOME/Spel/prov"

@@ -27,7 +27,7 @@ jobs:
             labwc foot fuzzel swaybg dbus-daemon dbus-x11 python3-gi gir1.2-gtk-3.0 gir1.2-gtk-4.0 gir1.2-adw-1 \
             gir1.2-gtklayershell-0.1 gir1.2-libxfce4windowing-0.0 adwaita-icon-theme librsvg2-common \
             fonts-dejavu-core fonts-inter wtype grim python3-pil xdg-user-dirs procps \
-            qt5-gtk-platformtheme qtwayland5 qt6-wayland libqt5svg5 mesa-utils libgl1-mesa-dri xwayland $packages > /tmp/apt.log
+            qt5-gtk-platformtheme qt5ct qtwayland5 qt6-wayland libqt5svg5 mesa-utils libgl1-mesa-dri xwayland $packages > /tmp/apt.log
       - name: Install KLART like the package does
         run: |
           mkdir -p /usr/share/klart /tmp/labtest
@@ -55,7 +55,7 @@ jobs:
           chmod 700 /tmp/seat
           runuser -u klart -- env HOME=/home/klart XDG_RUNTIME_DIR=/tmp/seat XDG_SESSION_TYPE=wayland \
             WLR_BACKENDS=headless WLR_RENDERER=pixman WLR_LIBINPUT_NO_DEVICES=1 GDK_BACKEND=wayland \
-            NO_AT_BRIDGE=1 LANG=C.UTF-8 QT_QPA_PLATFORMTHEME=gtk3 QT_QPA_PLATFORM=wayland PATH=/usr/local/bin:/usr/bin:/bin:/usr/games \
+            NO_AT_BRIDGE=1 LANG=C.UTF-8 QT_QPA_PLATFORMTHEME=qt5ct QT_QPA_PLATFORM=wayland PATH=/usr/local/bin:/usr/bin:/bin:/usr/games \
             LIBGL_ALWAYS_SOFTWARE=1 KLART_SOURCE="$PWD" EVIDENCE="$PWD/evidence" \
             dbus-run-session -- timeout 900 labwc -C /tmp/labtest -s "bash $PWD/tests/store_tour.sh"
           test -f evidence/done || { tail -20 evidence/*.log; exit 1; }

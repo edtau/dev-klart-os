@@ -5,8 +5,8 @@ nothing a person set themselves is overwritten:
 
 - GTK 3 (Thunderbird, Inkscape, Audacity's widgets, Xarchiver) and GTK 4 (Diskar) already follow
   KLART through gtk-3.0/settings.ini and gtk-4.0/gtk.css. Nothing to write.
-- Qt 5 (KeePassXC, OBS Studio) follows the GTK theme through QT_QPA_PLATFORMTHEME=gtk3 when the
-  program uses its platform style: KeePassXC "classic", OBS "System".
+- Qt (Pencil2D, KeePassXC, OBS Studio) takes KLART's palette from qt5ct/qt6ct, which KLART writes,
+  when the program uses its platform style: KeePassXC "classic", OBS "System".
 - Zathura, Krita, GIMP, Audacity's tracks and Blender have their own colour settings: KLART
   writes its colours there, in files or keys KLART owns, and points the program at them once.
 - Git and SuperTuxKart have no window to theme (a command and a game with its own look).
@@ -17,6 +17,7 @@ returns the text to write in a file KLART owns.
 import configparser
 import io
 import re
+from pathlib import Path
 
 import catalog
 import palette
@@ -118,6 +119,198 @@ def obs(existing=""):
     """OBS Studio's System theme draws with the platform style, so KLART's colours through Qt."""
     return _ini_set(existing, "Appearance", "Theme", "com.obsproject.System",
                     only_if=("com.obsproject.Yami.Original", "com.obsproject.Yami.Default"))
+
+
+# Qt (Pencil2D on the ISO; KeePassXC and OBS from the store) ----------------------------------
+# Qt 5 does not take colours from the GTK theme, so Pencil2D showed Qt's own blue. qt5ct (and
+# qt6ct for Qt 6) reads a palette file: KLART writes its colours there, Fusion, Inter, and keeps
+# GTK's file dialogs. klart-session sets QT_QPA_PLATFORMTHEME=qt5ct, which qt6ct answers too.
+
+QT_MARK = "; KLART:"
+
+
+def qt_palette(dark, tint=None):
+    """qt5ct/qt6ct colour scheme: the 21 colour roles of QPalette, active, disabled, inactive."""
+    c = palette.tinted(dark, tint)
+    ink, paper, panel, tabs, line = c["ink"], c["paper"], c["panel"], c["tabs"], c["line"]
+    faint = palette.mix(ink, panel, 0.55)
+    mid = palette.mix(line, ink, 0.25)
+    # WindowText, Button, Light, Midlight, Dark, Mid, Text, BrightText, ButtonText, Base, Window,
+    # Shadow, Highlight, HighlightedText, Link, LinkVisited, AlternateBase, NoRole, ToolTipBase,
+    # ToolTipText, PlaceholderText.
+    def roles(text, sel_text):
+        return [text, tabs, paper, panel, line, mid, text, paper if dark else "#ffffff", text, paper, panel,
+                "#000000", c["sel"], sel_text, c["accent"], c["mark"], panel, panel, paper, ink, c["muted"]]
+    groups = {"active_colors": roles(ink, ink), "inactive_colors": roles(ink, ink),
+              "disabled_colors": roles(faint, faint)}
+    lines = [f"{QT_MARK} written by KLART, again at each light and dark switch.", "[ColorScheme]"]
+    lines += [f"{name}=" + ", ".join("#ff" + value.lstrip("#") for value in values) for name, values in groups.items()]
+    return "\n".join(lines) + "\n"
+
+
+def qtct(existing, colors, qt6=False):
+    """qt5ct.conf or qt6ct.conf: KLART's palette, Fusion, Inter, GTK's dialogs. Written only while
+    the file is KLART's or missing; once someone saves their own in qt5ct, it stays theirs."""
+    if existing.strip() and not existing.startswith(QT_MARK):
+        return existing
+    font = "Inter,10,-1,5,400,0,0,0,0,0,0,0,0,0,0,1" if qt6 else "Inter,10,-1,5,50,0,0,0,0,0"
+    fixed = font.replace("Inter", "JetBrains Mono")
+    return (f"{QT_MARK} written by KLART. Save your own in qt{'6' if qt6 else '5'}ct and KLART leaves it.\n"
+            "[Appearance]\n"
+            f"color_scheme_path={colors}\n"
+            "custom_palette=true\n"
+            "icon_theme=Adwaita\n"
+            "standard_dialogs=gtk3\n"
+            "style=Fusion\n\n"
+            "[Fonts]\n"
+            f'fixed="{fixed}"\n'
+            f'general="{font}"\n\n'
+            "[Interface]\n"
+            "buttonbox_layout=3\n"
+            "dialog_buttons_have_icons=0\n"
+            "menus_have_icons=false\n"
+            "toolbutton_style=4\n"
+            "underline_shortcut=1\n")
+
+
+# Firefox (on the ISO) --------------------------------------------------------------------------
+# Firefox draws its own tabs and fields. In each of its profiles KLART writes a userChrome.css
+# with both palettes (Firefox follows light and dark by itself, while running), square corners,
+# Inter, and in user.js the two settings that make Firefox read it and use KLART's title bar.
+
+FIREFOX_MARK = "/* KLART:"
+USERJS_START, USERJS_END = "// KLART start", "// KLART end"
+
+
+def firefox_profiles(mozilla):
+    """The profile folders listed in ~/.mozilla/firefox/profiles.ini."""
+    try:
+        text = (mozilla / "profiles.ini").read_text(encoding="utf-8")
+    except (OSError, UnicodeDecodeError):
+        return []
+    parser = configparser.ConfigParser(interpolation=None)
+    try:
+        parser.read_string(text)
+    except configparser.Error:
+        return []
+    found = []
+    for section in parser.sections():
+        path = parser.get(section, "Path", fallback="")
+        if not section.startswith("Profile") or not path or ".." in Path(path).parts:
+            continue
+        relative = parser.get(section, "IsRelative", fallback="1") == "1"
+        found.append(mozilla / path if relative else Path(path))
+    return [p for p in found if p.is_dir()]
+
+
+def _firefox_vars(c):
+    return (f"--klart-paper: {c['paper']}; --klart-panel: {c['panel']}; --klart-tabs: {c['tabs']}; "
+            f"--klart-ink: {c['ink']}; --klart-muted: {c['muted']}; --klart-line: {c['line']}; "
+            f"--klart-sel: {c['sel']}; --klart-mark: {c['mark']};")
+
+
+THUNDERBIRD_CSS = """
+:root { --spaces-bg-color: var(--klart-tabs) !important; --layout-background-0: var(--klart-paper) !important;
+  --layout-background-1: var(--klart-panel) !important; --layout-background-2: var(--klart-tabs) !important;
+  --layout-border-0: var(--klart-line) !important; --button-border-radius: 0px !important;
+  --sidebar-background-color: var(--klart-panel) !important; --selected-item-color: var(--klart-sel) !important; }
+#spacesToolbar, #unifiedToolbar, unified-toolbar, #tabs-toolbar, #navigation-toolbox {
+  background: var(--klart-tabs) !important; border-color: var(--klart-line) !important; }
+button, .button, menulist, input, search-bar, .search-bar { border-radius: 0 !important; }
+"""
+
+
+def userchrome(existing, tint=None, app="firefox"):
+    """chrome/userChrome.css: written only while it is KLART's or missing."""
+    if existing.strip() and not existing.startswith(FIREFOX_MARK):
+        return existing
+    light, dark = palette.tinted(False, tint), palette.tinted(True, tint)
+    extra = THUNDERBIRD_CSS if app == "thunderbird" else ""
+    return f"""{FIREFOX_MARK} written by KLART, again when the colours change. Your own CSS: remove this line first. */
+:root {{ {_firefox_vars(light)} }}
+@media (prefers-color-scheme: dark) {{ :root {{ {_firefox_vars(dark)} }} }}
+:root {{
+  --tab-border-radius: 0px !important; --toolbarbutton-border-radius: 0px !important;
+  --urlbar-icon-border-radius: 0px !important; --arrowpanel-border-radius: 0px !important;
+  --panel-border-radius: 0px !important; --border-radius-small: 0px !important;
+  --border-radius-medium: 0px !important; --border-radius-large: 0px !important;
+  --toolbar-bgcolor: var(--klart-panel) !important; --toolbar-color: var(--klart-ink) !important;
+  --lwt-accent-color: var(--klart-tabs) !important; --lwt-text-color: var(--klart-ink) !important;
+  --tab-selected-bgcolor: var(--klart-paper) !important; --tab-selected-textcolor: var(--klart-ink) !important;
+  --toolbar-field-background-color: var(--klart-paper) !important; --toolbar-field-color: var(--klart-ink) !important;
+  --toolbar-field-focus-background-color: var(--klart-paper) !important;
+  --toolbar-field-focus-border-color: var(--klart-mark) !important; --focus-outline-color: var(--klart-mark) !important;
+  --arrowpanel-background: var(--klart-paper) !important; --arrowpanel-color: var(--klart-ink) !important;
+  --chrome-content-separator-color: var(--klart-line) !important;
+  font-family: Inter, sans-serif !important;
+}}
+#navigator-toolbox, #TabsToolbar {{ background: var(--klart-tabs) !important; border: 0 !important; }}
+#nav-bar, #PersonalToolbar {{ background: var(--klart-panel) !important; box-shadow: none !important;
+  border-top: 0 !important; border-bottom: 1px solid var(--klart-line) !important; }}
+.tab-background {{ border-radius: 0 !important; box-shadow: none !important; margin-block: 0 !important; }}
+.tab-background:is([selected], [multiselected]) {{ background: var(--klart-paper) !important;
+  box-shadow: inset 0 2px var(--klart-mark) !important; }}
+#urlbar-background, #searchbar, .urlbar-input-container, toolbarbutton, .toolbarbutton-1 > *,
+menupopup, panel, .panel-arrowcontent {{ border-radius: 0 !important; }}
+#urlbar-background {{ border: 1px solid var(--klart-line) !important; box-shadow: none !important; }}
+{extra}"""
+
+
+def firefox_userjs(existing, app="firefox"):
+    """user.js: KLART's block, kept up to date; every other line stays. Firefox and Thunderbird
+    read userChrome.css only with the first setting; the second puts their tabs under KLART's
+    own title bar."""
+    titlebar = ('user_pref("mail.tabs.drawInTitlebar", false);\n' if app == "thunderbird"
+                else 'user_pref("browser.tabs.inTitlebar", 0);\n')
+    block = (f"{USERJS_START}: written by KLART. Your own settings go outside this block.\n"
+             'user_pref("toolkit.legacyUserProfileCustomizations.stylesheets", true);\n'
+             + titlebar + f"{USERJS_END}\n")
+    if USERJS_START in existing and USERJS_END in existing:
+        before = existing[:existing.index(USERJS_START)]
+        after = existing[existing.index(USERJS_END) + len(USERJS_END):].lstrip("\n")
+        return before + block + after
+    return block + existing
+
+
+# mpv (on the ISO) ------------------------------------------------------------------------------
+MPV_START, MPV_END = "# KLART start", "# KLART end"
+
+
+def mpv(existing, dark):
+    """mpv.conf: KLART's block for the on-screen controls and messages: Inter, KLART's colours, one
+    quiet bar at the bottom. Every other line stays, and a line after the block wins."""
+    c = palette.colors(True)  # Over a picture the controls are always on dark glass.
+    block = (f"{MPV_START}: written by KLART. Your own settings go outside this block.\n"
+             "osd-font='Inter'\n"
+             "osd-font-size=28\n"
+             "osd-border-size=1\n"
+             f"osd-color='{c['ink']}'\n"
+             f"osd-border-color='{c['paper']}'\n"
+             "script-opts-append=osc-layout=bottombar\n"
+             "script-opts-append=osc-seekbarstyle=bar\n"
+             "script-opts-append=osc-boxalpha=40\n"
+             f"{MPV_END}\n")
+    if MPV_START in existing and MPV_END in existing:
+        before = existing[:existing.index(MPV_START)]
+        after = existing[existing.index(MPV_END) + len(MPV_END):].lstrip("\n")
+        return before + block + after
+    return block + existing
+
+
+# MyPaint (on the ISO) --------------------------------------------------------------------------
+
+def mypaint(existing, dark):
+    """MyPaint asks GTK for its dark variant by its own setting, which starts on: light or dark
+    with KLART instead. Every other setting in the file stays."""
+    import json
+    try:
+        settings = json.loads(existing) if existing.strip() else {}
+    except ValueError:
+        return existing  # A file KLART cannot read stays as it is.
+    if not isinstance(settings, dict):
+        return existing
+    settings["ui.dark_theme_variant"] = bool(dark)
+    return json.dumps(settings, indent=2, ensure_ascii=False) + "\n"
 
 
 def krita_colors(dark, tint=None):
@@ -325,12 +518,23 @@ def unregister():
 '''
 
 
-def files(prefs, tint, config, data, which, blender_versions=()):
-    """What KLART writes for the store's programs that are on this computer:
+def files(prefs, tint, config, data, which, blender_versions=(), mozilla=None, thunderbird=None):
+    """What KLART writes for the programs that are on this computer:
     (path, make) where make(existing text) returns the new text. config is ~/.config,
-    data is ~/.local/share, which(command) tells whether a program is installed."""
+    data is ~/.local/share, which(command) tells whether a program is installed, mozilla is
+    ~/.mozilla/firefox and thunderbird ~/.thunderbird."""
     dark = bool(prefs["dark"])
     out = []
+    if which("firefox-esr") or which("firefox"):
+        for profile in firefox_profiles(mozilla or config.parent / ".mozilla/firefox"):
+            out += [(profile / "chrome/userChrome.css", lambda old: userchrome(old, tint)),
+                    (profile / "user.js", firefox_userjs)]
+    if which("thunderbird"):
+        for profile in firefox_profiles(thunderbird or config.parent / ".thunderbird"):
+            out += [(profile / "chrome/userChrome.css", lambda old: userchrome(old, tint, "thunderbird")),
+                    (profile / "user.js", lambda old: firefox_userjs(old, "thunderbird"))]
+    if which("mpv"):
+        out.append((config / "mpv/mpv.conf", lambda old: mpv(old, dark)))
     if which("zathura"):
         out += [(config / "zathura/klart-colors", lambda _old: zathura_colors(dark, tint)),
                 (config / "zathura/zathurarc", zathurarc)]
@@ -349,6 +553,13 @@ def files(prefs, tint, config, data, which, blender_versions=()):
         out.append((config / "inkscape/preferences.xml", lambda old: inkscape(old, dark)))
     if which("pitivi"):
         out.append((config / "pitivi/pitivi.conf", lambda old: pitivi(old, dark)))
+    if which("mypaint"):
+        out.append((config / "mypaint/settings.json", lambda old: mypaint(old, dark)))
+    for kind in ("qt5ct", "qt6ct"):
+        if which(kind):
+            colors = config / kind / "colors/KLART.conf"
+            out += [(colors, lambda _old: qt_palette(dark, tint)),
+                    (config / kind / f"{kind}.conf", lambda old, c=colors, k=kind: qtct(old, c, k == "qt6ct"))]
     if which("godot"):
         version = catalog.GODOT.version
         out.append((config / "godot" / f"editor_settings-{version}.tres", lambda old: godot(old, dark, tint)))

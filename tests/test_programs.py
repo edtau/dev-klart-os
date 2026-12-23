@@ -53,6 +53,15 @@ class Programs(unittest.TestCase):
         self.assertIn("QT_QPA_PLATFORMTHEME=gtk3", profile)
         self.assertIn("qt5-gtk-platformtheme", D["DEPENDS"])
 
+    def test_qt_programs_take_klarts_palette_through_qt5ct(self):
+        session = (ROOT / "live/config/includes.chroot/usr/local/bin/klart-session").read_text()
+        self.assertIn("export QT_QPA_PLATFORMTHEME=qt5ct", session)
+        self.assertIn("libqt5ct.so", session)  # Only when the plugin is there.
+        self.assertIn("qt5ct", D["DEPENDS"].split(", "))
+        self.assertIn("qt5ct", (ROOT / "live/config/package-lists/klart.list.chroot").read_text().split())
+        import subprocess
+        subprocess.run(["sh", "-n", str(ROOT / "live/config/includes.chroot/usr/local/bin/klart-session")], check=True)
+
 
 class Notes(unittest.TestCase):
     def test_super_n_starts_klart_anteckningar(self):
