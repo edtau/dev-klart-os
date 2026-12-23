@@ -409,9 +409,9 @@ def gimprc(existing="", dark=False, version=None):
     """GIMP 3 starts dark: its Default theme in KLART's light or dark, while the person keeps
     GIMP's Default (or System) theme. Another theme picked in GIMP stays.
 
-    On a first start (no gimprc yet) its Welcome dialog stays away: GIMP shows it after every
-    install or update unless the version it ran last is the one installed (last-run-version),
-    and at every start while Show on Start is on. After an update GIMP shows it once, as it means to."""
+    On a first start (no gimprc yet) its Welcome dialog stays away: GIMP 3.0 shows it when its
+    config-version is missing or older than the GIMP running (a new install or an update), and
+    at every start while Show on Start is on. After an update GIMP shows it once, as it means to."""
     first = not existing.strip()
     theme = re.search(r'^\(theme "([^"]*)"\)', existing, re.M)
     if theme and theme.group(1) not in ("Default", "System"):
@@ -420,7 +420,7 @@ def gimprc(existing="", dark=False, version=None):
     lines += ['(theme "Default")', f"(theme-color-scheme {'dark' if dark else 'light'})"]
     if first:
         if version:
-            lines.append('(last-run-version "{}.{}.{}")'.format(*version))
+            lines.append('(config-version "{}.{}.{}")'.format(*version))
         lines.append(f"({GIMP_WELCOME} no)")
     return "\n".join(lines) + "\n"
 

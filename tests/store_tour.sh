@@ -34,11 +34,11 @@ program 8 70-thunderbird thunderbird --profile "$HOME/.thunderbird/klart.default
 program 3 71-zathura zathura "$HOME/prov.pdf"
 program 4 72-keepassxc keepassxc
 # GIMP's own names for its settings, so KLART's gimprc uses the right ones (welcome, last run).
-gimp-console --dump-gimprc 2>/dev/null | grep -n -i -B1 -A1 "welcome\|last-run" | sed 's/^/GIMPRC_DUMP /'
+gimp-console --dump-gimprc 2>/dev/null | grep -n -i -B1 -A1 "welcome\|config-version" | sed 's/^/GIMPRC_DUMP /'
 gimp --version | sed 's/^/GIMP_VERSION /'
 program 10 73-gimp gimp --no-splash
-grep -i "welcome\|last-run\|theme\|parse\|error" "$out/73-gimp.log" | head -8 | sed 's/^/GIMP_LOG /'
-grep -i "welcome\|last-run\|theme" "$HOME/.config/GIMP/3.0/gimprc" | sed 's/^/GIMPRC_AFTER /'
+grep -i "welcome\|config-version\|theme\|parse\|error" "$out/73-gimp.log" | head -8 | sed 's/^/GIMP_LOG /'
+grep -i "welcome\|config-version\|theme" "$HOME/.config/GIMP/3.0/gimprc" | sed 's/^/GIMPRC_AFTER /'
 program 8 74-inkscape inkscape
 program 12 75-krita krita --nosplash
 program 10 76-blender blender
