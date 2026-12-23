@@ -342,4 +342,6 @@ Provet på en HP Pavilion med 13-tums skärm visade för liten text, en kolumn s
 - [x] Under svaret: Kopiera, Spara som fil, Ny anteckning, Öppna i VSCodium när svaret har kod. Filer skrivs aldrig över. `tests/test_shortcuts.py` (Actions), `tests/ai_session.py`.
 - [x] Utforskaren: Sammanfatta med AI och Fråga AI om filen på dokument. `tests/ai_session.py`.
 - [x] AI-fönstret visar processor eller grafik (Ollamas /api/ps) och token/s på två korta rader. `tests/test_shortcuts.py` (Place).
+- [x] Utforskaren ryms på skärmen: Hems kort ber om högst en rad, fönstret öppnas 900 × 720 men aldrig större än skärmen, och alla rader i sidopanelen syns på 1280 × 800 (Program, Papperskorg, Inställningar, Kortkommandon, Lås, Stäng av). `tests/gui_probe.py`.
+- [x] Alt + Tab-proven i QEMU och webbläsarlabbet mäter där fönstren täcker varandra, inte hela skärmen. `tests/test_smoke.py`.
 - [ ] Prova på HP:n: ? i sökningen med en modell på 2b eller större, Öppna i VSCodium och Ny anteckning.

@@ -7,12 +7,15 @@ on:
   push:
     branches: [main]
     paths: ['tests/guest-recovery.sh','tests/recovery-media.sh','.github/workflows/recovery-vm.yml']
+  # By hand, against the latest main image: for a change to the tests, as QEMU Live has.
+  workflow_dispatch:
 permissions:
   actions: read
   contents: read
 jobs:
   disk:
     if: >-
+      github.event_name == 'workflow_dispatch' ||
       (github.event_name == 'push' && contains(github.event.head_commit.message, '[test-recovery]')) ||
       (github.event.workflow_run.conclusion == 'success' &&
        (github.event.repository.private || github.event.workflow_run.event == 'workflow_dispatch') &&
@@ -26,7 +29,7 @@ jobs:
           persist-credentials: false
       - run: make test
       - name: Locate most recent main image
-        if: github.event_name == 'push'
+        if: github.event_name != 'workflow_run'
         id: latest
         env:
           GH_TOKEN: ${{ github.token }}
