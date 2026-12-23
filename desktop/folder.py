@@ -20,6 +20,24 @@ ROLE_TITLES = {"documents": "Dokument", "pictures": "Bilder", "music": "Musik", 
                "projects": "Projekt", "games": "Spel"}
 
 
+
+class Tiles(Gtk.IconView):
+    """Hem's system folder cards. An IconView asks for the height of all its items stacked in one
+    column, its narrowest; a window takes that as its least height, so Utforskaren grew taller
+    than a 1280 × 800 screen and Lås and Stäng av fell below it. At most one row is asked for
+    here; the cards get their full height whenever the window has room, which it has."""
+
+    def one_row(self):
+        return Gtk.IconView.do_get_preferred_height_for_width(self, 100000)[1]
+
+    def do_get_preferred_height_for_width(self, width):
+        least, natural = Gtk.IconView.do_get_preferred_height_for_width(self, width)
+        return min(least, self.one_row()), natural
+
+    def do_get_preferred_height(self):
+        least, natural = Gtk.IconView.do_get_preferred_height(self)
+        return min(least, self.one_row()), natural
+
 class Folder(Gtk.Box):
     def __init__(self, win, path):
         super().__init__(orientation=Gtk.Orientation.VERTICAL)
@@ -119,9 +137,9 @@ class Folder(Gtk.Box):
         # Home in the grid: the folders everyone has as quiet tiles, the user's own below.
         self.tiles = Gtk.ListStore(str, str, GdkPixbuf.Pixbuf)  # Title, filename, tile.
         # Cards with the name inside (KLART LUFT mockup): the picture carries the title.
-        system = self.system = Gtk.IconView(model=self.tiles, pixbuf_column=2, item_width=icons.TILE_W,
-                                            item_padding=4, row_spacing=14, column_spacing=16,
-                                            margin_start=20, margin_end=20, tooltip_column=0)
+        system = self.system = Tiles(model=self.tiles, pixbuf_column=2, item_width=icons.TILE_W,
+                                     item_padding=4, row_spacing=14, column_spacing=16,
+                                     margin_start=20, margin_end=20, tooltip_column=0)
         system.get_style_context().add_class("files")
         system.get_style_context().add_class("tiles")
         system.set_selection_mode(Gtk.SelectionMode.SINGLE)

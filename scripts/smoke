@@ -23,6 +23,16 @@ def difference(left, right):
     return sum(abs(a-b) > 6 for a, b in zip(left, right)) / len(left)
 
 
+def reverted(before, during, after):
+    """Of the samples that changed from before to during, the share that changed again in after.
+    Alt + Tab back to the explorer covers the terminal where they overlap: about a fifth of what
+    the terminal changed, light or dark, while a switch that did nothing gives 0."""
+    changed = [i for i, (a, b) in enumerate(zip(before, during)) if abs(a - b) > 6]
+    if len(before) != len(during) or len(during) != len(after) or not changed:
+        return 0.0
+    return sum(abs(after[i] - during[i]) > 6 for i in changed) / len(changed)
+
+
 def qmp(channel, command, **args):
     message = json.dumps({"execute": command, "arguments": args}).encode() + b"\n"
     channel.write(message)
@@ -143,10 +153,20 @@ def probe(channel, target, timeout, workspace=False, *, live=True):
                 send("meta_l-t")
                 focused = wait_for_frame("focus", trio, lambda delta: delta >= .08, 5)
                 send("alt-tab")
-                # Dark after 19.00 on the VM clock: the explorer and the terminal are then both dark,
-                # so the change is smaller than in daylight (0.074 dark, 0.157 light).
-                restored = wait_for_frame("workspace-restored", focused, lambda delta: delta >= .04, 5)
-                print("Focus delta, return delta", difference(trio, focused), difference(focused, restored))
+                # The light terminal over the light explorer changes little of the whole screen
+                # (0.049 in Alfa 17, under 0.04 in Alfa 18), so the check looks only at what the
+                # terminal changed: the part over the explorer goes back (0.18 to 0.21 measured).
+                time.sleep(5)
+                for attempt in range(9):
+                    if attempt:
+                        time.sleep(2)
+                    restored = capture("workspace-restored")
+                    if reverted(trio, focused, restored) >= .08:
+                        break
+                else:
+                    raise TimeoutError("No expected screen change for workspace-restored")
+                print("Focus delta, return delta, reverted", difference(trio, focused),
+                      difference(focused, restored), reverted(trio, focused, restored))
             return
     raise TimeoutError("Terminal or search did not open and close on the desktop")
 

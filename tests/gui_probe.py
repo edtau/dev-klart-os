@@ -113,6 +113,14 @@ def check():
     entries = {row[0]: (row[1], row[2]) for row in home.listing}
     assert entries["Projekt"] == (500, "Mapp")
     assert entries["Läs mig.txt"][0] == 400
+    # Utforskaren fits a 1280 × 800 screen and a 1366 × 768 one at 125 %: Hem's cards never ask
+    # for more height than one row, so the foot of the side panel stays in view.
+    least = win.get_preferred_size()[0]
+    print("MIN_SIZE explorer", least.width, least.height, flush=True)
+    assert least.height <= 600, least.height
+    one_row = folder.Tiles.one_row(home.system)
+    assert home.system.get_preferred_height_for_width(300)[0] <= one_row
+    assert home.system.get_preferred_height_for_width(300)[1] > one_row, "the cards still wrap"
     assert home.back.get_label() == "←" and "Bakåt" in home.back.get_accessible().get_name()
     assert home.links[HOME].get_accessible().get_name() == "Hem"
     frame("explorer")

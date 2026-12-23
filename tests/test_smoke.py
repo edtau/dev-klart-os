@@ -13,6 +13,15 @@ class SmokeTest(TestCase):
         self.assertEqual(SMOKE["difference"](sample, sample), 0)
         self.assertEqual(SMOKE["difference"](sample, bytes(3)), 1.0)
 
+    def test_alt_tab_back_is_seen_in_what_the_terminal_changed(self):
+        reverted = SMOKE["reverted"]
+        explorer, terminal = bytes([200] * 10), bytes([200] * 5 + [255] * 5)  # Terminal over half of it.
+        back = bytes([200] * 7 + [255] * 3)  # Explorer on top again where they overlap.
+        self.assertAlmostEqual(reverted(explorer, terminal, back), 0.4)
+        self.assertEqual(reverted(explorer, terminal, terminal), 0.0)  # Alt + Tab did nothing.
+        self.assertEqual(reverted(explorer, explorer, terminal), 0.0)  # Nothing to go back from.
+        self.assertEqual(reverted(explorer, terminal, bytes(3)), 0.0)  # A broken frame.
+
     def test_partial_frame(self):
         with self.assertRaises(ValueError):
             SMOKE["fingerprint"](b"P6\n2 1\n255\n" + bytes(5))

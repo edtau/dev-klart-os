@@ -14,7 +14,7 @@ class Explorer(Gtk.ApplicationWindow):
         super().__init__(application=app, title=T("Utforskaren"))
         glass(self)
         self.app = app
-        self.set_default_size(876, 573)
+        self.set_default_size(900, 573)  # Hem's five cards in one row beside the side panel.
         self.tabs = Gtk.Notebook(scrollable=True, show_border=False)
         self.add(self.tabs)
         plus = button("Ny flik · Ctrl+T", self.duplicate, glyph="+")
