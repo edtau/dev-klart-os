@@ -23,14 +23,17 @@ def difference(left, right):
     return sum(abs(a-b) > 6 for a, b in zip(left, right)) / len(left)
 
 
-def reverted(before, during, after):
-    """Of the samples that changed from before to during, the share that changed again in after.
-    Alt + Tab back to the explorer covers the terminal where they overlap: about a fifth of what
-    the terminal changed, light or dark, while a switch that did nothing gives 0."""
-    changed = [i for i, (a, b) in enumerate(zip(before, during)) if abs(a - b) > 6]
-    if len(before) != len(during) or len(during) != len(after) or not changed:
+def shown_again(desktop, alone, covered, after):
+    """Where a window was covered by another, the share of it that shows again in after: 1 when
+    Alt + Tab brought it back on top, 0 when nothing changed. Only samples where the window differs
+    from the desktop and from what covered it count, so two light windows, or a window that lies
+    mostly over the wallpaper, still give a clear answer (0.98 measured in Alfa 18)."""
+    if not len(desktop) == len(alone) == len(covered) == len(after):
         return 0.0
-    return sum(abs(after[i] - during[i]) > 6 for i in changed) / len(changed)
+    over = [i for i in range(len(alone)) if abs(alone[i] - desktop[i]) > 6 and abs(alone[i] - covered[i]) > 6]
+    if len(over) < max(1, len(alone) // 2000):  # About 36 of a 1280 × 800 screen's samples.
+        return 0.0
+    return sum(abs(after[i] - alone[i]) <= 6 for i in over) / len(over)
 
 
 def qmp(channel, command, **args):
@@ -154,19 +157,19 @@ def probe(channel, target, timeout, workspace=False, *, live=True):
                 focused = wait_for_frame("focus", trio, lambda delta: delta >= .08, 5)
                 send("alt-tab")
                 # The light terminal over the light explorer changes little of the whole screen
-                # (0.049 in Alfa 17, under 0.04 in Alfa 18), so the check looks only at what the
-                # terminal changed: the part over the explorer goes back (0.18 to 0.21 measured).
+                # (0.049 in Alfa 17, under 0.04 in Alfa 18), so the check looks where the terminal
+                # covered the explorer: the explorer shows there again.
                 time.sleep(5)
                 for attempt in range(9):
                     if attempt:
                         time.sleep(2)
                     restored = capture("workspace-restored")
-                    if reverted(trio, focused, restored) >= .08:
+                    if shown_again(final, trio, focused, restored) >= .6:
                         break
                 else:
                     raise TimeoutError("No expected screen change for workspace-restored")
-                print("Focus delta, return delta, reverted", difference(trio, focused),
-                      difference(focused, restored), reverted(trio, focused, restored))
+                print("Focus delta, return delta, explorer shown again", difference(trio, focused),
+                      difference(focused, restored), shown_again(final, trio, focused, restored))
             return
     raise TimeoutError("Terminal or search did not open and close on the desktop")
 

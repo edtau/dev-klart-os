@@ -13,14 +13,16 @@ class SmokeTest(TestCase):
         self.assertEqual(SMOKE["difference"](sample, sample), 0)
         self.assertEqual(SMOKE["difference"](sample, bytes(3)), 1.0)
 
-    def test_alt_tab_back_is_seen_in_what_the_terminal_changed(self):
-        reverted = SMOKE["reverted"]
-        explorer, terminal = bytes([200] * 10), bytes([200] * 5 + [255] * 5)  # Terminal over half of it.
-        back = bytes([200] * 7 + [255] * 3)  # Explorer on top again where they overlap.
-        self.assertAlmostEqual(reverted(explorer, terminal, back), 0.4)
-        self.assertEqual(reverted(explorer, terminal, terminal), 0.0)  # Alt + Tab did nothing.
-        self.assertEqual(reverted(explorer, explorer, terminal), 0.0)  # Nothing to go back from.
-        self.assertEqual(reverted(explorer, terminal, bytes(3)), 0.0)  # A broken frame.
+    def test_alt_tab_back_is_seen_where_the_terminal_covered_the_explorer(self):
+        shown = SMOKE["shown_again"]
+        desktop = bytes([40] * 4000)                       # The wallpaper.
+        explorer = bytes([40] * 2000 + [230, 120] * 1000)  # Light explorer with some content.
+        covered = bytes([250] * 3000 + list(explorer[3000:]))  # Light terminal over half of it.
+        back = explorer                                 # Alt + Tab: the explorer on top again.
+        self.assertEqual(shown(desktop, explorer, covered, back), 1.0)
+        self.assertEqual(shown(desktop, explorer, covered, covered), 0.0)  # Alt + Tab did nothing.
+        self.assertEqual(shown(desktop, explorer, explorer, back), 0.0)   # Nothing covered it.
+        self.assertEqual(shown(desktop, explorer, covered, bytes(3)), 0.0)  # A broken frame.
 
     def test_partial_frame(self):
         with self.assertRaises(ValueError):
