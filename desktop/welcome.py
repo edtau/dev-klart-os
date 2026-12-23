@@ -37,6 +37,7 @@ def show(app, config):
     win = Gtk.Window(title=T("Välkommen till KLART"), application=app)
     glass(win)
     win.set_default_size(560, -1)
+    win.set_resizable(False)  # As tall as the five keys, no empty glass under the buttons.
     win.set_position(Gtk.WindowPosition.CENTER)
     column = box(True, space=12, cls="welcome")
     column.set_border_width(28)
