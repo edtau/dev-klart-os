@@ -143,7 +143,7 @@ class Settings(Gtk.Box):
 
     def build_search(self):
         """Every section's rows, then only those whose words match; the sections' names above."""
-        add(self.content, label(T("Sökning: {text}", text=self.query), "title", raw=True))
+        add(self.content, label(T("Sökning: {query}", query=self.query), "title", raw=True))
         self.searching = True
         try:
             for title in SECTIONS:

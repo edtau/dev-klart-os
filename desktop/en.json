@@ -607,7 +607,7 @@
  "Förklara kort vad det här betyder och vad jag kan göra.": "Explain briefly what this means and what I can do.",
  "Sök inställning": "Search settings",
  "Ändrat från standard": "Changed from the standard",
- "Sökning: {text}": "Search: {text}",
+ "Sökning: {query}": "Search: {query}",
  "Ingen inställning heter så.": "No setting is called that.",
  "Öppna Inställningar": "Open Settings",
  "Sök bland alla inställningar": "Search all settings",
