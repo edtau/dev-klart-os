@@ -137,9 +137,10 @@ def check():
     shown = [p for p in home.links if home.links[p].get_visible()]
     pitch = home.links[shown[1]].get_allocation().y - home.links[shown[0]].get_allocation().y
     missing = max(0, 8 - len(shown))  # Hem, Dokument, Bilder, Projekt, Spel, Hämtade filer, Musik, Video.
-    print("SIDE rows", len(shown), "pitch", pitch, "upper", rows.get_upper(), "page", rows.get_page_size(), flush=True)
+    content = home.sidebar.get_children()[0].get_child().get_preferred_height()[1]
+    print("SIDE rows", len(shown), "pitch", pitch, "content", content, "page", rows.get_page_size(), flush=True)
     assert 32 <= pitch <= 40, pitch
-    assert rows.get_upper() + missing * pitch <= rows.get_page_size() + 1, "every row shows at 900 × 720"
+    assert content + missing * pitch <= rows.get_page_size(), "every row shows at 900 × 720"
     assert home.back.get_label() == "←" and "Bakåt" in home.back.get_accessible().get_name()
     assert home.links[HOME].get_accessible().get_name() == "Hem"
     frame("explorer")
