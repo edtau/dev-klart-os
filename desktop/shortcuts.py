@@ -1,0 +1,112 @@
+"""Kortkommandon: every key KLART answers to, in the words its windows use. No GTK.
+
+The page Kortkommandon in Utforskaren (and Super + F1) shows these. The desktop's keys come from
+wayfire.COMMANDS, the same list Labwc's rc.xml follows, so a key that is added there without a
+line here fails tests/test_shortcuts.py.
+"""
+from lang import T
+
+# How keys are written on the page: Super + T, Ctrl + Shift + C.
+KEY_NAMES = {"<super>": "Super", "<alt>": "Alt", "<shift>": "Shift", "<ctrl>": "Ctrl", "KEY_SPACE": "Mellanslag",
+             "KEY_TAB": "Tab", "KEY_ESC": "Esc", "KEY_F1": "F1"}
+
+# The desktop's commands by their name in wayfire.COMMANDS, and what they do.
+DESKTOP = {
+    "search": "Sök program, filer och inställningar. Börja med ? för att fråga AI",
+    "terminal": "Terminal",
+    "files": "Utforskaren",
+    "ai": "AI",
+    "notes": "Anteckningar",
+    "scratch": "Snabbanteckning",
+    "settings": "Inställningar",
+    "shortcuts": "Kortkommandon",
+    "lock": "Lås datorn",
+    "switch": "Byt fönster. Håll Alt nere för att välja",
+    "switch_back": "Byt fönster baklänges",
+}
+
+SECTIONS = [
+    ("Skrivbordet", None),  # From wayfire.COMMANDS, in their order.
+    ("Fönster", [
+        ("Super + 1 … 9", "Fönster 1 till 9, i den ordning de öppnades"),
+        ("Super + ↑", "Maximera"),
+        ("Super + ↓", "Återställ"),
+        ("Super + ← / →", "Vänster eller höger halva"),
+        ("Super + F", "Helskärm"),
+        ("Super + M", "Minimera"),
+        ("Alt + F4", "Stäng fönstret"),
+        ("Super + dra", "Flytta fönstret"),
+    ]),
+    ("Sökningen", [
+        ("Enter", "Öppna det markerade"),
+        ("? fråga", "Fråga AI direkt från sökrutan"),
+        ("Esc", "Stäng"),
+    ]),
+    ("Utforskaren", [
+        ("Ctrl + L", "Skriv en sökväg"),
+        ("Ctrl + F", "Sök i mappen"),
+        ("Alt + ← / →", "Bakåt och framåt"),
+        ("Alt + ↑", "Mappen ovanför"),
+        ("Ctrl + C / X / V", "Kopiera, klipp ut, klistra in"),
+        ("Ctrl + A", "Markera allt"),
+        ("F2", "Byt namn"),
+        ("Delete", "Lägg i papperskorgen"),
+        ("Ctrl + Shift + N", "Ny mapp"),
+        ("Ctrl + H", "Visa dolda filer"),
+        ("Ctrl + T", "Ny flik"),
+        ("Ctrl + W", "Stäng fliken"),
+        ("Ctrl + Tab", "Nästa flik"),
+        ("Ctrl + N", "Nytt fönster"),
+        ("Ctrl + ,", "Inställningar"),
+        ("F5", "Läs om mappen"),
+    ]),
+    ("Terminal", [
+        ("Ctrl + Shift + C / V", "Kopiera och klistra in"),
+        ("Ctrl + Shift + T", "Ny flik i samma mapp"),
+        ("Ctrl + Shift + W", "Stäng fliken"),
+        ("Ctrl + Page Up / Down", "Byt flik"),
+        ("Ctrl + Shift + N", "Nytt fönster"),
+        ("Ctrl + + / − / 0", "Större, mindre, normal text"),
+        ("Ctrl + klick", "Öppna en länk"),
+    ]),
+    ("AI", [
+        ("Ctrl + 1 / 2 / 3", "Skriva, Kod, Bild"),
+        ("Enter", "Skicka"),
+        ("Shift + Enter", "Ny rad"),
+        ("Ctrl + O", "Bifoga ett dokument eller en bild"),
+        ("Ctrl + N", "Nytt samtal"),
+        ("Esc", "Avbryt svaret"),
+    ]),
+    ("Anteckningar", [
+        ("Ctrl + N", "Ny sida"),
+        ("Ctrl + Shift + N", "Nytt avsnitt"),
+        ("Ctrl + F", "Sök i alla anteckningar"),
+        ("Ctrl + B / I", "Fet och kursiv"),
+        ("Ctrl + 1 / 2 / 3", "Rubrik"),
+        ("Ctrl + L", "Bockruta"),
+        ("Tab / Shift + Tab", "Dra in och ut"),
+    ]),
+]
+
+
+def key_text(binding):
+    """Wayfire's '<super> KEY_T' as 'Super + T'."""
+    parts = []
+    for word in binding.split():
+        name = KEY_NAMES.get(word)
+        if name is None:
+            name = word[4:].capitalize() if word.startswith("KEY_") else word
+            name = name.upper() if len(name) == 1 else name
+        parts.append(T(name) if name == "Mellanslag" else name)
+    return " + ".join(parts)
+
+
+def sections():
+    """[(title, [(keys, what), …]), …] in the interface language."""
+    import wayfire
+    desktop = [(key_text(key), T(DESKTOP[name])) for name, key, _command in wayfire.COMMANDS if name in DESKTOP]
+    out = []
+    for title, rows in SECTIONS:
+        rows = desktop if rows is None else [(keys, T(what)) for keys, what in rows]
+        out.append((T(title), rows))
+    return out

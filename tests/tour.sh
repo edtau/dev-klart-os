@@ -44,6 +44,12 @@ klart power & photo 34-strom
 wtype -k Escape; sleep 0.5
 klart-spela "$HOME/Spel/c64/Giana Sisters.d64" < /dev/null & photo 35-c64-utan-rom 2.5
 wtype -k Escape; sleep 0.5
+# Super + F1 shows every shortcut. A ? in the search asks the AI; here without a model, so it waits.
+wtype -M logo -k F1 -m logo; photo 48-kortkommandon 3
+wtype -M alt -k F4 -m alt; sleep 0.8
+klart search & sleep 1.2; wtype '? hur byter jag skrivare'; photo 49-sok-fraga 0.8
+wtype -k Return; photo 49-ai-fran-sok 4
+wtype -M alt -k F4 -m alt; sleep 0.8
 # Windows keep their own size. Holding Alt shows the switcher with pictures and numbers.
 klart files & sleep 2.5; photo 36-utforskaren
 klart terminal & sleep 2.5; photo 37-terminal-ovanpa

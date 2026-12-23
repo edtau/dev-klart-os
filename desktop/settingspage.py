@@ -41,7 +41,7 @@ class Settings(Gtk.Box):
         self.sections.get_accessible().set_name(T("Inställningskategori"))
         body = add(self, box(), True)
         side = box(True, cls="side")
-        self.sidebar = add(body, side_panel(side, 152))
+        self.sidebar = add(body, side_panel(side, 152, win))
         add(side, button("Hem", win.home, side=True, icon="home"))
         add(side, Gtk.Separator())
         self.links = {}

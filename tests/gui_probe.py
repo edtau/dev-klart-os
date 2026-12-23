@@ -543,6 +543,28 @@ def check():
     assert app.change(language="sv")
     wait(lambda: any(w.get_title() and "Utforskaren" in w.get_title() for w in app.get_windows()), "Swedish windows")
     print("PASS English and back, every window rebuilt with its tabs")
+    # Kortkommandon: at the foot of every side panel, a tab beside the others, every section in it.
+    import shortcuts
+    swedish = next(w for w in app.get_windows() if isinstance(w, explorer.Explorer))
+    swedish.page("files", HOME)
+    foot = [b for b in walk(swedish.current().sidebar) if isinstance(b, Gtk.Button)
+            and b.get_accessible().get_name() == "Kortkommandon"]
+    assert len(foot) == 1, "Kortkommandon at the foot of the side panel"
+    tabs = swedish.tabs.get_n_pages()
+    foot[0].clicked()
+    keys = swedish.current()
+    assert keys.kind == "keys" and swedish.tabs.get_n_pages() == tabs + 1, "a tab in the same window"
+    assert list(keys.headings) == [title for title, _rows in shortcuts.sections()]
+    caps = [w.get_text() for w in walk(keys) if isinstance(w, Gtk.Label) and w.get_style_context().has_class("keycap")]
+    assert "Super + F1" in caps and "Super + Mellanslag" in caps and len(caps) >= 40, caps
+    side = [b.get_accessible().get_name() for b in walk(keys.sidebar) if isinstance(b, Gtk.Button)]
+    assert side[:2] == ["Hem", "Skrivbordet"] and "Terminal" in side, side
+    frame("kortkommandon")
+    keys.show(keys.headings["Terminal"])
+    wait(lambda: keys.scroller.get_vadjustment().get_value() > 0, "scrolled to Terminal")
+    assert swedish.page("keys") is keys, "Super + F1 again shows the same tab"
+    swedish.close_page(keys)
+    print("PASS Kortkommandon: side panel foot, own tab, every section, scrolls to a section")
     # klart-spela's message: heading, the command in its own row that copies, and Installera.
     import gamemessage
     import retro

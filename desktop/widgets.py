@@ -304,16 +304,21 @@ def wallpaper():
     return path if path.is_file() else HERE / "gryning.png"
 
 
-def side_panel(side, width):
-    """A side panel whose rows scroll, with Lås and Stäng av pinned at its foot: always in view,
-    the same in every tab, so the computer can be locked or shut down from Utforskaren."""
+def side_panel(side, width, win=None):
+    """A side panel whose rows scroll, with Kortkommandon, Lås and Stäng av pinned at its foot:
+    always in view, the same in every tab, so the keys can be looked up and the computer locked or
+    shut down from Utforskaren. With its window, Kortkommandon opens as a tab beside the others."""
     column = box(True)
     rows = add(column, scroll(side), True)
     rows.set_min_content_width(width)
     foot = add(column, box(True, cls="side-foot"))
     add(foot, Gtk.Separator())
-    for title, icon, action in (("Lås", "lock", "lock"), ("Stäng av …", "power", "power")):
-        add(foot, button(title, lambda a=action: spawn(["klart", a]), side=True, icon=icon))
+    for title, icon, action in (("Kortkommandon", "keys", "shortcuts"), ("Lås", "lock", "lock"),
+                                ("Stäng av …", "power", "power")):
+        if action == "shortcuts" and win is not None:
+            add(foot, button(title, lambda: win.page("keys"), side=True, icon=icon))
+        else:
+            add(foot, button(title, lambda a=action: spawn(["klart", a]), side=True, icon=icon))
     return column
 
 

@@ -84,6 +84,25 @@ try:
     said = answers()[3].lower()
     assert any(word in said for word in ("varm", "värme", "temperatur", "°c", "fläkt", "kyl", "luft")), said
     print("PASS health report answered:", answers()[3][:200], flush=True)
+    # A ? in the search: its own thread, sent at once; the status line says where it ran and how fast.
+    sp.run(["python3", "-B", "desktop/aiwindow.py", "?Vad heter Sveriges huvudstad? Svara med ett ord."], env=env, check=True)
+    wait(lambda: len(answers()) >= 5, "an answer to a question from the search", tries=1200)
+    time.sleep(2)  # Ollama's /api/ps for the status line.
+    sp.run(["grim", str(out / "ai-fraga-fran-sok.png")], check=True)
+    assert "stockholm" in answers()[4].lower(), answers()[4]
+    print("PASS question from the search answered:", answers()[4][:160], flush=True)
+    # Utforskaren → Sammanfatta med AI: the document attached, the summary asked for, the answer bar under it.
+    sp.run(["python3", "-B", "desktop/aiwindow.py", "sammanfatta:" + str(note)], env=env, check=True)
+    wait(lambda: len(answers()) >= 6, "a summary of the document", tries=1200)
+    time.sleep(1)
+    sp.run(["grim", str(out / "ai-sammanfattning.png")], check=True)
+    said = answers()[5].lower()
+    assert "blåbär" in said or "sju" in said or "fest" in said, said
+    print("PASS summary answered:", answers()[5][:200], flush=True)
+    # Kopiera: the answer bar's first button, Ctrl + Shift + C from the keyboard.
+    send("-M", "ctrl", "-M", "shift", "-k", "c", "-m", "shift", "-m", "ctrl")
+    time.sleep(.5)
+    sp.run(["grim", str(out / "ai-kopierat.png")], check=True)
 finally:
     app.terminate()
     sp.run(["labwc", "--exit"])

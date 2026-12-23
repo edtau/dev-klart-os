@@ -36,8 +36,9 @@ CORE = {
     "Ristretto" + SEP + "bilder": ("ristretto",),
     "mpv" + SEP + "film och musik": ("mpv", "--player-operation-mode=pseudo-gui", "--idle=yes"),
     "Inställningar": ("klart", "settings"),
+    "Kortkommandon": ("klart", "shortcuts"),
 }
-PLACEHOLDER = {"search": "Program, filer och inställningar", "settings": "Välj inställning", "power": ""}
+PLACEHOLDER = {"search": "Program, filer och inställningar · ? frågar AI", "settings": "Välj inställning", "power": ""}
 POWER = {"Vänteläge": ("systemctl", "suspend"), "Starta om": ("systemctl", "reboot"),
          "Stäng av": ("systemctl", "poweroff")}
 
@@ -91,11 +92,23 @@ def look(title, placeholder=""):
         return ["--prompt", title + "   "]
 
 
-def choose(entries, title, run=subprocess.run, placeholder=""):
+def choose(entries, title, run=subprocess.run, placeholder="", typed=None):
+    """The entry picked, or None. fuzzel prints what was typed when nothing matched: typed(text)
+    gets it, so the search can send ?-questions to the AI."""
     result = run(["fuzzel", "--dmenu", *look(title, placeholder)],
                  input="\n".join(entries) + "\n", text=True, capture_output=True)
     label = result.stdout.rstrip("\n")
-    return label if result.returncode == 0 and label in entries else None
+    if result.returncode == 0 and label in entries:
+        return label
+    if typed and result.returncode == 0 and label.strip():
+        typed(label)
+    return None
+
+
+def ai_question(text):
+    """'? hur byter jag skrivare' -> 'hur byter jag skrivare'; anything else -> None."""
+    text = text.strip()
+    return text[1:].strip() or None if text.startswith("?") else None
 
 
 def file_entries(home, limit=2000):
@@ -302,7 +315,9 @@ def hand_over(command):
 
 
 def main(action, *rest):
-    if action in ("desktop", "files", "settings", "apps", "trash"):
+    if action == "shortcuts":
+        action = "keys"  # Utforskaren's tab Kortkommandon.
+    if action in ("desktop", "files", "settings", "apps", "trash", "keys"):
         extra = list(rest[:1]) if action in ("files", "settings") else []
         return hand_over(["/usr/bin/python3", "-B", "/usr/share/klart/ui.py", action, *extra])
     if action in LOOKS and len(rest) == 1:
@@ -347,9 +362,13 @@ def main(action, *rest):
         entries = shown(POWER)
     elif action != "settings":
         return 2
+    typed = []
     label = choose(entries, T({"settings": "Inställningar", "search": "Sök", "power": "Ström"}[action]),
-                   placeholder=T(PLACEHOLDER[action]) if PLACEHOLDER[action] else "")
+                   placeholder=T(PLACEHOLDER[action]) if PLACEHOLDER[action] else "", typed=typed.append)
     if not label:
+        question = ai_question(typed[0]) if typed and action == "search" else None
+        if question:  # ? fråga: the AI answers, in a thread of its own.
+            return hand_over(["/usr/bin/python3", "-B", "/usr/share/klart/aiwindow.py", "?" + question])
         return 0
     if label in apps:
         program_style(apps[label].get_executable())

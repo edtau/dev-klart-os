@@ -20,6 +20,7 @@ import time
 import urllib.error
 import urllib.request
 import zipfile
+import lang
 from lang import T
 
 HOST = "http://127.0.0.1:11434"
@@ -218,8 +219,10 @@ class Ollama:
         self.request("/api/delete", {"model": name}, method="DELETE").close()
 
     def chat(self, model, messages, token=lambda text: None, cancelled=lambda: False):
-        """Stream an answer. think=False keeps thinking models from writing their reasoning."""
+        """Stream an answer. think=False keeps thinking models from writing their reasoning.
+        self.speed is the answer's speed in tokens a second, from Ollama's own count."""
         parts = []
+        self.speed = None
         body = {"model": model, "messages": messages, "stream": True, "think": False}
         if sum(len(m.get("content", "")) for m in messages) > 6000:  # A document: room to read it.
             body["options"] = {"num_ctx": LONG_CONTEXT}
@@ -231,8 +234,43 @@ class Ollama:
             if cancelled():
                 break
             if item.get("done"):
+                self.speed = speed(item)
                 break
         return "".join(parts)
+
+    def where(self, model):
+        """Where a loaded model runs: processor, grafik, or grafik och processor (Ollama's /api/ps)."""
+        with self.request("/api/ps", timeout=3) as response:
+            running = json.load(response).get("models", [])
+        wanted = model if ":" in model else model + ":latest"
+        for item in running:
+            if item.get("name") == wanted or item.get("model") == wanted:
+                return place(item.get("size", 0), item.get("size_vram", 0))
+        return None
+
+
+def speed(done):
+    """Tokens a second from Ollama's last message (eval_count over eval_duration in ns), or None."""
+    count, duration = done.get("eval_count") or 0, done.get("eval_duration") or 0
+    return round(count / (duration / 1e9), 1) if count and duration else None
+
+
+def place(size, vram):
+    """What runs the model, from Ollama's sizes: all in video memory, part, or none."""
+    if not vram:
+        return "processor"
+    return "grafik" if vram >= size * 0.95 else "grafik och processor"
+
+
+def status_line(model, where=None, rate=None, live=False):
+    """The line beside the model: Lokalt · qwen3.5:4b · processor · 8 token/s."""
+    parts = [T("Lokalt") + (" · " + T("livesystem") if live else ""), model]
+    if where:
+        parts.append(T(where))
+    if rate:
+        number = f"{rate:.0f}" if rate >= 10 else f"{rate:.1f}"
+        parts.append(T("{n} token/s", n=number.replace(".", ",") if lang.current() == "sv" else number))
+    return " · ".join(parts)
 
 
 # Documents in a question: their text goes with it. About 12 000 characters, 3–4 thousand tokens,

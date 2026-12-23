@@ -269,7 +269,7 @@ class Launcher(TestCase):
         replies = iter(["borta.txt  ·  hem", None])
         fake_gio = SimpleNamespace(AppInfo=SimpleNamespace(get_all=lambda: []))
         shown = []
-        def choose(entries, title, placeholder=""):
+        def choose(entries, title, placeholder="", typed=None):
             shown.append(list(entries))
             return next(replies)
         with patch.dict(main.__globals__, choose=choose, preferences=lambda: {},

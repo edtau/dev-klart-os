@@ -171,3 +171,8 @@ button.health-dot:hover { background: shade(@mark, 1.25); }
 button.health-dot:focus { outline: 2px solid @mark; outline-offset: 3px; }
 popover.health-offer { padding: 0; border-radius: 0; }
 popover.health-offer .setting { padding: 6px 0; }
+
+/* Kortkommandon: keys as quiet caps, square like everything in KLART. */
+.keys .section { margin-top: 18px; }
+label.keycap { font-family: Inter, sans-serif; font-feature-settings: "tnum"; padding: 2px 8px;
+  border: 1px solid @line; background: @paper; color: @ink; border-radius: 0; }

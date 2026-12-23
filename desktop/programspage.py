@@ -42,7 +42,7 @@ class Programs(Gtk.Box):
         self.picker.set_no_show_all(True)
         body = add(self, box(), True)
         side = box(True, cls="side")
-        self.sidebar = add(body, side_panel(side, 168))
+        self.sidebar = add(body, side_panel(side, 168, win))
         self.links, self.numbers = {}, {}
         # Hem first, as in every side panel of Utforskaren: one click back to the files.
         self.home = add(side, button("Hem", win.home, side=True, icon="home"))

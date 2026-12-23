@@ -341,7 +341,7 @@ class Session(Gtk.Application):
             if target.is_file():
                 target = target.parent
             self.window(mode, target if target.is_dir() else HOME)
-        elif mode in ("settings", "apps", "trash"):
+        elif mode in ("settings", "apps", "trash", "keys"):
             if self.last in self.get_windows():
                 page = self.last.page(mode)
                 self.last.present()

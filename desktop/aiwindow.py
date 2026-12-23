@@ -11,9 +11,10 @@ import threading
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 # widgets first: it selects GTK 3 before gi loads it.
-from widgets import T, CSS, P, add, glass, box, button, follow, label, mark, message, Notice, run_async, scroll, style
+from widgets import T, CSS, P, add, glass, box, button, follow, label, launch, mark, message, Notice, run_async, scroll, style
 from gi.repository import Gtk, Gdk, Gio, GLib, Pango
 import ai
+import aiactions
 import palette
 
 GLib.set_prgname("se.klart.AI")
@@ -32,6 +33,9 @@ class Window(Gtk.ApplicationWindow):
         self.turns = {mode: [] for mode in ai.MODES}
         self.has = {}  # Model name -> on this computer (True/False), once checked.
         self.picture = self.document = None
+        self.where, self.rate = {}, {}  # Model -> processor/grafik, tokens a second: the line beside it.
+        self.source = {mode: None for mode in ai.MODES}  # The document the latest answer is about.
+        self.summary = False
         page = box(True)
         self.add(page)
 
@@ -79,6 +83,22 @@ class Window(Gtk.ApplicationWindow):
         self.progress = add(self.offer, Gtk.ProgressBar(valign=Gtk.Align.CENTER))
         self.progress.set_size_request(150, -1)
         self.fetch = add(self.offer, button("Hämta", self.download))
+
+        # What KLART can do with the latest answer: fixed actions, run on a click. The model only writes.
+        self.answer_bar = add(page, box(space=8, cls="bar"))
+        mark(self.answer_bar, "answer-actions")
+        add(self.answer_bar, label("Svaret", "small"))
+        self.answer_buttons = {
+            "copy": add(self.answer_bar, button("Kopiera", self.copy_answer)),
+            "save": add(self.answer_bar, button("Spara som fil", self.save_answer)),
+            "note": add(self.answer_bar, button("Ny anteckning", self.note_answer)),
+            "code": add(self.answer_bar, button("Öppna i VSCodium", self.code_answer)),
+        }
+        self.answer_buttons["copy"].set_tooltip_text(T("Ctrl + Shift + C"))
+        self.answer_buttons["save"].set_tooltip_text(T("Ctrl + S"))
+        self.answer_bar.set_no_show_all(True)
+        for child in self.answer_bar.get_children():
+            child.show()
 
         compose = add(page, box(space=6, cls="bar"))
         self.attach = add(compose, button("Bifoga bild", self.choose_picture))
@@ -219,8 +239,7 @@ class Window(Gtk.ApplicationWindow):
         self.attach_document.set_visible(mode != "bild")
         self.set_picture(self.picture if mode == "bild" else None)
         self.set_document(self.document if mode != "bild" else None)
-        where = T("Lokalt") + (" · " + T("livesystem") if ai.live_session() else "")
-        self.model_label.set_text(f"{where} · {self.model()}")
+        self.show_place()
         self.render()
         if self.ready:
             self.check_model()
@@ -277,9 +296,28 @@ class Window(Gtk.ApplicationWindow):
         run_async(lambda: self.client.pull(name, progress, self.closed.is_set), fetched, failed)
 
     # ------------------------------------------------------------------ conversation
+    def show_place(self):
+        """Lokalt · qwen3.5:4b · processor · 8 token/s: where the AI runs and how fast it answered."""
+        name = self.model()
+        self.model_label.set_text(ai.status_line(name, self.where.get(name), self.rate.get(name), ai.live_session()))
+
+    def last_answer(self):
+        turns = self.turns[self.mode]
+        return turns[-1]["content"] if turns and turns[-1]["role"] == "assistant" and not self.busy else None
+
+    def last_asked(self):
+        asked = [t for t in self.turns[self.mode] if t["role"] == "user"]
+        return asked[-1] if asked else {}
+
+    def last_question(self):
+        return self.last_asked().get("question", "")
+
     def render(self):
         self.text.set_text("")
         self.new_button.set_visible(bool(self.turns[self.mode]))
+        answer = self.last_answer()
+        self.answer_bar.set_visible(bool(answer))
+        self.answer_buttons["code"].set_visible(bool(answer) and bool(aiactions.code(answer)[0]))
         if not self.turns[self.mode]:
             self.pages.set_visible_child_name("guide")
             self.update_guide()
@@ -329,6 +367,10 @@ class Window(Gtk.ApplicationWindow):
                 document = (Path(self.document).name, text, cut)
             default = T("Sammanfatta dokumentet.") if document else T("Beskriv bilden.")
             turn = ai.message(mode, question or default, [self.picture] if self.picture else [], document)
+            turn["question"] = question or default  # The words asked, for titles of saved answers.
+            if self.summary and document:
+                turn["summary"] = True  # Saved beside its document as "… – sammanfattning.md".
+            self.source[mode] = self.document if document else None
         except (OSError, ai.DocumentError) as err:
             message(self, str(err))
             return
@@ -336,8 +378,9 @@ class Window(Gtk.ApplicationWindow):
             self.text.set_text("")
             self.pages.set_visible_child_name("chat")
             self.new_button.show()
-        if getattr(self, "fresh_next", None) and mode == "skriva" and document:
-            turn.update(fresh=True, system=self.fresh_next)  # Its own thread, with the health rules.
+        fresh = getattr(self, "fresh_next", None)
+        if fresh:  # Its own thread: the health report, a question from the search, a summary.
+            turn.update(fresh=True, system=fresh if isinstance(fresh, str) else None)
         self.fresh_next = None
         self.turns[mode].append(turn)
         self.show_turn("user", turn.get("shown", turn["content"]), "images" in turn)
@@ -347,6 +390,7 @@ class Window(Gtk.ApplicationWindow):
         self.text.insert_with_tags_by_name(self.text.get_end_iter(), "\nAI\n", "who")
         start = self.text.get_end_iter().get_offset()
         self.busy = True
+        self.answer_bar.hide()
         self.stop.clear()
         self.send_button.set_label("■")
         self.send_button.set_tooltip_text(T("Stoppa · Esc"))
@@ -380,6 +424,15 @@ class Window(Gtk.ApplicationWindow):
         if answer:
             self.turns[mode].append({"role": "assistant", "content": answer})
             self.status.set_text("")
+            name = ai.model_for(mode, P, self.advice)
+            if getattr(self.client, "speed", None):
+                self.rate[name] = self.client.speed
+            run_async(lambda: self.client.where(name), lambda w: (self.where.__setitem__(name, w), self.show_place()),
+                      lambda err: None)
+            if self.summary and self.source.get(mode):
+                self.summary = False
+                self.status.set_text(T("Spara som fil lägger sammanfattningen bredvid {name}.",
+                                       name=Path(self.source[mode]).name))
             if TRANSCRIPT:
                 with open(TRANSCRIPT, "a", encoding="utf-8") as out:
                     out.write(f"{mode}\t{answer!r}\n")
@@ -403,23 +456,88 @@ class Window(Gtk.ApplicationWindow):
             self.chip.set_label(Path(path).name + "  ×")
 
     # ------------------------------------------------------------------ documents
+    def ask(self, question, document=None, fresh=True, send=True):
+        """A question from elsewhere in KLART, in its own thread: sent as soon as the model is
+        there; without the model the guide offers it first."""
+        if self.mode == "bild" or (document and self.mode != "skriva"):
+            self.switch("skriva")
+        if document:
+            self.set_document(str(document))
+        self.entry.get_buffer().set_text(question)
+        self.fresh_next = fresh
+        if not send:
+            self.entry.grab_focus()
+            return
+        self.send_when_ready = True
+        if self.ready and self.has.get(self.model()):
+            self.send_when_ready = False
+            self.send()
+
+    def summarize(self, path):
+        """Utforskaren's Sammanfatta med AI: the document attached, a short summary asked for."""
+        self.summary = True
+        self.ask(T("Sammanfatta dokumentet kort, med det viktigaste först."), path)
+
+    # ------------------------------------------------------------------ what KLART does with an answer
+    def copy_answer(self):
+        answer = self.last_answer()
+        if answer:
+            clipboard = Gtk.Clipboard.get(Gdk.SELECTION_CLIPBOARD)
+            clipboard.set_text(answer, -1)
+            clipboard.store()
+            self.status.set_text(T("Svaret är kopierat."))
+
+    def save_answer(self):
+        answer = self.last_answer()
+        if not answer:
+            return
+        question, source = self.last_question(), self.source.get(self.mode)
+        suggested = aiactions.summary_file(source) if source and self.last_asked().get("summary") else \
+            aiactions.file_for(question, source)
+        picker = Gtk.FileChooserNative(title=T("Spara svaret"), transient_for=self, action=Gtk.FileChooserAction.SAVE)
+        picker.set_do_overwrite_confirmation(True)
+        picker.set_current_folder(str(suggested.parent))
+        picker.set_current_name(suggested.name)
+        if picker.run() == Gtk.ResponseType.ACCEPT and picker.get_filename():
+            target = Path(picker.get_filename())
+            try:
+                target.write_text(aiactions.text_of(question, answer), encoding="utf-8")
+                self.status.set_text(T("Sparat som {name}.", name=target.name))
+            except OSError as err:
+                self.status.set_text(str(err))
+        picker.destroy()
+
+    def note_answer(self):
+        answer = self.last_answer()
+        if not answer:
+            return
+        try:
+            page = aiactions.note(self.last_question() or T("AI-svar"), answer)
+        except (OSError, ValueError) as err:
+            self.status.set_text(str(err))
+            return
+        launch(self, "klart", "notes", str(page))
+        self.status.set_text(T("I Anteckningar under AI → Svar."))
+
+    def code_answer(self):
+        answer = self.last_answer()
+        try:
+            path = aiactions.code_file(answer) if answer else None
+        except OSError as err:
+            self.status.set_text(str(err))
+            return
+        if path:
+            launch(self, "codium", str(path))
+            self.status.set_text(T("Koden ligger i {path}.", path=str(path).replace(str(Path.home()), "~")))
+
     def ask_about_health(self):
         """The health report attached and the question written. It is sent as soon as the model is
         there, so the answer starts by itself; without the model the guide offers it first."""
         import health
         path = health.report_path()
-        if not path.is_file():
-            return
-        if self.mode != "skriva":
-            self.switch("skriva")
-        self.set_document(str(path))
-        self.entry.get_buffer().set_text(T("Vad i hälsorapporten ska jag göra något åt först, och vad kan vänta? "
-                                           "Högst fem korta punkter."))
-        self.fresh_next = ai.HEALTH
-        self.send_when_ready = True
-        if self.ready and self.has.get(self.model()):
-            self.send_when_ready = False
-            self.send()
+        if path.is_file():
+            self.ask(T("Vad i hälsorapporten ska jag göra något åt först, och vad kan vänta? "
+                       "Högst fem korta punkter."), path, fresh=ai.HEALTH)
 
     def set_document(self, path):
         self.document = path
@@ -500,6 +618,11 @@ class Window(Gtk.ApplicationWindow):
             (self.choose_picture if self.mode == "bild" else self.choose_document)()
         elif state == Gdk.ModifierType.CONTROL_MASK and key in (Gdk.KEY_1, Gdk.KEY_2, Gdk.KEY_3):
             self.switch(list(ai.MODES)[key - Gdk.KEY_1])
+        elif state == Gdk.ModifierType.CONTROL_MASK | Gdk.ModifierType.SHIFT_MASK and key == Gdk.KEY_c \
+                and self.last_answer():
+            self.copy_answer()
+        elif state == Gdk.ModifierType.CONTROL_MASK and key == Gdk.KEY_s and self.last_answer():
+            self.save_answer()
         else:
             return False
         return True
@@ -521,10 +644,16 @@ class App(Gtk.Application):
             win.switch(args[0])
         elif args and args[0] == "halsa":  # Inställningar → System → Fråga AI
             win.ask_about_health()
-        elif args and Path(args[0]).suffix.lower() in ai.DOCUMENTS:  # klart ai rapport.odt
-            if win.mode == "bild":
-                win.switch("skriva")
-            win.set_document(str(Path(line.get_cwd() or ".") / args[0]))
+        elif args and aiactions.request(args[0]):
+            kind, what = aiactions.request(args[0])
+            if kind == "fråga":  # Super + Mellanslag: ? fråga
+                win.ask(what)
+            else:
+                path = Path(line.get_cwd() or ".") / what
+                if kind == "sammanfatta":  # Utforskaren: Sammanfatta med AI
+                    win.summarize(path)
+                else:  # Utforskaren: Fråga AI om filen, or klart ai rapport.odt
+                    win.ask("", path, send=False)
         win.present()
         return 0
 

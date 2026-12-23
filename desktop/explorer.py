@@ -6,6 +6,7 @@ from folder import Folder
 from programspage import Programs
 from settingspage import Settings
 from trashpage import TrashPage
+from keyspage import KeysPage
 
 
 class Explorer(Gtk.ApplicationWindow):
@@ -49,6 +50,8 @@ class Explorer(Gtk.ApplicationWindow):
             page, title = Settings(self), T("Inställningar")
         elif kind == "trash":
             page, title = TrashPage(self), T("Papperskorg")
+        elif kind == "keys":
+            page, title = KeysPage(self), T("Kortkommandon")
         else:
             page, title = Programs(self), T("Program")
         page.kind, page.title = kind, title

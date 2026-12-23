@@ -12,6 +12,7 @@ import wallpapers
 from model import History, address_target, child, crumb_parts, read_folder, transfer
 import healthsettings
 import termopts
+from ai import DOCUMENTS as AI_DOCUMENTS
 
 
 # The cards in Home are named by what they hold, in the interface language, like the side panel.
@@ -55,7 +56,7 @@ class Folder(Gtk.Box):
         self.more = add(bar, button("Mer", self.menu))
         body = add(self, box(), True)
         side = box(True, cls="side")
-        self.sidebar = add(body, side_panel(side, 168))
+        self.sidebar = add(body, side_panel(side, 168, win))
         add(side, label("Utforskaren", "side-title"))
         self.links = {}
         download = GLib.get_user_special_dir(GLib.UserDirectory.DIRECTORY_DOWNLOAD)
@@ -658,6 +659,10 @@ class Folder(Gtk.Box):
             item("Byt namn   F2", lambda: self.rename(target))
             if wallpapers.usable(target):
                 item("Använd som bakgrund", lambda: self.win.app.use_wallpaper(target, self.win))
+            if target.is_file() and target.suffix.lower() in AI_DOCUMENTS:
+                # The local AI reads it: a summary saved beside it, or a question of your own.
+                item("Sammanfatta med AI", lambda: launch(self.win, "klart", "ai", "sammanfatta:" + str(target)))
+                item("Fråga AI om filen", lambda: launch(self.win, "klart", "ai", str(target)))
         if targets:
             item("Kopiera   Ctrl+C", lambda: self.copy(targets))
             item("Klipp ut   Ctrl+X", lambda: self.copy(targets, move=True))
