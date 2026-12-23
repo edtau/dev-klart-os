@@ -308,7 +308,7 @@ Provet på en HP Pavilion med 13-tums skärm visade för liten text, en kolumn s
 - [x] Alt + Tab: raden stannar så länge Alt hålls nere och fönstret byts när Alt släpps, som i Windows. Esc behåller fönstret, piltangenter flyttar. Ett snabbt tryck byter direkt.
 - [ ] Secure Boot (shim) och kryptering.
 
-## Alfa 17 · Programbutik, VSCodium och engelska
+## 28. 0.5 Alfa 17 · Programbutik, VSCodium, engelska, Datorns hälsa och KLART Terminal
 
 - [x] Program i Utforskaren: kategorier efter .desktop-filernas Categories, rubrik per kategori, sökning på svenska och engelska, Foot-hjälparna dolda. `tests/test_catalog.py`.
 - [x] Butik i samma lista: 13 program från Debian 13 main, ett per uppgift. apt körs i Foot med `--no-remove` och frågar själv innan. Namnen går som argument, aldrig in i skriptet. `tests/test_catalog.py`.
@@ -327,4 +327,10 @@ Provet på en HP Pavilion med 13-tums skärm visade för liten text, en kolumn s
 - [x] Systemmappskorten har en svag symbol var, Inställningar har en reglage-glyf i stället för solen.
 - [ ] Prova installera och ta bort GIMP på en installerad KLART och kontrollera lösenordsrutan från lxpolkit.
 - [ ] Kontrollera att unattended-upgrades kör på en installerad dator efter ett dygn.
-
+- [x] Datorns hälsa: kontroll utan root och nät, förslag med säkra knappar, rapport utan namn på personer, filer eller diskar, Fråga AI i en egen tråd med egna regler, prompt för Claude. `tests/test_health.py`, `tests/gui_probe.py`, `tests/ai_session.py`.
+- [x] Rund knapp på Hem när något kan bli bättre, Dölj som minns tills något nytt dyker upp. `tests/test_health.py` (RoundButton), `tests/gui_probe.py`.
+- [x] Firefox och Thunderbird i KLART:s utseende (userChrome.css och user.js per profil, båda paletterna, KLART:s titelrad). `tests/test_storethemes.py`.
+- [x] Qt i KLART:s palett via qt5ct och qt6ct (OBS), GTK 4 utan libadwaita, MyPaint ljust/mörkt, mpv, Ristretto med tumbler. Skärmbilder i `tests/tour.sh` och `tests/store_tour.sh`.
+- [x] KLART Terminal (GTK 3 + VTE): foots flaggor, flikar bara med två, tyst prompt, alla färger WCAG AA i ljust, --hold. Används av Super + T, sökningen, Utforskaren, Inställningar och butiken. `tests/test_terminal.py`, `tests/terminal_probe.py`.
+- [x] Inkscape, Blender och Audacity utan välkomstfönster vid första starten. `tests/test_storethemes.py` (QuietFirstStart).
+- [ ] Prova KLART Terminal och Datorns hälsa på HP:n: hur snabbt Super + T öppnar, Fråga AI med en modell på 2b eller större.
