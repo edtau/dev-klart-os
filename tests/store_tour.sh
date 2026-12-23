@@ -12,7 +12,7 @@ swaybg -i /usr/share/klart/gryning.png -m fill &
 mkdir -p "$HOME/.thunderbird/klart.default-esr"
 printf '[Profile0]\nName=default-esr\nIsRelative=1\nPath=klart.default-esr\nDefault=1\n\n[General]\nStartWithLastProfile=1\n' \
   > "$HOME/.thunderbird/profiles.ini"
-(cd "$HOME" && exec klart desktop) > "$out/session.log" 2>&1 &
+(cd "$HOME" && KLART_WELCOME=0 exec klart desktop) > "$out/session.log" 2>&1 &  # The sheet is photographed on its own.
 for _ in $(seq 60); do test -f "$HOME/.config/zathura/klart-colors" && break; sleep 0.25; done
 echo "CONFIG files KLART wrote:"
 find "$HOME/.config" "$HOME/.local/share" -newer "$HOME/.config/klart/preferences.json" -type f | sort | sed 's/^/CONFIG /'
@@ -33,12 +33,19 @@ ls "$HOME/.thunderbird/klart.default-esr/chrome" 2>&1 | sed 's/^/THUNDERBIRD_CHR
 program 8 70-thunderbird thunderbird --profile "$HOME/.thunderbird/klart.default-esr" --no-remote
 program 3 71-zathura zathura "$HOME/prov.pdf"
 program 4 72-keepassxc keepassxc
+# GIMP's own names for its settings, so KLART's gimprc uses the right ones (welcome, last run).
+gimp-console --dump-gimprc 2>/dev/null | grep -n -i -B1 -A1 "welcome\|last-run" | sed 's/^/GIMPRC_DUMP /'
+gimp --version | sed 's/^/GIMP_VERSION /'
 program 10 73-gimp gimp --no-splash
+grep -i "welcome\|last-run\|theme\|parse\|error" "$out/73-gimp.log" | head -8 | sed 's/^/GIMP_LOG /'
+grep -i "welcome\|last-run\|theme" "$HOME/.config/GIMP/3.0/gimprc" | sed 's/^/GIMPRC_AFTER /'
 program 8 74-inkscape inkscape
 program 12 75-krita krita --nosplash
 program 10 76-blender blender
 program 6 77-audacity audacity
 program 8 78-obs env QT_QPA_PLATFORMTHEME=qt6ct obs  # As KLART starts it (model.app_environment).
+obs --version 2>/dev/null | sed 's/^/OBS_VERSION /'
+for f in global.ini user.ini; do sed "s/^/OBS_INI $f /" "$HOME/.config/obs-studio/$f" 2>/dev/null | grep -i "firstrun\|theme\|lastversion"; done
 program 3 79-xarchiver xarchiver
 # Godot 4: a small project, opened in the editor (OpenGL, since there is no GPU here).
 mkdir -p "$HOME/Spel/prov"

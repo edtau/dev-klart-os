@@ -327,7 +327,7 @@ def hand_over(command):
 def main(action, *rest):
     if action == "shortcuts":
         action = "keys"  # Utforskaren's tab Kortkommandon.
-    if action in ("desktop", "files", "settings", "apps", "trash", "keys"):
+    if action in ("desktop", "files", "settings", "apps", "trash", "keys", "welcome"):
         extra = list(rest[:1]) if action in ("files", "settings") else []
         return hand_over(["/usr/bin/python3", "-B", "/usr/share/klart/ui.py", action, *extra])
     if action in LOOKS and len(rest) == 1:

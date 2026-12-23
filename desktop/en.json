@@ -610,5 +610,9 @@
  "Sökning: {text}": "Search: {text}",
  "Ingen inställning heter så.": "No setting is called that.",
  "Öppna Inställningar": "Open Settings",
- "Sök bland alla inställningar": "Search all settings"
+ "Sök bland alla inställningar": "Search all settings",
+ "Välkommen till KLART": "Welcome to KLART",
+ "Det finns ingen panel. Allt nås med tangentbordet, och de här fem räcker för att börja. Super är tangenten med Windows-symbolen.": "There is no panel. Everything is reached from the keyboard, and these five are enough to begin. Super is the key with the Windows logo.",
+ "Hämta AI-modell nu": "Download an AI model now",
+ "Börja": "Begin"
 }

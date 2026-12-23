@@ -1,0 +1,70 @@
+"""KLART's first start: one quiet sheet, once per person, with the five keys that open everything
+and Hämta AI-modell nu. Esc, Börja or closing it is enough; it does not come back. The keys come
+from shortcuts.py, so the sheet and Kortkommandon never disagree."""
+from pathlib import Path
+
+SEEN = "valkommen"  # In ~/.config/klart: the sheet has been shown.
+KEYS = ("search", "files", "terminal", "ai", "shortcuts")  # wayfire.COMMANDS names, in this order.
+
+
+def due(config, environ):
+    """Show the sheet: not seen yet, and not switched off (KLART_WELCOME=0, for tests)."""
+    return environ.get("KLART_WELCOME") != "0" and not (Path(config) / "klart" / SEEN).exists()
+
+
+def seen(config):
+    path = Path(config) / "klart" / SEEN
+    try:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text("1\n")
+    except OSError:
+        pass
+
+
+def rows():
+    """[(keys, what)] for the five keys, in the interface language."""
+    import shortcuts
+    import wayfire
+    from lang import T
+    bindings = {name: key for name, key, _command in wayfire.COMMANDS}
+    return [(shortcuts.key_text(bindings[name]), T(shortcuts.DESKTOP[name])) for name in KEYS]
+
+
+def show(app, config):
+    """The sheet itself (GTK). Marks it seen as soon as it is shown."""
+    from widgets import T, add, box, button, glass, label, launch, mark
+    from gi.repository import Gdk, Gtk
+    win = Gtk.Window(title=T("Välkommen till KLART"), application=app)
+    glass(win)
+    win.set_default_size(560, -1)
+    win.set_position(Gtk.WindowPosition.CENTER)
+    column = box(True, space=12, cls="welcome")
+    column.set_border_width(28)
+    win.add(column)
+    add(column, label("Välkommen till KLART", "title"))
+    intro = add(column, label("Det finns ingen panel. Allt nås med tangentbordet, och de här fem räcker "
+                              "för att börja. Super är tangenten med Windows-symbolen.", "small"))
+    intro.set_line_wrap(True)
+    intro.set_max_width_chars(56)
+    intro.set_xalign(0)
+    grid = add(column, Gtk.Grid(column_spacing=24, row_spacing=9))
+    for n, (keys, what) in enumerate(rows()):
+        cap = label(keys, raw=True)
+        cap.get_style_context().add_class("keycap")
+        cap.set_halign(Gtk.Align.START)
+        grid.attach(cap, 0, n, 1, 1)
+        text = label(what, raw=True)
+        text.set_line_wrap(True)
+        text.set_max_width_chars(40)
+        text.set_xalign(0)
+        grid.attach(text, 1, n, 1, 1)
+    actions = add(column, box(space=8))
+    actions.set_halign(Gtk.Align.END)
+    win.fetch = add(actions, mark(button("Hämta AI-modell nu", lambda: (launch(win, "klart", "ai", "hamta"),
+                                                                       win.destroy())), "suggested-action"))
+    win.start = add(actions, button("Börja", win.destroy))
+    win.connect("key-press-event", lambda _w, event: event.keyval == Gdk.KEY_Escape and (win.destroy() or True))
+    win.show_all()
+    win.start.grab_focus()
+    seen(config)
+    return win

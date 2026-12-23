@@ -119,7 +119,7 @@ def exercise():
     prefs = Path.home() / ".config/klart/preferences.json"
     prefs.parent.mkdir(parents=True, exist_ok=True)
     prefs.write_text('{"appearance": "light"}')  # The test starts light, day or night.
-    sp.Popen(["klart","desktop"])
+    sp.Popen(["klart", "desktop"], env={**os.environ, "KLART_WELCOME": "0"})  # No first-start sheet here.
     time.sleep(2)
     assert not windows(), windows()
     programs()

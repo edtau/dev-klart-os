@@ -40,6 +40,7 @@ const assert = require('node:assert/strict');
     await page.screenshot({path:'evidence/menu.png'});
     await page.click('#enter');
     await wait(55000);
+    await page.click('#escape'); await wait(2000);  // KLART's first start sheet (welcome.py).
     for(let i=0;i<8;i++){
       const before=await pixels('desktop');
       await page.click('#terminal'); await wait(5000);

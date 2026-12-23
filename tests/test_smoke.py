@@ -77,7 +77,7 @@ class SmokeTest(TestCase):
                 fingerprint=lambda _: frames.pop(0)), patch("time.sleep"), \
                 patch.object(Path, "read_bytes", return_value=b""):
             probe(None, Path(work), 10, True, live=False)
-        self.assertEqual(sent[0], "sendkey meta_l-t")
+        self.assertEqual(sent[:2], ["sendkey esc", "sendkey meta_l-t"])  # Esc: the first start's sheet.
         self.assertNotIn("sendkey ret", sent)
         self.assertFalse(frames)
 
@@ -91,7 +91,7 @@ class SmokeTest(TestCase):
 
         def fake(channel, action, **args):
             if action == "human-monitor-command":
-                if args["command-line"] == "sendkey esc":
+                if args["command-line"] == "sendkey esc" and sent:  # Not the first start's Esc.
                     self.assertEqual(len(frames), 2)
                 sent.append(args["command-line"])
 
@@ -99,7 +99,7 @@ class SmokeTest(TestCase):
                 fingerprint=lambda _: frames.pop(0)), patch("time.sleep"), \
                 patch.object(Path, "read_bytes", return_value=b""):
             probe(None, Path(work), 10, live=False)
-        self.assertEqual(sent, ["sendkey meta_l-t", "sendkey alt-f4", "sendkey meta_l-spc", "sendkey esc"])
+        self.assertEqual(sent, ["sendkey esc", "sendkey meta_l-t", "sendkey alt-f4", "sendkey meta_l-spc", "sendkey esc"])
         self.assertFalse(frames)
 
     def test_missing_search_fails_without_sending_blind_escape(self):
@@ -119,7 +119,8 @@ class SmokeTest(TestCase):
                 patch.object(Path, "read_bytes", return_value=b""):
             with self.assertRaisesRegex(TimeoutError, "search"):
                 probe(None, Path(work), 10, live=False)
-        self.assertNotIn("sendkey esc", sent)
+        self.assertEqual(sent[0], "sendkey esc")  # The first start's sheet, before anything.
+        self.assertNotIn("sendkey esc", sent[1:])
 
     def test_slow_focus_mode_roundtrip_sends_each_shortcut_once(self):
         from unittest.mock import patch

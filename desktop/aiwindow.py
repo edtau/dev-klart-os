@@ -259,6 +259,10 @@ class Window(Gtk.ApplicationWindow):
         if has and getattr(self, "send_when_ready", False):
             self.send_when_ready = False
             GLib.idle_add(self.send)
+        if getattr(self, "fetch_when_ready", False):  # KLART's first start: Hämta AI-modell nu.
+            self.fetch_when_ready = False
+            if not has:
+                GLib.idle_add(self.download)
         self.update_guide()
         if has or self.pages.get_visible_child_name() == "guide":
             self.offer.hide()  # The guide offers the model itself.
@@ -647,6 +651,10 @@ class App(Gtk.Application):
             win.switch(args[0])
         elif args and args[0] == "halsa":  # Inställningar → System → Fråga AI
             win.ask_about_health()
+        elif args and args[0] == "hamta":  # KLART's first start: Hämta AI-modell nu.
+            win.fetch_when_ready = True
+            if win.ready and win.model() in win.has:
+                win.offer_model(win.model(), win.has[win.model()])
         elif args and aiactions.request(args[0]):
             kind, what = aiactions.request(args[0])
             if kind == "fråga":  # Super + Mellanslag: ? fråga
