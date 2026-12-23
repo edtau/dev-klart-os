@@ -9,12 +9,26 @@ from trashpage import TrashPage
 from keyspage import KeysPage
 
 
+def fitting_size(width=900, height=720, area=None):
+    """900 wide for Hem's five cards in one row beside the side panel, 720 high so every row of the
+    side panel shows (Hem, the places, Program, Papperskorg, Inställningar, Kortkommandon, Lås and
+    Stäng av), and never more than the screen, with a little of the background around it."""
+    if area is None:
+        display = Gdk.Display.get_default()
+        monitor = display and (display.get_primary_monitor() or
+                               (display.get_monitor(0) if display.get_n_monitors() else None))
+        area = monitor.get_workarea() if monitor else None
+    if area is not None and area.width > 0 and area.height > 0:
+        width, height = min(width, area.width - 40), min(height, area.height - 40)
+    return max(width, 480), max(height, 400)
+
+
 class Explorer(Gtk.ApplicationWindow):
     def __init__(self, app):
         super().__init__(application=app, title=T("Utforskaren"))
         glass(self)
         self.app = app
-        self.set_default_size(900, 573)  # Hem's five cards in one row beside the side panel.
+        self.set_default_size(*fitting_size())
         self.tabs = Gtk.Notebook(scrollable=True, show_border=False)
         self.add(self.tabs)
         plus = button("Ny flik · Ctrl+T", self.duplicate, glyph="+")

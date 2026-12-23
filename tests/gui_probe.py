@@ -121,6 +121,25 @@ def check():
     one_row = home.system.one_row()
     assert home.system.get_preferred_height_for_width(300)[0] <= one_row
     assert home.system.get_preferred_height_for_width(300)[1] > one_row, "the cards still wrap"
+    # On a 1280 × 800 screen Utforskaren opens 900 × 720, and every row of the side panel shows
+    # without scrolling: Hem, the places (on the ISO also Musik and Video), Program, Papperskorg,
+    # Inställningar and the foot. On a smaller screen it keeps to the screen and the rows scroll.
+    def area(w, h):
+        r = Gdk.Rectangle()
+        r.x, r.y, r.width, r.height = 0, 0, w, h
+        return r
+    assert explorer.fitting_size(area=area(1280, 800)) == (900, 720)
+    assert explorer.fitting_size(area=area(1092, 614)) == (900, 574)  # 1366 × 768 at 125 %.
+    assert explorer.fitting_size(area=area(1920, 1080)) == (900, 720)
+    win.resize(900, 720)
+    wait(lambda: win.get_allocated_height() >= 715, "900 × 720")
+    rows = home.sidebar.get_children()[0].get_vadjustment()
+    shown = [p for p in home.links if home.links[p].get_visible()]
+    pitch = home.links[shown[1]].get_allocation().y - home.links[shown[0]].get_allocation().y
+    missing = max(0, 8 - len(shown))  # Hem, Dokument, Bilder, Projekt, Spel, Hämtade filer, Musik, Video.
+    print("SIDE rows", len(shown), "pitch", pitch, "upper", rows.get_upper(), "page", rows.get_page_size(), flush=True)
+    assert 32 <= pitch <= 40, pitch
+    assert rows.get_upper() + missing * pitch <= rows.get_page_size() + 1, "every row shows at 900 × 720"
     assert home.back.get_label() == "←" and "Bakåt" in home.back.get_accessible().get_name()
     assert home.links[HOME].get_accessible().get_name() == "Hem"
     frame("explorer")

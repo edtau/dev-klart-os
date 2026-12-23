@@ -17,10 +17,10 @@ button:focus, entry:focus, .side button:focus, button.flat:focus { border-color:
 button.glyph { font-size: 17px; padding: 3px 6px; min-width: 20px; }
 button.glyph label { font-size: 17px; }
 entry image { color: @ink; -gtk-icon-style: symbolic; }
-.side separator, .side-foot separator { margin: 8px 14px; }
+.side separator, .side-foot separator { margin: 6px 14px; }
 /* Lås and Stäng av at the foot of every side panel, below the rows that scroll. */
 .side-foot { background: @panel; color: @ink; border-right: 1px solid @line; padding: 0 0 9px; }
-.side-foot button { border: 1px solid transparent; background: transparent; padding: 8px 14px; margin: 2px 10px; }
+.side-foot button { border: 1px solid transparent; background: transparent; padding: 6px 14px; margin: 1px 10px; }
 .side-foot button:hover { background: @sel; }
 .side button.current label, tab:checked label { font-weight: 600; }
 entry selection, textview text selection { background: @nav; color:white; }
@@ -36,7 +36,8 @@ notebook tab button { min-width: 12px; min-height: 14px; padding: 2px; }
 .side { border-right: 1px solid @line; padding: 9px 0; }
 /* Side panels: quiet rows. The current one is filled and carries a thin mark on its left edge,
    the same in Utforskaren, Inställningar and Program, so a filter in use is plain to see. */
-.side button { padding: 8px 14px; margin: 2px 10px; }
+/* 36 px a row: Hem, the places, Program, Papperskorg, Inställningar and the foot fit 1280 × 800. */
+.side button { padding: 6px 14px; margin: 1px 10px; }
 .side button.current { background: @sel; border-color: transparent; box-shadow: inset 3px 0 @mark; }
 .accent { color: @accent; }
 .status { padding: 5px 12px; border-top: 1px solid @line; }
@@ -141,7 +142,7 @@ list.programs button { padding: 4px 12px; }
 .crumbs button:hover { color: @ink; background: none; }
 .crumbs button.current { color: @ink; }
 label.crumb-sep { color: @dim; margin: 0 2px; }
-label.side-title { color: @muted; font-size: 15px; padding: 8px 24px 16px 24px; }
+label.side-title { color: @muted; font-size: 15px; padding: 6px 24px 12px 24px; }
 
 /* Messages (klart-spela): a heading, the explanation wrapped, the command or folder in a quiet row
    of its own that copies or opens with a click, one clear button for what to do. */
