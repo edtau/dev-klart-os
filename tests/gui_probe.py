@@ -433,7 +433,7 @@ def check():
         item.should_show.return_value = True
         return item
     editor = program("Anteckningar", "klart-anteckningar.desktop", "Anteckningar i Markdown")
-    terminal = program("Terminal", "foot.desktop", "Terminal")
+    terminal = program("Terminal", "se.klart.Terminal.desktop", "Terminal")
     with patch.object(ui.Gio.AppInfo, "get_all", return_value=[terminal, editor]):
         apps = win.page("apps")
     # Categories, not one long list: each program under a heading, the store last in each.
