@@ -89,7 +89,10 @@ def diff(a, b, box=None):
     return sum(pixels.histogram()[12:])/(pixels.width*pixels.height)
 assert diff("files","settings") > .04
 assert diff("ensam","fokus") > .03, "the terminal did not open"
-assert diff("fokus","tillbaka") > .03, "Alt+Tab did not bring back the explorer"
+# The terminal is light by day now, like the explorer, so the pictures differ less; window_state
+# above has already checked which window is active.
+print("Alt+Tab picture difference", round(diff("fokus","tillbaka"), 4))
+assert diff("fokus","tillbaka") > .004, "Alt+Tab did not bring back the explorer"
 # The switcher sits in the middle of the screen while Alt is held.
 width, height = frame("innan").size
 middle = (width // 4, height // 3, 3 * width // 4, 2 * height // 3)
