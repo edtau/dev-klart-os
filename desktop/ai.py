@@ -148,7 +148,8 @@ def recommend(hw):
         if "disk" not in " ".join(notes):
             notes.append("Det finns lite ledigt diskutrymme, så mindre modeller väljs.")
     if any(maker == "NVIDIA" for maker, _, _ in hw.gpus):
-        notes.append("Grafikkortet används inte än. AI räknar på processorn.")
+        notes.append("Grafikkortet från NVIDIA körs med den öppna drivrutinen. Mät under Grafik och NPU "
+                     "för att se om AI blir snabbare med det.")
     name, _, text, code = TIERS[level]
     return Advice(name, text, code, notes)
 
@@ -218,14 +219,22 @@ class Ollama:
     def delete(self, name):
         self.request("/api/delete", {"model": name}, method="DELETE").close()
 
-    def chat(self, model, messages, token=lambda text: None, cancelled=lambda: False):
+    def chat(self, model, messages, token=lambda text: None, cancelled=lambda: False, gpu=True, limit=None):
         """Stream an answer. think=False keeps thinking models from writing their reasoning.
-        self.speed is the answer's speed in tokens a second, from Ollama's own count."""
+        self.speed is the answer's speed in tokens a second, from Ollama's own count. gpu=False
+        keeps the model off the graphics card (num_gpu 0); limit caps the answer's tokens."""
         parts = []
         self.speed = None
         body = {"model": model, "messages": messages, "stream": True, "think": False}
+        options = {}
         if sum(len(m.get("content", "")) for m in messages) > 6000:  # A document: room to read it.
-            body["options"] = {"num_ctx": LONG_CONTEXT}
+            options["num_ctx"] = LONG_CONTEXT
+        if not gpu:
+            options["num_gpu"] = 0
+        if limit:
+            options["num_predict"] = limit
+        if options:
+            body["options"] = options
         for item in self.stream("/api/chat", body, timeout=900):
             piece = item.get("message", {}).get("content", "")
             if piece:

@@ -409,7 +409,8 @@ class Window(Gtk.ApplicationWindow):
         def failed(err):
             self.finish(mode, start, "")
             self.status.set_text(str(err))
-        run_async(lambda: self.client.chat(name, history, piece, self.stop.is_set), done, failed)
+        run_async(lambda: self.client.chat(name, history, piece, self.stop.is_set, gpu=P["ai_gpu"] != "off"),
+                  done, failed)
         GLib.idle_add(self.scroll_down)
 
     def stream(self, mode, text):

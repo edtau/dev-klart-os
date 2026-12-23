@@ -12,6 +12,7 @@ DEFAULTS = dict(dark=False, app_theme=True, hidden=False, compact=False, titles=
                 index_files=True, index_folders=[], thumbs=True, scale=0,
                 private_apps=["org.keepassxc.KeePassXC", "keepassxc"],
                 ai_text="", ai_code="",  # Empty: the model KLART recommends for this computer.
+                ai_gpu="auto",  # auto: Ollama may use the graphics card; off: the processor only.
                 # Light and dark: auto follows the clock. warm is the reading light.
                 appearance="auto", light_from="07:00", dark_from="19:00", warm="auto", warm_k=4000,
                 view="grid", tint=True, glass=True, language="sv")  # Utforskaren: grid of pictures, or the list with columns.
@@ -21,7 +22,7 @@ APP_ID = re.compile(r"[A-Za-z0-9._-]{1,128}")
 MODEL_NAME = re.compile(r"[A-Za-z0-9._:/-]{0,160}")
 CLOCK = re.compile(r"([01]\d|2[0-3]):[0-5]\d")
 CHOICES = {"appearance": ("auto", "light", "dark"), "warm": ("auto", "on", "off"), "view": ("grid", "list"),
-           "language": ("sv", "en")}
+           "language": ("sv", "en"), "ai_gpu": ("auto", "off")}
 WARM = (3400, 4000, 4500, 5000)
 
 

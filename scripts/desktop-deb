@@ -17,7 +17,7 @@ CONF = ("etc/profile.d/klart.sh", "etc/xdg/labwc/autostart",
         "etc/systemd/system/apt-daily.service.d/klart-live.conf",
         "etc/systemd/system/apt-daily-upgrade.service.d/klart-live.conf")
 ASSETS = ("ui.py", "widgets.py", "folder.py", "settingspage.py", "explorer.py", "switcher.py", "windows.py",
-          "display.py", "thumbs.py", "palette.py", "foot.ini", "trash.py", "trashpage.py", "notes.py", "notesapp.py", "daylight.py", "installer.py", "installerapp.py", "icons.py", "wayfire.py", "ai.py", "hf.py", "aiwindow.py", "aisettings.py", "health.py", "healthsettings.py", "terminal.py", "termopts.py", "terminal-bashrc", "shortcuts.py", "keyspage.py", "aiactions.py",
+          "display.py", "thumbs.py", "palette.py", "foot.ini", "trash.py", "trashpage.py", "notes.py", "notesapp.py", "daylight.py", "installer.py", "installerapp.py", "icons.py", "wayfire.py", "ai.py", "hf.py", "aiwindow.py", "aisettings.py", "health.py", "healthsettings.py", "terminal.py", "termopts.py", "terminal-bashrc", "shortcuts.py", "keyspage.py", "aiactions.py", "accel.py",
           "model.py", "findex.py", "catalog.py", "programspage.py", "gamemessage.py", "lang.py", "en.json", "storethemes.py", "retro.py", "wallpapers.py", "matning.py", "klart.css", "gryning.png",
           "kvall.jpg", "natt.jpg", "fjall.jpg")
 THEMES = {f"usr/share/themes/KLART/gtk-3.0/{name}": name

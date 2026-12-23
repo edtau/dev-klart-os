@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['desktop/ai*.py', 'desktop/hf.py', 'packaging/klart-ai', 'packaging/OLLAMA', 'scripts/ollama-deb', 'tests/ai_session.py', '.github/workflows/ai.yml']
+    paths: ['desktop/ai*.py', 'desktop/accel.py', 'desktop/hf.py', 'packaging/klart-ai', 'packaging/OLLAMA', 'scripts/ollama-deb', 'tests/ai_session.py', '.github/workflows/ai.yml']
 permissions:
   contents: read
 jobs:
@@ -63,6 +63,11 @@ jobs:
             answer=$(klart-ai fraga --kod "Skriv en Python-funktion som returnerar summan av två tal.")
             echo "ANSWER kod: $answer"
             echo "$answer" | grep -q "def "
+            # Mät: the same short answer on the processor (no graphics card on the runner).
+            klart-ai dator
+            speed=$(klart-ai matt)
+            echo "MEASURE $speed"
+            echo "$speed" | grep -q "token/s · processorn väljs"
             echo "PASS text, picture and code answered by local models"
           '
       - name: The AI window answers under Labwc
