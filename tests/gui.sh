@@ -35,6 +35,9 @@ kill "$backdrop"
 mkdir -p "$HOME"/Dokument/{Ekonomi,Manus,Resor} "$HOME"/Projekt/{Design,Källkod,Tester}
 echo 'KLART OS' > "$HOME/Projekt/Planering.txt"
 mkdir -p "$HOME/.config/klart" && echo '{"appearance": "light"}' > "$HOME/.config/klart/preferences.json"  # Same photos day and night.
+# A dark foot.ini of the person's own (no KLART line): the window pictures below compare a dark
+# terminal against the light explorer, and KLART leaves a foot.ini of your own alone.
+mkdir -p "$HOME/.config/foot" && sed 1d desktop/foot.ini > "$HOME/.config/foot/foot.ini"
 (cd "$HOME" && exec klart desktop) >evidence/session.log 2>&1 &
 sleep 1
 klart files
@@ -89,10 +92,7 @@ def diff(a, b, box=None):
     return sum(pixels.histogram()[12:])/(pixels.width*pixels.height)
 assert diff("files","settings") > .04
 assert diff("ensam","fokus") > .03, "the terminal did not open"
-# The terminal is light by day now, like the explorer, so the pictures differ less; window_state
-# above has already checked which window is active.
-print("Alt+Tab picture difference", round(diff("fokus","tillbaka"), 4))
-assert diff("fokus","tillbaka") > .004, "Alt+Tab did not bring back the explorer"
+assert diff("fokus","tillbaka") > .03, "Alt+Tab did not bring back the explorer"
 # The switcher sits in the middle of the screen while Alt is held.
 width, height = frame("innan").size
 middle = (width // 4, height // 3, 3 * width // 4, 2 * height // 3)
