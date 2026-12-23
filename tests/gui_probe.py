@@ -143,6 +143,38 @@ def check():
     assert content + missing * pitch <= rows.get_page_size(), "every row shows at 900 × 720"
     assert home.back.get_label() == "←" and "Bakåt" in home.back.get_accessible().get_name()
     assert home.links[HOME].get_accessible().get_name() == "Hem"
+    # Snabbvisning: Space shows the selected file, ← → step, a picture fits the window.
+    import quicklook
+    home.unselect_all()
+    home.select_path(Gtk.TreePath.new_from_indices([home.names().index("Läs mig.txt")]))
+    assert home.quick_look()
+    look = home.look
+    wait(lambda: look.get_mapped(), "Snabbvisning")
+    assert look.heading.get_text().startswith("Läs mig.txt"), look.heading.get_text()
+    assert any(isinstance(w, Gtk.TextView) for w in walk(look.area)), "the text shows"
+    frame("snabbvisning-text")
+    before = look.path
+    look.key(look, Mock(keyval=Gdk.KEY_Left))
+    assert look.path != before and home.selected() == look.path, "← steps and selects"
+    picture = Path("/tmp/klart-snabbvisning.png")
+    from gi.repository import GdkPixbuf
+    pixbuf = GdkPixbuf.Pixbuf.new(GdkPixbuf.Colorspace.RGB, False, 8, 3000, 1500)
+    pixbuf.fill(0x5b7d9aff)
+    pixbuf.savev(str(picture), "png", [], [])
+    look.show_path(picture)
+    shown = [w for w in walk(look.area) if isinstance(w, Gtk.Image)]
+    assert shown and shown[0].get_pixbuf().get_width() <= look.box_size[0], "the picture fits"
+    frame("snabbvisning-bild")
+    look.key(look, Mock(keyval=Gdk.KEY_space))
+    wait(lambda: not look.get_mapped(), "Space closes Snabbvisning")
+    # Typing in the folder searches it at once.
+    home.view().grab_focus()
+    home.type_to_find("L")
+    home.refilter()
+    assert home.search.get_text() == "L" and home.search.has_focus()
+    assert "Läs mig.txt" in home.names() and all("l" in n.casefold() for n in home.names()), home.names()
+    home.clear_search()
+    print("PASS Snabbvisning: text, ← →, a picture that fits, Space closes; typing searches the folder")
     frame("explorer")
     def check_spacing():
         search = home.search.get_allocation()

@@ -43,6 +43,9 @@ SECTIONS = [
         ("Esc", "Stäng"),
     ]),
     ("Utforskaren", [
+        ("Mellanslag", "Snabbvisning: bild, PDF, text eller film. ← → bläddrar"),
+        ("Skriv", "Sök i mappen direkt: rap visar Rapport.odt"),
+        ("Ctrl + Alt + T", "Terminal i mappen"),
         ("Ctrl + L", "Skriv en sökväg"),
         ("Ctrl + F", "Sök i mappen"),
         ("Alt + ← / →", "Bakåt och framåt"),
@@ -89,6 +92,9 @@ SECTIONS = [
 ]
 
 
+WORDS = {"Mellanslag", "Skriv"}  # Keys written as words, in the interface language.
+
+
 def key_text(binding):
     """Wayfire's '<super> KEY_T' as 'Super + T'."""
     parts = []
@@ -107,6 +113,6 @@ def sections():
     desktop = [(key_text(key), T(DESKTOP[name])) for name, key, _command in wayfire.COMMANDS if name in DESKTOP]
     out = []
     for title, rows in SECTIONS:
-        rows = desktop if rows is None else [(keys, T(what)) for keys, what in rows]
+        rows = desktop if rows is None else [(T(keys) if keys in WORDS else keys, T(what)) for keys, what in rows]
         out.append((T(title), rows))
     return out

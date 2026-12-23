@@ -580,5 +580,17 @@
  "NPU:er kräver program skrivna för just det chippet, som OpenVINO för Intel och Lemonade för AMD. De ingår inte i KLART än.": "NPUs need programs written for that very chip, such as OpenVINO for Intel and Lemonade for AMD. They are not in KLART yet.",
  "Mäter med {name} …": "Measuring with {name} …",
  "Hämta {name} först.": "Download {name} first.",
- "Grafikkortet från NVIDIA körs med den öppna drivrutinen. Mät under Grafik och NPU för att se om AI blir snabbare med det.": "The NVIDIA graphics card runs with the open driver. Measure under Graphics and NPU to see if AI gets faster with it."
+ "Grafikkortet från NVIDIA körs med den öppna drivrutinen. Mät under Grafik och NPU för att se om AI blir snabbare med det.": "The NVIDIA graphics card runs with the open driver. Measure under Graphics and NPU to see if AI gets faster with it.",
+ "Snabbvisning": "Quick look",
+ "← → bläddrar · Enter öppnar · Mellanslag stänger": "← → browse · Enter opens · Space closes",
+ "Läser PDF …": "Reading the PDF …",
+ "PDF:en kunde inte visas.": "The PDF could not be shown.",
+ "Filmer kan inte visas här.": "Films cannot be shown here.",
+ "Mappen öppnas med Enter.": "Enter opens the folder.",
+ "Ingen förhandsvisning för den här sortens fil. Enter öppnar den.": "No preview for this kind of file. Enter opens it.",
+ "Öppna terminal här   Ctrl+Alt+T": "Open terminal here   Ctrl+Alt+T",
+ "Snabbvisning: bild, PDF, text eller film. ← → bläddrar": "Quick look: picture, PDF, text or film. ← → browse",
+ "Skriv": "Type",
+ "Sök i mappen direkt: rap visar Rapport.odt": "Search the folder at once: rep shows Report.odt",
+ "Terminal i mappen": "Terminal in the folder"
 }
