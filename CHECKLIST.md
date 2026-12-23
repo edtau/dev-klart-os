@@ -345,3 +345,14 @@ Provet på en HP Pavilion med 13-tums skärm visade för liten text, en kolumn s
 - [x] Utforskaren ryms på skärmen: Hems kort ber om högst en rad, fönstret öppnas 900 × 720 men aldrig större än skärmen, och alla rader i sidopanelen syns på 1280 × 800 (Program, Papperskorg, Inställningar, Kortkommandon, Lås, Stäng av). `tests/gui_probe.py`.
 - [x] Alt + Tab-proven i QEMU och webbläsarlabbet mäter där fönstren täcker varandra, inte hela skärmen. `tests/test_smoke.py`.
 - [ ] Prova på HP:n: ? i sökningen med en modell på 2b eller större, Öppna i VSCodium och Ny anteckning.
+
+## 30. 0.5 Alfa 19 · Grafik och NPU, KLART:s namn, snabbvisning, terminalen, sökbara inställningar, första start
+
+- [x] Grafik och NPU i Inställningar → AI: kort med namn från pci.ids och Vulkan, NPU:er (intel_vpu, amdxdna), Mät som väljer processor eller grafik (num_gpu 0), Använd grafikkortet. `klart-ai matt` med en riktig modell i CI. `tests/test_accel.py`, `.github/workflows/ai.yml`.
+- [x] KLART:s namn och mening för varje program på ISO:n, på svenska och engelska; ISO-inventeringen stoppar om ett synligt program saknar namn. `tests/test_catalog.py`, `.github/workflows/inventory.yml`.
+- [x] Snabbvisning (Mellanslag), skriv för att söka och Ctrl + Alt + T i Utforskaren. `tests/test_preview.py`, `tests/gui_probe.py`.
+- [x] Terminalen: Ctrl + Shift + F, prick på klar bakgrundsflik, Förklara med AI, Ctrl + klick på sökväg. `tests/test_terminal.py`, `tests/terminal_probe.py`.
+- [x] Inställningar: sök i alla avsnitt, punkt och Återställ för ändrade värden. `tests/gui_probe.py`.
+- [x] Första start: blad med fem tangenter och Hämta AI-modell nu; GIMP (config-version, show-welcome-dialog) och OBS (FirstRun) utan välkomstfönster. `tests/test_shortcuts.py`, `tests/test_storethemes.py`, `tests/store_tour.sh`.
+- [ ] Prova Mät på riktig hårdvara: Intel-grafik på HP:n, AMD eller NVIDIA (nouveau) på FX 8350, och en dator med NPU.
+

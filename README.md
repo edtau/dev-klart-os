@@ -4,11 +4,20 @@ Ett lokalt Linuxskrivbord för koncentrerat arbete. **Debian 13 (trixie) · amd6
 
 [Whitepaper](docs/WHITEPAPER.md) · [PDF, 12 sidor](docs/KLART_OS_Whitepaper.pdf) · [Checklista](CHECKLIST.md) · [Provprotokoll](docs/TESTPROTOKOLL.md) · [Byggloggar](https://github.com/edtau/dev-klart-os/actions/workflows/live.yml)
 
-## KLART OS 0.5 · Alfa 18
+## KLART OS 0.5 · Alfa 19
 
 **[Hämta ISO från GitHub Releases](https://github.com/edtau/dev-klart-os/releases)** · [Installationstester](https://github.com/edtau/dev-klart-os/actions/workflows/smoke.yml) · [Paketinventering](https://github.com/edtau/dev-klart-os/actions/workflows/inventory.yml) · [Återställning](https://github.com/edtau/dev-klart-os/actions/workflows/recovery-vm.yml)
 
 Logga in på GitHub och öppna körningen för den senaste ändringen på `main`. När den är grön finns förhandsversionen under **Releases**. Hämta ISO-filen och `SHA256SUMS` (är ISO:n större än 2 GiB kommer den i två delar). Sammanfattningen visar nedladdningslänk, Git-revision och ISO-filens SHA-256. Om bygget pågår, vänta på samma revision. [Bygge 16](docs/prov/16/README.md) är en separat, verifierad referens för 0.5.
+
+**Nytt i Alfa 19: grafikkort och NPU, svenska namn, snabbvisning och en lugnare första start.**
+
+- **Grafik och NPU** under Inställningar → AI: varje grafikkort med Vulkan och om AI använder det, NPU:er visade ärligt (Ollama kan inte använda dem än), och **Mät**, som ställer samma fråga på processorn och grafikkortet och väljer det snabbaste. `klart-ai matt` gör detsamma i terminalen.
+- **KLART:s namn på varje program**, på svenska och engelska: "Firefox · webbläsare" i sökningen, Firefox med en svensk mening i Program, Ljud i stället för Volymkontroll.
+- **Utforskaren**: Mellanslag visar en bild, PDF:ens första sida, början av en text eller en film utan ljud, och ← → bläddrar. Börjar du skriva söks mappen direkt. Ctrl + Alt + T öppnar terminalen i mappen.
+- **Terminalen**: Ctrl + Shift + F söker i det den har visat, en flik i bakgrunden får en liten prick när ett långt kommando blir klart, Förklara med AI på det markerade, och Ctrl + klick på en sökväg öppnar den i Utforskaren.
+- **Inställningar**: ett sökfält som söker i alla avsnitt, och en diskret punkt med Återställ för värden som är ändrade från standard.
+- **Första start**: ett blad med fem tangenter och Hämta AI-modell nu, en gång (`klart welcome` visar det igen). GIMP och OBS öppnar utan välkomstfönster.
 
 **Nytt i Alfa 18: Kortkommandon och en AI som gör något med svaret.**
 

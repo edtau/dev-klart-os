@@ -44,7 +44,7 @@ def slug(text):
 # A pretend old laptop with a full disk, for the pictures of Datorns hälsa (the CI machine is healthy).
 import health
 import healthsettings
-OLD = dict(klart="0.5.0~alpha18", os="Debian GNU/Linux 13 (trixie)", kernel="6.12", cpu="Intel Core i5-3320M",
+OLD = dict(klart="0.5.0~alpha19", os="Debian GNU/Linux 13 (trixie)", kernel="6.12", cpu="Intel Core i5-3320M",
            cores=4, avx2=True, gpus=["Intel"], ram_gb=3.8, available_gb=0.3, swap_gb=2.0, swap_used_gb=1.4,
            home_free_gb=3.2, home_total_gb=120.0, desktop="wayfire", glass=True, index_files=True,
            boot_s=74.0, slowest=["31.2s NetworkManager-wait-online.service", "9.4s apt-daily.service"],

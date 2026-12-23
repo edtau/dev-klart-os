@@ -26,7 +26,7 @@ def fake_run(outputs):
 
 
 OUTPUTS = {
-    "dpkg-query -W -f=${Version}": "0.5.0~alpha18",
+    "dpkg-query -W -f=${Version}": "0.5.0~alpha19",
     "systemd-analyze time": "Startup finished in 7.6s (kernel) + 1min 5.1s (userspace) = 1min 12.7s\n",
     "systemd-analyze blame --no-pager": "25.0s dev-disk-by\\x2duuid-bf717b17\\x2dd81d\\x2d4421\\x2d8c87\\x2de7c4f6518842.swap\n"
                                         "9.1s NetworkManager-wait-online.service\n3.2s apt-daily.service\n",
@@ -84,7 +84,7 @@ class Collect(unittest.TestCase):
 
     def test_reads_memory_start_up_failures_heat_and_battery(self):
         f = self.machine.facts()
-        self.assertEqual(f["klart"], "0.5.0~alpha18")
+        self.assertEqual(f["klart"], "0.5.0~alpha19")
         self.assertEqual(f["boot_s"], 72.7)
         self.assertEqual(f["failed"], ["cups.service"])
         self.assertEqual(f["temp_c"], 91)
@@ -175,7 +175,7 @@ class Report(unittest.TestCase):
             machine.close()
         for private in ("eddie", "visby", "anna", "bf717b17", os.uname().nodename):
             self.assertNotIn(private, text.lower())
-        self.assertIn("KLART OS 0.5.0~alpha18", text)
+        self.assertIn("KLART OS 0.5.0~alpha19", text)
         self.assertIn("cups.service", text)
         self.assertIn("[knapp: Stäng av glaset]", text)  # The AI can say which button does it.
         self.assertIn("4,1 GB", text)  # Swedish decimals.

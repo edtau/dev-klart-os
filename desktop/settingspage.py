@@ -21,7 +21,7 @@ SEARCH = "Sök"  # Not a section: every section's rows that match what is typed.
 
 
 def version():
-    """The installed klart-desktop, as KLART's own version text: 0.5.0~alpha18 -> 0.5 · Alfa 18."""
+    """The installed klart-desktop, as KLART's own version text: 0.5.0~alpha19 -> 0.5 · Alfa 19."""
     import health
     import re
     raw = health._run(subprocess.run, ["dpkg-query", "-W", "-f=${Version}", "klart-desktop"]).strip()
