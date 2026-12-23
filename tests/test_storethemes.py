@@ -98,6 +98,20 @@ class QuietFirstStart(unittest.TestCase):
         kept = "[GUI]\nShowSplashScreen=1\nTheme=light\n"
         self.assertIn("ShowSplashScreen=1", st.audacity(kept, False))
 
+    def test_audacity_first_start_gets_its_version_so_the_choice_survives(self):
+        made = st.audacity("", False, (3, 7, 3))
+        self.assertIn("[Version]\nMajor=3\nMinor=7\nMicro=3", made)
+        later = "[GUI]\nTheme=light\nShowSplashScreen=0\n[Version]\nMajor=3\nMinor=6\nMicro=0\n"
+        self.assertIn("Minor=6", st.audacity(later, False, (3, 7, 3)))  # Audacity's own upgrade, untouched.
+        self.assertNotIn("[Version]", st.audacity("", False, None))
+        import tempfile
+        with tempfile.NamedTemporaryFile("w", delete=False) as status:
+            status.write("Package: audacity\nStatus: install ok installed\nVersion: 3.7.3+dfsg-1\n\n"
+                         "Package: blender\nVersion: 4.3.2+dfsg-2\n")
+        self.assertEqual(st.deb_version("audacity", status.name), (3, 7, 3))
+        self.assertEqual(st.deb_version("gimp", status.name), None)
+        Path(status.name).unlink()
+
     def test_inkscape_welcome_off_until_inkscape_stores_its_own(self):
         import xml.etree.ElementTree as ET
         root = ET.fromstring(st.inkscape("", False))

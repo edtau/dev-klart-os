@@ -109,12 +109,31 @@ def keepassxc(existing=""):
     return _ini_set(existing, "GUI", "ApplicationTheme", "classic", only_if=("auto",))
 
 
-def audacity(existing, dark):
+def audacity(existing, dark, version=None):
     """Audacity's tracks and meters use its own themes: light or dark with KLART, never over
     a theme the person picked (classic, high-contrast, custom). The "What's new" window that
-    covers Audacity at first start stays away; ticking it back on in Audacity is kept."""
+    covers Audacity at first start stays away; ticking it back on in Audacity is kept.
+
+    A new audacity.cfg without a version makes Audacity run its upgrade steps, which forget
+    ShowSplashScreen: so on that first start the installed version (from dpkg) goes in too.
+    After an update to a newer Audacity, its "What's new" shows once, as Audacity means it to."""
     text = _ini_set(existing, "GUI", "Theme", "dark" if dark else "light", only_if=("light", "dark"))
-    return _ini_set(text, "GUI", "ShowSplashScreen", "0", only_if=())
+    text = _ini_set(text, "GUI", "ShowSplashScreen", "0", only_if=())
+    if version and not re.search(r"^\[Version\]", text, re.M):
+        for key, value in zip(("Major", "Minor", "Micro"), version):
+            text = _ini_set(text, "Version", key, str(value), only_if=())
+    return text
+
+
+def deb_version(package, status="/var/lib/dpkg/status"):
+    """(major, minor, micro) of an installed Debian package, or None: 3.7.3+dfsg-1 -> (3, 7, 3)."""
+    try:
+        text = open(status, encoding="utf-8").read()
+    except OSError:
+        return None
+    found = re.search(rf"^Package: {re.escape(package)}\n(?:(?!\n\n).)*?^Version: (?:\d+:)?(\d+)\.(\d+)(?:\.(\d+))?",
+                      text, re.M | re.S)
+    return (int(found[1]), int(found[2]), int(found[3] or 0)) if found else None
 
 
 def obs(existing=""):
@@ -572,7 +591,8 @@ def unregister():
 '''
 
 
-def files(prefs, tint, config, data, which, blender_versions=(), mozilla=None, thunderbird=None):
+def files(prefs, tint, config, data, which, blender_versions=(), mozilla=None, thunderbird=None,
+          status="/var/lib/dpkg/status"):
     """What KLART writes for the programs that are on this computer:
     (path, make) where make(existing text) returns the new text. config is ~/.config,
     data is ~/.local/share, which(command) tells whether a program is installed, mozilla is
@@ -597,7 +617,8 @@ def files(prefs, tint, config, data, which, blender_versions=(), mozilla=None, t
     if which("keepassxc"):
         out.append((config / "keepassxc/keepassxc.ini", keepassxc))
     if which("audacity"):
-        out.append((config / "audacity/audacity.cfg", lambda old: audacity(old, dark)))
+        version = deb_version("audacity", status)
+        out.append((config / "audacity/audacity.cfg", lambda old: audacity(old, dark, version)))
     if which("obs"):
         out.append((config / "obs-studio/global.ini", obs))
     if which("krita"):
