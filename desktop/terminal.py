@@ -170,7 +170,6 @@ class Window(Gtk.ApplicationWindow):
         self.tabs = Gtk.Notebook(scrollable=True, show_border=False)
         self.tabs.set_show_tabs(False)
         self.tabs.connect("switch-page", lambda *_: GLib.idle_add(self.retitle))
-        self.tabs.connect("page-removed", lambda *_: self.tabs.set_show_tabs(self.tabs.get_n_pages() > 1))
         self.add(self.tabs)
         self.connect("delete-event", self.closing)
         self.connect("key-press-event", self.shortcut)
@@ -205,9 +204,13 @@ class Window(Gtk.ApplicationWindow):
     def close_tab(self, page):
         if self.tabs.get_n_pages() <= 1:
             self.destroy()
-        else:
-            page.destroy()
-            self.retitle()
+            return
+        number = self.tabs.page_num(page)
+        if number >= 0:
+            self.tabs.remove_page(number)
+        page.destroy()
+        self.tabs.set_show_tabs(self.tabs.get_n_pages() > 1)
+        self.retitle()
 
     def closing(self, *_):
         running = [page for page in self.tabs.get_children() if page.busy()]
