@@ -334,3 +334,12 @@ Provet på en HP Pavilion med 13-tums skärm visade för liten text, en kolumn s
 - [x] KLART Terminal (GTK 3 + VTE): foots flaggor, flikar bara med två, tyst prompt, alla färger WCAG AA i ljust, --hold. Används av Super + T, sökningen, Utforskaren, Inställningar och butiken. `tests/test_terminal.py`, `tests/terminal_probe.py`.
 - [x] Inkscape, Blender och Audacity utan välkomstfönster vid första starten. `tests/test_storethemes.py` (QuietFirstStart).
 - [ ] Prova KLART Terminal och Datorns hälsa på HP:n: hur snabbt Super + T öppnar, Fråga AI med en modell på 2b eller större.
+
+## 29. 0.5 Alfa 18 · Kortkommandon och AI som gör något
+
+- [x] Kortkommandon: en flik i Utforskaren från sidopanelens fot, sökningen och Super + F1 (Wayfire och Labwc). Varje tangent som skrivbordet binder står på sidan, på svenska och engelska. `tests/test_shortcuts.py`, `tests/gui_probe.py`.
+- [x] ? i sökningen frågar AI i en egen tråd, när fuzzel inte hittar något som matchar. `tests/test_shortcuts.py` (Requests), `tests/ai_session.py`.
+- [x] Under svaret: Kopiera, Spara som fil, Ny anteckning, Öppna i VSCodium när svaret har kod. Filer skrivs aldrig över. `tests/test_shortcuts.py` (Actions), `tests/ai_session.py`.
+- [x] Utforskaren: Sammanfatta med AI och Fråga AI om filen på dokument. `tests/ai_session.py`.
+- [x] AI-fönstret visar processor eller grafik (Ollamas /api/ps) och token/s på två korta rader. `tests/test_shortcuts.py` (Place).
+- [ ] Prova på HP:n: ? i sökningen med en modell på 2b eller större, Öppna i VSCodium och Ny anteckning.

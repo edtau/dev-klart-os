@@ -4,11 +4,19 @@ Ett lokalt Linuxskrivbord för koncentrerat arbete. **Debian 13 (trixie) · amd6
 
 [Whitepaper](docs/WHITEPAPER.md) · [PDF, 12 sidor](docs/KLART_OS_Whitepaper.pdf) · [Checklista](CHECKLIST.md) · [Provprotokoll](docs/TESTPROTOKOLL.md) · [Byggloggar](https://github.com/edtau/dev-klart-os/actions/workflows/live.yml)
 
-## KLART OS 0.5 · Alfa 17
+## KLART OS 0.5 · Alfa 18
 
 **[Hämta ISO från GitHub Releases](https://github.com/edtau/dev-klart-os/releases)** · [Installationstester](https://github.com/edtau/dev-klart-os/actions/workflows/smoke.yml) · [Paketinventering](https://github.com/edtau/dev-klart-os/actions/workflows/inventory.yml) · [Återställning](https://github.com/edtau/dev-klart-os/actions/workflows/recovery-vm.yml)
 
 Logga in på GitHub och öppna körningen för den senaste ändringen på `main`. När den är grön finns förhandsversionen under **Releases**. Hämta ISO-filen och `SHA256SUMS` (är ISO:n större än 2 GiB kommer den i två delar). Sammanfattningen visar nedladdningslänk, Git-revision och ISO-filens SHA-256. Om bygget pågår, vänta på samma revision. [Bygge 16](docs/prov/16/README.md) är en separat, verifierad referens för 0.5.
+
+**Nytt i Alfa 18: Kortkommandon och en AI som gör något med svaret.**
+
+- **Kortkommandon** längst ned i varje sidopanel, i sökningen och med Super + F1: en flik med alla tangenter KLART svarar på, grupperade som fönstren (Skrivbordet, Fönster, Sökningen, Utforskaren, Terminal, AI, Anteckningar). Listan provas mot Wayfire och Labwc, så ingen tangent saknas.
+- **Fråga AI från sökningen**: börja med `?` i Super + Mellanslag, så besvarar den lokala AI:n frågan i en egen tråd.
+- **Under svaret**: Kopiera, Spara som fil, Ny anteckning (i Anteckningar under AI → Svar) och Öppna i VSCodium när svaret har kod. Ctrl + Shift + C kopierar och Ctrl + S sparar.
+- **AI i Utforskaren**: Sammanfatta med AI och Fråga AI om filen på dokument. Sammanfattningen kan sparas bredvid dokumentet.
+- **AI-fönstret visar var modellen körs** (processor eller grafik) och hur många token/s den svarar med.
 
 **Nytt i Alfa 17: KLART Terminal, Datorns hälsa och ett utseende i alla program.**
 
