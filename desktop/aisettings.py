@@ -82,13 +82,13 @@ def graphics(page, client, advice):
     asks the same short question on the processor and the graphics card and keeps the faster."""
     add(page.content, label("Grafik och NPU", "section"))
     found, chips = accel.cards(), accel.npus()
-    page.cards = []
+    page.ai_cards = []
     for card in found:
         text = label(accel.card_text(card), "small", raw=True)
         text.set_line_wrap(True)
         text.set_max_width_chars(34)
         page.row("Grafik", text)
-        page.cards.append((card, text))
+        page.ai_cards.append((card, text))
     if not found:
         page.row("Grafik", label("Ingen hittades", "small"))
     for npu in chips:
@@ -102,12 +102,12 @@ def graphics(page, client, advice):
         switch.get_accessible().set_name(T("Använd grafikkortet"))
         switch.connect("state-set", lambda s, on: not page.win.app.change(ai_gpu="auto" if on else "off"))
         page.row("Använd grafikkortet", switch)
-        page.gpu_switch = switch
+        page.ai_gpu_switch = switch
     row = add(page.content, box(space=10, cls="setting"))
-    page.speed = add(row, label("Mät hur fort AI svarar på den här datorn.", "small"), True)
-    page.speed.set_line_wrap(True)
-    page.speed.set_max_width_chars(40)
-    page.measure = add(row, button("Mät", lambda: measure(page, client, advice, usable)))
+    page.ai_speed = add(row, label("Mät hur fort AI svarar på den här datorn.", "small"), True)
+    page.ai_speed.set_line_wrap(True)
+    page.ai_speed.set_max_width_chars(40)
+    page.ai_measure = add(row, button("Mät", lambda: measure(page, client, advice, usable)))
     if chips:
         note(page, "NPU:er kräver program skrivna för just det chippet, som OpenVINO för Intel och "
                    "Lemonade för AMD. De ingår inte i KLART än.")
@@ -115,8 +115,8 @@ def graphics(page, client, advice):
 
 def measure(page, client, advice, usable):
     name = ai.model_for("skriva", P, advice)
-    page.measure.set_sensitive(False)
-    page.speed.set_text(T("Mäter med {name} …", name=name))
+    page.ai_measure.set_sensitive(False)
+    page.ai_speed.set_text(T("Mäter med {name} …", name=name))
 
     def work():
         if not client.has(name):
@@ -124,20 +124,20 @@ def measure(page, client, advice, usable):
         return accel.measure(client, name, usable)
 
     def done(result):
-        page.measure.set_sensitive(True)
-        page.speed.set_text(accel.summary(result))
+        page.ai_measure.set_sensitive(True)
+        page.ai_speed.set_text(accel.summary(result))
         choice = accel.choose(result)
         page.win.app.change(ai_gpu=choice)
-        if getattr(page, "gpu_switch", None):
-            page.gpu_switch.set_active(choice != "off")
-        for card, text in page.cards:
+        if getattr(page, "ai_gpu_switch", None):
+            page.ai_gpu_switch.set_active(choice != "off")
+        for card, text in page.ai_cards:
             if card.vulkan:
                 text.set_text(accel.card_text(card, result.get("used"),
                                               "processor" if result.get("used") and choice == "off" else None))
 
     def failed(err):
-        page.measure.set_sensitive(True)
-        page.speed.set_text(str(err))
+        page.ai_measure.set_sensitive(True)
+        page.ai_speed.set_text(str(err))
     run_async(work, done, failed)
 
 
