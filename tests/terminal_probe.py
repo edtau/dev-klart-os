@@ -110,8 +110,8 @@ print("PASS Ctrl + click on a path opens it in Utforskaren")
 # A long command that finishes in a tab you are not in gets a small dot, gone when you look.
 back = win.tab(page.folder())
 wait(lambda: back.pid is not None, "a background tab's shell")
-back.finished.long = 1.0
-type_line(back, "sleep 2")
+back.finished.long = 0  # Any run ends the test's "long" command; the real limit is 10 s (test_terminal).
+type_line(back, "sleep 3")
 wait(lambda: back.busy(), "the long command")
 win.tabs.set_current_page(win.tabs.page_num(page))
 wait(lambda: back.dot.get_visible(), "the dot on the background tab", seconds=8)
