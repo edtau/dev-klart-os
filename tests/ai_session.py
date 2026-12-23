@@ -71,7 +71,7 @@ try:
     import sys
     sys.path.insert(0, "desktop")
     import health
-    facts = dict(klart="0.5.0~alpha16", os="Debian GNU/Linux 13 (trixie)", kernel="6.12", cpu="Intel Core i5-3320M",
+    facts = dict(klart="0.5.0~alpha17", os="Debian GNU/Linux 13 (trixie)", kernel="6.12", cpu="Intel Core i5-3320M",
                  cores=4, avx2=True, gpus=["Intel"], ram_gb=7.6, available_gb=3.2, swap_gb=2.0, swap_used_gb=0.0,
                  home_free_gb=80.0, home_total_gb=250.0, desktop="wayfire", glass=True, index_files=True, boot_s=31.0,
                  slowest=[], temp_c=97, battery_pct=None, models_gb=3.1, ai_fits=("qwen3.5:2b", "qwen2.5-coder:1.5b"),

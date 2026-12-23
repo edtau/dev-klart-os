@@ -1,6 +1,6 @@
 # Kända begränsningar
 
-Gäller KLART OS 0.5 Alfa 16. Uppdateras med varje utgåva. Det som provas automatiskt står i [testprotokollet](TESTPROTOKOLL.md) och i [checklistan](../CHECKLIST.md).
+Gäller KLART OS 0.5 Alfa 17. Uppdateras med varje utgåva. Det som provas automatiskt står i [testprotokollet](TESTPROTOKOLL.md) och i [checklistan](../CHECKLIST.md).
 
 ## Hårdvara
 

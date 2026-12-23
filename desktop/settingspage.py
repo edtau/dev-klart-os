@@ -18,7 +18,7 @@ from model import FOLDERS, SCALES, memory_snapshot, security_status
 
 
 def version():
-    """The installed klart-desktop, as KLART's own version text: 0.5.0~alpha16 -> 0.5 · Alfa 16."""
+    """The installed klart-desktop, as KLART's own version text: 0.5.0~alpha17 -> 0.5 · Alfa 17."""
     import health
     import re
     raw = health._run(subprocess.run, ["dpkg-query", "-W", "-f=${Version}", "klart-desktop"]).strip()
