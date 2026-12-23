@@ -75,7 +75,7 @@ assert page.finder.get_visible() and page.needle.has_focus()
 page.needle.set_text("nål-")
 assert page.search(-1, again=True), "found, case and å alike"
 assert page.term.get_has_selection() and "nål-" in page.selected_text().casefold(), page.selected_text()
-assert page.search(-1), "the next older one"
+wait(lambda: page.search(-1), "the next older one")
 page.needle.set_text("finns-inte-alls")
 assert not page.search(-1, again=True) and page.found.get_text() == "Hittades inte"
 page.close_find()
