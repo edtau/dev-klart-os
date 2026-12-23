@@ -70,7 +70,9 @@ SECTIONS = [
         ("Ctrl + Page Up / Down", "Byt flik"),
         ("Ctrl + Shift + N", "Nytt fönster"),
         ("Ctrl + + / − / 0", "Större, mindre, normal text"),
-        ("Ctrl + klick", "Öppna en länk"),
+        ("Ctrl + Shift + F", "Sök i det terminalen har visat"),
+        ("Ctrl + klick", "Öppna en länk, eller en sökväg i Utforskaren"),
+        ("Högerklick", "Förklara det markerade med AI"),
     ]),
     ("AI", [
         ("Ctrl + 1 / 2 / 3", "Skriva, Kod, Bild"),
@@ -92,7 +94,7 @@ SECTIONS = [
 ]
 
 
-WORDS = {"Mellanslag", "Skriv"}  # Keys written as words, in the interface language.
+WORDS = {"Mellanslag", "Skriv", "Högerklick"}  # Keys written as words, in the interface language.
 
 
 def key_text(binding):

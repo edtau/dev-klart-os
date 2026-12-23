@@ -592,5 +592,17 @@
  "Snabbvisning: bild, PDF, text eller film. ← → bläddrar": "Quick look: picture, PDF, text or film. ← → browse",
  "Skriv": "Type",
  "Sök i mappen direkt: rap visar Rapport.odt": "Search the folder at once: rep shows Report.odt",
- "Terminal i mappen": "Terminal in the folder"
+ "Terminal i mappen": "Terminal in the folder",
+ "Sök i det terminalen har visat": "Search what the terminal has shown",
+ "Öppna en länk, eller en sökväg i Utforskaren": "Open a link, or a path in Files",
+ "Högerklick": "Right-click",
+ "Förklara det markerade med AI": "Explain the selection with AI",
+ "Sök i terminalen · Enter äldre · Shift + Enter nyare": "Search the terminal · Enter older · Shift + Enter newer",
+ "Sök i terminalen": "Search the terminal",
+ "Hittades inte": "Not found",
+ "Klart": "Done",
+ "Sök   Ctrl+Shift+F": "Search   Ctrl+Shift+F",
+ "Förklara med AI": "Explain with AI",
+ " Det kom i terminalen i {folder}.": " It came in the terminal in {folder}.",
+ "Förklara kort vad det här betyder och vad jag kan göra.": "Explain briefly what this means and what I can do."
 }

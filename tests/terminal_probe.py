@@ -67,6 +67,60 @@ type_line(page, "\x03")
 wait(lambda: not page.busy(), "the shell again")
 print("PASS knows when a program runs (asks before closing)")
 
+# Ctrl + Shift + F: the thin search line finds text the terminal has shown, Esc closes it.
+type_line(page, "echo NÅL-1; echo annat; echo nål-2")
+wait(lambda: "nål-2" in text(page), "lines to search")
+page.open_find()
+assert page.finder.get_visible() and page.needle.has_focus()
+page.needle.set_text("nål-")
+assert page.search(-1, again=True), "found, case and å alike"
+assert page.term.get_has_selection() and "nål-" in page.selected_text().casefold(), page.selected_text()
+assert page.search(-1), "the next older one"
+page.needle.set_text("finns-inte-alls")
+assert not page.search(-1, again=True) and page.found.get_text() == "Hittades inte"
+page.close_find()
+assert not page.finder.get_visible()
+print("PASS Ctrl + Shift + F searches what the terminal has shown")
+
+# Förklara med AI: the selected text goes to klart ai, from the tab's folder.
+from unittest.mock import patch
+launched = []
+class Launcher:
+    def __init__(self, flags): pass
+    def set_cwd(self, cwd): launched.append(("cwd", cwd))
+    def spawnv(self, argv): launched.append(("argv", argv))
+type_line(page, "ls /finns-inte")
+wait(lambda: "finns-inte" in text(page).split("ls /finns-inte", 1)[-1], "an error to explain")
+page.term.select_all()
+with patch.object(terminal.Gio.SubprocessLauncher, "new", side_effect=lambda flags: Launcher(flags)):
+    argument = page.explain()
+assert argument and argument.startswith("förklara:") and "finns-inte" in argument
+assert launched[0] == ("cwd", str(HOME / "Projekt")) and launched[1][1][:2] == ["klart", "ai"], launched
+page.term.unselect_all()
+print("PASS Förklara med AI sends the selection and the folder")
+
+# Ctrl + click on a path: its folder in Utforskaren; a path that is not there does nothing.
+opened = []
+with patch.object(terminal.Gio.Subprocess, "new", side_effect=lambda argv, flags: opened.append(argv)):
+    assert page.open_path("~/Projekt/")
+    assert not page.open_path("/finns/inte")
+assert opened == [["klart", "files", str(HOME / "Projekt")]], opened
+print("PASS Ctrl + click on a path opens it in Utforskaren")
+
+# A long command that finishes in a tab you are not in gets a small dot, gone when you look.
+back = win.tab(page.folder())
+wait(lambda: back.pid is not None, "a background tab's shell")
+back.finished.long = 1.0
+type_line(back, "sleep 2")
+wait(lambda: back.busy(), "the long command")
+win.tabs.set_current_page(win.tabs.page_num(page))
+wait(lambda: back.dot.get_visible(), "the dot on the background tab", seconds=8)
+assert not page.dot.get_visible()
+win.tabs.set_current_page(win.tabs.page_num(back))
+wait(lambda: not back.dot.get_visible(), "the dot goes when the tab is shown")
+win.close_tab(back)
+print("PASS a finished long command marks its background tab")
+
 held = app.window(str(HOME), ["sh", "-c", "echo hållen"], True, "Prov")
 hp = held.current()
 wait(lambda: "hållen" in text(hp) and hp.waiting, "the held command to finish")

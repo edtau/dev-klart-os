@@ -139,5 +139,54 @@ class Everywhere(unittest.TestCase):
         self.assertIn("set_show_tabs(self.tabs.get_n_pages() > 1)", code)  # Tabs only when there are two.
 
 
+
+class Helpers(unittest.TestCase):
+    """Sök, Ctrl + click on a path, Förklara med AI and the dot for a finished command."""
+
+    def test_search_finds_exactly_what_was_typed(self):
+        import re
+        self.assertEqual(termopts.search_pattern("a.b*c"), re.escape("a.b*c"))
+        self.assertTrue(re.search(termopts.search_pattern("[x]"), "så [x] här"))
+
+    def test_paths_that_exist_open_their_folder(self):
+        with tempfile.TemporaryDirectory() as base:
+            home = Path(base)
+            (home / "Projekt/kod").mkdir(parents=True)
+            (home / "Projekt/kod/main.py").write_text("")
+            self.assertEqual(termopts.path_target("~/Projekt/kod/main.py.", base, home), home / "Projekt/kod/main.py")
+            self.assertEqual(termopts.path_target("kod/main.py", home / "Projekt", home), home / "Projekt/kod/main.py")
+            self.assertEqual(termopts.path_target("~", base, home), home)
+            self.assertIsNone(termopts.path_target("/finns/inte", base, home))
+            self.assertIsNone(termopts.path_target("  ", base, home))
+            self.assertEqual(termopts.folder_of(home / "Projekt/kod/main.py"), home / "Projekt/kod")
+            self.assertEqual(termopts.folder_of(home / "Projekt"), home / "Projekt")
+        import re
+        found = [m.group(0) for m in re.finditer(termopts.PATH, "fel i ~/Projekt/a.py och ./build/ och src/x.c, inte här")]
+        self.assertEqual(found, ["~/Projekt/a.py", "./build/", "src/x.c,"])
+
+    def test_explain_sends_the_end_of_a_long_error_and_asks_plainly(self):
+        self.assertIsNone(termopts.explain_argument("  "))
+        long = "rad\n" * 2000 + "Error: slut"
+        argument = termopts.explain_argument(long)
+        self.assertTrue(argument.startswith("förklara:") and argument.endswith("Error: slut"))
+        self.assertLessEqual(len(argument), len("förklara:") + termopts.EXPLAIN_LIMIT)
+        question = termopts.explain_question("ls: /x: No such file", "/home/eddie/Projekt")
+        self.assertIn("Det kom i terminalen i /home/eddie/Projekt.", question)
+        self.assertTrue(question.endswith("```\nls: /x: No such file\n```"))
+        sys.path.insert(0, str(ROOT / "desktop"))
+        import aiactions
+        self.assertEqual(aiactions.request("förklara:fel"), ("förklara", "fel"))
+        self.assertIsNone(aiactions.request("förklara:  "))
+
+    def test_a_long_command_ending_is_said_once(self):
+        done = termopts.Finished(long=10)
+        self.assertFalse(done.update(False, 0))
+        self.assertFalse(done.update(True, 1))
+        self.assertFalse(done.update(True, 5))
+        self.assertTrue(done.update(False, 12))
+        self.assertFalse(done.update(False, 13))
+        self.assertFalse(done.update(True, 20))
+        self.assertFalse(done.update(False, 22))  # Short: no dot.
+
 if __name__ == "__main__":
     unittest.main()

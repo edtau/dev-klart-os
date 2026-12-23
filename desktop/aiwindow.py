@@ -651,6 +651,10 @@ class App(Gtk.Application):
             kind, what = aiactions.request(args[0])
             if kind == "fråga":  # Super + Mellanslag: ? fråga
                 win.ask(what)
+            elif kind == "förklara":  # The terminal: Förklara med AI, in Kod, in a thread of its own.
+                import termopts
+                win.switch("kod")
+                win.ask(termopts.explain_question(what, line.get_cwd()))
             else:
                 path = Path(line.get_cwd() or ".") / what
                 if kind == "sammanfatta":  # Utforskaren: Sammanfatta med AI

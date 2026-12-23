@@ -54,3 +54,65 @@ def folder_title(path, home=None):
 def terminal(which=shutil.which):
     """The terminal KLART starts: its own, or foot if KLART Terminal is missing."""
     return "klart-terminal" if which("klart-terminal") else "foot"
+
+
+# ---------------------------------------------------------------------- search, paths, AI, done
+# A path in the terminal's text: /usr/share, ~/Projekt, ./build, ../x or a relative dir/file.
+PATH = r"(?:~|\.\.?)?/[^\s'\"<>|;()`]+|[\w.+-]+/[^\s'\"<>|;()`]*"
+EXPLAIN = "förklara:"
+EXPLAIN_LIMIT = 4000  # The end of a long error is where it says what went wrong.
+
+
+def search_pattern(needle):
+    """What was typed in Sök, as a PCRE2 pattern that finds exactly those characters."""
+    import re
+    return re.escape(needle)
+
+
+def path_target(text, cwd, home=None):
+    """A path Ctrl + click found, as a Path that exists, or None. Relative paths are the folder's."""
+    text = text.strip().rstrip(".,:;!?")
+    if not text:
+        return None
+    home = Path(home or Path.home())
+    path = home / text[2:] if text.startswith("~/") else home if text == "~" else Path(text)
+    if not path.is_absolute():
+        path = Path(cwd) / path
+    try:
+        return path if path.exists() else None
+    except OSError:
+        return None
+
+
+def folder_of(path):
+    """Utforskaren opens a folder; for a file, the folder it is in."""
+    return path if path.is_dir() else path.parent
+
+
+def explain_argument(selected):
+    """klart ai's argument for Förklara med AI: the selected text, its last part when long."""
+    text = (selected or "").strip()
+    return EXPLAIN + text[-EXPLAIN_LIMIT:] if text else None
+
+
+def explain_question(text, folder=None):
+    """The question the AI gets: what the text means and what to do, in the folder it came from."""
+    where = T(" Det kom i terminalen i {folder}.", folder=folder) if folder else ""
+    return (T("Förklara kort vad det här betyder och vad jag kan göra.") + where +
+            "\n\n```\n" + text.strip() + "\n```")
+
+
+class Finished:
+    """A tab's foreground program: True once when one that ran a long while ends. The tab then
+    gets a small dot if you are in another tab. No notification."""
+
+    def __init__(self, long=10.0):
+        self.long, self.since = long, None
+
+    def update(self, busy, now):
+        if busy and self.since is None:
+            self.since = now
+        elif not busy and self.since is not None:
+            took, self.since = now - self.since, None
+            return took >= self.long
+        return False

@@ -171,7 +171,7 @@ def check():
     home.view().grab_focus()
     home.type_to_find("L")
     home.refilter()
-    assert home.search.get_text() == "L" and home.search.has_focus()
+    assert home.search.get_text() == "L" and win.get_focus() is home.search, (home.search.get_text(), win.get_focus())
     assert "Läs mig.txt" in home.names() and all("l" in n.casefold() for n in home.names()), home.names()
     home.clear_search()
     print("PASS Snabbvisning: text, ← →, a picture that fits, Space closes; typing searches the folder")
