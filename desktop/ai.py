@@ -263,14 +263,14 @@ def place(size, vram):
 
 
 def status_line(model, where=None, rate=None, live=False):
-    """The line beside the model: Lokalt · qwen3.5:4b · processor · 8 token/s."""
-    parts = [T("Lokalt") + (" · " + T("livesystem") if live else ""), model]
-    if where:
-        parts.append(T(where))
+    """Beside the tabs, two short lines so they never crowd them: Lokalt · qwen3.5:4b, then where it
+    ran and how fast it answered, processor · 8 token/s, once there has been an answer."""
+    first = " · ".join([T("Lokalt") + (" · " + T("livesystem") if live else ""), model])
+    second = [T(where)] if where else []
     if rate:
         number = f"{rate:.0f}" if rate >= 10 else f"{rate:.1f}"
-        parts.append(T("{n} token/s", n=number.replace(".", ",") if lang.current() == "sv" else number))
-    return " · ".join(parts)
+        second.append(T("{n} token/s", n=number.replace(".", ",") if lang.current() == "sv" else number))
+    return first + ("\n" + " · ".join(second) if second else "")
 
 
 # Documents in a question: their text goes with it. About 12 000 characters, 3–4 thousand tokens,

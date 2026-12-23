@@ -136,12 +136,12 @@ class Place(unittest.TestCase):
         self.assertEqual(ai.place(4_000, 1_000), "grafik och processor")
         lang.use("sv")
         self.assertEqual(ai.status_line("qwen3.5:4b"), "Lokalt · qwen3.5:4b")
-        self.assertEqual(ai.status_line("qwen3.5:4b", "processor", 8.04), "Lokalt · qwen3.5:4b · processor · 8,0 token/s")
+        self.assertEqual(ai.status_line("qwen3.5:4b", "processor", 8.04), "Lokalt · qwen3.5:4b\nprocessor · 8,0 token/s")
         self.assertEqual(ai.status_line("qwen3.5:4b", "grafik", 21.4, live=True),
-                         "Lokalt · livesystem · qwen3.5:4b · grafik · 21 token/s")
+                         "Lokalt · livesystem · qwen3.5:4b\ngrafik · 21 token/s")
         lang.use("en")
         try:
-            self.assertEqual(ai.status_line("m", "grafik", 8.04), "Local · m · graphics · 8.0 tokens/s")
+            self.assertEqual(ai.status_line("m", "grafik", 8.04), "Local · m\ngraphics · 8.0 tokens/s")
         finally:
             lang.use("sv")
 

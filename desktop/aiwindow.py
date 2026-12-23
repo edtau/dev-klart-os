@@ -55,6 +55,8 @@ class Window(Gtk.ApplicationWindow):
         bar.set_center_widget(modes)
         right = box(space=6)
         self.model_label = add(right, label("", "small"))
+        self.model_label.set_justify(Gtk.Justification.RIGHT)
+        self.model_label.set_xalign(1)
         # A new conversation is only something to offer once there is one (Ctrl+N always works).
         self.new_button = add(right, button("Ny konversation · Ctrl+N", self.clear, glyph="+"))
         self.new_button.set_no_show_all(True)
@@ -297,7 +299,7 @@ class Window(Gtk.ApplicationWindow):
 
     # ------------------------------------------------------------------ conversation
     def show_place(self):
-        """Lokalt · qwen3.5:4b · processor · 8 token/s: where the AI runs and how fast it answered."""
+        """Lokalt · qwen3.5:4b over processor · 8 token/s: where the AI runs and how fast it answered."""
         name = self.model()
         self.model_label.set_text(ai.status_line(name, self.where.get(name), self.rate.get(name), ai.live_session()))
 

@@ -35,7 +35,7 @@ class KeysPage(Gtk.Box):
                 grid.attach(cap, 0, n, 1, 1)
                 text = label(what, raw=True)
                 text.set_line_wrap(True)
-                text.set_max_width_chars(48)
+                text.set_max_width_chars(64)
                 grid.attach(text, 1, n, 1, 1)
 
     def show(self, heading):
