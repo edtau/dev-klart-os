@@ -11,6 +11,7 @@ import icons
 import wallpapers
 from model import History, address_target, child, crumb_parts, read_folder, transfer
 import healthsettings
+import termopts
 
 
 # The cards in Home are named by what they hold, in the interface language, like the side panel.
@@ -677,7 +678,8 @@ class Folder(Gtk.Box):
         item("Visa som lista" if P["view"] == "grid" else "Visa som rutnät",
              lambda: self.win.app.change(view="list" if P["view"] == "grid" else "grid"))
         item("Dölj dolda filer" if P["hidden"] else "Visa dolda filer", lambda: self.win.app.change(hidden=not P["hidden"]))
-        item("Öppna terminal här", lambda: launch(self.win, "foot", "--working-directory=" + str(self.history.path)))
+        item("Öppna terminal här", lambda: launch(self.win, termopts.terminal(),
+                                                  "--working-directory=" + str(self.history.path)))
         item("Inställningar", self.win.settings)
         menu.show_all()
         if event:

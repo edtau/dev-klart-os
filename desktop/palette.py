@@ -23,7 +23,7 @@ FRAME = "#87959c"  # Window and menu borders against white.
 FLAT = "#29485b"  # The plain background when no picture is wanted.
 SANS, MONO = "Inter", "JetBrains Mono"
 
-# The terminal is always dark: a quiet palette built from the same blue-green.
+# The terminal at night (and foot): a quiet palette built from the same blue-green.
 TERMINAL = {
     "background": "1c2226", "foreground": "dfe5e7",
     "regular0": "2a3439", "regular1": "d08770", "regular2": "a3be8c", "regular3": "ebcb8b",
@@ -32,6 +32,26 @@ TERMINAL = {
     "bright4": "97b7d4", "bright5": "c6a3c0", "bright6": "a3d3e0", "bright7": "f2f5f6",
     "selection-background": "344a52", "selection-foreground": "ecf0f1",
 }
+
+
+# KLART Terminal in daylight: ink on paper, the same hues darkened until every colour reads
+# against white (WCAG AA, 4.5:1), so ls, git and compilers stay legible.
+TERMINAL_LIGHT = {
+    "background": "ffffff", "foreground": "202a30",
+    "regular0": "2a3439", "regular1": "a5442c", "regular2": "4a7336", "regular3": "7f6212",
+    "regular4": "2f5f8a", "regular5": "7d4f78", "regular6": "2b6b76", "regular7": "52616b",
+    "bright0": "52616b", "bright1": "93391f", "bright2": "3c6129", "bright3": "6c520a",
+    "bright4": "234f78", "bright5": "6a4065", "bright6": "205a64", "bright7": "202a30",
+    "selection-background": "dfeaed", "selection-foreground": "202a30",
+}
+
+
+def terminal(dark):
+    """The terminal's colours, light or dark with the desktop: 16 ANSI colours, text, background,
+    selection and a cursor in KLART's mark."""
+    values = dict(TERMINAL if dark else TERMINAL_LIGHT)
+    values["cursor"] = colors(dark)["mark"].lstrip("#")
+    return values
 
 
 def colors(dark):

@@ -111,8 +111,10 @@ def keepassxc(existing=""):
 
 def audacity(existing, dark):
     """Audacity's tracks and meters use its own themes: light or dark with KLART, never over
-    a theme the person picked (classic, high-contrast, custom)."""
-    return _ini_set(existing, "GUI", "Theme", "dark" if dark else "light", only_if=("light", "dark"))
+    a theme the person picked (classic, high-contrast, custom). The "What's new" window that
+    covers Audacity at first start stays away; ticking it back on in Audacity is kept."""
+    text = _ini_set(existing, "GUI", "Theme", "dark" if dark else "light", only_if=("light", "dark"))
+    return _ini_set(text, "GUI", "ShowSplashScreen", "0", only_if=())
 
 
 def obs(existing=""):
@@ -297,6 +299,38 @@ def mpv(existing, dark):
     return block + existing
 
 
+# foot (on the ISO, a reserve for KLART Terminal) -----------------------------------------------
+
+FOOT_MARK = "# KLART:"
+
+
+def foot_ini(existing, dark):
+    """foot.ini in KLART Terminal's colours, light or dark, with KLART's title bar: written while
+    the file is KLART's (or missing). A foot.ini of your own stays."""
+    if existing.strip() and not existing.startswith(FOOT_MARK):
+        return existing
+    t, c = palette.terminal(dark), palette.colors(dark)
+    bar, ink = c["tabs"].lstrip("#"), c["ink"].lstrip("#")
+    colours = "\n".join(f"{key}={t[key]}" for key in (
+        "background", "foreground", *(f"regular{n}" for n in range(8)), *(f"bright{n}" for n in range(8)),
+        "selection-background", "selection-foreground"))
+    return (f"{FOOT_MARK} written by KLART, light or dark with the desktop, as KLART Terminal. Your own\n"
+            "# foot.ini: remove this first line and KLART leaves the file alone.\n"
+            f"font={palette.MONO}:size=11,DejaVu Sans Mono:size=11\n"
+            "pad=14x10\n"
+            "title=Terminal\n\n"
+            f"[cursor]\ncolor={t['background']} {t['cursor']}\n\n"
+            f"[colors]\n{colours}\n\n"
+            "[csd]\n"
+            "# foot draws its own title bar under Wayfire, as KLART's GTK windows do: the title, then\n"
+            "# minimise, maximise and close on the right, monochrome.\n"
+            "preferred=client\nsize=26\n"
+            f"font={palette.SANS}:size=9\n"
+            f"color=ff{bar}\nbutton-width=34\nbutton-color=ff{ink}\n"
+            f"button-minimize-color=ff{bar}\nbutton-maximize-color=ff{bar}\nbutton-close-color=ff{bar}\n"
+            "border-width=0\n")
+
+
 # MyPaint (on the ISO) --------------------------------------------------------------------------
 
 def mypaint(existing, dark):
@@ -377,6 +411,13 @@ def inkscape(existing, dark):
         theme = ET.SubElement(root, "group", {"id": "theme"})
     if theme.get("gtkTheme") not in (None, MARK):
         return existing
+    # The welcome window covers Inkscape at first start; KLART has set its look already. Only
+    # while Inkscape has not stored a choice of its own (Preferences → Interface → Windows).
+    options = next((g for g in root.findall("group") if g.get("id") == "options"), None)
+    if options is None:
+        options = ET.SubElement(root, "group", {"id": "options"})
+    if not any(g.get("id") == "boot" for g in options.findall("group")):
+        ET.SubElement(options, "group", {"id": "boot", "enabled": "0"})
     flag = "1" if dark else "0"
     theme.set("gtkTheme", MARK)
     theme.set("defaultGtkTheme", MARK)
@@ -506,11 +547,24 @@ def apply():
         put(editor, "grid", LINE)
 
 
+def quiet_first_start():
+    """No splash at Blender's very first start (no preferences saved yet): KLART has set the
+    theme. A splash switched on in Blender's preferences shows as usual."""
+    import os
+    user = bpy.utils.resource_path("USER")
+    if not os.path.exists(os.path.join(user, "config", "userpref.blend")):
+        bpy.context.preferences.view.show_splash = False
+
+
 def register():
     try:
         apply()
     except (AttributeError, IndexError, TypeError, ValueError):
         pass  # Another Blender version names things differently: its own theme stays.
+    try:
+        quiet_first_start()
+    except (AttributeError, TypeError, ValueError):
+        pass
 
 
 def unregister():
@@ -533,6 +587,8 @@ def files(prefs, tint, config, data, which, blender_versions=(), mozilla=None, t
         for profile in firefox_profiles(thunderbird or config.parent / ".thunderbird"):
             out += [(profile / "chrome/userChrome.css", lambda old: userchrome(old, tint, "thunderbird")),
                     (profile / "user.js", lambda old: firefox_userjs(old, "thunderbird"))]
+    if which("foot"):
+        out.append((config / "foot/foot.ini", lambda old: foot_ini(old, dark)))
     if which("mpv"):
         out.append((config / "mpv/mpv.conf", lambda old: mpv(old, dark)))
     if which("zathura"):

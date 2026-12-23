@@ -1,0 +1,17 @@
+# KLART Terminal starts bash with this file instead of ~/.bashrc. Your own ~/.bashrc runs first,
+# as always; then the terminal learns which folder you are in (new tabs open there, the title
+# names it), and Debian's (or bash's own) prompt becomes a quiet one: the folder, then ›. A
+# prompt you set yourself stays, and KLART_OWN_PROMPT=1 in ~/.bashrc keeps Debian's.
+if [ -f "$HOME/.bashrc" ]; then
+    . "$HOME/.bashrc"
+fi
+if [ -f /etc/profile.d/vte-2.91.sh ]; then
+    . /etc/profile.d/vte-2.91.sh
+fi
+case "$PS1" in
+    *'\u@\h'* | '\s-\v\$ ')
+        if [ -z "${KLART_OWN_PROMPT:-}" ]; then
+            PS1='\[\e[2m\]\w\[\e[0m\] › '
+        fi
+        ;;
+esac

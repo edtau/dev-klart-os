@@ -92,6 +92,28 @@ class Qt(unittest.TestCase):
         self.assertIn("qt6ct", catalog.BY_KEY["obs"].packages)
 
 
+class QuietFirstStart(unittest.TestCase):
+    def test_audacity_whats_new_stays_away_unless_turned_back_on(self):
+        self.assertIn("ShowSplashScreen=0", st.audacity("", False))
+        kept = "[GUI]\nShowSplashScreen=1\nTheme=light\n"
+        self.assertIn("ShowSplashScreen=1", st.audacity(kept, False))
+
+    def test_inkscape_welcome_off_until_inkscape_stores_its_own(self):
+        import xml.etree.ElementTree as ET
+        root = ET.fromstring(st.inkscape("", False))
+        options = next(g for g in root.findall("group") if g.get("id") == "options")
+        self.assertEqual([g.get("enabled") for g in options.findall("group") if g.get("id") == "boot"], ["0"])
+        own = st.inkscape(st.inkscape("", False).replace('enabled="0"', 'enabled="1"'), True)
+        self.assertIn('enabled="1"', own)
+        self.assertNotIn('enabled="0"', own)
+
+    def test_blender_splash_only_at_the_very_first_start(self):
+        code = st.blender_startup(False)
+        self.assertIn('"userpref.blend"', code)
+        self.assertIn("show_splash = False", code)
+        compile(code, "klart_theme.py", "exec")
+
+
 class Firefox(unittest.TestCase):
     def test_profiles_from_profiles_ini(self):
         import tempfile
@@ -175,8 +197,8 @@ class Choices(unittest.TestCase):
     def test_audacity_follows_light_and_dark_but_not_a_chosen_theme(self):
         self.assertIn("Theme=dark", st.audacity("", True))
         self.assertIn("Theme=light", st.audacity("[GUI]\nTheme=dark\n", False))
-        own = "[GUI]\nTheme=high-contrast\n"
-        self.assertEqual(st.audacity(own, True), own)
+        own = "[GUI]\nTheme=high-contrast\nShowSplashScreen=1\n"
+        self.assertEqual(st.audacity(own, True), own)  # Their theme and their choice of welcome window.
 
     def test_obs_krita_gimp(self):
         self.assertIn("Theme=com.obsproject.System", st.obs(""))

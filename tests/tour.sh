@@ -50,6 +50,14 @@ klart terminal & sleep 2.5; photo 37-terminal-ovanpa
 klart notes & sleep 3; photo 38-tre-fonster
 wtype -M alt -k Tab -s 2000 -m alt & photo 39-alt-tab .3; sleep 2.5
 for window in $(seq 4); do wtype -M alt -k F4 -m alt; sleep 0.6; done
+# KLART Terminal: colours that read in daylight, tabs once there are two, then at night.
+klart terminal & sleep 2.5
+wtype 'cd ~/Projekt && ls --color=always /usr/share/klart | head -5; printf "\e[31mröd \e[32mgrön \e[33mgul \e[34mblå \e[35mlila \e[36mcyan \e[1;90mgrå\e[0m\n"'
+wtype -k Return; photo 47-terminal 1.2
+wtype -M ctrl -M shift -k t -m shift -m ctrl; sleep 0.8; wtype 'cd ~/Bilder'; wtype -k Return; photo 47-terminal-flikar 1
+klart appearance dark; photo 47-terminal-morkt 2
+klart appearance light; sleep 1.5
+wtype -M alt -k F4 -m alt; sleep 0.8
 # One program per job, all in KLART's colours.
 printf 'def hej(namn):\n    """Säg hej på svenska."""\n    return f"Hej {namn}!"  # KLART\n\n\nfor n in range(3):\n    print(hej("världen"), n * 2.5)\n' > "$HOME/Projekt/Källkod/hej.py"
 function program() {

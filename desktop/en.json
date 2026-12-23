@@ -491,5 +491,13 @@
  "{done} av {n} flyttade.": "{done} of {n} moved.",
  "Datorns hälsa: {n} förslag": "Computer health: {n} suggestions",
  "Dölj": "Hide",
- "Visa allt": "Show all"
+ "Visa allt": "Show all",
+ "Kunde inte starta: {err}": "Could not start: {err}",
+ "Klart. Tryck Enter för att stänga.": "Done. Press Enter to close.",
+ "Ett program körs fortfarande i terminalen. Stäng ändå?": "A program is still running in the terminal. Close anyway?",
+ "Ett program körs fortfarande i fliken. Stäng ändå?": "A program is still running in the tab. Close anyway?",
+ "Klistra in": "Paste",
+ "Markera allt": "Select all",
+ "Ny flik": "New tab",
+ "Öppna mappen i Utforskaren": "Open the folder in Files"
 }

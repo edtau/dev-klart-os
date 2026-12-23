@@ -29,6 +29,8 @@ python3 -B tests/gui_probe.py > evidence/probe.log 2>&1 || { cat evidence/probe.
 cat evidence/probe.log
 if grep -E 'Traceback|CRITICAL|Error:' evidence/probe.log; then exit 1; fi
 python3 -B tests/gui_scratch.py
+python3 -B tests/terminal_probe.py > evidence/terminal.log 2>&1 || { cat evidence/terminal.log; exit 1; }
+cat evidence/terminal.log
 kill "$backdrop"
 mkdir -p "$HOME"/Dokument/{Ekonomi,Manus,Resor} "$HOME"/Projekt/{Design,Källkod,Tester}
 echo 'KLART OS' > "$HOME/Projekt/Planering.txt"
