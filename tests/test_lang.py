@@ -53,6 +53,41 @@ class Catalog(unittest.TestCase):
             self.assertIn(word, EN)
 
 
+class OneWord(unittest.TestCase):
+    """The same thing is written one way, in Swedish and in English: Explorer, Shift, Ctrl + T with
+    spaces (as on Kortkommandon), the trash. Found in KLART's own strings and in en.json."""
+
+    def strings(self):
+        import io
+        import tokenize
+        files = sorted(DESKTOP.glob("*.py")) + [ROOT / "live/config/includes.chroot/usr/local/bin/klart",
+                                                ROOT / "packaging/klart-ai"]
+        for path in files:
+            source = path.read_text(encoding="utf-8")
+            for token in tokenize.generate_tokens(io.StringIO(source).readline):
+                if token.type == tokenize.STRING:
+                    yield f"{path.name}:{token.start[0]}", token.string
+        for key, value in EN.items():
+            yield "en.json key", key
+            yield "en.json", value
+
+    def test_keys_are_written_as_on_kortkommandon(self):
+        import re
+        squeezed = re.compile(r"\b(Ctrl|Super|Alt|Shift)\+\S")
+        found = [(where, text[:60]) for where, text in self.strings() if squeezed.search(text) or "Skift" in text]
+        self.assertEqual(found, [])
+
+    def test_one_english_word_for_each_place(self):
+        import re
+        wrong = []
+        for key, value in EN.items():
+            if "Utforskaren" in key and "Explorer" not in value:
+                wrong.append((key, value))  # Utforskaren is Explorer, as its window title.
+            if re.search(r"(?<!the )(?<!The )(?<!home )\btrash\b", value):
+                wrong.append((key, value))  # "the trash", or Trash as the page's name.
+        self.assertEqual(wrong, [])
+
+
 class Switch(unittest.TestCase):
     def tearDown(self):
         lang.use("sv")

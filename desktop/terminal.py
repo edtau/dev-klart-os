@@ -381,7 +381,7 @@ class Window(Gtk.ApplicationWindow):
         items = [("Kopiera", term.get_has_selection(), lambda: term.copy_clipboard_format(Vte.Format.TEXT)),
                  ("Klistra in", True, term.paste_clipboard),
                  ("Markera allt", True, term.select_all),
-                 ("Sök   Ctrl+Shift+F", True, page.open_find),
+                 ("Sök   Ctrl + Shift + F", True, page.open_find),
                  (None, True, None),
                  ("Förklara med AI", term.get_has_selection(), page.explain),
                  (None, True, None),

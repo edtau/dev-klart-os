@@ -58,7 +58,7 @@ class Window(Gtk.ApplicationWindow):
         self.model_label.set_justify(Gtk.Justification.RIGHT)
         self.model_label.set_xalign(1)
         # A new conversation is only something to offer once there is one (Ctrl+N always works).
-        self.new_button = add(right, button("Ny konversation · Ctrl+N", self.clear, glyph="+"))
+        self.new_button = add(right, button("Ny konversation · Ctrl + N", self.clear, glyph="+"))
         self.new_button.set_no_show_all(True)
         bar.pack_end(right, False, False, 0)
 
@@ -136,7 +136,7 @@ class Window(Gtk.ApplicationWindow):
         self.send_button = add(compose, button("Skicka", self.send, glyph="↑"))
         mark(self.send_button, "send")
         self.send_button.set_valign(Gtk.Align.CENTER)
-        keys = "Enter skickar · Skift + Enter ny rad · Esc stoppar"
+        keys = T("Enter skickar · Shift + Enter ny rad · Esc stoppar")
         self.entry.set_tooltip_text(keys)
         self.send_button.set_tooltip_text(keys)
 

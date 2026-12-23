@@ -21,7 +21,7 @@ def fill(page):
     advice = ai.recommend(hw)
     client = ai.Ollama()
     note(page, "Allt körs på den här datorn. Ingenting skickas till internet, utom när du hämtar en modell.")
-    page.row("Öppna AI", button("Öppna · Super+A", lambda: launch(page.win, "klart", "ai")))
+    page.row("Öppna AI", button("Öppna · Super + A", lambda: launch(page.win, "klart", "ai")))
 
     add(page.content, label("Den här datorn", "section"))
     page.row("Arbetsminne", label(f"{hw.ram_gb:.1f} GB".replace(".", ",")))

@@ -46,8 +46,8 @@ class Folder(Gtk.Box):
         self.alive = True
         self.connect("destroy", self.dispose_page)
         bar = add(self, box(space=3, cls="bar"))
-        self.back = add(bar, button("Bakåt · Alt+←", lambda: self.step(-1), glyph="←"))
-        self.forward = add(bar, button("Framåt · Alt+→", lambda: self.step(1), glyph="→"))
+        self.back = add(bar, button("Bakåt · Alt + ←", lambda: self.step(-1), glyph="←"))
+        self.forward = add(bar, button("Framåt · Alt + →", lambda: self.step(1), glyph="→"))
         # The path as breadcrumbs (KLART LUFT, refined mockup): Hem › Dokument, each part a way
         # back. Ctrl+L or a click beside the parts turns it into the address field for typing.
         self.place = add(bar, Gtk.Stack(), True)
@@ -728,17 +728,17 @@ class Folder(Gtk.Box):
                 item("Sammanfatta med AI", lambda: launch(self.win, "klart", "ai", "sammanfatta:" + str(target)))
                 item("Fråga AI om filen", lambda: launch(self.win, "klart", "ai", str(target)))
         if targets:
-            item("Kopiera   Ctrl+C", lambda: self.copy(targets))
-            item("Klipp ut   Ctrl+X", lambda: self.copy(targets, move=True))
+            item("Kopiera   Ctrl + C", lambda: self.copy(targets))
+            item("Klipp ut   Ctrl + X", lambda: self.copy(targets, move=True))
             item("Flytta till papperskorgen", lambda: self.trash(targets))
-        item("Markera alla   Ctrl+A", self.select_all)
+        item("Markera alla   Ctrl + A", self.select_all)
         if self.win.app.copied:
-            item("Klistra in   Ctrl+V", self.paste)
-        item("Ny flik   Ctrl+T", self.win.duplicate)
-        item("Ny mapp   Ctrl+Skift+N", self.mkdir)
+            item("Klistra in   Ctrl + V", self.paste)
+        item("Ny flik   Ctrl + T", self.win.duplicate)
+        item("Ny mapp   Ctrl + Shift + N", self.mkdir)
         item("Uppdatera   F5", self.reload)
         if not self.search.get_visible():
-            item("Sök här   Ctrl+F", self.find)
+            item("Sök här   Ctrl + F", self.find)
         if not self.sidebar.get_visible():
             for title, folder in places():
                 item(title, lambda p=folder: self.load(p))
@@ -747,7 +747,7 @@ class Folder(Gtk.Box):
         item("Visa som lista" if P["view"] == "grid" else "Visa som rutnät",
              lambda: self.win.app.change(view="list" if P["view"] == "grid" else "grid"))
         item("Dölj dolda filer" if P["hidden"] else "Visa dolda filer", lambda: self.win.app.change(hidden=not P["hidden"]))
-        item("Öppna terminal här   Ctrl+Alt+T", self.terminal_here)
+        item("Öppna terminal här   Ctrl + Alt + T", self.terminal_here)
         item("Inställningar", self.win.settings)
         menu.show_all()
         if event:
@@ -803,7 +803,7 @@ class Folder(Gtk.Box):
         if targets:
             items = (targets,) if isinstance(targets, Path) else tuple(targets)
             self.win.app.copied = (items, move)
-            text = "Flytta {n} objekt med Ctrl+V i målmappen" if move else "Kopiera {n} objekt med Ctrl+V i målmappen"
+            text = "Flytta {n} objekt med Ctrl + V i målmappen" if move else "Kopiera {n} objekt med Ctrl + V i målmappen"
             self.say(T(text, n=len(items)))
 
     def paste(self):

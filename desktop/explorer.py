@@ -37,7 +37,7 @@ class Explorer(Gtk.ApplicationWindow):
         self.set_default_size(*fitting_size())
         self.tabs = Gtk.Notebook(scrollable=True, show_border=False)
         self.add(self.tabs)
-        plus = button("Ny flik · Ctrl+T", self.duplicate, glyph="+")
+        plus = button("Ny flik · Ctrl + T", self.duplicate, glyph="+")
         self.tabs.set_action_widget(plus, Gtk.PackType.END)
         plus.show_all()
         self.tabs.connect("switch-page", self.switched)

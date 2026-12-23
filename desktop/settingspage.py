@@ -286,7 +286,7 @@ class Settings(Gtk.Box):
             note.set_line_wrap(True)
             note.set_max_width_chars(46)
             section("Snabbkommandon")
-            for name, keys in (("Byt fönster", "Alt + Tab"), ("Bakåt", "Alt + Skift + Tab"),
+            for name, keys in (("Byt fönster", "Alt + Tab"), ("Bakåt", "Alt + Shift + Tab"),
                                ("Fönster 1–9", "Super + 1–9"), ("Minimera", "Super + M"),
                                ("Helskärm", "Super + F"), ("Fyll skärmen / återställ", "Super + ↑ / ↓"),
                                ("Halva skärmen", "Super + ← / →"), ("Stäng", "Alt + F4")):
