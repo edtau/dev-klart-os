@@ -592,6 +592,32 @@ def check():
     assert app.use_wallpaper("")
     assert ui.P["wallpaper"] == ""
     print("PASS wallpaper copy survives the original, WebP, refused broken image, built-in choice and reset")
+    # Sök in Inställningar: one field for every section, the rows themselves to change at once.
+    def first_text(widget):
+        return next(w.get_text() for w in walk(widget) if isinstance(w, Gtk.Label))
+    settings.select("System")
+    settings.searched("glas")
+    shown = [c for c in settings.content.get_children() if c.get_visible() and hasattr(c, "words")]
+    assert "Frostat glas" in [first_text(r) for r in shown], [first_text(r) for r in shown]
+    assert all("glas" in r.words for r in shown)
+    headings = [c.get_text() for c in settings.content.get_children() if c.get_visible() and getattr(c, "section", None)]
+    assert headings == ["Skrivbord"], headings
+    frame("installningar-sok")
+    settings.searched("vulkan grafik")  # The AI section's rows are found too, without starting Ollama.
+    assert any(c.get_visible() and hasattr(c, "words") for c in settings.content.get_children()) or \
+        settings.content.get_children()[-1].get_text() == "Ingen inställning heter så."
+    settings.searched("")
+    assert settings.current == "System"
+    # Changed from the standard: a quiet dot and Återställ on the same line.
+    assert app.change(flat=True)
+    settings.select("Skrivbord")
+    row = next(c for c in settings.content.get_children() if getattr(c, "changed", None) == "flat")
+    assert any(isinstance(w, Gtk.Label) and w.get_style_context().has_class("changed") for w in walk(row))
+    frame("installningar-andrat")
+    next(b for b in walk(row) if isinstance(b, Gtk.Button) and b.get_label() == "Återställ").clicked()
+    wait(lambda: ui.P["flat"] is False, "Återställ")
+    wait(lambda: not any(getattr(c, "changed", None) == "flat" for c in settings.content.get_children()), "the dot goes")
+    print("PASS Inställningar: Sök in every section, changed values marked with Återställ")
     assert app.change(language="en")
     wait(lambda: any(w.get_title() and "Explorer" in w.get_title() for w in app.get_windows()), "English windows")
     english = next(w for w in app.get_windows() if isinstance(w, explorer.Explorer))

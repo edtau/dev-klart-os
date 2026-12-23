@@ -70,6 +70,8 @@ def fill(page):
     for state in states.values():
         state.action.hide()
         state.bar.hide()
+    if getattr(page, "searching", False):
+        return  # Sök in Inställningar builds every section: no Ollama for that.
     run_async(lambda: (ai.start(client), client.models())[1],
               lambda models: show(page, client, states, models),
               lambda err: [s.text.set_text(str(err)) for s in states.values()])

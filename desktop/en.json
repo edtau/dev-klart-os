@@ -604,5 +604,11 @@
  "Sök   Ctrl+Shift+F": "Search   Ctrl+Shift+F",
  "Förklara med AI": "Explain with AI",
  " Det kom i terminalen i {folder}.": " It came in the terminal in {folder}.",
- "Förklara kort vad det här betyder och vad jag kan göra.": "Explain briefly what this means and what I can do."
+ "Förklara kort vad det här betyder och vad jag kan göra.": "Explain briefly what this means and what I can do.",
+ "Sök inställning": "Search settings",
+ "Ändrat från standard": "Changed from the standard",
+ "Sökning: {text}": "Search: {text}",
+ "Ingen inställning heter så.": "No setting is called that.",
+ "Öppna Inställningar": "Open Settings",
+ "Sök bland alla inställningar": "Search all settings"
 }

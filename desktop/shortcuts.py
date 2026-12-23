@@ -74,6 +74,10 @@ SECTIONS = [
         ("Ctrl + klick", "Öppna en länk, eller en sökväg i Utforskaren"),
         ("Högerklick", "Förklara det markerade med AI"),
     ]),
+    ("Inställningar", [
+        ("Ctrl + ,", "Öppna Inställningar"),
+        ("Ctrl + F", "Sök bland alla inställningar"),
+    ]),
     ("AI", [
         ("Ctrl + 1 / 2 / 3", "Skriva, Kod, Bild"),
         ("Enter", "Skicka"),

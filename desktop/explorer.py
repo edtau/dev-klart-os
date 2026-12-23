@@ -147,6 +147,8 @@ class Explorer(Gtk.ApplicationWindow):
             elif page.kind == "apps" and k == Gdk.KEY_f:
                 page.search.grab_focus()
                 page.search.select_region(0, -1)
+            elif isinstance(page, Settings) and k == Gdk.KEY_f:
+                page.find()
             elif not isinstance(page, Folder): return False
             elif k == Gdk.KEY_l:
                 if not page.address.get_visible():

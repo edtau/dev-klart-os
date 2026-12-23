@@ -177,3 +177,5 @@ popover.health-offer .setting { padding: 6px 0; }
 .keys .section { margin-top: 18px; }
 label.keycap { font-family: Inter, sans-serif; font-feature-settings: "tnum"; padding: 2px 8px;
   border: 1px solid @line; background: @paper; color: @ink; border-radius: 0; }
+/* Inställningar: a value changed from the standard. */
+.setting label.changed { color: @mark; font-size: 9px; }
