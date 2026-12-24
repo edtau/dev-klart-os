@@ -614,5 +614,19 @@
  "Det finns ingen panel. Allt nås med tangentbordet, och de här fem räcker för att börja. Super är tangenten med Windows-symbolen.": "There is no panel. Everything is reached from the keyboard, and these five are enough to begin. Super is the key with the Windows logo.",
  "Hämta AI-modell nu": "Download an AI model now",
  "Börja": "Begin",
- "Enter skickar · Shift + Enter ny rad · Esc stoppar": "Enter sends · Shift + Enter new line · Esc stops"
+ "Enter skickar · Shift + Enter ny rad · Esc stoppar": "Enter sends · Shift + Enter new line · Esc stops",
+ "KLART skrivbordet": "KLART desktop",
+ "AI-fönstret": "The AI window",
+ "Installationen": "The installation",
+ "AI-modellen": "The AI model",
+ "Ollama": "Ollama",
+ "NPU: {npus}": "NPU: {npus}",
+ "Fördröjer starten: {units}": "Holds up the start: {units}",
+ "KLART:s installation": "KLART's installer",
+ "Debians installationsprogram": "Debian's installer",
+ "Installerad med {how}, för {days} dagar sedan": "Installed with {how}, {days} days ago",
+ "Installerad med {how} i dag": "Installed with {how} today",
+ "AI på grafikkortet: {state}": "AI on the graphics card: {state}",
+ "tillåtet": "allowed",
+ "senaste Mät: {result}": "last Measure: {result}"
 }

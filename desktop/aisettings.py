@@ -126,6 +126,7 @@ def measure(page, client, advice, usable):
     def done(result):
         page.ai_measure.set_sensitive(True)
         page.ai_speed.set_text(accel.summary(result))
+        accel.save_summary(accel.summary(result))
         choice = accel.choose(result)
         page.win.app.change(ai_gpu=choice)
         if getattr(page, "ai_gpu_switch", None):

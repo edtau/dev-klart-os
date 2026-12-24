@@ -17,9 +17,15 @@ import shutil
 import subprocess
 import time
 
+import accel
 import ai
 import lang
 from lang import T
+
+# KLART's own programs run as python3; the report says which part it is, never a file it has open.
+PARTS = {"ui.py": "KLART skrivbordet", "aiwindow.py": "AI-fönstret", "notesapp.py": "Anteckningar",
+         "terminal.py": "Terminal", "installerapp.py": "Installationen", "klart-index": "Filindex"}
+RUNNERS = {"llama-server": "AI-modellen", "ollama": "Ollama"}  # The model leaves memory after five minutes.
 
 # The safe actions KLART does itself, by the name on their button in Datorns hälsa.
 ACTIONS = {"empty_trash": "Töm papperskorgen …", "clear_thumbnails": "Rensa", "glass_off": "Stäng av glaset",
@@ -103,14 +109,61 @@ def _boot(text):
     return round(int(match[1] or 0) * 60 + float(match[2]), 1)
 
 
+def _seconds(text):
+    """1min 2.5s, 2.225s, 889ms as seconds."""
+    total = 0.0
+    for number, unit in re.findall(r"([\d.]+)(min|ms|s|h)", text):
+        total += float(number) * {"h": 3600, "min": 60, "s": 1, "ms": 0.001}[unit]
+    return total
+
+
+def _chain(text, count=3):
+    """What really holds up the start: the units on systemd's critical chain that took longest
+    themselves (+time), unlike blame, which also lists what ran beside them."""
+    found = []
+    for line in text.splitlines():
+        line = line.strip().lstrip("└├│─ ")
+        if " @" not in line or "+" not in line:
+            continue
+        unit, rest = line.split(" @", 1)
+        took = _seconds(rest.split("+", 1)[1])
+        if took >= 0.1:
+            found.append((_plain(unit.strip()), round(took, 1)))
+    return sorted(found, key=lambda item: -item[1])[:count]
+
+
+def _who(comm, args):
+    """A process as the report names it: AI-modellen (llama-server), KLART skrivbordet (python3)."""
+    if comm in RUNNERS:
+        return f"{T(RUNNERS[comm])} ({comm})"
+    if comm.startswith("python"):
+        for word in args.split()[1:4]:
+            name = os.path.basename(word)
+            if name in PARTS:
+                return f"{T(PARTS[name])} ({comm})"
+    return comm
+
+
+def _installed(logs, now=None):
+    """How the computer got KLART, and how many days ago: ("KLART", 0), ("Debian", 3) or None."""
+    for kind, path in (("KLART", logs / "klart-install.log"), ("Debian", logs / "installer")):
+        try:
+            days = int(((now or time.time()) - path.stat().st_mtime) // 86400)
+            return kind, max(days, 0)
+        except OSError:
+            continue
+    return None
+
+
 def collect(proc=Path("/proc"), sysfs=Path("/sys"), home=None, run=subprocess.run, prefs=None,
-            env=os.environ, live=None):
+            env=os.environ, live=None, logs=Path("/var/log")):
     home = Path(home or Path.home())
     hw = ai.read_hardware(proc, sysfs, home)
     mem = _meminfo(proc)
     facts = {
         "cpu": hw.cpu or "?", "cores": hw.cores, "avx2": hw.avx2, "ram_gb": hw.ram_gb,
-        "gpus": sorted({maker for maker, _, _ in hw.gpus}),
+        "gpus": [accel.card_text(card) for card in accel.cards(sysfs)] or sorted({maker for maker, _, _ in hw.gpus}),
+        "npus": [accel.npu_text(npu) for npu in accel.npus(sysfs)],
         "available_gb": round(mem.get("MemAvailable", 0) / GB, 1),
         "swap_gb": round(mem.get("SwapTotal", 0) / GB, 1),
         "swap_used_gb": round((mem.get("SwapTotal", 0) - mem.get("SwapFree", 0)) / GB, 1),
@@ -136,12 +189,17 @@ def collect(proc=Path("/proc"), sysfs=Path("/sys"), home=None, run=subprocess.ru
     facts["boot_s"] = _boot(_run(run, ["systemd-analyze", "time"]))
     blame = _run(run, ["systemd-analyze", "blame", "--no-pager"]).splitlines()
     facts["slowest"] = [_plain(" ".join(line.split())) for line in blame[:5] if line.strip()]
+    facts["delay"] = _chain(_run(run, ["systemd-analyze", "critical-chain", "--no-pager"]))
+    facts["installed"] = None if facts["live"] else _installed(Path(logs))
     failed = _run(run, ["systemctl", "--failed", "--no-legend", "--plain"]).splitlines()
     failed += _run(run, ["systemctl", "--user", "--failed", "--no-legend", "--plain"]).splitlines()
     facts["failed"] = sorted({_plain(line.split()[0]) for line in failed if line.strip()})
-    top = _run(run, ["ps", "-eo", "comm=,rss=", "--sort=-rss"]).splitlines()[:6]
-    facts["top_memory"] = [f"{p.split()[0]} {int(p.split()[-1]) // 1024} MiB" for p in top
-                           if len(p.split()) >= 2 and p.split()[-1].isdigit()]
+    top = []
+    for line in _run(run, ["ps", "-eo", "rss=,comm=,args=", "--sort=-rss"]).splitlines()[:6]:
+        parts = line.split(None, 2)
+        if len(parts) >= 2 and parts[0].isdigit():
+            top.append(f"{_who(parts[1], parts[2] if len(parts) > 2 else '')} {int(parts[0]) // 1024} MiB")
+    facts["top_memory"] = top
     temps = []
     for zone in sysfs.glob("class/thermal/thermal_zone*/temp"):
         try:
@@ -164,7 +222,8 @@ def collect(proc=Path("/proc"), sysfs=Path("/sys"), home=None, run=subprocess.ru
     facts["models_gb"] = round(_size(ai.models_folder(home, env)) / GB, 1)
     prefs = prefs or {}
     facts.update({"glass": bool(prefs.get("glass", True)), "index_files": bool(prefs.get("index_files", True)),
-                  "ai_text": prefs.get("ai_text", ""), "ai_code": prefs.get("ai_code", "")})
+                  "ai_text": prefs.get("ai_text", ""), "ai_code": prefs.get("ai_code", ""),
+                  "ai_gpu": prefs.get("ai_gpu", "auto"), "ai_measure": accel.last_summary(env, home)})
     advice = ai.recommend(hw)
     facts["ai_fits"] = (advice.text, advice.code)
     try:
@@ -226,7 +285,7 @@ def report(f, found):
              f"KLART OS {f.get('klart', '?')} · {f.get('os', 'Linux')} · Linux {f.get('kernel', '?')}",
              T("Processor: {cpu}, {cores} kärnor, AVX2 {avx2}", cpu=f.get("cpu", "?"), cores=f.get("cores", "?"),
                avx2=T("ja") if f.get("avx2") else T("nej")),
-             T("Grafik: {gpus}", gpus=", ".join(f.get("gpus") or ["?"])),
+             T("Grafik: {gpus}", gpus="; ".join(f.get("gpus") or ["?"])),
              T("Arbetsminne: {ram} GB, ledigt {avail} GB, växlingsutrymme {swap} GB ({used} GB använt)",
                ram=_n(f.get("ram_gb")), avail=_n(f.get("available_gb")), swap=_n(f.get("swap_gb")),
                used=_n(f.get("swap_used_gb"))),
@@ -234,14 +293,25 @@ def report(f, found):
              T("Skrivbord: {desktop}, frostat glas {glass}, filindex {index}", desktop=f.get("desktop"),
                glass=T("på") if f.get("glass") else T("av"), index=T("på") if f.get("index_files") else T("av")),
              T("Uppstart: {s} s", s=_n(f.get("boot_s")))]
+    if f.get("npus"):
+        lines.insert(5, T("NPU: {npus}", npus="; ".join(f["npus"])))
     if f.get("slowest"):
         lines += ["  " + line for line in f["slowest"]]
+    if f.get("delay"):
+        lines.append(T("Fördröjer starten: {units}", units=", ".join(f"{unit} {_n(took)} s" for unit, took in f["delay"])))
+    if f.get("installed"):
+        kind, days = f["installed"]
+        how = T("KLART:s installation") if kind == "KLART" else T("Debians installationsprogram")
+        lines.append(T("Installerad med {how}, för {days} dagar sedan", how=how, days=days) if days else
+                     T("Installerad med {how} i dag", how=how))
     if f.get("temp_c") is not None:
         lines.append(T("Temperatur: {c} °C", c=int(f["temp_c"])))
     if f.get("battery_pct") is not None:
         lines.append(T("Batteri: {p} % av ursprunglig kapacitet", p=f["battery_pct"]))
     lines.append(T("AI-modeller: {gb} GB, som passar: {writing} och {code}", gb=_n(f.get("models_gb")),
                    writing=f.get("ai_fits", ("?", "?"))[0], code=f.get("ai_fits", ("?", "?"))[1]))
+    lines.append(T("AI på grafikkortet: {state}", state=T("av") if f.get("ai_gpu") == "off" else T("tillåtet")) +
+                 (" · " + T("senaste Mät: {result}", result=f["ai_measure"]) if f.get("ai_measure") else ""))
     if f.get("top_memory"):
         lines.append(T("Mest minne: {list}", list=", ".join(f["top_memory"][:5])))
     lines += ["", T("Förslag:") if found else T("Inget att anmärka.")]

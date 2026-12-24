@@ -2,6 +2,7 @@
 how fast each answers. Ollama in KLART runs on the processor or, through Vulkan, on the graphics
 card; it cannot use an NPU. GTK-free, so it is tested without a screen."""
 from dataclasses import dataclass
+import os
 from pathlib import Path
 
 from lang import T
@@ -150,3 +151,25 @@ def summary(result):
                                          else T("kunde inte användas")))
     parts.append(T("grafik väljs") if choose(result) == "auto" else T("processorn väljs"))
     return " · ".join(parts)
+
+
+def summary_path(env=os.environ, home=None):
+    return Path(env.get("XDG_CACHE_HOME") or Path(home or Path.home()) / ".cache") / "klart" / "ai-matning.txt"
+
+
+def save_summary(text, env=os.environ, home=None):
+    """The last Mät, for Datorns hälsa's report: which one was faster on this computer."""
+    path = summary_path(env, home)
+    try:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text + "\n", encoding="utf-8")
+    except OSError:
+        pass
+
+
+def last_summary(env=os.environ, home=None):
+    try:
+        return summary_path(env, home).read_text(encoding="utf-8").strip() or None
+    except OSError:
+        return None
+

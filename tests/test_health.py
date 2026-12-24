@@ -31,7 +31,16 @@ OUTPUTS = {
     "systemd-analyze blame --no-pager": "25.0s dev-disk-by\\x2duuid-bf717b17\\x2dd81d\\x2d4421\\x2d8c87\\x2de7c4f6518842.swap\n"
                                         "9.1s NetworkManager-wait-online.service\n3.2s apt-daily.service\n",
     "systemctl --failed --no-legend": "cups.service loaded failed failed CUPS Scheduler\n",
-    "ps -eo comm=,rss=": "firefox 812000\nollama 1500000\n",
+    "systemd-analyze critical-chain --no-pager": (
+        "graphical.target @4.508s\n└─multi-user.target @4.508s\n  └─NetworkManager.service @3.9s +441ms\n"
+        "    └─dbus.service @3.8s +60ms\n      └─basic.target @3.7s\n        └─sysinit.target @3.6s\n"
+        "          └─apparmor.service @1.3s +2.225s\n            └─local-fs.target @1.2s\n"
+        "              └─dev-disk-by\\x2duuid-bf717b17\\x2dd81d\\x2d4421\\x2d8c87\\x2de7c4f6518842.swap @1.1s +1min 2.1s\n"),
+    "ps -eo rss=,comm=,args=": "3654000 llama-server /usr/lib/ollama/llama-server --model /home/eddie/.ollama/blob\n"
+                               "812000 firefox /usr/lib/firefox-esr/firefox-esr\n"
+                               "104000 python3 python3 -B /usr/share/klart/ui.py desktop\n"
+                               "79000 python3 python3 /usr/share/klart/aiwindow.py /home/eddie/Rapport-till-Anna.pdf\n"
+                               "1500000 ollama /usr/bin/ollama serve\n",
 }
 
 
@@ -90,7 +99,52 @@ class Collect(unittest.TestCase):
         self.assertEqual(f["temp_c"], 91)
         self.assertEqual(f["battery_pct"], 50)
         self.assertAlmostEqual(f["available_gb"], 0.3, places=1)
-        self.assertIn("ollama 1464 MiB", f["top_memory"])
+        self.assertEqual(f["top_memory"], ["AI-modellen (llama-server) 3568 MiB", "firefox 792 MiB",
+                                           "KLART skrivbordet (python3) 101 MiB", "AI-fönstret (python3) 77 MiB",
+                                           "Ollama (ollama) 1464 MiB"])
+        # Only what holds up the start, longest first, without disk names.
+        self.assertEqual(f["delay"][0][1], 62.1)  # The swap on a missing disk, as in the report this came from.
+        self.assertEqual(f["delay"][1:], [("apparmor.service", 2.2), ("NetworkManager.service", 0.4)])
+        self.assertNotIn("bf717b17", str(f["delay"]))
+
+    def test_how_and_when_the_computer_got_klart(self):
+        with tempfile.TemporaryDirectory() as logs:
+            logs = Path(logs)
+            self.assertIsNone(health._installed(logs))
+            (logs / "installer").mkdir()
+            os.utime(logs / "installer", (0, 3 * 86400))
+            self.assertEqual(health._installed(logs, now=5 * 86400 + 10), ("Debian", 2))
+            (logs / "klart-install.log").write_text("")
+            self.assertEqual(health._installed(logs)[0], "KLART")
+        f = self.machine.facts()
+        f["installed"] = ("KLART", 0)
+        text = health.report(f, [])
+        self.assertIn("Installerad med KLART:s installation i dag", text)
+        self.assertIn("Fördröjer starten: ", text)
+        self.assertIn("apparmor.service 2,2 s", text)
+        self.assertIn("AI på grafikkortet: tillåtet", text)
+        self.assertNotIn("Rapport-till-Anna", text)  # A file the AI window has open is never named.
+
+    def test_the_graphics_card_and_the_last_measure_in_the_report(self):
+        import accel
+        machine = self.machine
+        card = machine.sys / "devices/pci/0"
+        card.mkdir(parents=True)
+        (card / "vendor").write_text("0x10de\n")
+        (card / "device").write_text("0x1c03\n")
+        drivers = machine.sys / "drivers/nouveau"
+        drivers.mkdir(parents=True)
+        os.symlink(drivers, card / "driver")
+        (machine.sys / "class/drm/card0").mkdir(parents=True)
+        os.symlink(card, machine.sys / "class/drm/card0/device")
+        accel.save_summary("processor 6,0 token/s · grafik 4,1 token/s · processorn väljs",
+                           {"XDG_CACHE_HOME": str(machine.home / ".cache")})
+        f = health.collect(machine.proc, machine.sys, machine.home, fake_run(OUTPUTS),
+                           {"glass": True, "ai_gpu": "off"}, {"XDG_CACHE_HOME": str(machine.home / ".cache")}, live=False)
+        self.assertTrue(f["gpus"][0].startswith("NVIDIA") and "Vulkan" in f["gpus"][0], f["gpus"])
+        text = health.report(f, [])
+        self.assertIn("AI på grafikkortet: av · senaste Mät: processor 6,0 token/s · grafik 4,1 token/s · processorn väljs",
+                      text)
 
     def test_disk_names_never_reach_the_facts(self):
         f = self.machine.facts()

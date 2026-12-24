@@ -89,6 +89,7 @@ def main(argv, out=print):
                 return 1
             result = accel.measure(client, name, any(c.vulkan for c in accel.cards()))
             out(f"{name}  {accel.summary(result)}")
+            accel.save_summary(accel.summary(result))
             return 0
     except ai.Unavailable as err:
         print(f"klart-ai: {err}", file=sys.stderr)
