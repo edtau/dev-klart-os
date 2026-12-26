@@ -134,13 +134,26 @@ class Steps(unittest.TestCase):
         self.assertEqual(files["/etc/default/locale"], "LANG=en_US.UTF-8\nLANGUAGE=en\n")
         self.assertIn("en_US.UTF-8 UTF-8", files["/etc/locale.gen"])
         self.assertEqual(files["/etc/machine-id"], "")
-        self.assertIn("GRUB_TIMEOUT=2", files["/etc/default/grub"])
+        self.assertIn("GRUB_TIMEOUT=1\nGRUB_TIMEOUT_STYLE=hidden\n", files["/etc/default/grub"])
+        # grub.d is read after /etc/default/grub: the image's visible-menu file must not win.
+        self.assertTrue(files["/etc/default/grub.d/klart.cfg"].endswith("GRUB_TIMEOUT=1\nGRUB_TIMEOUT_STYLE=hidden\n"))
         self.assertIn("contrib", files["/etc/apt/sources.list.d/debian.sources"])
         self.assertIn(["ln", "-sf", "/usr/share/zoneinfo/Europe/Oslo", installer.TARGET + "/etc/localtime"], flat)
         self.assertIn(("fstab",), flat)
         fstab = installer.fstab("root-uuid", "efi-uuid")
         self.assertIn("UUID=root-uuid  /          ext4", fstab)
         self.assertIn("/swapfile  none  swap", fstab)
+
+    def test_apparmor_cache_is_made_for_the_new_system_without_stopping_the_installation(self):
+        flat = self.flat(installer.steps(self.plan(), True))
+        cache = ["chroot", installer.TARGET, "sh", "-c", installer.APPARMOR_CACHE]
+        self.assertIn(cache, flat)
+        # After locale-gen with /sys mounted, before the account and the boot files.
+        self.assertGreater(flat.index(cache), flat.index(["mount", "--rbind", "/sys", installer.TARGET + "/sys"]))
+        self.assertLess(flat.index(cache), flat.index(("account",)))
+        self.assertIn("--skip-kernel-load", installer.APPARMOR_CACHE)
+        self.assertIn("--write-cache", installer.APPARMOR_CACHE)
+        self.assertTrue(installer.APPARMOR_CACHE.endswith("|| true; fi"))
 
     def test_live_packages_are_removed_only_if_present(self):
         remove = installer.removable_packages("live-boot\nlive-config\nlive-tools\n$(evil)\n", {"live-boot", "live-config"})

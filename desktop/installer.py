@@ -227,8 +227,17 @@ def keyboard_file(layout):
     return f'XKBMODEL="pc105"\nXKBLAYOUT="{layout}"\nXKBVARIANT=""\nXKBOPTIONS=""\nBACKSPACE="guess"\n'
 
 
+# KLART takes the whole disk, so the menu would only ever list KLART: it stays hidden and the
+# computer starts after one second. Esc (or Shift) during that second shows it. The image's own
+# grub.d/klart.cfg, which keeps the menu visible for Debian's installer and a second system, is
+# replaced with this, since grub.d is read after /etc/default/grub.
+MENU = "GRUB_TIMEOUT=1\nGRUB_TIMEOUT_STYLE=hidden\n"
+MENU_FILE = ("# KLART OS, written by the installer: only KLART is on this disk. Esc or Shift during\n"
+             "# the first second shows the menu.\n" + MENU)
+
+
 def grub_defaults(options=""):
-    return ('GRUB_DEFAULT=0\nGRUB_TIMEOUT=2\nGRUB_DISTRIBUTOR="KLART OS"\n'
+    return ('GRUB_DEFAULT=0\n' + MENU + 'GRUB_DISTRIBUTOR="KLART OS"\n'
             f'GRUB_CMDLINE_LINUX_DEFAULT="quiet"\nGRUB_CMDLINE_LINUX="{options}"\n')
 
 
@@ -311,6 +320,7 @@ def steps(plan, uefi, medium="/run/live/medium", target=TARGET, remove=(), boot_
             ("write", "/etc/default/keyboard", keyboard_file(plan.keyboard), 0o644),
             ("write", "/etc/timezone", plan.timezone + "\n", 0o644),
             ("write", "/etc/default/grub", grub_defaults(boot_options), 0o644),
+            ("write", "/etc/default/grub.d/klart.cfg", MENU_FILE, 0o644),
             ("write", "/etc/apt/sources.list.d/debian.sources", SOURCES, 0o644),
             ("write", "/etc/machine-id", "", 0o444),
             ["ln", "-sf", f"/usr/share/zoneinfo/{plan.timezone}", t + "/etc/localtime"],
@@ -324,6 +334,7 @@ def steps(plan, uefi, medium="/run/live/medium", target=TARGET, remove=(), boot_
             ["mount", "--rbind", "/sys", t + "/sys"],
             ["mount", "-t", "tmpfs", "tmpfs", t + "/run"],
             chroot + ["locale-gen"],
+            chroot + ["sh", "-c", APPARMOR_CACHE],
         ]),
         ("Tar bort livesystemets delar", 6, purge),
         ("Skapar ditt konto", 2, [
@@ -379,6 +390,16 @@ BOOT_PARTS = (
     # dpkg with every file at once: they depend on each other. apt refused local files here.
     "DEBIAN_FRONTEND=noninteractive dpkg -i --skip-same-version $debs"
 )
+
+
+# AppArmor turns its 109 profiles into kernel rules on the first start and keeps them in a cache
+# (--write-cache): 2.2 s of that start on an AMD FX 8350, 3.5 s in the test computer. The live
+# system runs the same kernel as the new one, so the cache is made here, for the new system only:
+# nothing is loaded into the running kernel. The first start is then as quick as the rest. It
+# never stops the installation; without a cache AppArmor makes one on the first start, as before.
+APPARMOR_CACHE = ("if command -v apparmor_parser >/dev/null && [ -d /sys/kernel/security/apparmor ]; then "
+                  "apparmor_parser --skip-kernel-load --skip-read-cache --write-cache --quiet /etc/apparmor.d "
+                  ">/dev/null 2>&1 || true; fi")
 
 
 def removable_packages(text, installed):

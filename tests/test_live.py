@@ -210,3 +210,58 @@ class Start(TestCase):
         source = (ROOT / "desktop/ui.py").read_text()
         top = [line for line in source.splitlines() if line.startswith(("import ", "from "))]
         self.assertFalse(any("explorer" in line or "folder" in line for line in top), top)
+
+
+class Slim(TestCase):
+    """The image leaves out what nobody reads: other languages, documentation, apt's indices."""
+    HOOK = LIVE / "hooks/normal/9200-klart-smal.hook.chroot"
+
+    def tree(self, root):
+        files = ["usr/share/doc/a/copyright", "usr/share/doc/a/changelog.Debian.gz", "usr/share/doc/a/README",
+                 "usr/share/doc/a/examples/x.py", "usr/share/doc/b/LICENSE.txt", "usr/share/doc/b/COPYING",
+                 "usr/share/doc/b/NOTICE", "usr/share/locale/locale.alias",
+                 "usr/share/locale/sv/LC_MESSAGES/gtk30.mo", "usr/share/locale/en_GB/LC_MESSAGES/gtk30.mo",
+                 "usr/share/locale/en@quot/LC_MESSAGES/x.mo", "usr/share/locale/de/LC_MESSAGES/gtk30.mo",
+                 "usr/share/locale/pt_BR/LC_MESSAGES/x.mo", "usr/share/locale/sr@latin/LC_MESSAGES/x.mo",
+                 "usr/share/locale/ast/LC_MESSAGES/x.mo", "usr/share/man/man1/ls.1.gz", "usr/share/man/de/man1/ls.1.gz",
+                 "usr/share/man/sv/man1/ls.1.gz", "usr/share/help/C/a/index.page", "usr/share/help/de/a/index.page",
+                 "usr/share/help/sv/a/index.page", "usr/share/codium/locales/en-US.pak",
+                 "usr/share/codium/locales/sv.pak", "usr/share/codium/locales/de.pak",
+                 "usr/share/qt5/translations/qtbase_sv.qm", "usr/share/qt5/translations/qtbase_de.qm",
+                 "usr/share/qt5/translations/qt_en.qm"]
+        for name in files:
+            (root / name).parent.mkdir(parents=True, exist_ok=True)
+            (root / name).write_text("x")
+
+    def test_hook_keeps_licenses_swedish_and_english(self):
+        import subprocess
+        self.assertTrue(self.HOOK.stat().st_mode & 0o111)
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self.tree(root)
+            script = self.HOOK.read_text().replace("/usr/share", f"{root}/usr/share")
+            subprocess.run(["sh", "-c", script], check=True)
+            left = {str(p.relative_to(root)) for p in root.rglob("*") if p.is_file()}
+        self.assertEqual(left, {
+            "usr/share/doc/a/copyright", "usr/share/doc/b/LICENSE.txt", "usr/share/doc/b/COPYING",
+            "usr/share/doc/b/NOTICE", "usr/share/locale/locale.alias", "usr/share/locale/sv/LC_MESSAGES/gtk30.mo",
+            "usr/share/locale/en_GB/LC_MESSAGES/gtk30.mo", "usr/share/locale/en@quot/LC_MESSAGES/x.mo",
+            "usr/share/man/man1/ls.1.gz", "usr/share/man/sv/man1/ls.1.gz", "usr/share/help/C/a/index.page",
+            "usr/share/help/sv/a/index.page", "usr/share/codium/locales/en-US.pak", "usr/share/codium/locales/sv.pak",
+            "usr/share/qt5/translations/qtbase_sv.qm", "usr/share/qt5/translations/qt_en.qm"})
+
+    def test_installer_languages_are_the_ones_kept(self):
+        import importlib, sys
+        sys.path.insert(0, str(ROOT / "desktop"))
+        installer = importlib.import_module("installer")
+        self.assertEqual({code.split("_")[0] for code, _ in installer.LANGUAGES}, {"sv", "en"})
+
+    def test_apt_indices_stay_out_and_check_iso_proves_it(self):
+        excludes = (LIVE / "rootfs/excludes").read_text().split()
+        self.assertEqual(excludes, ["var/lib/apt/lists/*_*", "var/cache/apt/*.bin"])
+        # The store, klart-program and unattended-upgrades run apt-get update before they install.
+        self.assertIn('sudo apt-get update && "$@"', (ROOT / "desktop/catalog.py").read_text())
+        check = (ROOT / "scripts/check-iso").read_text()
+        self.assertIn("apt's indices are in the image", check)
+        self.assertIn("usr/share/doc/base-files/copyright", check)
+        self.assertIn("usr/share/locale/sv/LC_MESSAGES/gtk30.mo", check)

@@ -9,7 +9,7 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-24.04
-    timeout-minutes: 80
+    timeout-minutes: 100
     steps:
       - uses: actions/checkout@v4
         with:
@@ -41,3 +41,20 @@ jobs:
           xorriso -osirrox on -indev "$iso" -extract /live/filesystem.squashfs "$tmp/root.sfs" 2>/dev/null
           echo "PREFS $(unsquashfs -l "$tmp/root.sfs" etc/apt/preferences.d | tr '\n' ' ')"
           unsquashfs -cat "$tmp/root.sfs" etc/apt/preferences.d/klart.pref 2>/dev/null | head -3 || true
+          echo "SQUASHFS $(stat -c %s "$tmp/root.sfs") bytes"
+          unsquashfs -l "$tmp/root.sfs" > "$tmp/list"
+          echo "SLIM doc $(grep -c '^squashfs-root/usr/share/doc/[^/]*/' "$tmp/list") files; languages $(grep -oE '^squashfs-root/usr/share/locale/[^/]+/' "$tmp/list" | sort -u | wc -l); apt lists $(grep -c '^squashfs-root/var/lib/apt/lists/[^/]*_' "$tmp/list")"
+      # The branch's own ISO through KLART's installer: what the first start of an installed
+      # computer costs (BOOT BLAME), before anything goes to main.
+      - name: QEMU and KVM for the installation trial
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends qemu-system-x86 ovmf acl python3-pil cpio xorriso qemu-utils
+          if test -c /dev/kvm; then
+            sudo udevadm settle || true
+            sudo setfacl -m "u:$(id -un):rw" /dev/kvm
+            test -r /dev/kvm -a -w /dev/kvm || sudo chmod 666 /dev/kvm
+            test -w /dev/kvm && echo "KVM available"
+          fi
+      - name: Install with KLART's own installer and start the installed desktop
+        run: python3 scripts/install-smoke --klart

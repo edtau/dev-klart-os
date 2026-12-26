@@ -628,5 +628,13 @@
  "Installerad med {how} i dag": "Installed with {how} today",
  "AI på grafikkortet: {state}": "AI on the graphics card: {state}",
  "tillåtet": "allowed",
- "senaste Mät: {result}": "last Measure: {result}"
+ "senaste Mät: {result}": "last Measure: {result}",
+ "Hämtar paketlistor …": "Fetching package lists …",
+ "Packar upp …": "Unpacking …",
+ "Klart att starta": "Ready to start",
+ "Okänt program": "Unknown program",
+ "Att ta bort programmet skulle ta bort mer än programmet självt.": "Removing the program would remove more than the program itself.",
+ "Hämtningen lämnade HTTPS": "The download left HTTPS",
+ "Kunde inte hämta paketlistorna. Är datorn ansluten till internet?": "Could not fetch the package lists. Is the computer connected to the internet?",
+ "Hämtar … {done} av {size} MB": "Downloading … {done} of {size} MB"
 }

@@ -222,6 +222,41 @@ class Helper(unittest.TestCase):
         self.assertEqual(lines[-1], "klart")
         self.assertEqual(catalog.progress_line(lines[-1]), ("done",))
 
+    def test_install_without_network_says_so(self):
+        """The image has no package lists, so apt knows nothing until the update works."""
+        def offline_run(args, **kw):
+            self.calls.append(args)
+            return type("Done", (), {"returncode": 100, "stdout": ""})()
+        import io, contextlib
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            code = self.H["main"](["install", "thunderbird"], catalog, offline_run, lambda args: (100, "E: Unable to locate package"))
+        self.assertEqual(code, 1)
+        self.assertEqual(catalog.progress_line(out.getvalue().splitlines()[-1]), ("failed", self.H["OFFLINE"]))
+        # With the network, apt's own last line is what the row shows.
+        self.plan = ""
+        with contextlib.redirect_stdout(io.StringIO()) as out:
+            self.H["main"](["install", "thunderbird"], catalog, self.fake_run, lambda args: (100, "E: No space left"))
+        self.assertEqual(catalog.progress_line(out.getvalue().splitlines()[-1]), ("failed", "E: No space left"))
+
+    def test_helper_lines_follow_the_desktop_language(self):
+        import lang
+        self.assertIn(self.H["OFFLINE"], catalog.HELPER_TEXTS)
+        lang.use("en")
+        try:
+            self.assertEqual(catalog.helper_text("Hämtar … 12 av 80 MB"), "Downloading … 12 of 80 MB")
+            self.assertEqual(catalog.helper_text(self.H["OFFLINE"]),
+                             "Could not fetch the package lists. Is the computer connected to the internet?")
+            self.assertEqual(catalog.helper_text("Installing gimp"), "Installing gimp")
+        finally:
+            lang.use("sv")
+        self.assertEqual(catalog.helper_text("Packar upp …"), "Packar upp …")
+        helper = (ROOT / "packaging/klart-program").read_text()
+        import re
+        for text in re.findall(r'say\((?:"fel"|\d+), "([^"{]+)"\)', helper):
+            if not text.startswith("Användning"):
+                self.assertIn(text, catalog.HELPER_TEXTS)
+
     def test_remove_stops_when_apt_would_take_more(self):
         code, lines = self.main("remove", "gimp", plan="Remv gimp [2.10]\nRemv libgimp2.0 [2.10]\n")
         self.assertEqual(code, 1)

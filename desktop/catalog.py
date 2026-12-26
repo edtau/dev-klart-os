@@ -276,6 +276,22 @@ def progress_line(line):
         return None
 
 
+# The helper's own words, which the store shows under the row. apt's lines pass through as they are.
+HELPER_TEXTS = ("Hämtar paketlistor …", "Packar upp …", "Klart att starta", "Klart", "Okänt program",
+                "Att ta bort programmet skulle ta bort mer än programmet självt.", "Hämtningen lämnade HTTPS",
+                "Kunde inte hämta paketlistorna. Är datorn ansluten till internet?")
+
+
+def helper_text(text):
+    """A line from klart-program in the desktop's language."""
+    from lang import T
+    import re
+    got = re.fullmatch(r"Hämtar … (\d+) av (\d+) MB", text)
+    if got:
+        return T("Hämtar … {done} av {size} MB", done=got.group(1), size=got.group(2))
+    return T(text) if text in HELPER_TEXTS else text
+
+
 def install_command(offer):
     """What the terminal runs to install an offer. apt may never remove anything, and it still
     asks before it installs, so the person sees exactly what comes with the program. A program

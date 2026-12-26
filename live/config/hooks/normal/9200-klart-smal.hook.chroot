@@ -1,0 +1,50 @@
+#!/bin/sh
+# KLART OS: leave out what nobody on a KLART computer reads. Measured on iso-242, compressed in the
+# ISO: translations for the 175 languages KLART does not offer 48 MiB, documentation 35 MiB,
+# VSCodium's other languages 8 MiB, Qt's 3 MiB, translated manuals 2 MiB. On the disk after
+# installation it is about 340 MiB. Swedish and English stay, and so does every license:
+# copyright, LICENSE, COPYING and NOTICE files, which check-iso and the license list read.
+# Debian policy keeps programs from needing /usr/share/doc to run. Updated packages bring their
+# own files back; that is fine, this is only about the image.
+set -e
+
+keep_language() {
+    case "$1" in
+        sv|sv[_@.]*|en|en[_@.]*|C) return 0 ;;
+    esac
+    return 1
+}
+
+language_like() {
+    case "$1" in
+        [a-z][a-z]|[a-z][a-z][a-z]|[a-z][a-z][_@-]*|[a-z][a-z][a-z][_@-]*) return 0 ;;
+    esac
+    return 1
+}
+
+# Documentation, except licenses.
+find /usr/share/doc -type f ! -name copyright ! -iname 'licen[cs]e*' ! -iname 'copying*' ! -iname 'notice*' -delete
+find /usr/share/doc -mindepth 2 -type d -empty -delete
+
+# Translations (gettext), GNOME help and translated manuals for other languages.
+for base in /usr/share/locale /usr/share/help /usr/share/man; do
+    [ -d "$base" ] || continue
+    for dir in "$base"/*/; do
+        name=$(basename "$dir")
+        case "$base/$name" in /usr/share/man/man*) continue ;; esac
+        if language_like "$name" && ! keep_language "$name"; then
+            rm -rf "$dir"
+        fi
+    done
+done
+
+# VSCodium's interface languages: Electron falls back to American English.
+if [ -d /usr/share/codium/locales ]; then
+    find /usr/share/codium/locales -name '*.pak' ! -name en-US.pak ! -name en-GB.pak ! -name sv.pak -delete
+fi
+
+# Qt's own translations, used by Pencil2D and qt5ct.
+for dir in /usr/share/qt5/translations /usr/share/qt6/translations; do
+    [ -d "$dir" ] || continue
+    find "$dir" -name '*.qm' ! -name '*_sv.qm' ! -name '*_sv_*.qm' ! -name '*_en.qm' ! -name '*_en_*.qm' -delete
+done

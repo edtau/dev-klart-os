@@ -54,6 +54,10 @@ class Config(unittest.TestCase):
             self.assertEqual(ini["font"], "Inter")
         self.assertTrue(parsed(wayfire.config(glass=False))["decoration"]["active_color"].endswith("ff"))
 
+    def test_xwayland_starts_when_an_x11_program_needs_it(self):
+        # Wayfire 0.9's core.xml: true, false or lazy ("Start when client connects").
+        self.assertEqual(parsed(wayfire.config())["core"]["xwayland"], "lazy")
+
     def test_write_only_when_changed(self):
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp, "klart/wayfire.ini")

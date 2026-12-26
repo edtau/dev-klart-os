@@ -231,7 +231,7 @@ class Programs(Gtk.Box):
             if step and self.alive:
                 if step[0] == "progress":
                     row.work.set_fraction(step[1] / 100)
-                    row.note.set_text(step[2])
+                    row.note.set_text(catalog.helper_text(step[2]))
                 elif step[0] == "failed":
                     state["failed"] = step[1]
             stream.read_line_async(GLib.PRIORITY_DEFAULT, None, read)
@@ -248,7 +248,7 @@ class Programs(Gtk.Box):
                 self.fill()
                 return
             row.work.hide()
-            row.note.set_text(state["failed"] or T("Det gick inte. Inget ändrades."))
+            row.note.set_text(catalog.helper_text(state["failed"]) if state["failed"] else T("Det gick inte. Inget ändrades."))
             if row.action is not None:
                 row.action.set_sensitive(True)
 
