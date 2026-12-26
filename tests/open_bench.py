@@ -17,6 +17,16 @@ gi.require_version("Libxfce4windowing", "0.0")
 from gi.repository import GLib, Gtk, Libxfce4windowing as Xfw  # noqa: E402
 
 RUNS = 7
+FRONT = """import gi
+gi.require_version("Gtk", "3.0")
+from gi.repository import GLib, Gtk
+GLib.set_prgname("klart-bench-front")
+window = Gtk.Window(title="Framför")
+window.set_default_size(900, 600)
+window.add(Gtk.Label(label="Ett program som är framme"))
+window.show_all()
+Gtk.main()
+"""
 LABEL = os.environ.get("OPEN_LABEL", "")
 COMMANDS = (("Utforskaren", ["klart", "files"]), ("Inställningar", ["klart", "settings"]),
             ("AI", ["klart", "ai"]), ("Anteckningar", ["klart", "notes"]), ("Terminal", ["klart", "terminal"]))
@@ -92,7 +102,7 @@ def main():
     # A window in front, as when a shortcut is pressed while working: Alt + Tab takes its picture.
     opened = []
     handler = screen.connect("window-opened", lambda _s, window: opened.append(window))
-    front = subprocess.Popen(["foot", "--app-id", "klart-bench-front", "sleep", "3600"])
+    front = subprocess.Popen([sys.executable, "-c", FRONT])
     pump(10, lambda: bool(opened))
     screen.disconnect(handler)
     pump(1)
