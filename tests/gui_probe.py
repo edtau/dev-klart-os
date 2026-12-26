@@ -339,21 +339,27 @@ def check():
     for name in settings.links:
         settings.select(name)
     settings.select("System")
-    assert settings.measurement.get_text() == ""
-    settings.measure()
-    assert "MiB" in settings.measurement.get_text()
-    print("METRIC", settings.measurement.get_text())
-    # Datorns hälsa: a check gives suggestions or the all-clear, a report, and the two ways onward.
+    # The desktop's memory is read when System opens: no Mät to press.
+    shown = [w.get_text() for w in walk(settings.content) if isinstance(w, Gtk.Label)]
+    assert any("MiB" in text for text in shown), shown
+    print("METRIC", settings.measure())
+    # Datorns hälsa: a check gives suggestions or the all-clear and a report; the two ways onward
+    # (Fråga AI, the prompt for Claude) only when there is something to do (KLART LUGNT).
     settings.health_button.clicked()
     wait(lambda: settings.health_button.get_sensitive() and settings.health.get_children(), "health check")
     found = [w for w in walk(settings.health) if isinstance(w, Gtk.Button)]
     titles = [b.get_label() for b in found]
-    assert "Fråga AI" in titles and "Kopiera prompt för Claude" in titles, titles
-    copy = next(b for b in found if b.get_label() == "Kopiera prompt för Claude")
-    copy.clicked()
-    assert copy.get_label() == "Kopierat"
-    pasted = Gtk.Clipboard.get(Gdk.SELECTION_CLIPBOARD).wait_for_text() or ""
-    assert "edtau/dev-klart-os" in pasted and "<hälsorapport>" in pasted, pasted[:200]
+    clear = any(isinstance(w, Gtk.Label) and w.get_text() == "Allt ser bra ut. Inget behöver göras."
+                for w in walk(settings.health))
+    if clear:
+        assert "Fråga AI" not in titles and "Kopiera prompt för Claude" not in titles, titles
+    else:
+        assert "Fråga AI" in titles and "Kopiera prompt för Claude" in titles, titles
+        copy = next(b for b in found if b.get_label() == "Kopiera prompt för Claude")
+        copy.clicked()
+        assert copy.get_label() == "Kopierat"
+        pasted = Gtk.Clipboard.get(Gdk.SELECTION_CLIPBOARD).wait_for_text() or ""
+        assert "edtau/dev-klart-os" in pasted and "<hälsorapport>" in pasted, pasted[:200]
     report = [w for w in walk(settings.health) if isinstance(w, Gtk.Expander)]
     assert report, "the report can be read before it is copied"
     print("PASS computer health: check, report, prompt for Claude")
@@ -606,6 +612,10 @@ def check():
         settings.content.get_children()[-1].get_text() == "Ingen inställning heter så."
     settings.searched("")
     assert settings.current == "System"
+    # Sök's Färgtema line: Inställningar opens at the heading, in Skrivbord.
+    assert settings.open_named("färgtema") and settings.current == "Skrivbord"
+    assert not settings.open_named("finns inte") and settings.current == "Skrivbord"
+    settings.select("System")
     # Changed from the standard: a quiet dot and Återställ on the same line.
     assert app.change(flat=True)
     settings.select("Skrivbord")
