@@ -542,11 +542,13 @@ def check():
     assert desk.order.used(desk.windows())[0] is previous
     desk.held = lambda: True
     desk.switch(1)
+    # As with a real Esc: the row is on the screen with the keyboard before Esc reaches it. Hidden
+    # in the same moment it was shown, the compositor could still be giving it the keyboard.
+    wait(lambda: desk.panel.get_mapped(), "row shown before Escape")
+    for _ in range(20):
+        ui.Gtk.main_iteration_do(False)
     desk.finish(False)  # Escape keeps the window in use.
     wait(lambda: not desk.panel.get_visible(), "row hidden after Escape")
-    # The window in use gets the keyboard back a moment after the row lets go of it.
-    print("AFTER_ESCAPE", active() and active().get_name(), previous.get_name(),
-          [w.get_name() for w in desk.windows()], flush=True)
     wait(lambda: active() is previous, "Escape keeps the window in use")
     desk.held = real_held
     desk.switch(1)  # A tap: Alt is already up when the row gets the keyboard.
