@@ -135,7 +135,6 @@ jobs:
           echo "DISPLAY=$DISPLAY" > /tmp/x.log
           pgrep -x Xwayland > /dev/null && echo "BEFORE running" >> /tmp/x.log || echo "BEFORE not running" >> /tmp/x.log
           timeout 20 xdpyinfo 2>&1 | grep -m1 -E "^(name of display|xdpyinfo)" >> /tmp/x.log
-          pgrep -x Xwayland > /dev/null && echo "AFTER running" >> /tmp/x.log || echo "AFTER not running" >> /tmp/x.log
           SH
           chown klart /tmp/wf.ini /tmp/check.sh
           card=$(ls /dev/dri/card* 2>/dev/null | head -1); echo "card $card"
@@ -151,5 +150,7 @@ jobs:
           sed 's/^/XWAYLAND /' /tmp/x.log
           grep -q "BEFORE not running" /tmp/x.log
           grep -q "name of display" /tmp/x.log
-          grep -q "AFTER running" /tmp/x.log
+          # wlroots starts Xwayland for the program, and stops it again a while after the last
+          # X11 program has closed ("Restarting Xwayland (lazy)").
+          grep -q "Starting Xwayland on" /tmp/wf.log
           echo "PASS Xwayland starts when the first X11 program connects"
