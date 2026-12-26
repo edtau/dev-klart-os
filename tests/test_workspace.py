@@ -89,13 +89,37 @@ class Workspace(unittest.TestCase):
     def test_launcher_routes_only_listed_desktop_actions(self):
         launch = runpy.run_path(str(ROOT / "live/config/includes.chroot/usr/local/bin/klart"))["main"]
         call = Mock(return_value=0)
-        with patch.dict(launch.__globals__, hand_over=call):
+        with patch.dict(launch.__globals__, hand_over=call, ask_desktop=lambda *args: False):
             for action in ("settings", "apps", "files", "desktop"):
                 self.assertEqual(launch(action), 0)
                 call.assert_called_with(["/usr/bin/python3", "-B", "/usr/share/klart/ui.py", action])
             for gone in ("focus", "layout", "files; echo"):
                 self.assertEqual(launch(gone), 2)
             self.assertEqual(call.call_count, 4)
+
+    def test_a_running_desktop_opens_the_page_without_a_second_gtk(self):
+        """klart files and the other pages go to the desktop over D-Bus; only with none running
+        does a new ui.py start. The folder is made absolute: the desktop has its own folder."""
+        K = runpy.run_path(str(ROOT / "live/config/includes.chroot/usr/local/bin/klart"))
+        launch, asked, call = K["main"], [], Mock(return_value=0)
+        with patch.dict(launch.__globals__, hand_over=call, ask_desktop=lambda *args: asked.append(args) or True):
+            for action in ("files", "settings", "apps", "trash", "keys"):
+                self.assertEqual(launch(action), 0)
+            launch("files", "Dokument")
+            launch("desktop")
+        self.assertEqual(asked[:5], [("files",), ("settings",), ("apps",), ("trash",), ("keys",)])
+        self.assertEqual(asked[5], ("files", str(Path.cwd() / "Dokument")))
+        call.assert_called_once_with(["/usr/bin/python3", "-B", "/usr/share/klart/ui.py", "desktop"])
+        run = Mock(return_value=Mock(returncode=0))
+        with patch.dict("os.environ", {"XDG_ACTIVATION_TOKEN": "t1"}):
+            self.assertTrue(K["ask_desktop"]("files", "/tmp", run=run))
+        command = run.call_args[0][0]
+        self.assertEqual(command[command.index("Activate"):], ["Activate", "sava{sv}", "open", "1", "as", "2", "files", "/tmp",
+                                                               "1", "activation-token", "s", "t1"])
+        self.assertFalse(K["ask_desktop"]("files", run=Mock(side_effect=OSError)))
+        self.assertFalse(K["ask_desktop"]("files", run=Mock(return_value=Mock(returncode=1))))
+        ui = (ROOT / "desktop/ui.py").read_text()
+        self.assertIn('Gio.SimpleAction.new("open", GLib.VariantType.new("as"))', ui)
 
     def test_one_argument_reaches_the_action_and_the_rest_opens_search(self):
         command = runpy.run_path(str(ROOT / "live/config/includes.chroot/usr/local/bin/klart"))["command"]

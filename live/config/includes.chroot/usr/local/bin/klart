@@ -318,6 +318,19 @@ def set_look(key, value, prefs=None, run=subprocess.run):
     return 0
 
 
+def ask_desktop(*args, run=subprocess.run):
+    """Open a page of Utforskaren in the running desktop over D-Bus (desktop/ui.py, action open).
+    Takes a fraction of the time of a second Python with GTK. False when no desktop answers."""
+    token = os.environ.get("XDG_ACTIVATION_TOKEN", "")
+    platform = ["1", "activation-token", "s", token] if token else ["0"]
+    try:
+        return run(["busctl", "--user", "--timeout=2", "call", "se.klart.Workspace", "/se/klart/Workspace",
+                    "org.gtk.Actions", "Activate", "sava{sv}", "open", "1", "as", str(len(args)), *args, *platform],
+                   stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=3).returncode == 0
+    except (OSError, subprocess.TimeoutExpired):
+        return False
+
+
 def hand_over(command):
     """Become the window's program: no launcher process waits in memory beside it."""
     sys.stdout.flush()
@@ -329,6 +342,10 @@ def main(action, *rest):
         action = "keys"  # Utforskaren's tab Kortkommandon.
     if action in ("desktop", "files", "settings", "apps", "trash", "keys", "welcome"):
         extra = list(rest[:1]) if action in ("files", "settings") else []
+        if action == "files" and extra:
+            extra = [os.path.abspath(os.path.expanduser(extra[0]))]  # The desktop has its own folder.
+        if action not in ("desktop", "welcome") and ask_desktop(action, *extra):
+            return 0
         return hand_over(["/usr/bin/python3", "-B", "/usr/share/klart/ui.py", action, *extra])
     if action in LOOKS and len(rest) == 1:
         sys.path.insert(0, "/usr/share/klart")

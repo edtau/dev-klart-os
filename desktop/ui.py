@@ -49,6 +49,11 @@ class Session(Gtk.Application):
             item = Gio.SimpleAction.new(name, GLib.VariantType.new("s"))
             item.connect("activate", lambda _a, value, k=key: self.change(**{k: value.get_string()}))
             self.add_action(item)
+        # klart files, settings, apps, trash and keys: the launcher asks the running desktop
+        # directly, instead of starting a second Python with GTK only to pass the command on.
+        item = Gio.SimpleAction.new("open", GLib.VariantType.new("as"))
+        item.connect("activate", lambda _a, value: self.open_view(value.unpack()))
+        self.add_action(item)
         for name, action in (("switch", lambda v: self.desktop.switch(1 if v.get_int32() > 0 else -1)),
                              ("window", lambda v: self.desktop.number(v.get_int32()))):
             item = Gio.SimpleAction.new(name, GLib.VariantType.new("i"))
@@ -340,6 +345,11 @@ class Session(Gtk.Application):
             import welcome
             welcome.show(self, xdg.config())
             return 0
+        return self.open_view(args or ["files"])
+
+    def open_view(self, args):
+        """Utforskaren, or one of its pages: files [FOLDER], settings [NAME], apps, trash, keys."""
+        mode = args[0] if args else "files"
         if self.desktop:
             self.desktop.capture()  # The window in front, before a KLART window covers it.
         if mode == "files":

@@ -4,7 +4,7 @@ name: Window open times
 on:
   workflow_dispatch:
   push:  # Any branch: a branch's own change is measured before it goes to main.
-    paths: ['tests/open*', '.github/workflows/open.yml']
+    paths: ['tests/open*', '.github/workflows/open.yml', 'desktop/**', 'live/config/includes.chroot/usr/local/bin/klart']
 permissions:
   contents: read
 jobs:

@@ -34,6 +34,24 @@ def version():
     return T("{major}.{minor} · Alfa {n}", major=match[1], minor=match[2], n=match[3]) if match else raw
 
 
+_PICTURES = {}
+
+
+def gallery_picture(path):
+    """The small picture of a built-in background. Made once per session: decoding the full-size
+    pictures took most of the time Inställningar needed to open, every time it opened."""
+    try:
+        key = (str(path), path.stat().st_mtime_ns)
+    except OSError:
+        return None
+    if key not in _PICTURES:
+        try:
+            _PICTURES[key] = GdkPixbuf.Pixbuf.new_from_file_at_scale(str(path), 96, 54, True)
+        except GLib.Error:
+            _PICTURES[key] = None
+    return _PICTURES[key]
+
+
 class Settings(Gtk.Box):
     def __init__(self, win):
         super().__init__(orientation=Gtk.Orientation.VERTICAL)
@@ -229,11 +247,9 @@ class Settings(Gtk.Box):
                 pick.get_accessible().set_name(T("Bakgrund") + " " + T(title))
                 pick.set_tooltip_text(T(title))
                 inner = box(True, 4)
-                try:
-                    inner.add(Gtk.Image.new_from_pixbuf(
-                        GdkPixbuf.Pixbuf.new_from_file_at_scale(str(path), 96, 54, True)))
-                except GLib.Error:
-                    pass
+                small = gallery_picture(path)
+                if small is not None:
+                    inner.add(Gtk.Image.new_from_pixbuf(small))
                 inner.add(label(T(title) + ("  ✓" if path.resolve() == current else ""), "small", raw=True))
                 pick.add(inner)
                 if path.resolve() == current:

@@ -94,7 +94,7 @@ class Notes(unittest.TestCase):
 
     def test_utforskaren_opens_a_given_folder(self):
         call = Mock(return_value=0)
-        with patch.dict(K["main"].__globals__, hand_over=call):
+        with patch.dict(K["main"].__globals__, hand_over=call, ask_desktop=lambda *args: False):
             K["main"]("files", "/tmp")
             call.assert_called_once_with(["/usr/bin/python3", "-B", "/usr/share/klart/ui.py", "files", "/tmp"])
             K["main"]("trash")
