@@ -26,7 +26,19 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: bash scripts/fetch-iso "${{ steps.latest.outputs.run }}" "${{ steps.latest.outputs.number }}" dist
+      - name: update-initramfs in the image
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y --no-install-recommends xorriso squashfs-tools > /dev/null
+          xorriso -osirrox on -indev dist/klart-os-trixie-amd64.iso -extract /live/filesystem.squashfs fs.squashfs > /dev/null 2>&1
+          unsquashfs -lls fs.squashfs > list.txt
+          grep -E "sbin/update-initramfs|sbin/mkinitramfs|var/lib/initramfs-tools|boot/" list.txt | sed 's/^/UIR /'
+          unsquashfs -cat fs.squashfs usr/sbin/update-initramfs | head -12 | sed 's/^/UIRHEAD /'
+          unsquashfs -cat fs.squashfs var/lib/dpkg/diversions | paste - - - | grep -i initramfs | sed 's/^/DIVERT /' || true
+          unsquashfs -cat fs.squashfs etc/initramfs-tools/update-initramfs.conf | grep -v "^#" | grep . | sed 's/^/UIRCONF /'
+          unsquashfs -cat fs.squashfs usr/sbin/update-initramfs | grep -n -A14 "^create()" | sed 's/^/CREATE /'
+          unsquashfs -cat fs.squashfs usr/sbin/update-initramfs | grep -n -A12 "^compare_sha1\|^altered_check" | sed 's/^/SHA /'
       - name: Measure
+        if: false
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y --no-install-recommends xorriso squashfs-tools
@@ -73,6 +85,7 @@ jobs:
           grep "squashfs-root/var/cache/apparmor" list.txt | head -3 | sed 's/^/APPARMOR_CACHE /' || true
           unsquashfs -cat fs.squashfs usr/lib/systemd/system/apparmor.service | grep -i "exec\|before\|after" | sed 's/^/UNIT /'
       - name: What each saving would give, compressed
+        if: false
         run: |
           unsquashfs -s fs.squashfs | grep -iE "compression|block size|^Filesystem size" | sed 's/^/SUPER /'
           comp=$(unsquashfs -s fs.squashfs | sed -n 's/^Compression //p' | head -1)
@@ -130,6 +143,7 @@ jobs:
           done
           rm -rf part part.sqfs
       - name: The ISO outside the squashfs
+        if: false
         run: |
           mkdir iso
           xorriso -osirrox on -indev dist/klart-os-trixie-amd64.iso -extract / iso > /dev/null 2>&1
@@ -141,6 +155,7 @@ jobs:
           du -sm --apparent-size iso/pool iso/pool-udeb | sed 's/^/APPARENT /'
           chmod -R u+w iso && rm -rf iso
       - name: AppArmor cache and Wayfire's Xwayland setting
+        if: false
         run: |
           grep -E "apparmor\.systemd|rc\.apparmor|wayfire/metadata/core|timers\.target\.wants|fstrim" list.txt | awk '{print "FOUND " $NF}' | head -20
           for f in usr/lib/apparmor/rc.apparmor.functions usr/lib/apparmor/apparmor.systemd; do
@@ -159,6 +174,7 @@ jobs:
                       print("DEP", f["Package"], key + ":", f.get(key, "-"))
           PY
       - name: The start files
+        if: false
         run: |
           grep -E "^-.* squashfs-root/boot/" list.txt | awk '{print "BOOT " $3 " " $NF}'
           sudo apt-get install -y --no-install-recommends initramfs-tools-core zstd > /dev/null
