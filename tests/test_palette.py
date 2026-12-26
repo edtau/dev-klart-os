@@ -299,6 +299,14 @@ class Themes(unittest.TestCase):
         settings = (ROOT / "desktop/settingspage.py").read_text()
         self.assertIn('("Efter hur du mår", palette.MOODS)', settings)
         self.assertIn("def theme_button(self, key):", settings)
+        # Sök finds them by feeling ("stress", "sömn") and opens Inställningar at Färgtema.
+        klart = (ROOT / "live/config/includes.chroot/usr/local/bin/klart").read_text()
+        self.assertIn('("klart", "settings", "färgtema")', klart)
+        line = klart[klart.index('"Färgtema" + SEP'):].split("\n")[0]
+        for word in ("stress", "oro", "trött", "nedstämd", "fokus", "sömn"):
+            self.assertIn(word, line)
+        self.assertIn("efter hur du mår: stress, oro, trött, nedstämd, fokus, sömn", en)
+        self.assertIn("def scroll_to(self, child, tries):", settings)
 
     def test_other_gtk3_programs_follow_a_theme(self):
         """A GTK theme per colour theme, never a user gtk.css: that would sit above KLART's own CSS

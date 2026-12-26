@@ -21,6 +21,8 @@ SETTINGS = {
     "Ljust läge" + SEP + "utseende": ("klart", "appearance", "light"),
     "Ljust och mörkt efter klockan" + SEP + "utseende": ("klart", "appearance", "auto"),
     "Läsläge" + SEP + "varmare färger, på eller av": ("klart", "warm", "toggle"),
+    # The themes for a feeling (docs/FARGTEMAN.md): found by what you feel, not only by name.
+    "Färgtema" + SEP + "efter hur du mår: stress, oro, trött, nedstämd, fokus, sömn": ("klart", "settings", "färgtema"),
 }
 LOOKS = {"appearance": ("auto", "light", "dark"), "warm": ("auto", "on", "off", "toggle")}
 # KLART's own entries, in the order an empty search shows them.

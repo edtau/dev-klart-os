@@ -126,7 +126,7 @@ class Settings(Gtk.Box):
     def section(self, name):
         self.subsection = name
         heading = add(self.content, label(name, "section"))
-        heading.inner = True
+        heading.inner = name  # The Swedish heading, for open_named in any language.
 
     def app_row(self, name, command, *args):
         action = button("Öppna", lambda: launch(self.win, command, *args))
@@ -218,12 +218,31 @@ class Settings(Gtk.Box):
         return found
 
     def open_named(self, name):
-        """A section by name, also typed without å, ä and ö: "klart settings natverk"."""
-        plain = name.casefold().translate(str.maketrans("åäö", "aao"))
+        """A section by name, also typed without å, ä and ö: "klart settings natverk". Or a heading
+        inside one, scrolled to the top: "klart settings fargtema" (Sök: stress, sömn …)."""
+        def plain(text):
+            return text.casefold().translate(str.maketrans("åäö", "aao"))
         for title in self.links:
-            if title.casefold().translate(str.maketrans("åäö", "aao")) == plain:
+            if plain(title) == plain(name):
                 self.select(title)
                 return True
+        for title in SECTIONS:
+            self.select(title)
+            for child in self.content.get_children():
+                if plain(getattr(child, "inner", None) or "\0") == plain(name):
+                    GLib.idle_add(self.scroll_to, child, 20)
+                    return True
+        self.select(self.chosen)
+        return False
+
+    def scroll_to(self, child, tries):
+        """Once the page has its size: child at the top, with a little air above it."""
+        place = child.translate_coordinates(self.content, 0, 0)
+        if (place is None or child.get_allocated_height() <= 1) and tries:
+            GLib.timeout_add(25, self.scroll_to, child, tries - 1)
+            return False
+        if place is not None:
+            self.sw.get_vadjustment().set_value(max(0, place[1] - 12))
         return False
 
     def select(self, title):
