@@ -3,8 +3,7 @@ name: Window open times
 # Anteckningar, Terminal and Sök, cold and warm, in headless Labwc (tests/open.sh).
 on:
   workflow_dispatch:
-  push:
-    branches: [main]
+  push:  # Any branch: a branch's own change is measured before it goes to main.
     paths: ['tests/open*', '.github/workflows/open.yml']
 permissions:
   contents: read
