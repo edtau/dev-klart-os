@@ -85,7 +85,7 @@ def check():
     tiles = [row[0] for row in home.tiles]
     assert "Projekt" in tiles and home.system.get_visible() and home.system_title.get_visible(), tiles
     assert "Projekt" not in [row[0] for row in home.store]
-    assert all(row[2] is not None and row[2].get_width() == icons.TILE_W for row in home.tiles)
+    assert all(row[2] is not None and row[2].get_width() == design.SYMBOL for row in home.tiles)
     # The side panel stays the same in Home (mockup): Hem and the system folders beside the cards.
     assert home.links[HOME / "Dokument"].get_visible() and home.links[HOME].get_visible()
     # Datorns hälsa: the round button lights only on Hem, opens the suggestions, and Dölj keeps it dark.
