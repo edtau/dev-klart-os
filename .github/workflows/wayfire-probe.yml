@@ -99,3 +99,55 @@ jobs:
           for i in range(0, len(data), 4000):
               print("SHOT_probe", data[i:i + 4000])
           EOF
+  xwayland:
+    # xwayland = lazy (desktop/wayfire.py): no Xwayland until an X11 program connects, and the
+    # program still finds DISPLAY and works.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    container:
+      image: debian:trixie
+      options: --privileged
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Wayfire, Xwayland and an X11 program
+        run: |
+          apt-get update -qq
+          DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+            wayfire xwayland x11-utils procps libgl1-mesa-dri libegl-mesa0 libgles2 dbus-daemon python3 kmod > /dev/null
+          modprobe vkms 2>/dev/null || nsenter -t 1 -m -- modprobe vkms 2>/dev/null || true
+          chmod 666 /dev/dri/* 2>/dev/null || true
+          useradd -m klart
+          mkdir -p /tmp/seat && chown klart /tmp/seat && chmod 700 /tmp/seat
+          python3 - <<'PY'
+          import configparser, sys
+          sys.path.insert(0, "desktop")
+          import wayfire
+          ini = configparser.ConfigParser(interpolation=None, delimiters=("=",))
+          ini.read_string(wayfire.config().split("\n", 1)[1])
+          print("KLART xwayland =", ini["core"]["xwayland"])
+          open("/tmp/wf.ini", "w").write("[core]\nplugins = autostart\nxwayland = " + ini["core"]["xwayland"]
+                                         + "\n[autostart]\nautostart_wf_shell = false\ncheck = sh /tmp/check.sh\n")
+          PY
+          cat > /tmp/check.sh <<'SH'
+          sleep 3
+          echo "DISPLAY=$DISPLAY" > /tmp/x.log
+          pgrep -x Xwayland > /dev/null && echo "BEFORE running" >> /tmp/x.log || echo "BEFORE not running" >> /tmp/x.log
+          timeout 20 xdpyinfo 2>&1 | grep -m1 -E "^(name of display|xdpyinfo)" >> /tmp/x.log
+          pgrep -x Xwayland > /dev/null && echo "AFTER running" >> /tmp/x.log || echo "AFTER not running" >> /tmp/x.log
+          SH
+          chown klart /tmp/wf.ini /tmp/check.sh
+          cat > /tmp/run.sh <<'SH'
+          export XDG_RUNTIME_DIR=/tmp/seat WLR_BACKENDS=headless WLR_LIBINPUT_NO_DEVICES=1
+          export WLR_RENDERER=gles2 WLR_HEADLESS_OUTPUTS=1 WLR_RENDERER_ALLOW_SOFTWARE=1 LIBGL_ALWAYS_SOFTWARE=1
+          timeout 40 wayfire -c /tmp/wf.ini > /tmp/wf.log 2>&1
+          SH
+          chown klart /tmp/run.sh
+          su klart -c 'dbus-run-session -- sh /tmp/run.sh' || true
+          grep -iE "xwayland|error" /tmp/wf.log | head -20
+          sed 's/^/XWAYLAND /' /tmp/x.log
+          grep -q "BEFORE not running" /tmp/x.log
+          grep -q "name of display" /tmp/x.log
+          grep -q "AFTER running" /tmp/x.log
+          echo "PASS Xwayland starts when the first X11 program connects"
