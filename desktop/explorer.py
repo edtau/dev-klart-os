@@ -141,7 +141,7 @@ class Explorer(Gtk.ApplicationWindow):
                 if page.kind == kind:
                     self.tabs.set_current_page(self.tabs.page_num(page))
                     if kind == "apps":
-                        page.search.grab_focus()
+                        page.find()
                     return page
         if kind == "files":
             page, title = Folder(self, path), T("Hem")
@@ -170,7 +170,7 @@ class Explorer(Gtk.ApplicationWindow):
         elif isinstance(page, TrashPage):
             page.tree.grab_focus()
         elif kind == "apps":
-            page.search.grab_focus()
+            page.find()
         return page
 
     def caption(self, page, title):
@@ -225,8 +225,7 @@ class Explorer(Gtk.ApplicationWindow):
             elif k == Gdk.KEY_comma: self.settings()
             elif k == Gdk.KEY_Tab: self.tabs.set_current_page((self.tabs.get_current_page()+1) % self.tabs.get_n_pages())
             elif page.kind == "apps" and k == Gdk.KEY_f:
-                page.search.grab_focus()
-                page.search.select_region(0, -1)
+                page.find()
             elif isinstance(page, Settings) and k == Gdk.KEY_f:
                 page.find()
             elif not isinstance(page, Folder): return False

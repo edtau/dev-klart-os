@@ -473,6 +473,11 @@ def check():
     wait(lambda: apps.empty.get_mapped(), "missing no-match message")
     apps.search.emit("stop-search")
     wait(lambda: not apps.empty.get_mapped() and apps.search.get_text() == "", "reset programs")
+    # Esc puts the search back behind its symbol in the header (KLART LUFT 2.0); Ctrl + F opens it.
+    assert not apps.search.get_visible() and apps.finder.symbol.get_visible()
+    apps.find()
+    assert apps.search.get_visible() and not apps.finder.symbol.get_visible()
+    assert apps.finder.get_parent() is win.header_parts[2], "the search is in the header"
     apps.search.set_text("term")
     apps.search.emit("activate")
     assert terminal.launch.call_count == 1 and terminal.launch.call_args[0][0] == []

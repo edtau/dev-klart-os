@@ -275,6 +275,34 @@ def button(title, action, *, glyph=None, side=False, raw=False, icon=None):
     return b
 
 
+class HeaderSearch(Gtk.Box):
+    """KLART LUFT 2.0: a search in Utforskaren's combined header that waits behind its symbol.
+    A click, Ctrl + F (the page's find) or the page opening with it in focus shows the field;
+    Esc clears it and it goes back to its symbol, as it does when it loses focus empty."""
+
+    def __init__(self, placeholder, name, width=16):
+        super().__init__(orientation=Gtk.Orientation.HORIZONTAL, spacing=2)
+        self.symbol = add(self, button(placeholder + " · Ctrl + F", self.open, icon="search"))
+        self.entry = add(self, Gtk.SearchEntry(placeholder_text=T(placeholder), width_chars=width))
+        self.entry.set_no_show_all(True)
+        self.entry.get_accessible().set_name(T(name))
+        mark(self.entry, "quiet-search")
+        self.entry.connect("focus-out-event", lambda *_: self.close(keep=True) or False)
+
+    def open(self):
+        self.symbol.hide()
+        self.entry.show()
+        self.entry.grab_focus()
+        self.entry.select_region(0, -1)
+
+    def close(self, keep=False):
+        """Back to the symbol; with keep, only when nothing is typed in it."""
+        if keep and self.entry.get_text():
+            return
+        self.entry.hide()
+        self.symbol.show()
+
+
 def scroll(widget, horizontal=Gtk.PolicyType.NEVER):
     sw = Gtk.ScrolledWindow()
     sw.set_policy(horizontal, Gtk.PolicyType.AUTOMATIC)

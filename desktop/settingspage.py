@@ -5,7 +5,7 @@ import shutil
 import subprocess
 
 # widgets first: it selects GTK 3 before gi loads it.
-from widgets import T, HERE, HOME, P, add, box, button, label, launch, mark, message, scroll, side_panel, wallpaper
+from widgets import T, HERE, HOME, P, HeaderSearch, add, box, button, label, launch, mark, message, scroll, side_panel, wallpaper
 from gi.repository import Gtk, GLib, GdkPixbuf, Pango
 import aisettings
 import healthsettings
@@ -61,12 +61,13 @@ class Settings(Gtk.Box):
         self.win = win
         self.query, self.searching, self.subsection, self.chosen = "", False, "", "Skrivbord"
         # Ctrl + F: one field for every section. "glas" shows Frostat glas and Låt bakgrunden färga fönstren.
-        top = add(self, box(space=6, cls="bar"))
-        self.search = add(top, Gtk.SearchEntry(), True)
-        self.search.set_placeholder_text(T("Sök inställning"))
-        self.search.get_accessible().set_name(T("Sök inställning"))
+        # It sits in Utforskaren's combined header, behind its symbol until it is used (KLART LUFT 2.0).
+        self.finder = HeaderSearch("Sök inställning", "Sök inställning")
+        self.header = (None, None, self.finder)
+        self.search = self.finder.entry
         self.search.connect("search-changed", lambda entry: self.searched(entry.get_text()))
-        self.search.connect("stop-search", lambda entry: entry.set_text(""))
+        self.search.connect("stop-search", lambda entry: (entry.set_text(""), self.finder.close(),
+                                                          self.sw.grab_focus()))
         self.quick = add(self, box(space=6, cls="bar"))
         add(self.quick, button("Hem", win.home))
         self.sections = add(self.quick, Gtk.ComboBoxText(), True)
@@ -226,8 +227,7 @@ class Settings(Gtk.Box):
 
     # ------------------------------------------------------------------ Sök
     def find(self):
-        self.search.grab_focus()
-        self.search.select_region(0, -1)
+        self.finder.open()
 
     def searched(self, text):
         self.query = text.strip()

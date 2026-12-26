@@ -85,6 +85,16 @@ class Header(unittest.TestCase):
         self.assertIn('self.place.add_named(self.address, "entry")', folder)
         self.assertIn('"·  " + T("Utforskaren")', folder)
         self.assertNotIn('"side-title"', folder)  # The program's name is in the header.
+        # Inställningar, Program and Papperskorg have no toolbar of their own either.
+        for name in ("settingspage.py", "programspage.py", "trashpage.py"):
+            code = (ROOT / "desktop" / name).read_text()
+            self.assertNotIn('cls="bar"))\n        self.search', code, name)
+            self.assertIn("self.header = (", code, name)
+        self.assertIn('HeaderSearch("Sök inställning", "Sök inställning")', (ROOT / "desktop/settingspage.py").read_text())
+        self.assertIn('HeaderSearch("Sök program", "Sök program")', (ROOT / "desktop/programspage.py").read_text())
+        trash = (ROOT / "desktop/trashpage.py").read_text()
+        self.assertNotIn('add(self, box(space=6, cls="bar"))', trash)
+        self.assertIn("action.set_visible(usable)", trash)
         for model in ("widgets.py", "model.py"):
             self.assertIn(":minimize,maximize,close", (ROOT / "desktop" / model).read_text())
 

@@ -1,6 +1,6 @@
 """Papperskorg: a tab in Utforskaren. Restore, delete for good or empty, with nothing hidden."""
 # widgets first: it selects GTK 3 before gi loads it.
-from widgets import T, HOME, add, box, button, label, message, run_async, scroll
+from widgets import T, HOME, add, box, button, label, mark, message, run_async, scroll
 from gi.repository import Gtk, Gio, GLib, Pango
 import trash
 
@@ -21,12 +21,16 @@ class TrashPage(Gtk.Box):
         self.win, self.items, self.alive, self.monitor, self.timer = win, [], True, None, 0
         self.connect("destroy", self.dispose_page)
         self.connect("map", lambda *_: GLib.idle_add(self.focus))
-        bar = add(self, box(space=6, cls="bar"))
-        add(bar, button("Hem", win.home))
-        self.restore_button = add(bar, button("Återställ", self.restore))
-        self.delete_button = add(bar, button("Radera för alltid", self.delete))
-        add(bar, box(), True)
-        self.empty_button = add(bar, button("Töm papperskorgen", self.empty))
+        # In Utforskaren's combined header (KLART LUFT 2.0), no toolbar of its own: Hem to the left,
+        # the actions to the right as quiet words, each only while it can be used.
+        start, end = box(), box(space=2)
+        self.header = (start, None, end)
+        add(start, button("Hem", win.home, icon="home"))
+        self.restore_button = add(end, mark(button("Återställ", self.restore), "quiet-action"))
+        self.delete_button = add(end, mark(button("Radera för alltid", self.delete), "quiet-action"))
+        self.empty_button = add(end, mark(button("Töm papperskorgen", self.empty), "quiet-action"))
+        for action in (self.restore_button, self.delete_button, self.empty_button):
+            action.set_no_show_all(True)
         self.listing = Gtk.ListStore(str, str, str, int)
         tree = self.tree = Gtk.TreeView(model=self.listing, enable_search=True, search_column=0)
         for n, (title, expand) in enumerate((("Namn", True), ("Låg i", True), ("Borttagen", False))):
@@ -104,9 +108,10 @@ class TrashPage(Gtk.Box):
     def update(self):
         chosen = self.tree.get_selection().count_selected_rows()
         total = len(self.items)
-        self.restore_button.set_sensitive(chosen > 0)
-        self.delete_button.set_sensitive(chosen > 0)
-        self.empty_button.set_sensitive(total > 0)
+        for action, usable in ((self.restore_button, chosen > 0), (self.delete_button, chosen > 0),
+                               (self.empty_button, total > 0)):
+            action.set_sensitive(usable)
+            action.set_visible(usable)
         text = T("{n} objekt", n=total) if total else ""
         if chosen:
             text += "  ·  " + (T("{n} markerade", n=chosen) if chosen > 1 else T("1 markerat"))

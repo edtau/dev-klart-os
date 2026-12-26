@@ -665,5 +665,7 @@
  "{now} MiB · som mest {peak} MiB": "{now} MiB · at most {peak} MiB",
  "Öppna AI · Super + A": "Open AI · Super + A",
  "Viktigt": "Important",
- "Sök här · Ctrl + F": "Search · Ctrl + F"
+ "Sök här · Ctrl + F": "Search · Ctrl + F",
+ "Sök inställning · Ctrl + F": "Search settings · Ctrl + F",
+ "Sök program · Ctrl + F": "Search programs · Ctrl + F"
 }

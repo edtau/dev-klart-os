@@ -8,7 +8,7 @@ import os
 import shutil
 
 # widgets first: it selects GTK 3 before gi loads it.
-from widgets import T, add, box, button, label, launch_context, mark, message, scroll, side_panel
+from widgets import T, HeaderSearch, add, box, button, label, launch_context, mark, message, scroll, side_panel
 from gi.repository import Gtk, Gio, GLib, Pango
 import catalog
 import lang
@@ -34,12 +34,14 @@ class Programs(Gtk.Box):
         self.win, self.category, self.rows, self.infos = win, ALL, [], {}
         self.alive = True
         self.connect("destroy", lambda *_: setattr(self, "alive", False))
-        bar = add(self, box(space=6, cls="bar"))
-        self.search = add(bar, Gtk.SearchEntry(placeholder_text=T("Sök program")), True)
-        self.search.get_accessible().set_name(T("Sök program"))
-        self.picker = add(bar, Gtk.ComboBoxText())  # The categories in a narrow window.
+        # The search and, in a narrow window, the categories sit in Utforskaren's combined header
+        # (KLART LUFT 2.0): no row of their own. The search waits behind its symbol until it is used.
+        self.picker = Gtk.ComboBoxText()  # The categories in a narrow window.
         self.picker.get_accessible().set_name(T("Kategori"))
         self.picker.set_no_show_all(True)
+        self.finder = HeaderSearch("Sök program", "Sök program")
+        self.search = self.finder.entry
+        self.header = (self.picker, None, self.finder)
         body = add(self, box(), True)
         side = box(True, cls="side")
         self.sidebar = add(body, side_panel(side, win=win))
@@ -77,7 +79,8 @@ class Programs(Gtk.Box):
         self.list.connect("row-activated", lambda _l, row: self.act(row))
         add(body, scroll(self.list, Gtk.PolicyType.NEVER), True)
         self.search.connect("search-changed", lambda *_: self.refilter())
-        self.search.connect("stop-search", lambda *_: self.search.set_text(""))
+        self.search.connect("stop-search", lambda *_: (self.search.set_text(""), self.finder.close(),
+                                                       self.list.grab_focus()))
         self.search.connect("activate", self.first_match)
         self.search.connect("key-press-event", self.search_key)
         self.connect("size-allocate", self.layout_controls)
@@ -256,6 +259,10 @@ class Programs(Gtk.Box):
 
     def visible_rows(self):
         return [row for row in self.list.get_children() if self.visible(row)]
+
+    def find(self):
+        """Ctrl + F, and Program opening: the search shows, in focus."""
+        self.finder.open()
 
     def first_match(self, _entry):
         rows = self.visible_rows()
