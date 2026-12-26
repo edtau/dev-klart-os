@@ -179,7 +179,8 @@ def check():
     def check_header():
         # One combined header (KLART LUFT 2.0): the window's title bar, 44 px, with the folder's
         # navigation, place, search and Mer; no toolbar row of its own in the tab.
-        assert win.get_titlebar() is win.header and win.header.get_style_context().has_class("combined")
+        assert win.header.get_style_context().has_class("combined") and win.header.get_mapped()
+        assert win.get_titlebar().get_style_context().has_class("no-titlebar")
         assert win.header.get_allocated_height() <= design.HEADER + 1, win.header.get_allocated_height()
         assert not any(c.get_style_context().has_class("bar") for c in home.get_children())
         assert not home.search.get_visible() and home.search_button.get_visible(), "search waits behind its symbol"

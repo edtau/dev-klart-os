@@ -133,6 +133,9 @@ window.csd > decoration { border-radius: $radius;
 window.csd > decoration:backdrop {
   box-shadow: 0 0 0 $border alpha(black, 0.10), 0 2px 8px alpha(black, 0.10); }
 window.csd.background { border-radius: 0 0 $radius $radius; }
+/* Utforskaren: the combined header is part of the content, under an empty title bar. */
+.titlebar.no-titlebar { min-height: 0; padding: 0; background: transparent; }
+window.csd.combined-header.background { border-radius: $radius; }
 
 /* AI: the first page, before any question. */
 .guide-title { font-size: 18px; font-weight: 600; color: @ink; }

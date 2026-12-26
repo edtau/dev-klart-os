@@ -69,7 +69,11 @@ class Header(unittest.TestCase):
         explorer = (ROOT / "desktop/explorer.py").read_text()
         self.assertIn("self.header = Gtk.HeaderBar(show_close_button=True)", explorer)
         self.assertIn('mark(self.header, "combined")', explorer)
-        self.assertIn("self.set_titlebar(self.header)", explorer)
+        # In the content, under an empty title bar: GTK hides a title bar in full screen.
+        self.assertIn('empty = mark(box(), "no-titlebar")', explorer)
+        self.assertIn("self.set_titlebar(empty)", explorer)
+        self.assertIn("self.begin_move_drag(", explorer)
+        self.assertIn("show_window_menu(event)", explorer)
         self.assertIn("self.header.set_custom_title(self.header_parts[1])", explorer)
         self.assertIn("set_show_tabs(self.tabs.get_n_pages() > 1)", explorer)  # Tabs only with two.
         folder = (ROOT / "desktop/folder.py").read_text()
