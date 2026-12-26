@@ -83,8 +83,8 @@ class Explorer(Gtk.ApplicationWindow):
         start, title, end = getattr(page, "header", None) or (None, None, None)
         if title is None:
             title = box(space=6)
-            page.header_title = add(title, label(page.title, "title", raw=True))
-            add(title, label("·  " + T("Utforskaren"), "app-name", raw=True))
+            page.header_title = add(title, label(page.title, "title", limit=24, raw=True))
+            add(title, label("·  " + T("Utforskaren"), "app-name", limit=16, raw=True))
         page.header_name = str(id(page))
         parts = (start or box(), title, end or box())
         for stack, part in zip(self.header_parts, parts):

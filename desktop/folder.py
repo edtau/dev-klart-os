@@ -62,16 +62,16 @@ class Folder(Gtk.Box):
         self.place = Gtk.Stack(hhomogeneous=False, transition_type=Gtk.StackTransitionType.NONE)
         crumbs = Gtk.EventBox()
         crumbs.connect("button-press-event", lambda *_: self.edit_address())
-        row = box(space=2)
-        # The parts may be wider than a narrow window: then they scroll instead of holding it open.
+        # The parts and the name may be wider than a narrow window: then they scroll instead of
+        # holding the window open.
         holder = Gtk.ScrolledWindow(hscrollbar_policy=Gtk.PolicyType.EXTERNAL,
                                     vscrollbar_policy=Gtk.PolicyType.NEVER, propagate_natural_width=True)
         holder.set_min_content_width(60)
-        self.crumbs = box(space=2, cls="crumbs")
-        holder.add(self.crumbs)
-        add(row, holder, True)
+        row = box(space=2)
+        self.crumbs = add(row, box(space=2, cls="crumbs"))
         add(row, label("·  " + T("Utforskaren"), "app-name", raw=True))
-        crumbs.add(row)
+        holder.add(row)
+        crumbs.add(holder)
         self.place.add_named(crumbs, "crumbs")
         self.address = Gtk.Entry(width_chars=36)
         self.place.add_named(self.address, "entry")

@@ -77,7 +77,8 @@ def check():
                for col in home.tree.get_columns() for cell in col.get_cells())
     # The grid with KLART's own pictures is the first view; the list is one menu choice away.
     assert home.views.get_visible_child_name() == "grid" and home.view() is home.grid
-    assert all(row[6] is not None and row[6].get_width() == 48 for row in home.listing), "every item has a picture"
+    import design
+    assert all(row[6] is not None and row[6].get_width() == design.SYMBOL for row in home.listing), "every item has a picture"
     folder_picture = next(row[6] for row in home.listing if row[0] == "Projekt")
     file_picture = next(row[6] for row in home.listing if row[0] == "Läs mig.txt")
     # Home: Projekt is a tile above the user's own folders, and not listed twice.
@@ -175,7 +176,6 @@ def check():
     home.clear_search()
     print("PASS Snabbvisning: text, ← →, a picture that fits, Space closes; typing searches the folder")
     frame("explorer")
-    import design
     def check_header():
         # One combined header (KLART LUFT 2.0): the window's title bar, 44 px, with the folder's
         # navigation, place, search and Mer; no toolbar row of its own in the tab.
