@@ -186,6 +186,15 @@ class Workspace(unittest.TestCase):
         self.assertEqual(args[:3], ["busctl", "--user", "--timeout=2"])
         self.assertEqual(args[-4:], ["sava{sv}", "capture", "0", "0"])
         launcher["shelf"]("forget", run=Mock(side_effect=OSError))
+        # Sent without waiting: the request comes back to wait for later, or nothing when it fails.
+        started = Mock(return_value="request")
+        self.assertEqual(launcher["shelf"]("capture", start=started), "request")
+        self.assertEqual(started.call_args[0][0][-4:], ["sava{sv}", "capture", "0", "0"])
+        self.assertIsNone(launcher["shelf"]("capture", start=Mock(side_effect=OSError)))
+        run = Mock()
+        with patch.dict(launcher["detached"].__globals__["subprocess"].__dict__, {"run": run}):
+            launcher["detached"](["busctl", "x y"])
+        self.assertEqual(run.call_args[0][0], ["sh", "-c", '"$@" &', "sh", "busctl", "x y"])
         for gone in ("next", "previous", "rm -rf"):
             with self.assertRaises(ValueError):
                 launcher["shelf"](gone, run=run)

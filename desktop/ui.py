@@ -296,10 +296,12 @@ class Session(Gtk.Application):
         self.last = win
         return False
 
-    def window(self, kind, path=HOME):
+    def window(self, kind, path=HOME, before_show=None):
         from explorer import Explorer  # Loaded with the first window: the desktop alone stays small.
         win = Explorer(self)
         win.page(kind, path)
+        if before_show is not None:
+            before_show()
         win.show_all()
         win.present()
         self.remember(win)
@@ -350,20 +352,22 @@ class Session(Gtk.Application):
     def open_view(self, args):
         """Utforskaren, or one of its pages: files [FOLDER], settings [NAME], apps, trash, keys."""
         mode = args[0] if args else "files"
-        if self.desktop:
-            self.desktop.capture()  # The window in front, before a KLART window covers it.
+        # The picture of the window in front, before a KLART window covers it. grim takes it while
+        # the window is built, which took as long again when it came first.
+        picture = self.desktop.capture_soon() if self.desktop else (lambda: None)
         if mode == "files":
             # A folder from another program, such as Firefox's "show in folder".
             target = Path(args[1]).expanduser() if len(args) > 1 else HOME
             if target.is_file():
                 target = target.parent
-            self.window(mode, target if target.is_dir() else HOME)
+            self.window(mode, target if target.is_dir() else HOME, before_show=picture)
         elif mode in ("settings", "apps", "trash", "keys"):
             if self.last in self.get_windows():
                 page = self.last.page(mode)
+                picture()
                 self.last.present()
             else:
-                page = self.window(mode).page(mode)
+                page = self.window(mode, before_show=picture).page(mode)
             if mode == "settings" and len(args) > 1 and hasattr(page, "open_named"):
                 page.open_named(args[1])
         else:

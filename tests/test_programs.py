@@ -65,7 +65,7 @@ class Programs(unittest.TestCase):
 class Notes(unittest.TestCase):
     def test_super_n_starts_klart_anteckningar(self):
         call = Mock(return_value=0)
-        with patch.dict(K["main"].__globals__, shelf=lambda name: None, hand_over=call):
+        with patch.dict(K["main"].__globals__, shelf=lambda name, **kw: None, hand_over=call):
             K["main"]("notes")
             call.assert_called_once_with(["/usr/bin/python3", "-B", "/usr/share/klart/notesapp.py"])
             K["main"]("notes", "/home/e/Anteckningar/B/A/S.md")

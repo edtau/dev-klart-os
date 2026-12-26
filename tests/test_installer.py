@@ -230,7 +230,7 @@ class Launcher(unittest.TestCase):
         from unittest.mock import Mock, patch
         K = runpy.run_path(str(ROOT / "live/config/includes.chroot/usr/local/bin/klart"))
         call = Mock(return_value=0)
-        with patch.dict(K["main"].__globals__, hand_over=call, shelf=lambda name: None):
+        with patch.dict(K["main"].__globals__, hand_over=call, shelf=lambda name, **kw: None):
             K["main"]("install")
         call.assert_called_once_with(["/usr/bin/python3", "-B", "/usr/share/klart/installerapp.py"])
 

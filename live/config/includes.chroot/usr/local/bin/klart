@@ -290,16 +290,26 @@ def search_entries():
 SHELF = ("capture", "forget")
 
 
-def shelf(name, run=subprocess.run):
-    """Ask the running desktop's switcher to act. Quiet and harmless when it is not running."""
+def shelf(name, run=subprocess.run, start=None):
+    """Ask the running desktop's switcher to act. Quiet and harmless when it is not running.
+    With start (subprocess.Popen or detached), it is sent and the launcher goes on at once."""
     if name not in SHELF:
         raise ValueError(name)
+    command = ["busctl", "--user", "--timeout=2", "call", "se.klart.Workspace", "/se/klart/Workspace",
+               "org.gtk.Actions", "Activate", "sava{sv}", name, "0", "0"]
     try:
-        run(["busctl", "--user", "--timeout=2", "call", "se.klart.Workspace", "/se/klart/Workspace",
-             "org.gtk.Actions", "Activate", "sava{sv}", name, "0", "0"],
-            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=3)
+        if start is not None:
+            return start(command, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        run(command, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=3)
     except (OSError, subprocess.TimeoutExpired):
         pass
+    return None
+
+
+def detached(command, **kw):
+    """Start command and leave it: a shell starts it in the background and ends at once, so the
+    program the launcher becomes (os.exec) never has a finished child left over."""
+    subprocess.run(["sh", "-c", '"$@" &', "sh", *command], timeout=3, **kw)
 
 
 def set_look(key, value, prefs=None, run=subprocess.run):
@@ -362,9 +372,12 @@ def main(action, *rest):
         except ImportError:
             args = ["-c", "1c2226"]
         return subprocess.call(["swaylock", *args])
+    picture = None
     if action in ("terminal", "notes", "writer", "calc", "impress", "search", "ai"):
-        # Picture the window in use while nothing covers it yet, for Alt + Tab.
-        shelf("capture")
+        # Picture the window in use while nothing covers it yet, for Alt + Tab. The launcher does
+        # not wait for it (a third of Sök's time): a new window takes far longer to appear than
+        # the picture. Sök makes its list meanwhile, and fuzzel waits for the picture.
+        picture = shelf("capture", start=subprocess.Popen if action == "search" else detached)
     if action == "terminal":
         os.execvp(TERM, [TERM, *rest])
     if action in ("scratch", "notes", "writer", "calc", "impress", "search"):
@@ -390,6 +403,11 @@ def main(action, *rest):
     elif action != "settings":
         return 2
     typed = []
+    if picture is not None:
+        try:
+            picture.wait(timeout=3)
+        except subprocess.TimeoutExpired:
+            pass
     label = choose(entries, T({"settings": "Inställningar", "search": "Sök", "power": "Ström"}[action]),
                    placeholder=T(PLACEHOLDER[action]) if PLACEHOLDER[action] else "", typed=typed.append)
     if not label:

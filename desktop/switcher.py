@@ -12,7 +12,7 @@ import subprocess
 
 import gi
 # widgets first: it selects GTK 3 before gi loads it.
-from widgets import P, add, glass, box, label, mark, run_async
+from widgets import POOL, P, add, glass, box, label, mark, run_async
 from gi.repository import Gtk, Gdk, GLib, GdkPixbuf
 from model import shelf_title
 from thumbs import WIDTH, Pictures, allowed, grim_args, region
@@ -144,6 +144,32 @@ class Switcher:
         window = self.front()
         if window is not None and not self.choices:
             self.pictures.take(window)
+
+    def capture_soon(self):
+        """capture(), with grim running beside the caller, who builds a window meanwhile. Returns
+        finish(), which stores the picture: call it before the new window is shown."""
+        window = self.front()
+        if window is None or self.choices:
+            return lambda: None
+        if not self.pictures.allowed(app_id(window)):
+            self.pictures.drop(window)
+            return lambda: None
+        try:
+            future = POOL.submit(run_grim, grim_args(self.area(window)))
+        except (OSError, ValueError):
+            return lambda: None
+
+        def finish():
+            try:
+                data = future.result(timeout=3)
+            except Exception:  # grim failed or did not answer: the old picture stays.
+                return
+            if window in self.windows():
+                try:
+                    self.pictures.store[window] = picture_from_ppm(data)
+                except OSError:
+                    pass
+        return finish
 
     def settled(self, window):
         self.settle = 0
