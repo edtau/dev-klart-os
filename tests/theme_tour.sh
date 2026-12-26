@@ -34,7 +34,7 @@ for theme in ${THEMES:-klart lugn dampat ljusning pigg fokus ogonvila kvallsvila
   # Straight to the heading, as Sök's Färgtema line does.
   klart settings färgtema & photo "$theme-2b-fargtema" 2.5
   close
-  klart search & sleep 1.2; wtype in; photo "$theme-3-sok" 0.8
+  klart search & sleep 1.2; wtype stress; photo "$theme-3-sok" 0.8
   wtype -k Escape; sleep 0.5
   klart terminal & sleep 2.5
   wtype 'ls --color=always ~ ; printf "\e[31mröd \e[32mgrön \e[33mgul \e[34mblå \e[35mlila \e[36mcyan \e[1;90mgrå\e[0m\n"'
