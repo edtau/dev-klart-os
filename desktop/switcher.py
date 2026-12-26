@@ -306,10 +306,23 @@ class Switcher:
                 GLib.timeout_add(ACTIVATE_MS, self.bring, chosen)
         elif getattr(self, "in_use", None) is not None:
             # Esc: the window in use keeps the keyboard. Labwc does not always hand it back by
-            # itself, for instance to a window that draws its own title bar (Utforskaren).
+            # itself, for instance to a window that draws its own title bar (Utforskaren), so it
+            # is asked for, again for a short while until the compositor has let the row go.
             self.panel.get_display().flush()
-            GLib.timeout_add(ACTIVATE_MS, self.bring, self.in_use)
+            self.keep = self.in_use, GLib.get_monotonic_time()
+            GLib.timeout_add(ACTIVATE_MS, self.give_back)
         return False
+
+    def give_back(self):
+        """After Esc: the window in use active again, asked up to a second."""
+        window, since = getattr(self, "keep", (None, 0))
+        if window is None or self.choices or window not in self.windows():
+            return False
+        if self.screen.get_active_window() is window:
+            self.keep = None, 0
+            return False
+        self.order.show(window)
+        return GLib.get_monotonic_time() - since < 1_000_000
 
     def bring_now(self, chosen):
         """The fallback while the row is still up: switch without waiting for Alt."""
