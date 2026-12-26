@@ -156,8 +156,10 @@ def style():
     # Frosted: the blurred desktop shows faintly through the window; text, lists and buttons
     # lie on layers opaque enough for WCAG AA contrast whatever is behind (palette.GLASS).
     glassy = GLASS_CSS % palette.GLASS[P["dark"]]
+    # A theme with its own type (palette.THEMES, C64 in JetBrains Mono) after klart.css, so it wins.
+    font = "" if palette.SANS == "Inter" else f'* {{ font-family: "{palette.SANS}", monospace; }}\n'
     CSS.load_from_data((data + f"@define-color nav {palette.NAV};\n" + (HERE / "klart.css").read_text()
-                        + glassy).encode())
+                        + glassy + font).encode())
     for image, name, size in list(_GLYPHS):
         _draw_glyph(image, name, size)
     for window in Gtk.Window.list_toplevels():

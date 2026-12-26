@@ -58,6 +58,78 @@ def colors(dark):
     return DARK if dark else LIGHT
 
 
+# Colour themes to try: the same twelve names as LIGHT and DARK, so every part of KLART follows.
+# Each keeps WCAG AA for text on its surfaces (tests/test_palette.py). A theme without "dark"
+# looks the same day and night. ansi: the terminal's 16 colours, regular 0-7 then bright 0-7.
+THEMES = {
+    # Commodore 64: the blue screen inside the light blue border, yellow and cyan as on the C64
+    # (colodore's palette), the text made lighter than the C64's so it can be read for hours.
+    "c64": {"name": "C64", "sans": MONO, "nav": "#5d5ad9", "frame": "#706deb", "flat": "#706deb",
+            "light": ("#2e2c9b", "#d4d2ff", "#4a48b8", "#b4b2f6", "#28268c", "#23217d", "#4644b4",
+                      "#edf171", "#b8b6f5", "#75cec8", "#c46c71", "#e8999d"),
+            "ansi": ("000000", "e8999d", "a9ff9f", "edf171", "b8b6ff", "d79ad8", "75cec8", "d4d2ff",
+                     "4a4a4a", "f0b3b6", "c6ffbf", "f5f7a8", "d4d2ff", "e8bde9", "a6e6e1", "ffffff")},
+    # Amiga Workbench 1.3: blue, white and orange.
+    "amiga": {"name": "Amiga", "sans": MONO, "nav": "#003a75", "frame": "#ffffff", "flat": "#0055aa",
+              "light": ("#0055aa", "#ffffff", "#3a7cc0", "#d3e3f4", "#004a94", "#003f80", "#1f6fbf",
+                        "#ffc285", "#bed3ea", "#ff8800", "#ff8800", "#ffc0b8"),
+              "ansi": ("000022", "ff9d8f", "a8e6a0", "ffc285", "bcd6f5", "f0b0e0", "a8e0f0", "ffffff",
+                       "4a6a90", "ffbfb5", "c6f2c0", "ffd9b0", "d8e8fa", "f7cdee", "c8eef8", "ffffff")},
+    # Ögonvila: warm paper and ink, no pure white or black and little blue light, a little less
+    # contrast than KLART's own but well above AA.
+    "ogonvila": {"name": "Ögonvila", "nav": "#6b5638", "frame": "#b3a58a", "flat": "#8c7a5c",
+                 "light": ("#f5efe1", "#3a332b", "#e3d9c4", "#6b604f", "#efe7d4", "#e9dfc9", "#e6dcc2",
+                           "#7a5c2e", "#675d4c", "#8a6a3a", "#c08040", "#a8503a"),
+                 "dark": ("#26221d", "#e8dfcd", "#3e372e", "#b8ab94", "#2c2721", "#221e19", "#45392a",
+                          "#e0b878", "#a99d88", "#d4a35a", "#d9a066", "#c27560")},
+    # Fokus: grey on grey and one colour, for what needs attention; nothing else draws the eye.
+    "fokus": {"name": "Fokus", "nav": "#222222", "frame": "#9a9a9a", "flat": "#3a3a3a",
+              "light": ("#fbfbfb", "#111111", "#e6e6e6", "#555555", "#f4f4f4", "#eeeeee", "#e8e8e8",
+                        "#b44a00", "#5e5e5e", "#b44a00", "#c26a00", "#a32a12"),
+              "dark": ("#141414", "#eeeeee", "#2c2c2c", "#a8a8a8", "#1b1b1b", "#101010", "#333333",
+                       "#ffa64d", "#9a9a9a", "#ffa64d", "#e0943a", "#d0553a")},
+    # Lugn: soft sage and mist, low saturation, and no alarm red: warnings in soft amber.
+    "lugn": {"name": "Lugn", "nav": "#3f5a4e", "frame": "#a3b5a8", "flat": "#6f8f80",
+             "light": ("#f6f8f4", "#2b3a33", "#dde5dc", "#56665d", "#eef3ec", "#e7eee5", "#dbe8dd",
+                       "#4a735e", "#5b6b62", "#6f8f9c", "#c49a5a", "#9c5e51"),
+             "dark": ("#1d2420", "#e1e9e3", "#33403a", "#aebbb3", "#222b26", "#19201c", "#34483e",
+                      "#9fcfb3", "#9fada5", "#a6bfd0", "#d6b27a", "#c88a7c")},
+    # Nordljus: something new, a winter night with aurora green and violet.
+    "nordljus": {"name": "Nordljus", "nav": "#2a2160", "frame": "#3a4470", "flat": "#1b2550",
+                 "light": ("#f5f7ff", "#1b2240", "#dfe4f5", "#4c5677", "#eef1fb", "#e6eaf7", "#dfe6fb",
+                           "#1b6e53", "#59627f", "#6b4fd6", "#b7791f", "#b4364a"),
+                 "dark": ("#121829", "#e6ebff", "#273152", "#a9b3d6", "#161d33", "#0f1424", "#243058",
+                          "#6ee7b7", "#97a2c8", "#b79cff", "#f2c46d", "#ff7a8a")},
+}
+_STANDARD = {}
+
+
+def use(name):
+    """Choose a colour theme by its key in THEMES; anything else is KLART's own. Every colour in
+    this module follows, so the windows, search, title bars and terminal change together."""
+    g = globals()
+    if not _STANDARD:
+        _STANDARD.update(LIGHT=LIGHT, DARK=DARK, NAV=NAV, FRAME=FRAME, FLAT=FLAT, SANS=SANS,
+                         TERMINAL=TERMINAL, TERMINAL_LIGHT=TERMINAL_LIGHT)
+    g.update(_STANDARD)
+    theme = THEMES.get(name)
+    if theme is None:
+        return False
+    light = dict(zip(NAMES, theme["light"]))
+    dark = dict(zip(NAMES, theme.get("dark", theme["light"])))
+    g.update(LIGHT=light, DARK=dark, NAV=theme["nav"], FRAME=theme["frame"], FLAT=theme["flat"],
+             SANS=theme.get("sans", _STANDARD["SANS"]))
+    for key, c, base in (("TERMINAL", dark, _STANDARD["TERMINAL"]),
+                         ("TERMINAL_LIGHT", light, _STANDARD["TERMINAL_LIGHT"])):
+        values = dict(base)
+        if "ansi" in theme:
+            values.update(zip([f"regular{i}" for i in range(8)] + [f"bright{i}" for i in range(8)], theme["ansi"]))
+        values.update({"background": c["paper"][1:], "foreground": c["ink"][1:],
+                       "selection-background": c["sel"][1:], "selection-foreground": c["ink"][1:]})
+        g[key] = values
+    return True
+
+
 # KLART LUFT: the wallpaper's light colours the surfaces a little, like frosted glass would,
 # without real blur (Labwc has none, and it costs on old graphics). Text, accent and warnings
 # keep their colours, so contrast never changes. How much of the wallpaper each surface takes:
@@ -384,3 +456,8 @@ def codium_extension():
             "categories": ["Themes"],
             "contributes": {"themes": [{"label": CODIUM[False], "uiTheme": "vs", "path": "./themes/dag.json"},
                                        {"label": CODIUM[True], "uiTheme": "vs-dark", "path": "./themes/natt.json"}]}}
+
+
+# KLART_THEME=c64 and the others in THEMES: for trying a theme before it is a choice in Inställningar.
+import os as _os  # noqa: E402
+use(_os.environ.get("KLART_THEME", ""))

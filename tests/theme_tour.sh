@@ -1,0 +1,49 @@
+#!/bin/bash
+# Runs inside headless Labwc as an ordinary user: KLART's own windows in each colour theme to try
+# (palette.THEMES, chosen with KLART_THEME), on the theme's own plain background.
+set -eu
+cd "$KLART_SOURCE"
+out=$EVIDENCE
+trap 'labwc --exit' EXIT
+function photo() { sleep "${2:-1.2}"; grim "$out/$1.png"; echo "SHOT $1"; }
+function close() { wtype -M alt -k F4 -m alt; sleep 0.8; }
+mkdir -p "$HOME"/{Dokument/{Ekonomi,Manus,Resor},Bilder,Hämtningar,Projekt/{Design,Källkod}} "$HOME/.config/klart"
+printf 'XDG_DOCUMENTS_DIR="$HOME/Dokument"\nXDG_PICTURES_DIR="$HOME/Bilder"\nXDG_DOWNLOAD_DIR="$HOME/Hämtningar"\n' > "$HOME/.config/user-dirs.dirs"
+echo 'KLART OS' > "$HOME/Projekt/Planering.txt"
+echo 'Budget' > "$HOME/Dokument/Ekonomi/Budget 2027.ods"
+cp /usr/share/klart/gryning.png "$HOME/Bilder/Gryning.png"
+mkdir -p "$HOME/Anteckningar/Bok"
+printf '# Veckan\n\n- Handla\n- Ring mamma\n- Skriva kapitel 3\n' > "$HOME/Anteckningar/Bok/Veckan.md"
+for theme in ${THEMES:-klart c64 amiga ogonvila fokus lugn nordljus}; do
+  export KLART_THEME=$theme
+  echo '{"appearance": "light", "flat": true, "tint": false}' > "$HOME/.config/klart/preferences.json"
+  (cd "$HOME" && KLART_WELCOME=0 exec klart desktop) > "$out/session-$theme.log" 2>&1 &
+  desktop=$!
+  for _ in $(seq 100); do busctl --user status se.klart.Workspace > /dev/null 2>&1 && break; sleep 0.1; done
+  sleep 1.5
+  klart files & photo "$theme-1-hem" 2.5
+  close
+  klart settings & photo "$theme-2-installningar" 2.5
+  close
+  klart search & sleep 1.2; wtype in; photo "$theme-3-sok" 0.8
+  wtype -k Escape; sleep 0.5
+  klart terminal & sleep 2.5
+  wtype 'ls --color=always ~ ; printf "\e[31mröd \e[32mgrön \e[33mgul \e[34mblå \e[35mlila \e[36mcyan \e[1;90mgrå\e[0m\n"'
+  wtype -k Return; photo "$theme-4-terminal" 1.2
+  close
+  klart ai & photo "$theme-5-ai" 3
+  close
+  klart notes "$HOME/Anteckningar/Bok/Veckan.md" & photo "$theme-6-anteckningar" 3
+  close
+  klart files & sleep 2; klart terminal & sleep 2.5
+  wtype -M alt -k Tab -s 2000 -m alt & photo "$theme-7-alt-tab" .4; sleep 2.5
+  close; close
+  klart appearance dark; sleep 1.5
+  klart files & photo "$theme-8-hem-morkt" 2.5
+  close
+  kill "$desktop" 2> /dev/null || true
+  pkill -x swaybg 2> /dev/null || true
+  for _ in $(seq 50); do busctl --user status se.klart.Workspace > /dev/null 2>&1 || break; sleep 0.1; done
+  sleep 0.5
+done
+touch "$out/done"

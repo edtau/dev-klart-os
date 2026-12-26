@@ -188,3 +188,43 @@ class GlassContrast(unittest.TestCase):
         for glass in palette.GLASS.values():
             self.assertGreater(glass["reading"], glass["window"])
             self.assertGreater(glass["control"], glass["window"])
+
+
+class Themes(unittest.TestCase):
+    """Colour themes to try (KLART_THEME): AA text on every surface, and back to KLART's own."""
+
+    def tearDown(self):
+        palette.use("")
+
+    def test_text_reads_on_every_surface_of_every_theme(self):
+        def ratio(_self, a, b):
+            return GlassContrast.ratio(GlassContrast, a, b)
+        for name in palette.THEMES:
+            palette.use(name)
+            for dark in (False, True):
+                c = palette.colors(dark)
+                for surface in ("paper", "panel", "tabs"):
+                    for text in ("ink", "muted", "dim", "accent"):
+                        with self.subTest(theme=name, dark=dark, text=text, on=surface):
+                            self.assertGreaterEqual(ratio(self, c[text], c[surface]), 4.5)
+                with self.subTest(theme=name, dark=dark, what="selection"):
+                    self.assertGreaterEqual(ratio(self, c["ink"], c["sel"]), 4.5)
+                    self.assertGreaterEqual(ratio(self, c["mark"], c["paper"]), 3)
+                    self.assertGreaterEqual(ratio(self, "#ffffff", palette.NAV), 4.5)
+                    self.assertGreaterEqual(ratio(self, c["paper"], c["danger"]), 4.4)
+
+    def test_a_theme_reaches_the_terminal_and_search_and_goes_back(self):
+        standard = dict(palette.LIGHT), palette.NAV, palette.SANS
+        self.assertTrue(palette.use("c64"))
+        self.assertEqual(palette.colors(False)["paper"], "#2e2c9b")
+        self.assertEqual(palette.terminal(True)["background"], "2e2c9b")
+        self.assertEqual(palette.terminal(True)["regular3"], "edf171")
+        args = palette.fuzzel_args(False, "Sök")
+        self.assertEqual(args[args.index("--font") + 1], "JetBrains Mono:size=12.5")
+        self.assertFalse(palette.use("okänt"))
+        self.assertEqual((palette.LIGHT, palette.NAV, palette.SANS), standard)
+        for theme in palette.THEMES.values():
+            self.assertEqual(len(theme["light"]), len(palette.NAMES))
+            self.assertEqual(len(theme.get("dark", theme["light"])), len(palette.NAMES))
+            self.assertEqual(len(theme.get("ansi", "x" * 16)), 16)
+
