@@ -1,5 +1,5 @@
 #!/bin/bash
-# Runs inside headless Labwc as an ordinary user: KLART's own windows in each colour theme to try
+# Runs inside headless Labwc as an ordinary user: KLART's own windows and Ristretto in each colour
 # (palette.THEMES, chosen with KLART_THEME), on the theme's own plain background.
 set -eu
 cd "$KLART_SOURCE"
