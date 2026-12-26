@@ -279,6 +279,11 @@ class Themes(unittest.TestCase):
         self.assertIn('self.write_gtk_themes(xdg.data() / "themes")', ui)
         self.assertNotIn('config / "gtk-3.0/gtk.css"', ui)
         self.assertIn('"glass", "theme"}:', ui)
+        # The theme before the colours: a program that styles once (AI, Anteckningar) got
+        # KLART's own colours under the theme's type.
+        widgets = (ROOT / "desktop/widgets.py").read_text()
+        body = widgets[widgets.index("def style():"):]
+        self.assertLess(body.index('palette.choose(P["theme"])'), body.index("colors().items()"))
         settings = (ROOT / "desktop/settingspage.py").read_text()
         self.assertIn('section("Färgtema")', settings)
         self.assertIn("self.win.app.change(theme=k)", settings)

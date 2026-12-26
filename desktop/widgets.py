@@ -152,11 +152,11 @@ def use_style(screen=None):
 
 
 def style():
+    palette.choose(P["theme"])  # First: every colour below comes from the chosen theme.
     data = "".join(f"@define-color {key} {value};\n" for key, value in colors().items())
     # Frosted: the blurred desktop shows faintly through the window; text, lists and buttons
     # lie on layers opaque enough for WCAG AA contrast whatever is behind (palette.GLASS).
     glassy = GLASS_CSS % palette.GLASS[P["dark"]]
-    palette.choose(P["theme"])
     # A theme with its own type (palette.THEMES, C64 in JetBrains Mono) after klart.css, so it wins.
     font = "" if palette.SANS == "Inter" else f'* {{ font-family: "{palette.SANS}", monospace; }}\n'
     CSS.load_from_data((data + f"@define-color nav {palette.NAV};\n" + (HERE / "klart.css").read_text()
