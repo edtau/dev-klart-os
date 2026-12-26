@@ -81,8 +81,8 @@ class NoMacButtons(unittest.TestCase):
         import daylight
         import model
         rc = (ROOT / "live/config/includes.chroot/etc/xdg/labwc/rc.xml").read_text()
-        self.assertIn("<layout>:close</layout>", rc)
-        self.assertTrue(model.DECORATION.endswith("=:close"))
+        self.assertIn("<layout>:iconify,max,close</layout>", rc)
+        self.assertTrue(model.DECORATION.endswith("=:minimize,maximize,close"))
         lights = ("#ff5f57", "#febc2e", "#28c840", "#ff605c", "#ffbd44", "#00ca4e")
         for dark in (False, True):
             theme = daylight.labwc_theme(dark).lower()

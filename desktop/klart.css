@@ -9,7 +9,7 @@ button, entry, headerbar, notebook, treeview, scrolledwindow, menu, .bar {
    one; the field in use gets a line under it in the accent, and the keyboard's place is an outline
    that GTK draws only when the keyboard is in use. Hierarchy comes from air and surface tone. */
 button, entry {
-  padding: 5px 9px; min-height: 21px; min-width: 17px;
+  padding: 5px 9px; min-height: $button_inner; min-width: $button_inner;
   background: alpha(@ink, 0.06); border: 1px solid transparent; color: @ink;
 }
 entry { background: alpha(@ink, 0.045); }
@@ -22,13 +22,13 @@ button:disabled, entry:disabled { color: @dim; opacity: 0.6; }
 .bar button:disabled { opacity: 0; }
 entry:focus { box-shadow: inset 0 -2px @mark; }
 button:focus, .side button:focus, button.flat:focus { outline: 2px solid alpha(@mark, 0.7); outline-offset: -2px; }
-button.glyph { font-size: 17px; padding: 3px 6px; min-width: 20px; }
+button.glyph { font-size: 17px; padding: 3px 6px; min-width: $glyph_wide; min-height: $glyph_inner; }
 button.glyph label { font-size: 17px; }
 entry image { color: @ink; -gtk-icon-style: symbolic; }
 .side separator, .side-foot separator { margin: 7px 14px; background: transparent; }
 /* Lås and Stäng av at the foot of every side panel, below the rows that scroll. */
 .side-foot { background: @panel; color: @ink; padding: 0 0 9px; }
-.side-foot button { border: 1px solid transparent; background: transparent; padding: 6px 14px; margin: 1px 10px; }
+.side-foot button { border-width: 0; background: transparent; padding: 0 14px; margin: 0 10px; min-height: $row; }
 .side-foot button:hover { background: @sel; }
 .side button.current label, tab:checked label { font-weight: 600; }
 entry selection, textview text selection { background: @nav; color:white; }
@@ -43,11 +43,11 @@ notebook tab:checked button, notebook tab:hover button, notebook tab button:focu
 .bar, .side, .status, .preview { background: @panel; color: @ink; }
 .bar { padding: 6px 9px; }
 .side { padding: 9px 0; }
-/* Side panels: quiet rows. The current one is filled and carries a thin mark on its left edge,
-   the same in Utforskaren, Inställningar and Program, so a filter in use is plain to see. */
-/* 36 px a row: Hem, the places, Program, Papperskorg, Inställningar and the foot fit 1280 × 800. */
-.side button { padding: 6px 14px; margin: 1px 10px; }
-.side button.current { background: @sel; border-color: transparent; }
+/* Side panels (KLART LUFT 2.0): quiet rows $row high. The current one has a soft accent tint, a
+   thin accent line on its left edge and a little stronger text, the same in Utforskaren,
+   Inställningar, Program and Kortkommandon, so where you are is plain to see. */
+.side button { padding: 0 14px; margin: 0 10px; border-width: 0; min-height: $row; }
+.side button.current { background: alpha(@accent, 0.12); box-shadow: inset 2px 0 @accent; }
 .accent { color: @accent; }
 .status { padding: 5px 12px; }
 .status label, .small { color: @muted; font-size: 12px; }
@@ -57,7 +57,7 @@ treeview header button { padding: 4px 8px; background: @paper; color: @muted; bo
 treeview:hover { background-color: @panel; }
 treeview:selected { background-color: @sel; color: @ink; }
 .title { font-weight: bold; font-size: 21px; }
-.section { font-weight: bold; font-size: 13px; color: @accent; margin-top: 9px; }
+.section { font-weight: bold; font-size: 13px; color: @accent; margin-top: $vspace; }
 .setting { padding: 9px 0; }
 .preview { padding: 9px; }
 /* The chosen picture or theme: filled, with its ✓; no frame. */
@@ -101,27 +101,33 @@ iconview.files:hover { background-color: transparent; }
 iconview.files:selected { background-color: @sel; color: @ink; }
 /* Home's two groups: a quiet heading, generous space, no boxes around them. */
 .grid-page { background: @paper; }
-.grid-page label.group { color: @muted; font-size: 12px; margin: 22px 26px 8px; }
+.grid-page label.group { color: @muted; font-size: 12px; margin: $section $content $vspace; }
 /* More air above the own folders, so Hämtade filer and the rest sit quietly under the cards. */
-.grid-page separator.groupline + label.group { margin-top: 20px; }
-iconview.tiles { font-size: 12px; }
-iconview.tiles:selected { background-color: alpha(@accent, 0.22); }
-separator.groupline { margin: 24px 26px 0; background: transparent; min-height: 1px; }
-/* Title bars that GTK draws itself (under Wayfire): part of the window, title centred,
-   monochrome buttons on the right, square corners, a soft shadow. Never coloured circles. */
+.grid-page separator.groupline + label.group { margin-top: $vspace; }
+separator.groupline { margin: $vspace $content 0; background: transparent; min-height: 1px; }
+/* KLART LUFT 2.0 windows: a thin border, a subtle shadow, $radius corners and monochrome controls
+   on the right (Minimera, Maximera, Stäng). Title bars GTK draws itself (Utforskaren's combined
+   header, and every KLART window under Wayfire) are part of the window: title centred, no line
+   under it. Never coloured circles. */
 headerbar, .titlebar { background: @tabs; border: 0; box-shadow: none;
-  min-height: 30px; padding: 0 4px; border-radius: 0; }
+  min-height: 30px; padding: 0 6px; border-radius: $radius $radius 0 0; }
 headerbar .title { font-size: 12px; font-weight: 600; color: @ink; }
 headerbar:backdrop .title { color: @dim; }
-headerbar button.titlebutton { background: transparent; border: 0; box-shadow: none; min-width: 26px;
-  min-height: 24px; padding: 0; margin: 0 1px; color: @dim; border-radius: 0; }
+headerbar button.titlebutton { background: transparent; border: 0; box-shadow: none; min-width: $glyph_inner;
+  min-height: $glyph_inner; padding: 0; margin: 0 1px; color: @dim; border-radius: 0; }
 headerbar button.titlebutton:hover { background: @sel; color: @ink; }
 headerbar button.titlebutton.close:hover { background: alpha(@danger, 0.16); color: @ink; }
-/* The window in use stands out by a deeper shadow, not a coloured outline. Others step back. */
-window.csd > decoration { border-radius: 0;
-  box-shadow: 0 0 0 1px alpha(black, 0.10), 0 10px 28px alpha(black, 0.38), 0 2px 6px alpha(black, 0.22); }
+/* Utforskaren's combined header: $header high, the navigation, the place and the controls in one row. */
+headerbar.combined { min-height: $header_inner; padding: 6px 8px; }
+headerbar.combined button { background: transparent; }
+headerbar.combined button:hover { background: @sel; }
+headerbar.combined label.app-name { color: @muted; font-weight: 400; }
+/* The window in use stands out by a slightly deeper shadow. Others step back. */
+window.csd > decoration { border-radius: $radius;
+  box-shadow: 0 0 0 $border alpha(black, 0.12), 0 6px 18px alpha(black, 0.18), 0 1px 4px alpha(black, 0.10); }
 window.csd > decoration:backdrop {
-  box-shadow: 0 0 0 1px alpha(black, 0.16), 0 2px 6px alpha(black, 0.10); }
+  box-shadow: 0 0 0 $border alpha(black, 0.10), 0 2px 8px alpha(black, 0.10); }
+window.csd.background { border-radius: 0 0 $radius $radius; }
 
 /* AI: the first page, before any question. */
 .guide-title { font-size: 18px; font-weight: 600; color: @ink; }
@@ -159,7 +165,6 @@ list.programs button:hover { background: @sel; }
 .crumbs button:hover { color: @ink; background: none; }
 .crumbs button.current { color: @ink; }
 label.crumb-sep { color: @dim; margin: 0 2px; }
-label.side-title { color: @muted; font-size: 15px; padding: 6px 24px 12px 24px; }
 
 /* Messages (klart-spela): a heading, the explanation wrapped, the command or folder in a quiet row
    of its own that copies or opens with a click, one clear button for what to do. */
@@ -197,9 +202,15 @@ popover.health-offer button:hover { background: @sel; }
 flowbox.cards button { background: transparent; }
 flowbox.cards button:hover { background: alpha(@sel, 0.7); }
 flowbox.cards button.current { background: @sel; }
+/* Färgtema (KLART LUFT 2.0): a quiet list beside one large preview. */
+button.theme-row { background: transparent; border-width: 0; padding: 0 10px; min-height: $target; }
+button.theme-row:hover { background: alpha(@sel, 0.7); }
+button.theme-row.current { background: alpha(@accent, 0.12); box-shadow: inset 2px 0 @accent; }
+button.theme-row.current label { font-weight: 600; }
+label.theme-name { font-weight: 600; margin-top: 4px; }
 
 /* Kortkommandon: keys as quiet caps, square like everything in KLART. */
-.keys .section { margin-top: 18px; }
+.keys .section { margin-top: $section; }
 label.keycap { font-family: Inter, sans-serif; font-feature-settings: "tnum"; padding: 3px 9px;
   background: alpha(@ink, 0.07); color: @ink; border-radius: 0; }
 /* Inställningar: a value changed from the standard. */

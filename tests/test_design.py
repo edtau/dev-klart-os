@@ -1,0 +1,108 @@
+"""KLART LUFT 2.0: the shared measures, the windows, Utforskaren's combined header and the theme
+picker, checked where they are written."""
+import re
+import sys
+import unittest
+import xml.etree.ElementTree as ET
+from pathlib import Path
+
+ROOT = Path(__file__).parents[1]
+sys.path.insert(0, str(ROOT / "desktop"))
+import design  # noqa: E402
+import palette  # noqa: E402
+
+
+class Tokens(unittest.TestCase):
+    def test_the_measures_of_the_specification(self):
+        self.assertEqual(design.TOKENS, {"radius": 5, "border": 1, "header": 44, "sidebar": 184, "row": 36,
+                                         "content": 28, "space": 16, "vspace": 12, "section": 28,
+                                         "icon": 16, "folder": 40, "target": 32})
+        # A button is 32 px: its content, 5 px padding and 1 px border on each side.
+        self.assertEqual(design.DERIVED["button_inner"] + 2 * 5 + 2 * design.BORDER, design.TARGET)
+        self.assertEqual(design.DERIVED["glyph_inner"] + 2 * 3 + 2 * design.BORDER, design.TARGET)
+        self.assertEqual(design.DERIVED["header_inner"] + 12, design.HEADER)
+
+    def test_the_stylesheet_takes_every_measure_from_the_tokens(self):
+        raw = (ROOT / "desktop/klart.css").read_text()
+        used = set(re.findall(r"\$([a-z_]+)", raw))
+        self.assertLessEqual(used, set(design.TOKENS) | set(design.DERIVED))
+        for name in ("radius", "row", "content", "section", "vspace", "header_inner", "button_inner"):
+            self.assertIn(name, used)
+        css = design.css(raw)
+        self.assertNotIn("$", css)
+        self.assertIn("min-height: 36px", css)
+        self.assertIn("border-radius: 5px;", css)
+        widgets = (ROOT / "desktop/widgets.py").read_text()
+        self.assertIn('design.css((HERE / "klart.css").read_text())', widgets)
+        self.assertIn("rows.set_min_content_width(width or design.SIDEBAR)", widgets)
+        for name in ("folder.py", "settingspage.py", "programspage.py", "keyspage.py"):
+            code = (ROOT / "desktop" / name).read_text()
+            self.assertIn("side_panel(side, win=win)", code, name)
+            self.assertNotRegex(code, r"side_panel\(side, \d+", name)
+
+    def test_the_package_carries_the_tokens(self):
+        self.assertIn('"design.py"', (ROOT / "scripts/desktop-deb").read_text())
+        self.assertIn("usr/share/klart/design.py", (ROOT / "scripts/check-iso").read_text())
+
+
+class Windows(unittest.TestCase):
+    def test_thin_border_soft_shadow_small_corners_and_three_controls(self):
+        import daylight
+        rc = ET.parse(ROOT / "live/config/includes.chroot/etc/xdg/labwc/rc.xml")
+        self.assertEqual(rc.findtext("theme/cornerRadius"), str(design.RADIUS))
+        self.assertEqual(rc.findtext("theme/dropShadows"), "yes")
+        self.assertEqual(rc.findtext("theme/titlebar/layout"), ":iconify,max,close")
+        theme = daylight.labwc_theme(False)
+        self.assertIn(f"border.width: {design.BORDER}\n", theme)
+        self.assertIn("window.active.shadow.size:", theme)
+        css = design.css((ROOT / "desktop/klart.css").read_text())
+        self.assertRegex(css, r"window\.csd > decoration \{ border-radius: 5px;")
+        self.assertIn("border-radius: 5px 5px 0 0;", css)  # The title bar's top corners.
+        # Only windows are round: buttons, fields and menus stay square.
+        rounded = re.findall(r"([^{}]+)\{[^}]*border-radius: [1-9][^}]*\}", css)
+        for selectors in rounded:
+            self.assertRegex(selectors.strip(), r"headerbar|decoration|window\.csd|health-dot", selectors)
+
+
+class Header(unittest.TestCase):
+    def test_utforskaren_has_one_combined_header_and_no_toolbar(self):
+        explorer = (ROOT / "desktop/explorer.py").read_text()
+        self.assertIn("self.header = Gtk.HeaderBar(show_close_button=True)", explorer)
+        self.assertIn('mark(self.header, "combined")', explorer)
+        self.assertIn("self.set_titlebar(self.header)", explorer)
+        self.assertIn("self.header.set_custom_title(self.header_parts[1])", explorer)
+        self.assertIn("set_show_tabs(self.tabs.get_n_pages() > 1)", explorer)  # Tabs only with two.
+        folder = (ROOT / "desktop/folder.py").read_text()
+        self.assertNotIn('cls="bar"', folder)
+        self.assertIn("self.header = (start, self.place, end)", folder)
+        # The address field and the search field wait until they are wanted.
+        self.assertIn("self.search.set_no_show_all(True)", folder)
+        self.assertIn('button("Sök här · Ctrl + F", self.find, icon="search")', folder)
+        self.assertIn('self.place.add_named(self.address, "entry")', folder)
+        self.assertIn('"·  " + T("Utforskaren")', folder)
+        self.assertNotIn('"side-title"', folder)  # The program's name is in the header.
+        for model in ("widgets.py", "model.py"):
+            self.assertIn(":minimize,maximize,close", (ROOT / "desktop" / model).read_text())
+
+
+class ThemePicker(unittest.TestCase):
+    def test_a_list_in_two_groups_and_one_large_preview(self):
+        self.assertEqual(palette.MOODS, ("lugn", "dampat", "ljusning", "pigg", "fokus", "ogonvila", "kvallsvila"))
+        self.assertEqual(palette.LOOKS, ("", "nordljus", "c64", "amiga"))
+        self.assertEqual(set(palette.MOODS + palette.LOOKS), {"", *palette.THEMES})
+        for key in palette.MOODS + palette.LOOKS:
+            for dark in (False, True):
+                svg = palette.preview_large_svg(key, dark, 300, 188)
+                ET.fromstring(svg)
+                c, flat = palette.theme_colours(key, dark)
+                for colour in (c["paper"], c["panel"], c["accent"], c["ink"], flat):
+                    self.assertIn(colour, svg)
+        settings = (ROOT / "desktop/settingspage.py").read_text()
+        self.assertIn("def theme_picker(self):", settings)
+        self.assertIn('("Utseende och retro", palette.LOOKS)', settings)
+        self.assertIn("max_children_per_line=2", settings)
+        self.assertIn("palette.preview_large_svg(key, P[\"dark\"], 300, 188)", settings)
+
+
+if __name__ == "__main__":
+    unittest.main()

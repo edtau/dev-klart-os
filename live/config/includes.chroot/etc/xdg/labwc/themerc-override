@@ -1,5 +1,9 @@
 # KLART: generated from desktop/palette.py (light).
 border.width: 1
+window.active.shadow.size: 14
+window.inactive.shadow.size: 8
+window.active.shadow.color: #00000030
+window.inactive.shadow.color: #0000001a
 window.titlebar.padding.height: 7
 window.active.border.color: #bec6ca
 window.inactive.border.color: #dce1e3

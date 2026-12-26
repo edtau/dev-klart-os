@@ -172,10 +172,13 @@ class VSCodium(unittest.TestCase):
 
     def test_klart_and_its_gtk_theme_are_square(self):
         import re
+        import design
         for css in (ROOT / "desktop/klart.css", *sorted((ROOT / "applications").glob("*.css"))):
-            text = css.read_text()
-            # One round thing, asked for: the small health button on Hem.
+            text = design.css(css.read_text())
+            # Round things, asked for: the small health button on Hem, and since KLART LUFT 2.0 the
+            # windows' 5 px corners (decoration and title bar). Controls stay square.
             text = re.sub(r"button\.health-dot \{[^}]*\}", "", text)
+            text = re.sub(r"(headerbar, \.titlebar|window\.csd > decoration|window\.csd\.background) \{[^}]*\}", "", text)
             self.assertIsNone(re.search(r"radius:\s*[1-9]", text), css.name)
         self.assertRegex((ROOT / "desktop/klart.css").read_text(), r"button\.health-dot \{[^}]*border-radius: 50%")
         self.assertIn("border-radius: 0", (ROOT / "applications/chrome.css").read_text())

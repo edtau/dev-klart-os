@@ -3,6 +3,7 @@ are. Super + F1, the side panel's Kortkommandon, or the search. The list is shor
 # widgets first: it selects GTK 3 before gi loads it.
 from widgets import add, box, button, label, scroll, side_panel
 from gi.repository import Gtk, GLib
+import design
 import shortcuts
 
 
@@ -11,12 +12,12 @@ class KeysPage(Gtk.Box):
         super().__init__()
         self.win, self.headings = win, {}
         side = box(True, cls="side")
-        self.sidebar = add(self, side_panel(side, 168, win))
+        self.sidebar = add(self, side_panel(side, win=win))
         add(side, button("Hem", win.home, side=True, icon="home"))
         add(side, Gtk.Separator())
         content = box(True, space=4)
         content.get_style_context().add_class("keys")
-        content.set_border_width(24)
+        content.set_border_width(design.CONTENT)
         self.scroller = scroll(content, Gtk.PolicyType.NEVER)
         add(self, self.scroller, True)
         intro = add(content, label("Allt i KLART går att nå med tangentbordet. Super är tangenten med "

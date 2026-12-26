@@ -1,9 +1,9 @@
 <?xml version="1.0"?>
 <labwc_config>
   <theme>
-    <cornerRadius>0</cornerRadius>
-    <dropShadows>no</dropShadows>
-    <titlebar><layout>:close</layout></titlebar>
+    <cornerRadius>5</cornerRadius>
+    <dropShadows>yes</dropShadows>
+    <titlebar><layout>:iconify,max,close</layout></titlebar>
     <font place="ActiveWindow" name="Inter" size="10" weight="bold"/>
     <font place="InactiveWindow" name="Inter" size="10" weight="bold"/>
     <font place="MenuItem" name="Inter" size="10"/>

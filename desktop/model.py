@@ -170,7 +170,7 @@ def app_environment(command, prefs):
 
 GTK_KEYS = ("gtk-theme-name", "gtk-application-prefer-dark-theme", "gtk-decoration-layout")
 # KLART LUFT: window controls on the right, never coloured Mac buttons on the left.
-DECORATION = "gtk-decoration-layout=:close"
+DECORATION = "gtk-decoration-layout=:minimize,maximize,close"
 
 
 def gtk_settings(prefs, existing=""):

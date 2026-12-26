@@ -3,7 +3,8 @@ import unittest
 from pathlib import Path
 import xml.etree.ElementTree as ET
 
-sys.path.insert(0, str(Path(__file__).parents[1] / "desktop"))
+ROOT = Path(__file__).parents[1]
+sys.path.insert(0, str(ROOT / "desktop"))
 import icons  # noqa: E402
 import model  # noqa: E402
 
@@ -64,19 +65,8 @@ if __name__ == "__main__":
     unittest.main()
 
 
-class Tiles(unittest.TestCase):
-    def test_a_card_with_the_name_inside_in_both_modes(self):
-        for dark in (False, True):
-            card = icons.tile_svg("pictures", dark, "Bilder")
-            self.assertIn(f'width="{icons.TILE_W}" height="{icons.TILE_H}"', card)
-            self.assertIn(">Bilder</text>", card)
-            self.assertIn(f'fill="{icons.colors(dark)["ink"]}"', card)
-        self.assertIn("Dokumentarkiv…", icons.tile_svg("documents", False, "Dokumentarkivet i år"))
-        self.assertIn("&amp;", icons.tile_svg("games", False, "A & B"))
-
-
 class Mockup(unittest.TestCase):
-    """KLART LUFT mockup for Utforskaren: six cards on top, photos as even portrait cards."""
+    """Utforskaren: the folders everyone has under Systemmappar, photos as even portrait cards."""
 
     def test_six_cards_and_downloads_and_desktop_among_the_own_folders(self):
         self.assertEqual(icons.ROLES, ("documents", "pictures", "music", "videos", "projects", "games"))
@@ -86,40 +76,22 @@ class Mockup(unittest.TestCase):
         self.assertIsNone(icons.role_of(home / "Hämtade filer", special, home))
         self.assertIsNone(icons.role_of(home / "Skrivbord", special, home))
 
-    def test_cards_have_a_discreet_colour_and_symbol_each(self):
-        # The first mockup: Dokument blue, Bilder warm, Musik green and so on, square and soft.
+    def test_system_folders_are_the_same_thin_folder_as_the_rest(self):
+        """KLART LUFT 2.0: no coloured cards behind Dokument, Bilder and the rest; every folder in
+        Utforskaren is one monochrome symbol, about 40 px, with its name beneath."""
+        import design
+        self.assertFalse(hasattr(icons, "tile_svg") or hasattr(icons, "CARDS"))
+        folder = (ROOT / "desktop/folder.py").read_text()
+        self.assertIn('self.pictures.get(name, "folder", dark, design.SYMBOL)', folder)
+        self.assertIn("text_column=0", folder)
+        self.assertNotIn("pictures.tile(", folder)
+        self.assertEqual(design.FOLDER, 40)
+        self.assertAlmostEqual(design.SYMBOL * 34 / 48, design.FOLDER, delta=0.5)
         for dark in (False, True):
-            cards = {role: icons.tile_svg(role, dark, "Namn") for role in icons.ROLES}
-            for role, card in cards.items():
-                ET.fromstring(card)
-                fill, front, _symbol = icons.CARDS[role][dark]
-                self.assertIn(f'fill="{fill}"', card)
-                self.assertIn(f'fill="{front}"', card)
-                self.assertIn(icons.GLYPHS[icons.ROLE_GLYPH[role]], card)
-                self.assertNotIn(' rx="', card)  # Square, as every KLART surface.
-            self.assertEqual(len({icons.CARDS[r][dark][0] for r in icons.ROLES}), len(icons.ROLES))
-        with self.assertRaises(KeyError):
-            icons.tile_svg("downloads", False)
-
-    def test_colours_stay_discreet_and_names_readable(self):
-        from palette import _rgb
-
-        def luminance(color):
-            parts = [v / 255 for v in _rgb(color)]
-            r, g, b = (v / 12.92 if v <= 0.03928 else ((v + 0.055) / 1.055) ** 2.4 for v in parts)
-            return 0.2126 * r + 0.7152 * g + 0.0722 * b
-
-        def contrast(a, b):
-            high, low = sorted((luminance(a), luminance(b)), reverse=True)
-            return (high + 0.05) / (low + 0.05)
-        for role in icons.ROLES:
-            for dark in (False, True):
-                card, front, symbol = icons.CARDS[role][dark]
-                for color in (card, front):
-                    r, g, b = _rgb(color)
-                    self.assertLessEqual(max(r, g, b) - min(r, g, b), 52, (role, color))
-                self.assertGreaterEqual(contrast(icons.colors(dark)["ink"], card), 7, (role, dark))
-                self.assertGreaterEqual(contrast(symbol, front), 2.2, (role, dark))
+            picture = icons.svg("folder", dark)
+            ET.fromstring(picture)
+            self.assertIn(f'stroke="{icons.colors(dark)["muted"]}"', picture)
+            self.assertNotIn("fill=\"#", picture.replace('fill="none"', ""))
 
     def test_photos_fill_a_portrait_card_cropped_from_the_middle(self):
         w, h = icons.PREVIEW_W, icons.PREVIEW_H

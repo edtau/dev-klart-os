@@ -138,8 +138,10 @@ THEMES = {
                  "dark": ("#121829", "#e6ebff", "#273152", "#a9b3d6", "#161d33", "#0f1424", "#243058",
                           "#6ee7b7", "#97a2c8", "#b79cff", "#f2c46d", "#ff7a8a")},
 }
-# Inställningar shows these first, in this order, under "Efter hur du mår"; the rest are looks.
+# Inställningar shows these first, in this order, under "Efter hur du mår"; then the looks, under
+# "Utseende och retro", with KLART's own ("") first.
 MOODS = ("lugn", "dampat", "ljusning", "pigg", "fokus", "ogonvila", "kvallsvila")
+LOOKS = ("", "nordljus", "c64", "amiga")
 _STANDARD = {}
 THEME = ""  # The theme in use, a key in THEMES, or "" for KLART's own.
 
@@ -544,6 +546,58 @@ def preview_svg(key, dark, width=96, height=54):
     return (f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}" viewBox="0 0 {width} {height}">'
             f'{rects}<rect x="8.5" y="7.5" width="79" height="39" fill="none" stroke="{c["line"]}"/>'
             f'<circle cx="78" cy="39.5" r="3" fill="{c["mark"]}"/></svg>')
+
+
+def theme_colours(key, dark):
+    """(the twelve colours, title bar colour, background) of a theme as Inställningar shows it:
+    the dark side for a theme that is always dark."""
+    theme = THEMES.get(key)
+    if theme:
+        c = dict(zip(NAMES, theme.get("dark", theme["light"]) if dark or theme.get("dark_only") else theme["light"]))
+        return c, theme["flat"]
+    return dict(_STANDARD["DARK"] if dark else _STANDARD["LIGHT"]), _STANDARD["FLAT"]
+
+
+def preview_large_svg(key, dark, width=320, height=200):
+    """KLART LUFT 2.0's one large preview in Inställningar → Färgtema: Utforskaren in the theme's
+    own colours as it will look, with the combined header, the side panel with the current place
+    (tinted, a thin accent line), Systemmappar and Mappar with thin folders, and the background."""
+    c, flat = theme_colours(key, dark)
+    sx, sy = width / 320, height / 200
+
+    def r(x, y, w, h, fill, extra=""):
+        return f'<rect x="{x * sx:.1f}" y="{y * sy:.1f}" width="{w * sx:.1f}" height="{h * sy:.1f}" fill="{fill}"{extra}/>'
+
+    def folder(x, y):  # The thin folder of icons.svg, 16 wide.
+        return (f'<path transform="translate({x * sx:.1f} {y * sy:.1f}) scale({sx * 0.47:.3f} {sy * 0.47:.3f})" '
+                f'd="M7 14a3 3 0 0 1 3-3h8.4a2.5 2.5 0 0 1 1.8.8l2.6 2.7h15.2a3 3 0 0 1 3 3v19a3 3 0 0 1-3 3H10'
+                f'a3 3 0 0 1-3-3zM7 19.5h34" fill="none" stroke="{c["muted"]}" stroke-width="2.6" '
+                f'stroke-linejoin="round"/>')
+    shade = "#000000"
+    parts = [r(0, 0, 320, 200, flat),
+             r(22, 17, 280, 170, shade, ' fill-opacity="0.18" rx="4"'),  # The soft shadow.
+             r(20, 14, 280, 170, c["paper"], ' rx="3"'),
+             r(20, 14, 280, 22, c["tabs"]),
+             r(20, 14, 280, 4, c["tabs"], ' rx="3"'),
+             r(130, 23, 38, 4, c["ink"]), r(171, 23, 26, 4, c["muted"]),           # Hem · Utforskaren
+             r(30, 23, 6, 4, c["muted"]), r(40, 23, 6, 4, c["muted"]),             # ← →
+             r(238, 22, 6, 6, c["muted"]), r(252, 24, 6, 2, c["muted"]),           # search, Mer
+             r(270, 24, 6, 2, c["dim"]), r(280, 22, 6, 6, c["dim"]), r(290, 22, 6, 6, c["dim"]),
+             r(20, 36, 66, 148, c["panel"]),
+             r(24, 44, 58, 11, mix(c["panel"], c["accent"], 0.14)), r(24, 44, 1.5, 11, c["accent"]),
+             r(30, 48, 5, 4, c["ink"]), r(39, 48, 22, 3.5, c["ink"])]
+    for n in range(1, 6):
+        parts += [r(30, 48 + n * 13, 5, 4, c["muted"]), r(39, 48 + n * 13, 18 + (n * 7) % 14, 3, c["muted"])]
+    for n in range(3):
+        parts += [r(30, 136 + n * 13, 5, 4, c["muted"]), r(39, 136 + n * 13, 20, 3, c["muted"])]
+    parts += [r(98, 46, 34, 3, c["muted"]), r(98, 112, 22, 3, c["muted"])]   # Systemmappar, Mappar
+    for n, w in enumerate((26, 18, 20, 12)):
+        x = 100 + n * 40
+        parts += [folder(x, 54), r(x + 12 - w / 2, 80, w, 3, c["ink"])]
+    parts += [folder(100, 120), r(98, 146, 28, 3, c["ink"]),
+              r(244, 166, 46, 11, c["accent"]), r(252, 170, 30, 3, c["paper"])]        # A button.
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}" '
+            f'viewBox="0 0 {width} {height}">{"".join(parts)}</svg>')
 
 
 GTK3_MARK = "/* KLART: colour theme from desktop/palette.py, written by the desktop. */"

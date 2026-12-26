@@ -5,8 +5,9 @@ import os
 from pathlib import Path
 
 # widgets first: it selects GTK 3 before gi loads it.
-from widgets import T, HOME, P, add, box, button, glyph_image, label, launch, launch_context, mark, message, place_titles, places, run_async, scroll, side_panel
+from widgets import T, HOME, P, add, box, button, label, launch, launch_context, mark, message, place_titles, places, run_async, scroll, side_panel
 from gi.repository import Gtk, Gdk, GdkPixbuf, Gio, GLib, Pango
+import design
 import icons
 import wallpapers
 from model import History, address_target, child, crumb_parts, read_folder, transfer
@@ -45,41 +46,57 @@ class Folder(Gtk.Box):
         self.serial, self.monitor, self.timer, self.rows = 0, None, 0, []
         self.alive = True
         self.connect("destroy", self.dispose_page)
-        bar = add(self, box(space=3, cls="bar"))
-        self.back = add(bar, button("Bakåt · Alt + ←", lambda: self.step(-1), glyph="←"))
-        self.forward = add(bar, button("Framåt · Alt + →", lambda: self.step(1), glyph="→"))
+        # KLART LUFT 2.0: no toolbar of its own. Utforskaren's combined header shows these three
+        # parts while this tab is in front (Explorer.header): ← → to the left, the place and the
+        # program's name in the middle, and search, Mer and the window controls to the right.
+        start, end = box(space=2), box(space=2)
+        self.header = (start, None, end)
+        self.back = add(start, button("Bakåt · Alt + ←", lambda: self.step(-1), icon="back"))
+        self.forward = add(start, button("Framåt · Alt + →", lambda: self.step(1), icon="forward"))
         # On the first folder there is nothing to go back to: no arrows and no empty space where
         # they would be. They come with the first step and then stay, so nothing jumps after that.
         for arrow in (self.back, self.forward):
             arrow.set_no_show_all(True)
-        # The path as breadcrumbs (KLART LUFT, refined mockup): Hem › Dokument, each part a way
-        # back. Ctrl+L or a click beside the parts turns it into the address field for typing.
-        self.place = add(bar, Gtk.Stack(), True)
+        # The place: Hem › Dokument · Utforskaren, each part a way back. A click beside the parts or
+        # Ctrl + L turns it into the address field for typing; Esc brings the place back.
+        self.place = Gtk.Stack(hhomogeneous=False, transition_type=Gtk.StackTransitionType.NONE)
         crumbs = Gtk.EventBox()
         crumbs.connect("button-press-event", lambda *_: self.edit_address())
+        row = box(space=2)
+        # The parts may be wider than a narrow window: then they scroll instead of holding it open.
+        holder = Gtk.ScrolledWindow(hscrollbar_policy=Gtk.PolicyType.EXTERNAL,
+                                    vscrollbar_policy=Gtk.PolicyType.NEVER, propagate_natural_width=True)
+        holder.set_min_content_width(60)
         self.crumbs = box(space=2, cls="crumbs")
-        crumbs.add(self.crumbs)
+        holder.add(self.crumbs)
+        add(row, holder, True)
+        add(row, label("·  " + T("Utforskaren"), "app-name", raw=True))
+        crumbs.add(row)
         self.place.add_named(crumbs, "crumbs")
-        self.address = Gtk.Entry(width_chars=6)
+        self.address = Gtk.Entry(width_chars=36)
         self.place.add_named(self.address, "entry")
         self.address.get_accessible().set_name(T("Sökväg"))
         self.address.connect("activate", self.submit_address)
         self.address.connect("focus-out-event", lambda *_: self.show_crumbs() or False)
         self.address.connect("changed", lambda e: mark(e, "editing", e.get_text() != str(self.history.path)))
+        self.header = (start, self.place, end)
         # Datorns hälsa: a small round button that lights on Hem when KLART can make something better.
-        self.health_dot = add(bar, healthsettings.dot(self))
-        self.search = add(bar, Gtk.SearchEntry(placeholder_text=T("Sök här"), width_chars=11))
+        self.health_dot = add(end, healthsettings.dot(self))
+        # Search hides behind its symbol until it is used: a click, Ctrl + F or typing in the folder.
+        self.search_button = add(end, button("Sök här · Ctrl + F", self.find, icon="search"))
+        self.search = add(end, Gtk.SearchEntry(placeholder_text=T("Sök här"), width_chars=14))
+        self.search.set_no_show_all(True)
         mark(self.search, "quiet-search")  # Light until it is used (klart.css).
         self.search.get_accessible().set_name(T("Sök i mappen"))
         self.search.connect("search-changed", lambda *_: self.refilter())
         self.search.connect("stop-search", lambda *_: self.clear_search())
         self.search.connect("activate", self.open_match)
         self.search.connect("key-press-event", self.search_key)
-        self.more = add(bar, button("Mer", self.menu, glyph="…"))  # A quiet …, not a box with a word.
+        self.search.connect("focus-out-event", lambda *_: self.search.get_text() or self.show_search(False) or False)
+        self.more = add(end, button("Mer", self.menu, icon="more"))
         body = add(self, box(), True)
         side = box(True, cls="side")
-        self.sidebar = add(body, side_panel(side, 168, win))
-        add(side, label("Utforskaren", "side-title"))
+        self.sidebar = add(body, side_panel(side, win=win))
         self.links = {}
         download = GLib.get_user_special_dir(GLib.UserDirectory.DIRECTORY_DOWNLOAD)
         for title, folder in places():
@@ -122,7 +139,8 @@ class Folder(Gtk.Box):
         tree.connect("button-press-event", self.mouse)
         # The grid: KLART's quiet folder and file pictures with the name below.
         grid = self.grid = Gtk.IconView(model=self.store, pixbuf_column=6, item_width=96,
-                                        item_padding=6, row_spacing=6, column_spacing=6, margin=12)
+                                        item_padding=6, row_spacing=6, column_spacing=6, margin=12,
+                                        margin_start=design.CONTENT - 6, margin_end=design.CONTENT - 6)
         grid.get_style_context().add_class("files")
         grid.set_selection_mode(Gtk.SelectionMode.MULTIPLE)
         for cell in grid.get_cells():
@@ -138,12 +156,12 @@ class Folder(Gtk.Box):
         grid.connect("selection-changed", lambda *_: self.update_count())
         self.pictures = icons.Pictures(icons.render_svg)
         self.previews = {}  # (name, size, mtime) -> pixbuf of the photo itself.
-        # Home in the grid: the folders everyone has as quiet tiles, the user's own below.
-        self.tiles = Gtk.ListStore(str, str, GdkPixbuf.Pixbuf)  # Title, filename, tile.
-        # Cards with the name inside (KLART LUFT mockup): the picture carries the title.
-        system = self.system = Tiles(model=self.tiles, pixbuf_column=2, item_width=icons.TILE_W,
-                                     item_padding=4, row_spacing=14, column_spacing=16,
-                                     margin_start=20, margin_end=20, tooltip_column=0)
+        # Home in the grid: the folders everyone has under Systemmappar, the user's own below, all
+        # with the same thin folder and the name centred beneath it (KLART LUFT 2.0).
+        self.tiles = Gtk.ListStore(str, str, GdkPixbuf.Pixbuf)  # Title, filename, folder picture.
+        system = self.system = Tiles(model=self.tiles, pixbuf_column=2, text_column=0, item_width=96,
+                                     item_padding=6, row_spacing=6, column_spacing=6,
+                                     margin_start=design.CONTENT - 6, margin_end=design.CONTENT - 6)
         system.get_style_context().add_class("files")
         system.get_style_context().add_class("tiles")
         system.set_selection_mode(Gtk.SelectionMode.SINGLE)
@@ -235,7 +253,7 @@ class Folder(Gtk.Box):
         previous = (self.sidebar.get_visible(), self.search.get_visible(), self.address.get_visible())
         self.sidebar.set_visible(area.width >= 570)
         self.datecol.set_visible(area.width >= 630 or 510 <= area.width < 570)
-        self.search.set_visible(area.width >= 440 or self.search.has_focus() or bool(self.search.get_text()))
+        self.show_search(self.search.has_focus() or bool(self.search.get_text()))
         self.show_place(area.width >= 440 or not self.search.get_visible())
         if previous != (self.sidebar.get_visible(), self.search.get_visible(), self.address.get_visible()):
             GLib.idle_add(self.queue_resize)
@@ -325,6 +343,11 @@ class Folder(Gtk.Box):
         if 0 <= h.index + step < len(h.paths):
             self.load(h.paths[h.index + step], step)
 
+    def show_search(self, shown):
+        """The search field or its symbol, never both: the field only while a search is in use."""
+        self.search.set_visible(shown)
+        self.search_button.set_visible(not shown)
+
     def show_place(self, shown):
         """The path (crumbs or field) shows or hides as one; compact windows trade it for search."""
         self.place.set_visible(shown)
@@ -343,7 +366,6 @@ class Folder(Gtk.Box):
     def fill_crumbs(self, folder):
         for old in self.crumbs.get_children():
             old.destroy()
-        add(self.crumbs, glyph_image("folder", 18)).set_margin_end(4)
         parts = crumb_parts(folder, HOME)
         titles = place_titles()
         for index, (name, target) in enumerate(parts):
@@ -396,9 +418,8 @@ class Folder(Gtk.Box):
             self.cancel_monitor()
             if folder != self.history.path:
                 self.search.set_text("")
-                if self.get_allocated_width() < 440:
-                    self.search.hide()
-                    self.show_place(True)
+                self.show_search(False)
+                self.show_place(True)
                 self.unselect_all()
             self.history.go(folder, step)
             self.back.set_sensitive(self.history.index > 0)
@@ -470,7 +491,7 @@ class Folder(Gtk.Box):
             key = (name, size, stamp)
             picture = self.previews.get(key)
             if picture is None:
-                picture = self.pictures.get(name, kind, dark, 48)
+                picture = self.pictures.get(name, kind, dark, design.SYMBOL)
                 if kind == "file" and icons.is_photo(name, size):
                     wanted.append(key)
             self.listing.append([text, weight, detail or GLib.format_size(size),
@@ -551,7 +572,7 @@ class Folder(Gtk.Box):
         chosen.sort()
         for _order, name, role in chosen:
             title = T(ROLE_TITLES[role])
-            self.tiles.append([title, name, self.pictures.tile(role, dark, title)])
+            self.tiles.append([title, name, self.pictures.get(name, "folder", dark, design.SYMBOL)])
         self.system.set_model(self.tiles)
         self.system_names = {name for _o, name, _r in chosen}
         self.show_tiles()
@@ -664,7 +685,7 @@ class Folder(Gtk.Box):
     def find(self):
         if self.get_allocated_width() < 440:
             self.show_place(False)
-        self.search.show()
+        self.show_search(True)
         self.search.grab_focus()
         self.search.select_region(0, -1)
 
@@ -672,9 +693,8 @@ class Folder(Gtk.Box):
         self.search.set_text("")
         self.refilter()
         self.view().grab_focus()
-        if self.get_allocated_width() < 440:
-            self.search.hide()
-            self.show_place(True)
+        self.show_search(False)
+        self.show_place(True)
 
     def open_path(self, name):
         path = self.history.path / name

@@ -50,7 +50,7 @@ class Config(unittest.TestCase):
         for dark in (False, True):
             ini = parsed(wayfire.config(dark=dark, tint="#e8794a"))["decoration"]
             self.assertEqual(ini["active_color"], palette.tinted(dark, "#e8794a")["tabs"] + "b0")
-            self.assertEqual(ini["button_order"], "close")
+            self.assertEqual(ini["button_order"], "minimize maximize close")
             self.assertEqual(ini["font"], "Inter")
         self.assertTrue(parsed(wayfire.config(glass=False))["decoration"]["active_color"].endswith("ff"))
 

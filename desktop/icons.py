@@ -7,7 +7,7 @@ from pathlib import PurePath
 import html
 
 import palette
-from palette import colors, mix
+from palette import colors
 
 KINDS = ("folder", "link", "file")
 PHOTOS = (".jpg", ".jpeg", ".png", ".webp", ".gif", ".bmp", ".tif", ".tiff")
@@ -97,12 +97,6 @@ class Pictures:
             self.cache[key] = self.render(svg(kind, dark, letters), size)
         return self.cache[key]
 
-    def tile(self, role, dark, title=""):
-        key = ("tile", role, dark, title, palette.THEME)
-        if key not in self.cache:
-            self.cache[key] = self.render(tile_svg(role, dark, title), (TILE_W, TILE_H))
-        return self.cache[key]
-
     def forget(self):
         self.cache.clear()
 
@@ -122,42 +116,10 @@ def render_svg(text, size):
         return None
 
 
-# Utforskaren's Home: the folders everyone has, as square, almost colourless surfaces that melt
-# into the page (KLART LUFT, next level), each folder in a discreet colour of its own (the first
-# mockup), so the eye finds Dokument or Bilder before reading. Dark is almost monochrome. Downloads and Desktop are ordinary folders there, among the user's own.
+# Utforskaren's Home (KLART LUFT 2.0): the folders everyone has, under Systemmappar, drawn as the
+# same thin, monochrome folder as every other folder (svg), with the name below. No coloured cards.
+# Downloads and Desktop are ordinary folders there, among the user's own.
 ROLES = ("documents", "pictures", "music", "videos", "projects", "games")
-CARDS = {  # (card, folder, symbol) for (light, dark).
-    "documents": (("#f2f6fa", "#b3c8e1", "#56769c"), ("#252c32", "#3c4650", "#9fb2c6")),
-    "pictures": (("#f9f5f0", "#dcc6a8", "#8e7151"), ("#2a2b2c", "#4a443f", "#c2b19c")),
-    "music": (("#f3f7f2", "#bccdb5", "#59744f"), ("#262c2c", "#3e4a40", "#a8baa2")),
-    "videos": (("#f3f4f6", "#bfc4cd", "#59616e"), ("#262b30", "#40444c", "#aeb4c0")),
-    "projects": (("#f6f6f5", "#cfcfcb", "#6f6f68"), ("#292b2b", "#46463f", "#b5b5ad")),
-    "games": (("#f5f4f6", "#cbc6d3", "#665f73"), ("#28292f", "#443f4b", "#b3abbf")),
-}
-TILE_W, TILE_H = 108, 104  # A system folder's card, the name inside it at the bottom.
-
-
-ROLE_GLYPH = {"documents": "doc", "pictures": "picture", "music": "note", "videos": "film",
-              "projects": "programs", "games": "gamepad"}
-
-
-def tile_svg(role, dark, title=""):
-    """A card for a folder everyone has: a square card in the role's discreet colour, a folder a
-    shade deeper with the role's thin symbol on it, and the name on the card."""
-    c = colors(dark)
-    card, front, symbol = CARDS[role][1 if dark else 0]
-    if palette.THEME:  # A colour theme: the role's hue laid over the theme's own surfaces.
-        card, front, symbol = mix(c["panel"], front, 0.18), mix(c["sel"], front, 0.45), mix(c["ink"], symbol, 0.35)
-    back = mix(front, c["ink"], 0.08)  # The back and tab sit a shade deeper than the front.
-    name = html.escape(title if len(title) <= 14 else title[:13].rstrip() + "…")
-    return (f'<svg xmlns="http://www.w3.org/2000/svg" width="{TILE_W}" height="{TILE_H}" '
-            f'viewBox="0 0 {TILE_W} {TILE_H}">'
-            f'<rect x="0" y="0" width="{TILE_W}" height="{TILE_H}" fill="{card}"/>'
-            f'<path d="M34 24h14l3 3h23v6H34z" fill="{back}"/>'
-            f'<rect x="34" y="31" width="40" height="30" fill="{front}"/>'
-            f'<g transform="translate(45 37) scale(0.75)" {LINE.format(line=symbol)}>{GLYPHS[ROLE_GLYPH[role]]}</g>'
-            f'<text x="{TILE_W / 2}" y="{TILE_H - 20}" text-anchor="middle" font-family="Inter, sans-serif" '
-            f'font-size="12.5" fill="{c["ink"]}">{name}</text></svg>')
 
 
 def role_of(path, special, home):
@@ -195,6 +157,9 @@ GLYPHS = {
               'A1.5 1.5 0 0 1 3.5 18z"/>',
     "drive": '<rect x="3.5" y="8" width="17" height="9"/><path d="M7 12.5h.01M11 12.5h6"/>',
     "back": '<path d="M14.5 6l-6 6 6 6"/>',
+    "forward": '<path d="M9.5 6l6 6-6 6"/>',
+    "search": '<circle cx="10.5" cy="10.5" r="5.5"/><path d="M14.6 14.6l5 5"/>',
+    "more": '<circle cx="6" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="18" cy="12" r="1"/>',
     "pencil": '<path d="M15.5 4.5l4 4L9 19l-5 1 1-5zM13.5 6.5l4 4"/>',
     "code": '<path d="M9 7l-5 5 5 5M15 7l5 5-5 5"/>',
     "picture": '<rect x="3.5" y="5" width="17" height="14"/><circle cx="9" cy="10" r="1.5"/>'

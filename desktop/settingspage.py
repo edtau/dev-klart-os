@@ -13,6 +13,7 @@ import icons
 import palette
 import termopts
 import daylight
+import design
 import lang
 import findex
 import wallpapers
@@ -72,7 +73,7 @@ class Settings(Gtk.Box):
         self.sections.get_accessible().set_name(T("Inställningskategori"))
         body = add(self, box(), True)
         side = box(True, cls="side")
-        self.sidebar = add(body, side_panel(side, 152, win))
+        self.sidebar = add(body, side_panel(side, win=win))
         add(side, button("Hem", win.home, side=True, icon="home"))
         add(side, Gtk.Separator())
         self.links = {}
@@ -82,7 +83,7 @@ class Settings(Gtk.Box):
         self.sections.connect("changed", self.pick)
         self.connect("size-allocate", self.layout_controls)
         self.content = box(True, space=7)
-        self.content.set_border_width(18)
+        self.content.set_border_width(design.CONTENT)
         self.sw = add(body, scroll(self.content, Gtk.PolicyType.AUTOMATIC), True)
         self.select("Skrivbord")
 
@@ -147,27 +148,60 @@ class Settings(Gtk.Box):
     def app_row(self, name, command, *args):
         self.link_row(name, lambda: launch(self.win, command, *args))
 
+    def theme_picker(self):
+        """KLART LUFT 2.0: the themes as a simple list in two groups to the left and one large,
+        true preview to the right. The preview follows the row under the pointer or the keyboard,
+        so a theme can be looked at before it is chosen; a click or Enter chooses it. In a narrow
+        window the preview goes under the list."""
+        picker = add(self.content, mark(Gtk.FlowBox(selection_mode=Gtk.SelectionMode.NONE, homogeneous=False,
+                                                     min_children_per_line=1, max_children_per_line=2,
+                                                     column_spacing=2 * design.SPACE, row_spacing=design.VSPACE),
+                                        "theme-picker"))
+        listing = box(True)
+        for heading, keys in (("Efter hur du mår", palette.MOODS), ("Utseende och retro", palette.LOOKS)):
+            title = add(listing, label(heading, "small"))
+            title.set_margin_top(design.VSPACE if len(listing.get_children()) > 1 else 0)
+            title.set_margin_bottom(4)
+            for key in keys:
+                add(listing, self.theme_button(key))
+        shown = box(True, 6)
+        shown.set_valign(Gtk.Align.START)
+        self.theme_preview = add(shown, Gtk.Image())
+        self.theme_name = add(shown, label("", "theme-name", raw=True))
+        self.theme_mood = add(shown, label("", "small", raw=True))
+        for child in (listing, shown):
+            picker.add(child)
+            child.get_parent().set_can_focus(False)
+        self.show_theme(P["theme"])
+
+    def show_theme(self, key):
+        """The large preview, the name and what the theme is for."""
+        theme = palette.THEMES.get(key, {})
+        picture = icons.render_svg(palette.preview_large_svg(key, P["dark"], 300, 188), (300, 188))
+        if picture is not None:
+            self.theme_preview.set_from_pixbuf(picture)
+        self.theme_name.set_text(T(theme.get("name", "KLART")) + ("  ✓" if key == P["theme"] else ""))
+        self.theme_mood.set_text(T(theme.get("mood", "")) or T("Utseende och retro"))
+        return False
+
     def theme_button(self, key):
-        """A colour theme in Inställningar: a small picture, its name and, for the themes made for
-        a feeling, what it is for (palette.THEMES mood)."""
+        """One theme in the list: its name, and what it is for in quieter type for the themes made
+        for a feeling. The current one is tinted with a thin accent line, as in the side panels."""
         theme = palette.THEMES.get(key, {})
         name, mood = theme.get("name", "KLART"), theme.get("mood", "")
-        pick = Gtk.Button()
+        pick = mark(Gtk.Button(), "theme-row")
         pick.get_accessible().set_name(" ".join(filter(None, (T("Färgtema"), T(name), T(mood)))))
-        inner = box(True, 2)
-        small = icons.render_svg(palette.preview_svg(key, P["dark"]), (96, 54))
-        if small is not None:
-            inner.add(Gtk.Image.new_from_pixbuf(small))
-        inner.add(label(T(name) + ("  ✓" if key == P["theme"] else ""), "small", raw=True))
+        inner = box(space=10)
+        add(inner, label(T(name) + ("  ✓" if key == P["theme"] else ""), raw=True))
         if mood:
-            about = label(T(mood), "small", raw=True)
-            about.set_line_wrap(True)
-            about.set_max_width_chars(14)
-            about.set_justify(Gtk.Justification.CENTER)
-            inner.add(about)
+            add(inner, label(T(mood), "small", raw=True))
         pick.add(inner)
         if key == P["theme"]:
             mark(pick, "current")
+        for signal in ("enter-notify-event", "focus-in-event"):
+            pick.connect(signal, lambda *_a, k=key: self.show_theme(k))
+        for signal in ("leave-notify-event", "focus-out-event"):
+            pick.connect(signal, lambda *_a: self.show_theme(P["theme"]))
         pick.connect("clicked", lambda _b, k=key: k != P["theme"] and self.win.app.change(theme=k))
         return pick
 
@@ -341,14 +375,7 @@ class Settings(Gtk.Box):
             self.toggle("Låt bakgrunden färga fönstren", "tint")
             self.toggle("Frostat glas", "glass")
             section("Färgtema")
-            looks = ("",) + tuple(k for k in palette.THEMES if k not in palette.MOODS)
-            for heading, keys in (("Efter hur du mår", palette.MOODS), ("Utseende och retro", looks)):
-                add(self.content, label(heading, "small"))
-                themes = add(self.content, mark(Gtk.FlowBox(selection_mode=Gtk.SelectionMode.NONE, homogeneous=True,
-                                                             max_children_per_line=4, column_spacing=8,
-                                                             row_spacing=8), "cards"))
-                for key in keys:
-                    themes.add(self.theme_button(key))
+            self.theme_picker()
             note = add(self.content, label("Temana bygger på forskning om färg och känslor. Effekterna är små och kommer "
                                            "mest av ljushet och färgstyrka, inte av själva färgen, så välj det som "
                                            "känns bra. C64, Amiga och Kvällsvila är alltid mörka. Systemets egna "

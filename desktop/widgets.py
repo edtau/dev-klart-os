@@ -17,6 +17,7 @@ GLib.set_prgname("se.klart.Workspace")
 from model import Preferences, app_environment
 import lang
 from lang import T
+import design
 import palette
 import xdg
 
@@ -159,7 +160,7 @@ def style():
     glassy = GLASS_CSS % palette.GLASS[P["dark"]]
     # A theme with its own type (palette.THEMES, C64 in JetBrains Mono) after klart.css, so it wins.
     font = "" if palette.SANS == "Inter" else f'* {{ font-family: "{palette.SANS}", monospace; }}\n'
-    CSS.load_from_data((data + f"@define-color nav {palette.NAV};\n" + (HERE / "klart.css").read_text()
+    CSS.load_from_data((data + f"@define-color nav {palette.NAV};\n" + design.css((HERE / "klart.css").read_text())
                         + glassy + font).encode())
     for image, name, size in list(_GLYPHS):
         _draw_glyph(image, name, size)
@@ -170,7 +171,7 @@ def style():
     settings = Gtk.Settings.get_default()
     settings.set_property("gtk-enable-animations", P["motion"])
     # Title bars GTK draws itself (Wayfire): minimise, maximise and close on the right.
-    settings.set_property("gtk-decoration-layout", ":close")
+    settings.set_property("gtk-decoration-layout", ":minimize,maximize,close")
 
 
 _WATCH = []
@@ -224,8 +225,9 @@ def label(text, cls=None, limit=None, raw=False):
 _GLYPHS = []  # (image, glyph name, pixel size) that follow light and dark.
 
 
-def glyph_image(name, size=20):
+def glyph_image(name, size=None):
     """A Gtk.Image with one of KLART's thin glyphs (icons.GLYPHS), redrawn when the theme turns."""
+    size = size or design.GLYPH
     image = Gtk.Image()
     _GLYPHS.append((image, name, size))
 
@@ -244,10 +246,17 @@ def _draw_glyph(image, name, size):
 
 
 def button(title, action, *, glyph=None, side=False, raw=False, icon=None):
-    """A button. side: a side-panel link, with one of KLART's glyphs in front when icon is given."""
+    """A button. side: a side-panel link, with one of KLART's glyphs in front when icon is given.
+    icon without side: the glyph alone, monochrome, with the title as tooltip and accessible name."""
     title = title if raw else T(title)
     b = Gtk.Button()
-    if side:
+    if icon and not side:
+        b.set_image(glyph_image(icon))
+        b.set_always_show_image(True)
+        mark(b, "flat")
+        mark(b, "glyph")
+        b.set_tooltip_text(title)
+    elif side:
         if icon:
             inner = box(space=10)
             add(inner, glyph_image(icon))
@@ -315,13 +324,13 @@ def wallpaper():
     return path if path.is_file() else HERE / "gryning.png"
 
 
-def side_panel(side, width, win=None):
+def side_panel(side, width=None, win=None):
     """A side panel whose rows scroll, with Kortkommandon, Lås and Stäng av pinned at its foot:
     always in view, the same in every tab, so the keys can be looked up and the computer locked or
     shut down from Utforskaren. With its window, Kortkommandon opens as a tab beside the others."""
     column = box(True)
     rows = add(column, scroll(side), True)
-    rows.set_min_content_width(width)
+    rows.set_min_content_width(width or design.SIDEBAR)
     foot = add(column, box(True, cls="side-foot"))
     add(foot, Gtk.Separator())
     for title, icon, action in (("Kortkommandon", "keys", "shortcuts"), ("Lås", "lock", "lock"),

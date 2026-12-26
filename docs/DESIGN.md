@@ -207,7 +207,8 @@ många linjer stör ögonen. Det gäller allt nytt gränssnitt.
 - Knappar och fält har ingen ram. En knapp är en svag ton (`alpha(@ink, 0.06)`), ett fält en ännu
   svagare. Fältet som används får en linje under sig i accentfärgen.
 - Tangentbordets plats visas med en kontur som GTK bara ritar när tangentbordet används.
-- Det valda (en bild, ett tema, en rad, en flik) är fyllt med `@sel`, utan ram eller kantmarkering.
+- Det valda (en bild, en flik) är fyllt med `@sel`, utan ram. Den aktiva raden i en sidopanel och
+  det valda temat har dessutom en tunn accentlinje (KLART LUFT 2.0).
 - Kvar får bara linjer som bär något: fönstrets kant mot skrivbordet (mjuk, `daylight.labwc_theme`),
   menyer och popup-fönster som ligger över annat, och indragslinjer i kod.
 
@@ -222,5 +223,32 @@ många linjer stör ögonen. Det gäller allt nytt gränssnitt.
 - Det som bara behövs ibland syns först under pekaren eller tangentbordet: flikens ×, Återställ
   bredvid en ändrad inställning, stjärna och spela i spelbiblioteket.
 - Hellre ett ord i accentfärgen än en låda (Installera, Bifoga, svarets åtgärder, hälsans förslag).
-- Fönster har en knapp, Stäng. Dubbelklicka på namnlisten för att fylla skärmen, högerklicka för
-  fönstermenyn med Minimera; Super + ↑ och Super + M gör samma sak från tangentbordet.
+- Fönstermenyn (högerklick på namnlisten) har Minimera, Fyll skärmen, Helskärm och Alltid överst på
+  svenska, med tangenterna.
+
+## KLART LUFT 2.0
+
+Eddies specifikation från december 2026. Den bygger vidare på KLART LUFT och KLART LUGNT; där de
+skiljer sig gäller 2.0.
+
+**Gemensamma mått** (`desktop/design.py`, logiska pixlar vid 100 %): fönsterhörn 5, fönsterram 1,
+samlad rubrik 44, sidopanel 184, sidopanelens rad 36, innehållets marginal 28, avstånd 16 och 12,
+större avsnitt 28, små symboler 16, mappar 40 och minsta klickyta 32. `klart.css` skriver dem som
+`$radius`, `$row` och så vidare, och koden hämtar dem från `design`. Inget värde upprepas på egen hand.
+
+**Fönster**: tunn ram, svag skugga, 5 px hörn och monokroma knappar till höger: Minimera, Maximera
+och Stäng (Labwc `:iconify,max,close`, GTK `:minimize,maximize,close`, Wayfire `minimize maximize
+close`). Bara fönster är rundade; knappar, fält och menyer är raka.
+
+**Utforskaren** har en samlad rubrik i stället för namnlist och verktygsrad: Bakåt och Framåt till
+vänster (de syns från första steget), platsen och programmets namn i mitten (”Hem · Utforskaren”,
+brödsmulorna är klickbara), sök, Mer och fönsterknapparna till höger. Adressfältet visas när platsen
+klickas eller med Ctrl + L och försvinner med Esc. Sökfältet ligger bakom sin symbol tills det
+behövs: klick, Ctrl + F eller att börja skriva i mappen. Flikraden syns bara med två flikar eller fler.
+Sidopanelen har ingen rubrik; den aktiva raden har en svag accentton, en tunn accentlinje och lite
+fetare text. Systemmappar och egna mappar ritas med samma tunna, monokroma mapp, 40 px, med namnet
+centrerat under. Inga färgade kort.
+
+**Färgtema** är en lista i två grupper till vänster (Efter hur du mår, Utseende och retro) och en stor
+förhandsbild till höger. Förhandsbilden följer raden under pekaren eller tangentbordet; ett klick väljer.
+I ett smalt fönster hamnar förhandsbilden under listan.

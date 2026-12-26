@@ -140,7 +140,8 @@ def check():
     print("SIDE rows", len(shown), "pitch", pitch, "content", content, "page", rows.get_page_size(), flush=True)
     assert 32 <= pitch <= 40, pitch
     assert content + missing * pitch <= rows.get_page_size(), "every row shows at 900 × 720"
-    assert home.back.get_label() == "←" and "Bakåt" in home.back.get_accessible().get_name()
+    # KLART LUFT 2.0: ← and → live in the combined header, monochrome symbols with their names.
+    assert "Bakåt" in home.back.get_accessible().get_name() and home.back.get_parent() is home.header[0]
     assert home.links[HOME].get_accessible().get_name() == "Hem"
     # Snabbvisning: Space shows the selected file, ← → step, a picture fits the window.
     home.unselect_all()
@@ -174,19 +175,35 @@ def check():
     home.clear_search()
     print("PASS Snabbvisning: text, ← →, a picture that fits, Space closes; typing searches the folder")
     frame("explorer")
-    def check_spacing():
-        search = home.search.get_allocation()
+    import design
+    def check_header():
+        # One combined header (KLART LUFT 2.0): the window's title bar, 44 px, with the folder's
+        # navigation, place, search and Mer; no toolbar row of its own in the tab.
+        assert win.get_titlebar() is win.header and win.header.get_style_context().has_class("combined")
+        assert win.header.get_allocated_height() <= design.HEADER + 1, win.header.get_allocated_height()
+        assert not any(c.get_style_context().has_class("bar") for c in home.get_children())
+        assert not home.search.get_visible() and home.search_button.get_visible(), "search waits behind its symbol"
+        assert home.place.get_visible_child_name() == "crumbs", "the address field waits too"
+        search = home.search_button.get_allocation()
         more = home.more.get_allocation()
         gap = more.x - (search.x + search.width)
-        assert 0 <= gap <= 6, f"Unexpected space after search field: {gap}"
-    check_spacing()
+        assert 0 <= gap <= 6, f"Unexpected space after the search symbol: {gap}"
+    check_header()
+    home.find()
+    assert home.search.get_visible() and not home.search_button.get_visible() and win.get_focus() is home.search
+    home.clear_search()
+    assert not home.search.get_visible() and home.search_button.get_visible()
+    home.edit_address()
+    assert home.place.get_visible_child_name() == "entry" and win.get_focus() is home.address
+    home.reset_address()
+    assert home.place.get_visible_child_name() == "crumbs"
     win.resize(640, 560)
     wait(lambda: 570 <= home.get_allocated_width() <= 645, "half-width window")
     frame("half")
-    check_spacing()
+    check_header()
     win.resize(876, 573)
     wait(lambda: home.get_allocated_width() > 800, "restore width")
-    print("PASS search and menu spacing at desktop and half width")
+    print("PASS combined header: search and address hidden until wanted, at desktop and half width")
     # As in the VM: a new tab at Home, Ctrl+L, "..", Enter. The tiles go away with Home.
     extra = win.page("files", HOME)
     ready(extra)
@@ -615,8 +632,15 @@ def check():
         settings.content.get_children()[-1].get_text() == "Ingen inställning heter så."
     settings.searched("")
     assert settings.current == "System"
-    # Sök's Färgtema line: Inställningar opens at the heading, in Skrivbord.
+    # Sök's Färgtema line: Inställningar opens at the heading, in Skrivbord, where the themes are a
+    # list beside one large preview that follows the row under the pointer (KLART LUFT 2.0).
     assert settings.open_named("färgtema") and settings.current == "Skrivbord"
+    assert settings.theme_preview.get_pixbuf().get_width() == 300
+    rows = [w for w in walk(settings.content) if isinstance(w, Gtk.Button) and w.get_style_context().has_class("theme-row")]
+    assert len(rows) == 11, len(rows)
+    settings.show_theme("kvallsvila")
+    assert settings.theme_name.get_text().startswith("Kvällsvila")
+    settings.show_theme(ui.P["theme"])
     assert not settings.open_named("finns inte") and settings.current == "Skrivbord"
     settings.select("System")
     # Changed from the standard: a quiet dot and Återställ on the same line.

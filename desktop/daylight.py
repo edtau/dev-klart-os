@@ -7,6 +7,7 @@ in ~/.config/labwc, which Labwc reads before the system one.
 """
 from datetime import timedelta
 
+import design
 import palette
 from lang import T
 
@@ -73,7 +74,11 @@ def labwc_theme(dark, tint=None):
     # light wallpaper without a dark frame around it.
     frame = palette.mix(c["line"], palette.FRAME, 0.35) if not dark else c["line"]
     return f"""# KLART: generated from desktop/palette.py ({'dark' if dark else 'light'}).
-border.width: 1
+border.width: {design.BORDER}
+window.active.shadow.size: 14
+window.inactive.shadow.size: 8
+window.active.shadow.color: #00000030
+window.inactive.shadow.color: #0000001a
 window.titlebar.padding.height: 7
 window.active.border.color: {frame}
 window.inactive.border.color: {c['line']}

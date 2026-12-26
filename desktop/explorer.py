@@ -29,12 +29,31 @@ def fitting_size(width=900, height=720, area=None):
     return max(width, 480), max(height, 400)
 
 
+def header_stack():
+    """One of the header's three places: it shows the part of the tab in front, at that part's
+    own width, with no animation."""
+    return Gtk.Stack(hhomogeneous=False, vhomogeneous=False, transition_type=Gtk.StackTransitionType.NONE)
+
+
 class Explorer(Gtk.ApplicationWindow):
     def __init__(self, app):
         super().__init__(application=app, title=T("Utforskaren"))
         glass(self)
         self.app = app
         self.set_default_size(*fitting_size())
+        # KLART LUFT 2.0: one combined header instead of a title bar and a toolbar. To the left
+        # Bakåt and Framåt, in the middle the place and the program's name, to the right search,
+        # Mer, then Minimera, Maximera and Stäng (gtk-decoration-layout). Each tab brings its own
+        # parts (page.header); a tab without them shows its name. The header is the window's
+        # handle: drag it to move the window and double-click it to fill the screen.
+        self.header = Gtk.HeaderBar(show_close_button=True)
+        mark(self.header, "combined")
+        self.header_parts = [header_stack(), header_stack(), header_stack()]
+        self.header.pack_start(self.header_parts[0])
+        self.header.set_custom_title(self.header_parts[1])
+        self.header.pack_end(self.header_parts[2])
+        self.set_titlebar(self.header)
+        self.header.show_all()
         self.tabs = Gtk.Notebook(scrollable=True, show_border=False)
         self.add(self.tabs)
         plus = button("Ny flik · Ctrl + T", self.duplicate, glyph="+")
@@ -50,8 +69,28 @@ class Explorer(Gtk.ApplicationWindow):
 
     def switched(self, _, page, index):
         self.set_title(page.title + "  ·  " + T("Utforskaren"))
+        for stack in self.header_parts:
+            if stack.get_child_by_name(page.header_name) is not None:
+                stack.set_visible_child_name(page.header_name)
+        if getattr(page, "header_title", None) is not None:
+            page.header_title.set_text(page.title)
         if isinstance(page, Settings):
             page.select(page.current)
+
+    def add_header(self, page):
+        """The tab's parts of the combined header: its own (a folder's ← →, place, search and Mer)
+        or simply its name and the program's, as for Inställningar · Utforskaren."""
+        start, title, end = getattr(page, "header", None) or (None, None, None)
+        if title is None:
+            title = box(space=6)
+            page.header_title = add(title, label(page.title, "title", raw=True))
+            add(title, label("·  " + T("Utforskaren"), "app-name", raw=True))
+        page.header_name = str(id(page))
+        parts = (start or box(), title, end or box())
+        for stack, part in zip(self.header_parts, parts):
+            stack.add_named(part, page.header_name)
+            part.show_all()
+        page.connect("destroy", lambda *_: [part.destroy() for part in parts])
 
     def current(self):
         return self.tabs.get_nth_page(self.tabs.get_current_page())
@@ -82,6 +121,7 @@ class Explorer(Gtk.ApplicationWindow):
         add(tab, button("Stäng flik", lambda: self.close_page(page), glyph="×"))
         tab.show_all()
         page.show_all()
+        self.add_header(page)
         self.tabs.append_page(page, tab)
         self.tabs.set_tab_reorderable(page, True)
         self.tabs.set_current_page(self.tabs.page_num(page))
