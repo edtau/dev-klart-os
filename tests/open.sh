@@ -14,7 +14,7 @@ for module in ui aiwindow notesapp terminal; do
   sort -t'|' -k2 -n -r "evidence/import-$module.txt" | grep -v "^import time: self" | head -8 | sed "s/^import time:/IMPORT ${OPEN_LABEL:-} $module /"
 done
 mkdir -p /tmp/shim
-printf '#!/bin/sh\ndate +%%s.%%N > /tmp/klart-fuzzel-started\nexec /usr/bin/fuzzel "$@"\n' > /tmp/shim/fuzzel
+printf '#!/bin/sh\ndate +%%s.%%N > /tmp/klart-fuzzel-started.new\nmv /tmp/klart-fuzzel-started.new /tmp/klart-fuzzel-started\nexec /usr/bin/fuzzel "$@"\n' > /tmp/shim/fuzzel
 chmod +x /tmp/shim/fuzzel
 (cd "$HOME" && KLART_WELCOME=0 exec klart desktop) > evidence/session.log 2>&1 &
 for _ in $(seq 100); do

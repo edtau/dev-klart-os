@@ -21,7 +21,7 @@ class DesktopPackage(TestCase):
             vendor = {"usr/share/klart/vendor/emu/emu/" + str(p.relative_to(ROOT / "vendor/emu/emu"))
                       for p in (ROOT / "vendor/emu/emu").rglob("*.py")} | {"usr/share/klart/vendor/emu/config.example.toml"}
             self.assertIn("usr/share/klart/vendor/emu/emu/ui/gtk.py", vendor)
-            self.assertEqual(paths, {*D["CONF"], *D["THEMES"], *D["EXTRA"], *("usr/share/klart/" + name for name in D["ASSETS"]), "DEBIAN/conffiles", "DEBIAN/control", "usr/bin/klart", "usr/bin/klart-session", *vendor,
+            self.assertEqual(paths, {*D["CONF"], *D["THEMES"], *D["EXTRA"], *("usr/share/klart/" + name for name in D["ASSETS"]), "DEBIAN/conffiles", "DEBIAN/control", "DEBIAN/postinst", "DEBIAN/prerm", "usr/bin/klart", "usr/bin/klart-session", *vendor,
                                  "usr/share/geany/colorschemes/klart.conf", "usr/share/geany/colorschemes/klart-mork.conf",
                                  *(D["CODIUM_THEME"] + "/" + name for name in ("package.json", "themes/dag.json", "themes/natt.json")),
                                  *("usr/share/klart/godot/" + name for name in ("godot.desktop", "godot.svg", "LOGO-LICENSE.txt"))})
@@ -37,6 +37,12 @@ class DesktopPackage(TestCase):
             self.assertEqual(set((stage / "DEBIAN/conffiles").read_text().splitlines()),
                              {"/" + name for name in D["CONF"]})
             self.assertIn(f"Version: {version}\n", (stage / "DEBIAN/control").read_text())
+            # Compiled once on install, removed before the files go: python3 -B never writes them.
+            self.assertIn("python3 -m compileall -q -j 0 /usr/share/klart", (stage / "DEBIAN/postinst").read_text())
+            self.assertIn("-name __pycache__", (stage / "DEBIAN/prerm").read_text())
+            for script in ("postinst", "prerm"):
+                self.assertEqual((stage / "DEBIAN" / script).stat().st_mode & 0o777, 0o755)
+                subprocess.run(["sh", "-n", stage / "DEBIAN" / script], check=True)
             self.assertEqual((stage / "usr/bin/klart").read_bytes(),
                              (D["BASE"] / "usr/local/bin/klart").read_bytes())
             for f in ("usr/bin/klart", "etc/xdg/labwc/autostart", "usr/sbin/klart-update", "usr/bin/klart-hardware",

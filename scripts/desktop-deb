@@ -32,6 +32,18 @@ EXTRA = ("usr/sbin/klart-update", "usr/sbin/klart-install", "usr/bin/klart-hardw
          "usr/bin/klart-matning", "usr/share/applications/klart-utforskaren.desktop", "usr/bin/klart-ai",
          "usr/bin/klart-terminal", "usr/share/applications/se.klart.Terminal.desktop",
          "usr/sbin/klart-program", "usr/share/polkit-1/actions/se.klart.program.policy")
+# KLART's programs start with python3 -B, which reads compiled files but never writes them:
+# compiled once here, the modules are not compiled again at every start of a window.
+POSTINST = """#!/bin/sh
+set -e
+if [ "$1" = configure ] && command -v python3 > /dev/null; then
+    python3 -m compileall -q -j 0 /usr/share/klart > /dev/null 2>&1 || true
+fi
+"""
+PRERM = """#!/bin/sh
+set -e
+find /usr/share/klart -type d -name __pycache__ -prune -exec rm -rf {} + 2> /dev/null || true
+"""
 DEPENDS = ("hunspell-sv, firefox-esr-l10n-sv-se, ristretto, mpv, bluez, blueman, libspa-0.2-bluetooth, "
            "cups, cups-filters, system-config-printer, dpkg-repack, gpg, "
            "libreoffice-writer, libreoffice-calc, libreoffice-impress, libreoffice-l10n-sv, libreoffice-gtk3, libreoffice-style-sifr, "
@@ -114,6 +126,9 @@ def build(version, out):
         meta = root / "DEBIAN"
         meta.mkdir()
         (meta / "conffiles").write_text("".join("/" + p + "\n" for p in CONF))
+        for name, script in (("postinst", POSTINST), ("prerm", PRERM)):
+            (meta / name).write_text(script)
+            (meta / name).chmod(0o755)
         (meta / "control").write_text(f"""Package: klart-desktop
 Version: {version}
 Architecture: amd64
