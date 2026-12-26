@@ -191,4 +191,36 @@ If the answer is yes, remove it.
 
 The operating system should gradually disappear
 from the user's attention, allowing the content
-and the task to become the focus.```
+and the task to become the focus.
+```
+
+## KLART LUGNT – färre linjer och knappar
+
+Eddies regel från december 2026: så få knappar som möjligt, och så få linjer som möjligt, eftersom
+många linjer stör ögonen. Det gäller allt nytt gränssnitt.
+
+**Linjer**
+
+- Delar skiljs åt med luft och yta, inte med linjer: sidopanelen är `@panel` mot innehållets
+  `@paper`, verktygsraden och flikraden likaså. Inga linjer under verktygsrader, mellan rader i
+  listor och inställningar, runt sidopanelen, runt kort eller runt bilder.
+- Knappar och fält har ingen ram. En knapp är en svag ton (`alpha(@ink, 0.06)`), ett fält en ännu
+  svagare. Fältet som används får en linje under sig i accentfärgen.
+- Tangentbordets plats visas med en kontur som GTK bara ritar när tangentbordet används.
+- Det valda (en bild, ett tema, en rad, en flik) är fyllt med `@sel`, utan ram eller kantmarkering.
+- Kvar får bara linjer som bär något: fönstrets kant mot skrivbordet (mjuk, `daylight.labwc_theme`),
+  menyer och popup-fönster som ligger över annat, och indragslinjer i kod.
+
+**Knappar**
+
+- En rad som öppnar något är själv knappen, med ett stilla › i slutet (`Settings.link_row`), inte
+  en rad med en Öppna-knapp.
+- Det som kan läsas direkt visas direkt (Skrivbordets minne), och det som sköter sig självt får
+  ingen knapp (filindexet).
+- En knapp som inte kan användas just nu visas inte (`.bar button:disabled`): Bakåt på första
+  mappen, Återställ i papperskorgen utan markering. Den behåller sin plats så att inget flyttar sig.
+- Det som bara behövs ibland syns först under pekaren eller tangentbordet: flikens ×, Återställ
+  bredvid en ändrad inställning, stjärna och spela i spelbiblioteket.
+- Hellre ett ord i accentfärgen än en låda (Installera, Bifoga, svarets åtgärder, hälsans förslag).
+- Fönster har en knapp, Stäng. Dubbelklicka på namnlisten för att fylla skärmen, högerklicka för
+  fönstermenyn med Minimera; Super + ↑ och Super + M gör samma sak från tangentbordet.

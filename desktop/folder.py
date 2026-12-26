@@ -71,7 +71,7 @@ class Folder(Gtk.Box):
         self.search.connect("stop-search", lambda *_: self.clear_search())
         self.search.connect("activate", self.open_match)
         self.search.connect("key-press-event", self.search_key)
-        self.more = add(bar, button("Mer", self.menu))
+        self.more = add(bar, button("Mer", self.menu, glyph="…"))  # A quiet …, not a box with a word.
         body = add(self, box(), True)
         side = box(True, cls="side")
         self.sidebar = add(body, side_panel(side, 168, win))

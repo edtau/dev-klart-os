@@ -29,6 +29,12 @@ class Desktop(TestCase):
         self.assertEqual(labels[0], "Sök …")
         for text in ("Processor", "Minne", "Temperatur", "Diagnostik"):
             self.assertNotIn(text, " ".join(labels))
+        # With only Stäng on the title bar, the window menu (right-click on the title) has the rest,
+        # in Swedish, with the keys that do the same.
+        client = ET.parse(LAB / "menu.xml").find("./menu[@id='client-menu']")
+        actions = [i.find("action").get("name") for i in client.findall("item")]
+        self.assertEqual(actions, ["Iconify", "ToggleMaximize", "ToggleFullscreen", "ToggleAlwaysOnTop", "Close"])
+        self.assertTrue(client.findall("item")[0].get("label").startswith("Minimera"))
 
     def test_switching_goes_to_klart_and_windows_keep_their_size(self):
         rc = ET.parse(LAB / "rc.xml")

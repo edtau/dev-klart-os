@@ -17,4 +17,13 @@
     <item label="Logga ut"><action name="Exit"/></item>
     <item label="Ström …"><action name="Execute" command="klart power"/></item>
   </menu>
+  <!-- KLART LUGNT: the title bar has only Stäng. The rest is here, on a right-click on the title. -->
+  <menu id="client-menu">
+    <item label="Minimera · Super + M"><action name="Iconify"/></item>
+    <item label="Fyll skärmen · Super + ↑"><action name="ToggleMaximize"/></item>
+    <item label="Helskärm · Super + F"><action name="ToggleFullscreen"/></item>
+    <item label="Alltid överst"><action name="ToggleAlwaysOnTop"/></item>
+    <separator/>
+    <item label="Stäng · Alt + F4"><action name="Close"/></item>
+  </menu>
 </openbox_menu>

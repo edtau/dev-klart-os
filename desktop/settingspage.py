@@ -240,13 +240,14 @@ class Settings(Gtk.Box):
             if plain(title) == plain(name):
                 self.select(title)
                 return True
+        before = self.chosen
         for title in SECTIONS:
             self.select(title)
             for child in self.content.get_children():
                 if plain(getattr(child, "inner", None) or "\0") == plain(name):
                     GLib.idle_add(self.scroll_to, child, 20)
                     return True
-        self.select(self.chosen)
+        self.select(before)  # Nothing by that name: back where it was.
         return False
 
     def scroll_to(self, child, tries):
