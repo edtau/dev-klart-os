@@ -67,14 +67,19 @@ class Windows(unittest.TestCase):
 class Header(unittest.TestCase):
     def test_utforskaren_has_one_combined_header_and_no_toolbar(self):
         explorer = (ROOT / "desktop/explorer.py").read_text()
-        self.assertIn("self.header = Gtk.HeaderBar(show_close_button=True)", explorer)
-        self.assertIn('mark(self.header, "combined")', explorer)
+        widgets = (ROOT / "desktop/widgets.py").read_text()
+        self.assertIn('self.bar = mark(Gtk.HeaderBar(show_close_button=True), "combined")', widgets)
         # In the content, under an empty title bar: GTK hides a title bar in full screen.
-        self.assertIn('empty = mark(box(), "no-titlebar")', explorer)
-        self.assertIn("self.set_titlebar(empty)", explorer)
-        self.assertIn("self.begin_move_drag(", explorer)
-        self.assertIn("show_window_menu(event)", explorer)
-        self.assertIn("self.header.set_custom_title(self.header_parts[1])", explorer)
+        self.assertIn('empty = mark(box(), "no-titlebar")', widgets)
+        self.assertIn("window.set_titlebar(empty)", widgets)
+        self.assertIn("self.window.begin_move_drag(", widgets)
+        self.assertIn("show_window_menu(event)", widgets)
+        self.assertIn("CombinedHeader(self, start=[self.header_parts[0]], end=[self.header_parts[2]],", explorer)
+        # The same header in KLART's other windows: Anteckningar, AI and Terminal.
+        for name in ("notesapp.py", "aiwindow.py", "terminal.py"):
+            code = (ROOT / "desktop" / name).read_text()
+            self.assertIn("CombinedHeader(self", code, name)
+            self.assertNotIn('bar = add(page, box(space=6, cls="bar"))', code, name)
         self.assertIn("set_show_tabs(self.tabs.get_n_pages() > 1)", explorer)  # Tabs only with two.
         folder = (ROOT / "desktop/folder.py").read_text()
         self.assertNotIn('cls="bar"', folder)

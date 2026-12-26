@@ -11,7 +11,7 @@ import threading
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 # widgets first: it selects GTK 3 before gi loads it.
-from widgets import T, P, add, glass, box, button, follow, label, launch, mark, message, Notice, run_async, scroll, use_style
+from widgets import T, P, CombinedHeader, add, glass, box, button, follow, label, launch, mark, message, Notice, run_async, scroll, use_style
 from gi.repository import Gtk, Gdk, Gio, GLib, Pango
 import ai
 import aiactions
@@ -39,9 +39,8 @@ class Window(Gtk.ApplicationWindow):
         page = box(True)
         self.add(page)
 
-        # KLART LUFT mockup: the three modes as quiet centred tabs with a line under the chosen one.
-        bar = add(page, box(space=6, cls="bar"))
-        mark(bar, "ai-head")
+        # KLART LUFT 2.0: the three modes as quiet centred words in the combined header, the model
+        # and + to the right, then Minimera, Maximera and Stäng. No toolbar of its own.
         modes = box(space=28)
         mark(modes, "modes")
         self.tabs = {}
@@ -52,7 +51,6 @@ class Window(Gtk.ApplicationWindow):
             group = group or tab
             tab.connect("toggled", lambda t, m=mode: t.get_active() and self.switch(m))
             self.tabs[mode] = add(modes, tab)
-        bar.set_center_widget(modes)
         right = box(space=6)
         self.model_label = add(right, label("", "small"))
         self.model_label.set_justify(Gtk.Justification.RIGHT)
@@ -60,7 +58,8 @@ class Window(Gtk.ApplicationWindow):
         # A new conversation is only something to offer once there is one (Ctrl+N always works).
         self.new_button = add(right, button("Ny konversation · Ctrl + N", self.clear, glyph="+"))
         self.new_button.set_no_show_all(True)
-        bar.pack_end(right, False, False, 0)
+        handle = add(page, CombinedHeader(self, end=[right], title=modes))
+        mark(handle.bar, "ai-head")
 
         self.view = Gtk.TextView(editable=False, cursor_visible=False, wrap_mode=Gtk.WrapMode.WORD_CHAR)
         for side in ("left", "right"):

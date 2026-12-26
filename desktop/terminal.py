@@ -17,7 +17,7 @@ from urllib.parse import unquote, urlparse
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 # widgets first: it selects GTK 3 before gi loads it.
-from widgets import T, P, add, box, button, follow, glass, label, message, use_style
+from widgets import T, P, CombinedHeader, add, box, button, follow, glass, label, message, use_style
 import gi
 gi.require_version("Vte", "2.91")
 from gi.repository import Gtk, Gdk, Gio, GLib, Pango, Vte
@@ -271,7 +271,12 @@ class Window(Gtk.ApplicationWindow):
         self.tabs = Gtk.Notebook(scrollable=True, show_border=False)
         self.tabs.set_show_tabs(False)
         self.tabs.connect("switch-page", lambda *_: GLib.idle_add(self.retitle))
-        self.add(self.tabs)
+        # KLART LUFT 2.0: the same combined header as KLART's other windows, here with only the
+        # folder and Terminal in the middle and the window's own controls.
+        column = box(True)
+        add(column, CombinedHeader(self))
+        add(column, self.tabs, True)
+        self.add(column)
         self.connect("delete-event", self.closing)
         self.connect("key-press-event", self.shortcut)
         self.tabs.connect("switch-page", lambda _n, page, _i: page.done(False))

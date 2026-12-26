@@ -275,6 +275,76 @@ def button(title, action, *, glyph=None, side=False, raw=False, icon=None):
     return b
 
 
+class CombinedHeader(Gtk.EventBox):
+    """KLART LUFT 2.0's combined header for KLART's own windows: navigation or tools to the left,
+    the window's name in the middle, tools and then Minimera, Maximera and Stäng to the right, in
+    one row $header high instead of a title bar and a toolbar.
+
+    It sits at the top of the window's content, under an empty title bar: GTK hides a real title
+    bar in full screen, and then the fields in it could not be typed in. The empty title bar keeps
+    the window's own border, shadow and resize edges. The header is the window's handle, as a
+    title bar is: drag it to move the window, double-click it to fill the screen or go back,
+    right-click it for the window menu. A window without its own middle part shows its title,
+    "Välkommen · Anteckningar", with the program's name quieter."""
+
+    def __init__(self, window, start=(), end=(), title=None):
+        super().__init__()
+        self.window, self.press = window, None
+        self.bar = mark(Gtk.HeaderBar(show_close_button=True), "combined")
+        self.add(self.bar)
+        for part in start:
+            self.bar.pack_start(part)
+        for part in end:
+            self.bar.pack_end(part)
+        if title is None:
+            title = box(space=6)
+            self.place = add(title, label("", "title", limit=40, raw=True))
+            self.app = add(title, label("", "app-name", limit=20, raw=True))
+            window.connect("notify::title", lambda *_: self.retitle())
+            self.retitle()
+        self.bar.set_custom_title(title)
+        self.add_events(Gdk.EventMask.BUTTON_PRESS_MASK | Gdk.EventMask.BUTTON_RELEASE_MASK
+                        | Gdk.EventMask.POINTER_MOTION_MASK)
+        self.connect("button-press-event", self.pressed)
+        self.connect("motion-notify-event", self.dragged)
+        self.connect("button-release-event", lambda *_: setattr(self, "press", None))
+        empty = mark(box(), "no-titlebar")
+        window.set_titlebar(empty)
+        empty.show()
+        mark(window, "combined-header")
+
+    def retitle(self):
+        """The window's title in the middle: the place in full, the program's name quieter."""
+        text = self.window.get_title() or ""
+        place, _sep, app = text.rpartition("·")
+        if not place:
+            place, app = app, ""
+        self.place.set_text(place.strip())
+        self.app.set_text(("·  " + app.strip()) if app.strip() else "")
+
+    def pressed(self, _widget, event):
+        window = self.window
+        if event.button == 1 and event.type == Gdk.EventType._2BUTTON_PRESS:
+            self.press = None
+            (window.unmaximize if window.is_maximized() else window.maximize)()
+        elif event.button == 1 and event.type == Gdk.EventType.BUTTON_PRESS:
+            self.press = (event.x_root, event.y_root, event.time)
+        elif event.button == 3:
+            window.get_window().show_window_menu(event)
+        return False
+
+    def dragged(self, _widget, event):
+        """A move starts once the pointer has gone a little way, so a double-click still arrives."""
+        if self.press is None or not event.state & Gdk.ModifierType.BUTTON1_MASK:
+            return False
+        x, y, time = self.press
+        threshold = Gtk.Settings.get_default().get_property("gtk-dnd-drag-threshold")
+        if abs(event.x_root - x) > threshold or abs(event.y_root - y) > threshold:
+            self.press = None
+            self.window.begin_move_drag(1, int(x), int(y), time)
+        return False
+
+
 class HeaderSearch(Gtk.Box):
     """KLART LUFT 2.0: a search in Utforskaren's combined header that waits behind its symbol.
     A click, Ctrl + F (the page's find) or the page opening with it in focus shows the field;

@@ -1,6 +1,6 @@
 """Utforskaren: one window with independent tabs for folders, programs and settings."""
 # widgets first: it selects GTK 3 before gi loads it.
-from widgets import HOME, P, T, add, glass, box, button, label, mark
+from widgets import HOME, P, T, CombinedHeader, add, glass, box, button, label, mark
 from gi.repository import Gtk, Gdk
 from folder import Folder
 from programspage import Programs
@@ -46,33 +46,16 @@ class Explorer(Gtk.ApplicationWindow):
         # Mer, then Minimera, Maximera and Stäng (gtk-decoration-layout). Each tab brings its own
         # parts (page.header); a tab without them shows its name. The header is the window's
         # handle: drag it to move the window and double-click it to fill the screen.
-        self.header = Gtk.HeaderBar(show_close_button=True)
-        mark(self.header, "combined")
         self.header_parts = [header_stack(), header_stack(), header_stack()]
-        self.header.pack_start(self.header_parts[0])
-        self.header.set_custom_title(self.header_parts[1])
-        self.header.pack_end(self.header_parts[2])
-        # The header sits at the top of the window's own content rather than as GTK's title bar,
-        # which GTK hides in full screen (Super + F): there Ctrl + L and the search would type into
-        # nothing. An empty title bar keeps the window's own border, shadow and resize edges.
-        handle = Gtk.EventBox()
-        handle.add_events(Gdk.EventMask.BUTTON_PRESS_MASK | Gdk.EventMask.BUTTON_RELEASE_MASK
-                          | Gdk.EventMask.POINTER_MOTION_MASK)
-        handle.connect("button-press-event", self.header_pressed)
-        handle.connect("motion-notify-event", self.header_dragged)
-        handle.connect("button-release-event", lambda *_: setattr(self, "press", None))
-        handle.add(self.header)
-        self.press = None
+        handle = CombinedHeader(self, start=[self.header_parts[0]], end=[self.header_parts[2]],
+                                title=self.header_parts[1])
+        self.header = handle.bar
         column = box(True)
         add(column, handle)
         self.tabs = Gtk.Notebook(scrollable=True, show_border=False)
         add(column, self.tabs, True)
         self.add(column)
         column.show_all()
-        empty = mark(box(), "no-titlebar")
-        self.set_titlebar(empty)
-        empty.show()
-        mark(self, "combined-header")
         plus = button("Ny flik · Ctrl + T", self.duplicate, glyph="+")
         self.tabs.set_action_widget(plus, Gtk.PackType.END)
         plus.show_all()
@@ -83,29 +66,6 @@ class Explorer(Gtk.ApplicationWindow):
         self.connect("key-press-event", self.key)
         self.connect("focus-in-event", lambda *_: app.remember(self))
         mark(self, "compact", P["compact"])
-
-    def header_pressed(self, _handle, event):
-        """The header is the window's handle, as a title bar is: drag it to move the window,
-        double-click it to fill the screen or go back, right-click it for the window menu."""
-        if event.button == 1 and event.type == Gdk.EventType._2BUTTON_PRESS:
-            self.press = None
-            (self.unmaximize if self.is_maximized() else self.maximize)()
-        elif event.button == 1 and event.type == Gdk.EventType.BUTTON_PRESS:
-            self.press = (event.x_root, event.y_root, event.time)
-        elif event.button == 3:
-            self.get_window().show_window_menu(event)
-        return False
-
-    def header_dragged(self, _handle, event):
-        """A move starts once the pointer has gone a little way, so a double-click still arrives."""
-        if self.press is None or not event.state & Gdk.ModifierType.BUTTON1_MASK:
-            return False
-        x, y, time = self.press
-        threshold = Gtk.Settings.get_default().get_property("gtk-dnd-drag-threshold")
-        if abs(event.x_root - x) > threshold or abs(event.y_root - y) > threshold:
-            self.press = None
-            self.begin_move_drag(1, int(x), int(y), time)
-        return False
 
     def switched(self, _, page, index):
         self.set_title(page.title + "  ·  " + T("Utforskaren"))

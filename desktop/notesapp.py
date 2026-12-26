@@ -7,7 +7,7 @@ import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 # widgets first: it selects GTK 3 before gi loads it.
-from widgets import T, HOME, P, add, glass, box, button, follow, label, launch, mark, message, Notice, scroll, use_style
+from widgets import T, HOME, P, CombinedHeader, HeaderSearch, add, glass, box, button, follow, label, launch, mark, message, Notice, scroll, use_style
 from gi.repository import Gtk, Gdk, GdkPixbuf, Gio, GLib, Pango
 import notes
 import palette
@@ -29,21 +29,25 @@ class Window(Gtk.ApplicationWindow):
         page = box(True)
         self.add(page)
 
-        bar = add(page, box(space=6, cls="bar"))
-        self.books = add(bar, Gtk.ComboBoxText())
+        # KLART LUFT 2.0: one combined header, as in Utforskaren. To the left the notebook, its
+        # sections and +, in the middle the page and Anteckningar, to the right the search (behind
+        # its symbol until it is used) and Minimera, Maximera and Stäng.
+        self.books = Gtk.ComboBoxText()
         self.books.get_accessible().set_name(T("Anteckningsbok"))
         self.books_signal = self.books.connect("changed", self.book_chosen)
-        tabs_scroll = Gtk.ScrolledWindow(hexpand=True)
-        tabs_scroll.set_policy(Gtk.PolicyType.AUTOMATIC, Gtk.PolicyType.NEVER)
+        tabs_scroll = Gtk.ScrolledWindow(propagate_natural_width=True)
+        tabs_scroll.set_policy(Gtk.PolicyType.EXTERNAL, Gtk.PolicyType.NEVER)
+        tabs_scroll.set_min_content_width(60)
         self.tabs = box(space=2)
         tabs_scroll.add(self.tabs)
-        add(bar, tabs_scroll, True)
-        add(bar, button("Nytt avsnitt · Ctrl + Shift + N", self.add_section, glyph="+"))
-        self.search = add(bar, Gtk.SearchEntry(placeholder_text=T("Sök i alla"), width_chars=16))
-        self.search.get_accessible().set_name(T("Sök i alla anteckningar"))
+        plus = button("Nytt avsnitt · Ctrl + Shift + N", self.add_section, glyph="+")
+        self.finder = HeaderSearch("Sök i alla", "Sök i alla anteckningar")
+        self.search = self.finder.entry
         self.search.connect("search-changed", lambda *_: self.fill_pages())
         self.search.connect("activate", self.open_first_hit)
-        self.search.connect("stop-search", lambda *_: (self.search.set_text(""), self.view.grab_focus()))
+        self.search.connect("stop-search", lambda *_: (self.search.set_text(""), self.finder.close(),
+                                                       self.view.grab_focus()))
+        add(page, CombinedHeader(self, start=[self.books, tabs_scroll, plus], end=[self.finder]))
 
         body = add(page, box(), True)
         side = self.side = add(body, box(True, cls="side"))
@@ -587,8 +591,7 @@ class Window(Gtk.ApplicationWindow):
         elif state == ctrl | shift and key == Gdk.KEY_n:
             self.add_section()
         elif state == ctrl and key == Gdk.KEY_f:
-            self.search.grab_focus()
-            self.search.select_region(0, -1)
+            self.finder.open()
         elif state == ctrl and key == Gdk.KEY_s:
             self.flush()
         elif key == Gdk.KEY_Escape and self.search.has_focus():
