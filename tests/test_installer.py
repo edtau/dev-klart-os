@@ -163,6 +163,14 @@ class Steps(unittest.TestCase):
             (bin_ / "boot/initrd.img-6.12.1-amd64").write_text("old")
             subprocess.run(["sh", "-c", script], check=True, env={"PATH": f"{tmp}:/usr/bin:/bin"})
             self.assertEqual((bin_ / "calls").read_text().split("\n")[:2], ["-u -k 6.12.1-amd64", "-c -k 6.12.2-amd64"])
+            # live-tools' stand-in, which does nothing on a live system, is passed by.
+            orig = bin_ / "update-initramfs.orig.initramfs-tools"
+            orig.write_text(f"#!/bin/sh\necho real \"$@\" >> {tmp}/calls\n")
+            orig.chmod(0o755)
+            diverted = script.replace("/usr/sbin/update-initramfs.orig.initramfs-tools", str(orig))
+            (bin_ / "calls").unlink()
+            subprocess.run(["sh", "-c", diverted], check=True, env={"PATH": f"{tmp}:/usr/bin:/bin"})
+            self.assertEqual((bin_ / "calls").read_text().split("\n")[:2], ["real -u -k 6.12.1-amd64", "real -c -k 6.12.2-amd64"])
             # No start file at all afterwards is a failed installation, not a silent one.
             (bin_ / "boot/initrd.img-6.12.1-amd64").unlink()
             failed = subprocess.run(["sh", "-c", script], env={"PATH": f"{tmp}:/usr/bin:/bin"}, capture_output=True)

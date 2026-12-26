@@ -395,11 +395,15 @@ BOOT_PARTS = (
 # The image carries no start file (initrd) of its own: the ISO has the live one in /live, and the
 # new system gets one made for it here, without the live parts (104 MB less in the ISO).
 # update-initramfs -k all only touches start files that already exist, so each kernel in /boot
-# gets its own: -c when it has none.
-INITRAMFS = ("set -e; for kernel in /boot/vmlinuz-*; do v=${kernel#/boot/vmlinuz-}; "
+# gets its own: -c when it has none. live-tools replaces update-initramfs with a script that does
+# nothing while the computer runs from the USB stick, which the new system's chroot still looks
+# like (/proc/cmdline says boot=live): Debian's own is called instead while it is diverted.
+INITRAMFS = ("set -e; u=update-initramfs; "
+             "if [ -x /usr/sbin/update-initramfs.orig.initramfs-tools ]; then u=/usr/sbin/update-initramfs.orig.initramfs-tools; fi; "
+             "for kernel in /boot/vmlinuz-*; do v=${kernel#/boot/vmlinuz-}; "
              "[ -d \"/lib/modules/$v\" ] || continue; "
-             "if [ -e \"/boot/initrd.img-$v\" ]; then update-initramfs -u -k \"$v\"; "
-             "else update-initramfs -c -k \"$v\"; fi; done; "
+             "if [ -e \"/boot/initrd.img-$v\" ]; then \"$u\" -u -k \"$v\"; "
+             "else \"$u\" -c -k \"$v\"; fi; done; "
              "ls /boot/initrd.img-* > /dev/null")
 
 
