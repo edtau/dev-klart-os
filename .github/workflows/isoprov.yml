@@ -50,6 +50,11 @@ jobs:
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y --no-install-recommends qemu-system-x86 ovmf acl python3-pil cpio xorriso qemu-utils
+          # A udev rule, so /dev/kvm stays open to the runner after each QEMU: the two trials
+          # in this job run several guests one after the other.
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-klart-kvm.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm || true
           if test -c /dev/kvm; then
             sudo udevadm settle || true
             sudo setfacl -m "u:$(id -un):rw" /dev/kvm
@@ -63,6 +68,6 @@ jobs:
           # The first trial's QEMU can leave /dev/kvm without the runner's access; without KVM
           # the guest is too slow and the trial runs out of time.
           sudo udevadm settle || true
-          sudo setfacl -m "u:$(id -un):rw" /dev/kvm 2>/dev/null || sudo chmod 666 /dev/kvm
+          sudo chmod 666 /dev/kvm
           test -w /dev/kvm && echo "KVM available"
           python3 scripts/install-smoke
