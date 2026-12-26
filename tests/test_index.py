@@ -263,6 +263,19 @@ class Launcher(TestCase):
         found = self.choices(self.home, {"index_files": True}, self.env)
         self.assertEqual(set(found), {"rapport.txt  ·  Dokument", "gammal.txt  ·  hem"})
 
+    def test_a_short_menu_is_as_tall_as_its_rows(self):
+        """Ström has three rows: fuzzel gets --lines 3, not ten rows of empty panel."""
+        choose = K["choose"]
+        seen = []
+        def run(command, **kwargs):
+            seen.append(command)
+            return SimpleNamespace(returncode=1, stdout="")
+        with patch.dict(choose.__globals__, look=lambda title, placeholder: ["--prompt", title, "--lines", "10"]):
+            choose(["Vänteläge", "Starta om", "Stäng av"], "Ström", run=run)
+            choose([f"rad {n}" for n in range(30)], "Sök", run=run)
+        self.assertEqual(seen[0][seen[0].index("--lines") + 1], "3")
+        self.assertEqual(seen[1][seen[1].index("--lines") + 1], "10")
+
     def test_removed_file_is_not_opened(self):
         main = K["main"]
         gone = str(self.home / "borta.txt")

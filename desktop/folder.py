@@ -48,6 +48,10 @@ class Folder(Gtk.Box):
         bar = add(self, box(space=3, cls="bar"))
         self.back = add(bar, button("Bakåt · Alt + ←", lambda: self.step(-1), glyph="←"))
         self.forward = add(bar, button("Framåt · Alt + →", lambda: self.step(1), glyph="→"))
+        # On the first folder there is nothing to go back to: no arrows and no empty space where
+        # they would be. They come with the first step and then stay, so nothing jumps after that.
+        for arrow in (self.back, self.forward):
+            arrow.set_no_show_all(True)
         # The path as breadcrumbs (KLART LUFT, refined mockup): Hem › Dokument, each part a way
         # back. Ctrl+L or a click beside the parts turns it into the address field for typing.
         self.place = add(bar, Gtk.Stack(), True)
@@ -399,6 +403,8 @@ class Folder(Gtk.Box):
             self.history.go(folder, step)
             self.back.set_sensitive(self.history.index > 0)
             self.forward.set_sensitive(self.history.index + 1 < len(self.history.paths))
+            for arrow in (self.back, self.forward):
+                arrow.set_visible(len(self.history.paths) > 1)
             if not refresh:
                 self.address.set_text(str(folder))
                 self.address.set_position(-1)

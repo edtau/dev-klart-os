@@ -161,7 +161,7 @@ def model_for(mode, prefs, advice):
 
 
 def size_text(gb):
-    return f"{gb:.1f} GB".replace(".", ",") if gb < 10 else f"{gb:.0f} GB"
+    return lang.gigabytes(gb)
 
 
 class Unavailable(Exception):

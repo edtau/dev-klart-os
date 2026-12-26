@@ -23,6 +23,8 @@ class KeysPage(Gtk.Box):
                                    "Windows-symbolen.", "small"))
         intro.set_line_wrap(True)
         intro.set_max_width_chars(60)
+        # One key column for every section, so the descriptions start at the same place throughout.
+        keys_column = Gtk.SizeGroup(mode=Gtk.SizeGroupMode.HORIZONTAL)
         for title, rows in shortcuts.sections():
             heading = add(content, label(title, "section", raw=True))
             self.headings[title] = heading
@@ -32,7 +34,10 @@ class KeysPage(Gtk.Box):
                 cap = label(keys, raw=True)
                 cap.get_style_context().add_class("keycap")
                 cap.set_halign(Gtk.Align.START)
-                grid.attach(cap, 0, n, 1, 1)
+                holder = box()
+                add(holder, cap)
+                keys_column.add_widget(holder)
+                grid.attach(holder, 0, n, 1, 1)
                 text = label(what, raw=True)
                 text.set_line_wrap(True)
                 text.set_max_width_chars(64)

@@ -34,6 +34,17 @@ def current():
     return _state["lang"]
 
 
+def decimal(value, digits=1):
+    """A number as the interface language writes it: 4,1 in Swedish, 4.1 in English."""
+    text = f"{value:.{digits}f}"
+    return text.replace(".", ",") if _state["lang"] == "sv" else text
+
+
+def gigabytes(gb):
+    """Sizes the same way everywhere in KLART: 3,2 GB under ten, 91 GB above."""
+    return f"{decimal(gb)} GB" if gb < 10 else f"{gb:.0f} GB"
+
+
 def T(text, **fields):
     if not isinstance(text, str):
         return text

@@ -4,6 +4,7 @@ from widgets import T, P, add, box, button, label, launch, message, run_async
 from gi.repository import Gtk, GLib, Pango
 import accel
 import ai
+import lang
 
 AUTO = "auto"
 
@@ -24,10 +25,10 @@ def fill(page):
     page.link_row("Öppna AI · Super + A", lambda: launch(page.win, "klart", "ai"))
 
     add(page.content, label("Den här datorn", "section"))
-    page.row("Arbetsminne", label(f"{hw.ram_gb:.1f} GB".replace(".", ",")))
-    page.row("Processor", label(T("{n} kärnor", n=hw.cores) + ("" if hw.avx2 else " · " + T("utan AVX2")), "small", raw=True))
+    page.row("Arbetsminne", label(f"{lang.decimal(hw.ram_gb)} GB", raw=True))
+    page.row("Processor", label(T("{n} kärnor", n=hw.cores) + ("" if hw.avx2 else " · " + T("utan AVX2")), raw=True))
     page.row("Ledigt utrymme", label(ai.size_text(hw.free_gb)))
-    page.row("Nivå", label(advice.tier, "accent"))
+    page.row("Nivå", label(advice.tier))
     for text in advice.notes:
         note(page, text)
     if ai.live_session():
@@ -90,7 +91,7 @@ def graphics(page, client, advice):
         page.row("Grafik", text)
         page.ai_cards.append((card, text))
     if not found:
-        page.row("Grafik", label("Ingen hittades", "small"))
+        page.row("Grafik", label("Ingen hittades"))
     for npu in chips:
         text = label(accel.npu_text(npu), "small", raw=True)
         text.set_line_wrap(True)

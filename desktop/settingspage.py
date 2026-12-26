@@ -299,8 +299,9 @@ class Settings(Gtk.Box):
             self.row("Språk · Language", language)
             # The pictures themselves are the choice: no second preview of the one in use above them.
             section("Bakgrund")
+            # Five across: the four pictures and Egen bild on one line when the window is wide enough.
             gallery = add(self.content, mark(Gtk.FlowBox(selection_mode=Gtk.SelectionMode.NONE, homogeneous=True,
-                                                          max_children_per_line=4, column_spacing=8, row_spacing=8),
+                                                          max_children_per_line=5, column_spacing=8, row_spacing=8),
                                              "cards"))
             current = None if P["flat"] else wallpaper().resolve()
             for title, path in wallpapers.builtin(HERE):
@@ -417,7 +418,8 @@ class Settings(Gtk.Box):
             # The index follows the folders by itself while the desktop runs: a status, no button.
             self.index_label = label("", "small")
             self.index_label.set_line_wrap(True)
-            self.index_label.set_max_width_chars(30)
+            self.index_label.set_max_width_chars(44)
+            self.index_label.set_xalign(1)
             self.row("Filindex", self.index_label)
             note = add(self.content, label("Bara filnamn sparas, aldrig innehåll. Dolda mappar, länkar, "
                                           "node_modules och __pycache__ hoppas över.", "small"))
@@ -437,7 +439,9 @@ class Settings(Gtk.Box):
             for n in range(display.get_n_monitors()):
                 mon = display.get_monitor(n)
                 geo = mon.get_geometry()
-                self.row(mon.get_model() or "Skärm", label(f"{geo.width} × {geo.height}"))
+                # GDK says "Unknown" for a screen that does not tell its name: then simply Skärm.
+                model = mon.get_model()
+                self.row(model if model and model != "Unknown" else "Skärm", label(f"{geo.width} × {geo.height}"))
             scale = Gtk.ComboBoxText()
             for percent in SCALES:
                 scale.append(str(percent), "Automatisk" if not percent else f"{percent} %")
@@ -465,7 +469,7 @@ class Settings(Gtk.Box):
             add(self.content, label("Om datorn", "section"))
             self.row("KLART OS", label(version(), raw=True))
             self.row("Grundsystem", label(GLib.get_os_info("PRETTY_NAME") or "Linux"))
-            self.row("Ledigt i hemkatalogen", label(GLib.format_size(shutil.disk_usage(HOME).free)))
+            self.row("Ledigt i hemkatalogen", label(lang.gigabytes(shutil.disk_usage(HOME).free / 1e9), raw=True))
             # Read when the page opens: a look in /proc, nothing to press.
             self.row("Skrivbordets minne", label(self.measure(), raw=True))
             app("Diagnostik på begäran", termopts.terminal(), "top")

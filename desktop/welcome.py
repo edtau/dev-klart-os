@@ -61,9 +61,10 @@ def show(app, config):
         grid.attach(text, 1, n, 1, 1)
     actions = add(column, box(space=8))
     actions.set_halign(Gtk.Align.END)
+    # One clear button, Börja; fetching the AI model is offered as a word beside it.
     win.fetch = add(actions, mark(button("Hämta AI-modell nu", lambda: (launch(win, "klart", "ai", "hamta"),
-                                                                       win.destroy())), "suggested-action"))
-    win.start = add(actions, button("Börja", win.destroy))
+                                                                       win.destroy())), "quiet-action"))
+    win.start = add(actions, mark(button("Börja", win.destroy), "primary"))
     win.connect("key-press-event", lambda _w, event: event.keyval == Gdk.KEY_Escape and (win.destroy() or True))
     win.show_all()
     win.start.grab_focus()

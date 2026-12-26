@@ -98,7 +98,12 @@ def look(title, placeholder=""):
 def choose(entries, title, run=subprocess.run, placeholder="", typed=None):
     """The entry picked, or None. fuzzel prints what was typed when nothing matched: typed(text)
     gets it, so the search can send ?-questions to the AI."""
-    result = run(["fuzzel", "--dmenu", *look(title, placeholder)],
+    args = look(title, placeholder)
+    if "--lines" in args and len(entries) < int(args[args.index("--lines") + 1]):
+        # A short menu (Ström) is as tall as its rows, not an empty panel under three lines.
+        # fuzzel 1.11 in trixie has no --minimal-lines, so the count is given.
+        args[args.index("--lines") + 1] = str(max(1, len(entries)))
+    result = run(["fuzzel", "--dmenu", *args],
                  input="\n".join(entries) + "\n", text=True, capture_output=True)
     label = result.stdout.rstrip("\n")
     if result.returncode == 0 and label in entries:

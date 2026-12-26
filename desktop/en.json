@@ -227,7 +227,7 @@
  "Systemmappar": "Main folders",
  "Säkerhetsuppdateringar": "Security updates",
  "Sök efter filnamn": "Search for file names",
- "Sök här": "Search here",
+ "Sök här": "Search",
  "Sök här   Ctrl + F": "Search here   Ctrl + F",
  "Sök i alla": "Search all",
  "Sök i alla anteckningar": "Search all notes",
@@ -663,5 +663,6 @@
  "efter hur du mår: stress, oro, trött, nedstämd, fokus, sömn": "by how you feel: stress, worry, tired, low, focus, sleep",
  "Egen bild …": "Your own picture …",
  "{now} MiB · som mest {peak} MiB": "{now} MiB · at most {peak} MiB",
- "Öppna AI · Super + A": "Open AI · Super + A"
+ "Öppna AI · Super + A": "Open AI · Super + A",
+ "Viktigt": "Important"
 }
