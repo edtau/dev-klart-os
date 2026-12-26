@@ -660,5 +660,8 @@
  "Trötta ögon": "Tired eyes",
  "Inför sömnen": "Before sleep",
  "Temana bygger på forskning om färg och känslor. Effekterna är små och kommer mest av ljushet och färgstyrka, inte av själva färgen, så välj det som känns bra. C64, Amiga och Kvällsvila är alltid mörka. Systemets egna fönster byter tema direkt, andra program när de startas om.": "The themes build on research on colour and feeling. The effects are small and come mostly from brightness and colour strength, not the colour itself, so choose what feels good. C64, Amiga and Evening rest are always dark. The system's own windows change theme at once, other programs when they are restarted.",
- "efter hur du mår: stress, oro, trött, nedstämd, fokus, sömn": "by how you feel: stress, worry, tired, low, focus, sleep"
+ "efter hur du mår: stress, oro, trött, nedstämd, fokus, sömn": "by how you feel: stress, worry, tired, low, focus, sleep",
+ "Egen bild …": "Your own picture …",
+ "{now} MiB · som mest {peak} MiB": "{now} MiB · at most {peak} MiB",
+ "Öppna AI · Super + A": "Open AI · Super + A"
 }

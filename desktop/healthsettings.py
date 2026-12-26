@@ -75,12 +75,13 @@ def show(page, facts, found, error=None):
         add(page.health, label("Allt ser bra ut. Inget behöver göras.", "small"))
     rows(page.health, found, lambda item: act_on(page.win, item, lambda: check(page)))
     report = health.report(facts, found)
-    actions = add(page.health, box(space=8))
-    add(actions, button("Fråga AI", lambda: ask_ai(page.win, report)))
-    prompt = health.claude_prompt(report)
-    copy = add(actions, button("Kopiera prompt för Claude", lambda: copied(copy, prompt)))
-    copy.set_tooltip_text(T("Klistra in i Claude med förrådet edtau/dev-klart-os. Ändringen kommer till "
-                            "datorn med klart-update när den ligger på main."))
+    if found:  # With nothing to do, nothing to ask about: no buttons, the report is still there.
+        actions = add(page.health, box(space=8))
+        add(actions, button("Fråga AI", lambda: ask_ai(page.win, report)))
+        prompt = health.claude_prompt(report)
+        copy = add(actions, button("Kopiera prompt för Claude", lambda: copied(copy, prompt)))
+        copy.set_tooltip_text(T("Klistra in i Claude med förrådet edtau/dev-klart-os. Ändringen kommer till "
+                                "datorn med klart-update när den ligger på main."))
     shown = add(page.health, Gtk.Expander(label=T("Visa rapporten")))
     text = label(report, "small", raw=True)
     text.set_selectable(True)

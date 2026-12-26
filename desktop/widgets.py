@@ -170,7 +170,7 @@ def style():
     settings = Gtk.Settings.get_default()
     settings.set_property("gtk-enable-animations", P["motion"])
     # Title bars GTK draws itself (Wayfire): minimise, maximise and close on the right.
-    settings.set_property("gtk-decoration-layout", ":minimize,maximize,close")
+    settings.set_property("gtk-decoration-layout", ":close")
 
 
 _WATCH = []

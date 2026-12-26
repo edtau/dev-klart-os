@@ -3,7 +3,7 @@
   <theme>
     <cornerRadius>0</cornerRadius>
     <dropShadows>no</dropShadows>
-    <titlebar><layout>:iconify,max,close</layout></titlebar>
+    <titlebar><layout>:close</layout></titlebar>
     <font place="ActiveWindow" name="Inter" size="10" weight="bold"/>
     <font place="InactiveWindow" name="Inter" size="10" weight="bold"/>
     <font place="MenuItem" name="Inter" size="10"/>

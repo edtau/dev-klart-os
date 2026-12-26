@@ -143,7 +143,7 @@ class Workspace(unittest.TestCase):
         from model import gtk_settings, write_gtk_settings
         on = {"app_theme": True, "dark": False}
         self.assertEqual(gtk_settings(on), "[Settings]\ngtk-theme-name=KLART\ngtk-application-prefer-dark-theme=false\n"
-                         "gtk-decoration-layout=:minimize,maximize,close\n")
+                         "gtk-decoration-layout=:close\n")
         own = "[Settings]\ngtk-font-name=Inter 11\ngtk-theme-name=Old\n\n[Other]\ngtk-theme-name=keep\n"
         text = gtk_settings({"app_theme": False, "dark": True}, own)
         self.assertIn("gtk-font-name=Inter 11", text)
@@ -218,7 +218,9 @@ class Workspace(unittest.TestCase):
     def test_text_chrome_keeps_window_controls(self):
         import xml.etree.ElementTree as ET
         tree = ET.parse(ROOT / "live/config/includes.chroot/etc/xdg/labwc/rc.xml")
-        self.assertEqual(tree.findtext("theme/titlebar/layout"), ":iconify,max,close")
+        # KLART LUGNT: one button, Stäng. Double-click the title to maximize, right-click for the
+        # window menu with Minimera; Super + M and Super + ↑ do the same from the keyboard.
+        self.assertEqual(tree.findtext("theme/titlebar/layout"), ":close")
         # Text and pictures of windows, never icons.
         for name in ("ui.py", "widgets.py", "folder.py", "settingspage.py", "explorer.py", "switcher.py"):
             code = (ROOT / "desktop" / name).read_text()

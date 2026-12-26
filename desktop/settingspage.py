@@ -111,7 +111,7 @@ class Settings(Gtk.Box):
             dot = add(row, label("●", "changed", raw=True))
             dot.set_tooltip_text(T("Ändrat från standard"))
             dot.get_accessible().set_name(T("Ändrat från standard"))
-            reset = add(row, button("Återställ", lambda: self.reset(key)))
+            reset = add(row, mark(button("Återställ", lambda: self.reset(key)), "reset"))
             reset.get_accessible().set_name(T("Återställ") + " " + T(title))
             row.changed = key
         add(row, widget)
@@ -128,10 +128,24 @@ class Settings(Gtk.Box):
         heading = add(self.content, label(name, "section"))
         heading.inner = name  # The Swedish heading, for open_named in any language.
 
+    def link_row(self, title, action):
+        """A setting that opens something: the whole row is the button, with a quiet › at its end,
+        instead of a row with an Öppna button (KLART LUGNT: as few buttons as can be)."""
+        item = add(self.content, mark(Gtk.Button(), "link-row"))
+        inner = box(space=10)
+        text = add(inner, label(title), True)
+        text.set_line_wrap(True)
+        text.set_max_width_chars(34)
+        add(inner, label("›", "chevron", raw=True))
+        item.add(inner)
+        item.get_accessible().set_name(T(title))
+        item.connect("clicked", lambda *_: action())
+        item.words = " ".join((T(title), T(self.subsection) if self.subsection else "",
+                               T(self.building))).casefold()
+        return item
+
     def app_row(self, name, command, *args):
-        action = button("Öppna", lambda: launch(self.win, command, *args))
-        action.get_accessible().set_name(T("Öppna") + " " + T(name))
-        self.row(name, action)
+        self.link_row(name, lambda: launch(self.win, command, *args))
 
     def theme_button(self, key):
         """A colour theme in Inställningar: a small picture, its name and, for the themes made for
@@ -301,10 +315,25 @@ class Settings(Gtk.Box):
                     mark(pick, "current")
                 pick.connect("clicked", lambda _b, p=path: self.background(str(p)))
                 gallery.add(pick)
+            # The own picture is the last card: no Välj bild or Återställ rows (Gryning is the original).
             builtin = {path.resolve() for _t, path in wallpapers.builtin(HERE)}
             own = bool(P["wallpaper"]) and not P["flat"] and wallpaper().resolve() not in builtin
-            self.row(T("Egen bild") + ("  ✓" if own else ""), button("Välj bild …", self.choose))
-            self.row("Ursprunglig bakgrund", button("Återställ", lambda: self.background("")))
+            pick = Gtk.Button()
+            pick.get_accessible().set_name(T("Egen bild …"))
+            inner = box(True, 4)
+            small = gallery_picture(wallpaper()) if own else None
+            if small is not None:
+                inner.add(Gtk.Image.new_from_pixbuf(small))
+            else:
+                plus = add(inner, label("+", "add-tile", raw=True))
+                plus.set_size_request(96, 54)
+                plus.set_xalign(.5)
+            inner.add(label(T("Egen bild …") + ("  ✓" if own else ""), "small", raw=True))
+            pick.add(inner)
+            if own:
+                mark(pick, "current")
+            pick.connect("clicked", lambda _b: self.choose())
+            gallery.add(pick)
             self.toggle("Enfärgad bakgrund", "flat")
             self.toggle("Låt bakgrunden färga fönstren", "tint")
             self.toggle("Frostat glas", "glass")
@@ -370,9 +399,7 @@ class Settings(Gtk.Box):
             self.toggle("Visa dolda filer", "hidden")
             self.toggle("Kompakta rader", "compact")
             self.row("Hemkatalog", label(str(HOME), "small", 22))
-            trash = button("Öppna", lambda: self.win.page("trash"))
-            trash.get_accessible().set_name(T("Öppna Papperskorg"))
-            self.row("Papperskorg", trash)
+            self.link_row("Papperskorg", lambda: self.win.page("trash"))
             section("Sök med Super + Mellanslag")
             self.toggle("Sök efter filnamn", "index_files")
             folders = P["index_folders"]
@@ -399,7 +426,7 @@ class Settings(Gtk.Box):
             note.set_line_wrap(True)
             note.set_max_width_chars(46)
             # The programs themselves are in Program, sorted by what they are for: not listed twice.
-            self.row("Alla program, i kategorier", button("Öppna Program", lambda: self.win.page("apps")))
+            self.link_row("Alla program, i kategorier", lambda: self.win.page("apps"))
         elif title == "Bildskärm":
             display = self.get_display()
             for n in range(display.get_n_monitors()):
@@ -434,10 +461,8 @@ class Settings(Gtk.Box):
             self.row("KLART OS", label(version(), raw=True))
             self.row("Grundsystem", label(GLib.get_os_info("PRETTY_NAME") or "Linux"))
             self.row("Ledigt i hemkatalogen", label(GLib.format_size(shutil.disk_usage(HOME).free)))
-            self.row("Skrivbordets minne", button("Mät", self.measure))
-            self.measurement = add(self.content, label("", "small"))
-            self.measurement.set_line_wrap(True)
-            self.measurement.set_max_width_chars(44)
+            # Read when the page opens: a look in /proc, nothing to press.
+            self.row("Skrivbordets minne", label(self.measure(), raw=True))
             app("Diagnostik på begäran", termopts.terminal(), "top")
             if Path("/run/live/medium").is_dir():
                 app("Installera KLART OS", "klart", "install")
@@ -498,12 +523,12 @@ class Settings(Gtk.Box):
             self.select("Filer")
 
     def measure(self):
+        """The desktop's memory now and at most, for the System section."""
         sample = memory_snapshot()
         if "VmRSS" in sample and "VmHWM" in sample:
             current, peak = (sample[k] / 1048576 for k in ("VmRSS", "VmHWM"))
-            self.measurement.set_text(T("Nu {now} MiB   ·   Som mest {peak} MiB", now=f"{current:.1f}", peak=f"{peak:.1f}"))
-        else:
-            self.measurement.set_text(T("Mätvärden saknas."))
+            return T("{now} MiB · som mest {peak} MiB", now=f"{current:.0f}", peak=f"{peak:.0f}")
+        return T("Mätvärden saknas.")
 
     def background(self, path):
         if self.win.app.use_wallpaper(path, self.win):

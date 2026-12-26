@@ -245,7 +245,7 @@ def fuzzel_args(dark, prompt, placeholder="", tint=None, glass=False):
         "--selection-text-color", hex8(c["ink"]),
         "--selection-match-color", hex8(c["accent"]),
         "--border-color", hex8(c["line"]),
-        "--border-width", "1",
+        "--border-width", "0",
         "--border-radius", "0",
         "--width", "46",
         "--lines", "10",
@@ -348,7 +348,7 @@ def _gtk4_names(c, dark):
         "window-bg-color": c["paper"], "window-fg-color": c["ink"],
         "view-bg-color": c["paper"], "view-fg-color": c["ink"],
         "headerbar-bg-color": c["tabs"], "headerbar-fg-color": c["ink"],
-        "headerbar-backdrop-color": c["tabs"], "headerbar-border-color": c["line"],
+        "headerbar-backdrop-color": c["tabs"], "headerbar-border-color": c["tabs"],
         "sidebar-bg-color": c["panel"], "sidebar-fg-color": c["ink"], "sidebar-backdrop-color": c["panel"],
         "secondary-sidebar-bg-color": c["panel"], "secondary-sidebar-fg-color": c["ink"],
         "card-bg-color": c["panel"], "card-fg-color": c["ink"],
@@ -384,14 +384,13 @@ def _rgba(color, alpha):
 
 def emu_css(dark, tint=None, glass=False):
     """The game library (emu, window.emu) as in the refined mockup: a typographic list straight
-    on the window with thin lines between rows, generous row height, the system small and quiet
-    below the name, star and play on the right, the emulator menu only on the row in use. A side
+    on the window, air between rows instead of lines, the system small and quiet below the name,
+    star, play and the emulator menu only on the row in use or under the pointer. A side
     panel of plain text, no counts, square like every KLART window. With glass, the window is
     frosted like KLART's own (Wayfire blurs behind app_id se.edtau.Emu)."""
     c = tinted(dark, tint)
     window = _rgba(c["paper"], GLASS[dark]["window"]) if glass else c["paper"]
     panel = _rgba(c["panel"], GLASS[dark]["panel"]) if glass else c["panel"]
-    line = _rgba(c["line"], 0.7)
     return "\n".join([
         f"window.emu, window.emu .background {{ background-color: {window}; }}",
         "window.emu headerbar { background: transparent; box-shadow: none; border: none; }",
@@ -402,8 +401,8 @@ def emu_css(dark, tint=None, glass=False):
         "window.emu label.page-title { font-size: 21px; font-weight: 500; margin: 2px 0 4px 2px; }",
         "window.emu searchentry { min-height: 36px; padding: 0 12px; font-size: 14px; }",
         "window.emu list.games { background: transparent; box-shadow: none; border: none; }",
-        f"window.emu list.games > row {{ background: transparent; border: none; box-shadow: none; "
-        f"border-bottom: 1px solid {line}; padding: 12px 4px; }}",
+        "window.emu list.games > row { background: transparent; border: none; box-shadow: none; "
+        "padding: 13px 4px; }",
         "window.emu list.games > row label.title { font-size: 15px; font-weight: 500; }",
         f"window.emu list.games > row label.subtitle {{ font-size: 12px; font-weight: 400; color: {c['muted']}; "
         "opacity: 1; }",
@@ -411,9 +410,11 @@ def emu_css(dark, tint=None, glass=False):
         "window.emu list.games > row:selected { background-color: var(--klart-sel); }",
         "window.emu list.games button.favorite, window.emu list.games button.play { min-width: 36px; min-height: 36px; }",
         f"window.emu list.games button.favorite {{ color: {c['muted']}; }}",
-        "window.emu list.games menubutton.more { opacity: 0; transition: opacity 120ms; }",
+        "window.emu list.games menubutton.more, window.emu list.games button.play, "
+        "window.emu list.games button.favorite:not(:checked) { opacity: 0; transition: opacity 120ms; }",
         "window.emu list.games > row:hover menubutton.more, window.emu list.games > row:selected menubutton.more, "
-        "window.emu list.games menubutton.more:focus-within { opacity: 1; }",
+        "window.emu list.games menubutton.more:focus-within, window.emu list.games > row:hover button, "
+        "window.emu list.games > row:selected button, window.emu list.games button:focus { opacity: 1; }",
     ])
 
 
@@ -459,10 +460,20 @@ _CODIUM_GROUPS = {
 }
 
 
+CODIUM_NO_LINES = ("sideBar.border", "panel.border", "tab.border", "input.border", "editorGroup.border",
+                   "titleBar.border", "activityBar.border", "statusBar.border", "tab.activeBorderTop",
+                   "activityBar.activeBorder", "editorGroupHeader.tabsBorder", "sideBarSectionHeader.border",
+                   "panelSectionHeader.border")
+
+
 def codium_theme(dark):
     """A VSCodium colour theme: KLART's surfaces, quiet syntax colours (the same as Geany's)."""
     c, k = colors(dark), (CODE_DARK if dark else CODE_LIGHT)
     ui = {key: c[token] for token, keys in _CODIUM_GROUPS.items() for key in keys.split()}
+    # KLART LUGNT: the parts are told apart by their surfaces, not by lines between them. The
+    # indent guides stay (they help to read code) and so does the keyboard's focus border.
+    for key in CODIUM_NO_LINES:
+        ui[key] = "#00000000"
     ui.update({"button.foreground": c["paper"], "badge.foreground": c["paper"],
                "editor.findMatchBackground": c["warn"] + "55",
                "editor.inactiveSelectionBackground": c["sel"] + "88",

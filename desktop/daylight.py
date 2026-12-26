@@ -69,7 +69,9 @@ def labwc_theme(dark, tint=None):
     told apart by its darker text and controls, monochrome and on the right.
     """
     c = palette.tinted(dark, tint)
-    frame = palette.FRAME if not dark else c["line"]
+    # KLART LUGNT: a soft edge, a little deeper than the lines, so a window still ends against a
+    # light wallpaper without a dark frame around it.
+    frame = palette.mix(c["line"], palette.FRAME, 0.35) if not dark else c["line"]
     return f"""# KLART: generated from desktop/palette.py ({'dark' if dark else 'light'}).
 border.width: 1
 window.titlebar.padding.height: 7
@@ -81,8 +83,8 @@ window.active.label.text.color: {c['ink']}
 window.inactive.label.text.color: {c['dim']}
 window.active.button.unpressed.image.color: {c['ink']}
 window.inactive.button.unpressed.image.color: {c['dim']}
-window.active.title.separator.color: {c['line']}
-window.inactive.title.separator.color: {c['line']}
+window.active.title.separator.color: {c['tabs']}
+window.inactive.title.separator.color: {c['tabs']}
 menu.border.color: {frame}
 menu.items.bg.color: {c['paper']}
 menu.items.text.color: {c['ink']}

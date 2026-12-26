@@ -152,8 +152,7 @@ def tile_svg(role, dark, title=""):
     name = html.escape(title if len(title) <= 14 else title[:13].rstrip() + "…")
     return (f'<svg xmlns="http://www.w3.org/2000/svg" width="{TILE_W}" height="{TILE_H}" '
             f'viewBox="0 0 {TILE_W} {TILE_H}">'
-            f'<rect x="0.5" y="0.5" width="{TILE_W - 1}" height="{TILE_H - 1}" fill="{card}" '
-            f'stroke="{c["muted"]}" stroke-opacity="0.12"/>'
+            f'<rect x="0" y="0" width="{TILE_W}" height="{TILE_H}" fill="{card}"/>'
             f'<path d="M34 24h14l3 3h23v6H34z" fill="{back}"/>'
             f'<rect x="34" y="31" width="40" height="30" fill="{front}"/>'
             f'<g transform="translate(45 37) scale(0.75)" {LINE.format(line=symbol)}>{GLYPHS[ROLE_GLYPH[role]]}</g>'

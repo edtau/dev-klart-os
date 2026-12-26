@@ -81,8 +81,8 @@ class NoMacButtons(unittest.TestCase):
         import daylight
         import model
         rc = (ROOT / "live/config/includes.chroot/etc/xdg/labwc/rc.xml").read_text()
-        self.assertIn("<layout>:iconify,max,close</layout>", rc)
-        self.assertTrue(model.DECORATION.endswith("=:minimize,maximize,close"))
+        self.assertIn("<layout>:close</layout>", rc)
+        self.assertTrue(model.DECORATION.endswith("=:close"))
         lights = ("#ff5f57", "#febc2e", "#28c840", "#ff605c", "#ffbd44", "#00ca4e")
         for dark in (False, True):
             theme = daylight.labwc_theme(dark).lower()
@@ -141,7 +141,9 @@ class Gtk4(unittest.TestCase):
         css = palette.gtk4_css(False)
         self.assertIn("window.emu .navigation-sidebar .count { opacity: 0; }", css)
         self.assertIn("window.emu list.games { background: transparent;", css)
-        self.assertIn("menubutton.more { opacity: 0;", css)  # The emulator menu shows on the row in use.
+        # Star, play and the emulator menu show on the row in use or under the pointer.
+        self.assertIn("window.emu list.games menubutton.more, window.emu list.games button.play", css)
+        self.assertIn("{ opacity: 0; transition", css)
         self.assertIn("row:hover menubutton.more", css)
         opaque = palette.emu_css(False, glass=False)
         frosted = palette.emu_css(False, glass=True)

@@ -23,7 +23,12 @@ toolbar button:not(:hover):not(:checked):not(:active) {
 toolbar button:not(:disabled), headerbar button:not(:disabled) { color: @ink; }
 toolbar image, headerbar image { -gtk-icon-style: symbolic; -gtk-icon-shadow: none; }
 notebook > header > tabs > tab:checked { box-shadow: inset 0 -2px @mark; }
+/* KLART LUGNT: no lines under title bars, toolbars and tab rows, or above status bars. */
+headerbar, .titlebar, toolbar, menubar, statusbar, notebook > header, actionbar > revealer > box {
+  border-color: transparent; box-shadow: none;
+}
 entry:focus { border-color: @mark; }
+toolbar separator, headerbar separator { background: transparent; }
 button:focus { outline-color: @mark; }
 /* KLART's square corners in other GTK 3 programs too: buttons, fields, menus and pop-ups. */
 button, entry, spinbutton, combobox button, popover, popover.background, .frame, frame > border {

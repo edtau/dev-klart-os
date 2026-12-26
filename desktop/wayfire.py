@@ -72,7 +72,7 @@ def config(dark=False, tint=None, glass=True, layout="se"):
         "font = Inter",
         "title_height = 22",
         "border_size = 1",
-        "button_order = minimize maximize close",
+        "button_order = close",  # KLART LUGNT: one button; double-click the title to maximize.
         f"active_color = {active}",
         f"inactive_color = {inactive}",
         "",

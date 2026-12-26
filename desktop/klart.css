@@ -5,81 +5,90 @@ window, .paper, viewport, scrolledwindow, treeview, list, row, notebook, stack, 
 button, entry, headerbar, notebook, treeview, scrolledwindow, menu, .bar {
   border-radius: 0; box-shadow: none; text-shadow: none; -gtk-icon-shadow: none;
 }
+/* KLART LUGNT: no lines around buttons and fields. A button is a quiet tone, a field a lighter
+   one; the field in use gets a line under it in the accent, and the keyboard's place is an outline
+   that GTK draws only when the keyboard is in use. Hierarchy comes from air and surface tone. */
 button, entry {
-  padding: 5px 8px; min-height: 21px; min-width: 17px;
-  background: @paper; border: 1px solid @line; color: @ink;
+  padding: 5px 9px; min-height: 21px; min-width: 17px;
+  background: alpha(@ink, 0.06); border: 1px solid transparent; color: @ink;
 }
+entry { background: alpha(@ink, 0.045); }
 button.flat, .side button { border: 1px solid transparent; background: transparent; }
 button:hover, button.flat:hover, .side button:hover, row:hover { background: @sel; }
 button:active, button:checked, row:selected, treeview:selected { background: @sel; color: @ink; }
 button:disabled, entry:disabled { color: @dim; opacity: 0.6; }
-button:focus, entry:focus, .side button:focus, button.flat:focus { border-color: @mark; }
+/* A toolbar button that cannot be used now (Bakåt on the first folder, Återställ with nothing
+   chosen) is not shown at all; it keeps its place so nothing moves when it can. */
+.bar button:disabled { opacity: 0; }
+entry:focus { box-shadow: inset 0 -2px @mark; }
+button:focus, .side button:focus, button.flat:focus { outline: 2px solid alpha(@mark, 0.7); outline-offset: -2px; }
 button.glyph { font-size: 17px; padding: 3px 6px; min-width: 20px; }
 button.glyph label { font-size: 17px; }
 entry image { color: @ink; -gtk-icon-style: symbolic; }
-.side separator, .side-foot separator { margin: 6px 14px; }
+.side separator, .side-foot separator { margin: 7px 14px; background: transparent; }
 /* Lås and Stäng av at the foot of every side panel, below the rows that scroll. */
-.side-foot { background: @panel; color: @ink; border-right: 1px solid @line; padding: 0 0 9px; }
+.side-foot { background: @panel; color: @ink; padding: 0 0 9px; }
 .side-foot button { border: 1px solid transparent; background: transparent; padding: 6px 14px; margin: 1px 10px; }
 .side-foot button:hover { background: @sel; }
 .side button.current label, tab:checked label { font-weight: 600; }
 entry selection, textview text selection { background: @nav; color:white; }
 notebook > header { background: @tabs; border: 0; padding: 4px 4px 0; }
 notebook > header > tabs > tab {
-  color: @muted; padding: 0 7px; margin: 0; min-height: 35px;
-  box-shadow: none; border: 0; border-top: 2px solid transparent; border-right: 1px solid @line;
+  color: @muted; padding: 0 9px; margin: 0; min-height: 35px; box-shadow: none; border: 0;
 }
-notebook > header > tabs > tab:checked { background: @panel; color: @ink; border-top-color: @mark; }
-notebook tab button { min-width: 12px; min-height: 14px; padding: 2px; }
+notebook > header > tabs > tab:checked { background: @panel; color: @ink; }
+/* A tab's × shows on the tab in use and under the pointer; Ctrl + W closes any. */
+notebook tab button { min-width: 12px; min-height: 14px; padding: 2px; opacity: 0; }
+notebook tab:checked button, notebook tab:hover button, notebook tab button:focus { opacity: 1; }
 .bar, .side, .status, .preview { background: @panel; color: @ink; }
-.bar { padding: 6px 9px; border-bottom: 1px solid @line; }
-.side { border-right: 1px solid @line; padding: 9px 0; }
+.bar { padding: 6px 9px; }
+.side { padding: 9px 0; }
 /* Side panels: quiet rows. The current one is filled and carries a thin mark on its left edge,
    the same in Utforskaren, Inställningar and Program, so a filter in use is plain to see. */
 /* 36 px a row: Hem, the places, Program, Papperskorg, Inställningar and the foot fit 1280 × 800. */
 .side button { padding: 6px 14px; margin: 1px 10px; }
-.side button.current { background: @sel; border-color: transparent; box-shadow: inset 3px 0 @mark; }
+.side button.current { background: @sel; border-color: transparent; }
 .accent { color: @accent; }
-.status { padding: 5px 12px; border-top: 1px solid @line; }
+.status { padding: 5px 12px; }
 .status label, .small { color: @muted; font-size: 12px; }
 treeview { -GtkTreeView-vertical-separator: 10; -GtkTreeView-horizontal-separator: 16; }
 .compact treeview { -GtkTreeView-vertical-separator: 3; }
-treeview header button { padding: 4px 8px; background: @paper; color: @muted; border-width: 0 0 1px; }
+treeview header button { padding: 4px 8px; background: @paper; color: @muted; border: 0; }
 treeview:hover { background-color: @panel; }
 treeview:selected { background-color: @sel; color: @ink; }
 .title { font-weight: bold; font-size: 21px; }
 .section { font-weight: bold; font-size: 13px; color: @accent; margin-top: 9px; }
-.setting { padding: 8px 0; border-bottom: 1px solid @line; }
-.preview { padding: 9px; border: 1px solid @line; }
-button.current { border: 2px solid @accent; }
+.setting { padding: 9px 0; }
+.preview { padding: 9px; }
+/* The chosen picture or theme: filled, with its ✓; no frame. */
+button.current { background: @sel; }
 switch { border-radius: 0; background: @line; border: none; padding: 3px; }
 switch:checked { background: @mark; }
 switch image { color: transparent; }
 switch slider { border: 0; border-radius: 0; background: white; min-width: 16px; min-height: 16px; }
-separator { background: @line; min-height: 1px; }
+separator { background: alpha(@line, 0.5); min-height: 1px; }
 menu { background: @paper; border: 1px solid @line; color: @ink; }
 menuitem { padding: 7px 12px; color: @ink; }
 menuitem:hover { background: @sel; }
 .switcher { background-color: transparent; }
-.switcher .frame { background: @panel; border: 1px solid @line; padding: 18px; }
+.switcher .frame { background: @panel; padding: 18px; }
 .switcher button.tile { background: transparent; border: 2px solid transparent; padding: 8px; }
 .switcher button.tile:hover { background: @sel; }
-.switcher button.tile.current { border-color: @mark; background: @sel; }
-.switcher button.tile image, .switcher .blank { border: 1px solid @line; }
+.switcher button.tile.current { background: @sel; }
 .switcher .blank { background: @tabs; }
 /* Retain a visible keyboard position with both palettes. */
-entry.editing { border-bottom-color: @mark; }
+entry.editing { box-shadow: inset 0 -2px @mark; }
 switch:focus, treeview:focus, list row:focus, .switcher button:focus {
   outline: 1px solid @mark; outline-offset: -2px;
 }
 tooltip, tooltip.background { background: @ink; color: @paper; border-radius: 0; }
 tooltip label { color: @paper; }
-combobox button { border-radius: 0; background: @paper; color: @ink; }
+combobox button { border-radius: 0; background: alpha(@ink, 0.06); color: @ink; }
 entry.pagetitle { font-size: 24px; font-weight: 600; border: 0; background: @paper; padding: 18px 26px 2px; }
 entry.pagetitle:focus { border: 0; box-shadow: inset 0 -2px @mark; }
 .bar scrolledwindow, .bar viewport { background: transparent; }
 textview.note text { font-size: 15px; }
-label.warning { background: alpha(@warn, 0.14); border: 1px solid @warn; border-radius: 0; padding: 12px 14px; color: @ink; }
+label.warning { background: alpha(@warn, 0.16); border-radius: 0; padding: 12px 14px; color: @ink; }
 button.destructive-action { background: @danger; color: @paper; border-color: @danger; }
 button.destructive-action:disabled { background: alpha(@danger, 0.35); color: alpha(@paper, 0.8); }
 /* Utforskaren's grid: calm cells, the selection a soft tint, square. */
@@ -90,13 +99,13 @@ iconview.files:selected { background-color: @sel; color: @ink; }
 .grid-page { background: @paper; }
 .grid-page label.group { color: @muted; font-size: 12px; margin: 22px 26px 8px; }
 /* More air above the own folders, so Hämtade filer and the rest sit quietly under the cards. */
-.grid-page separator.groupline + label.group { margin-top: 28px; }
+.grid-page separator.groupline + label.group { margin-top: 20px; }
 iconview.tiles { font-size: 12px; }
 iconview.tiles:selected { background-color: alpha(@accent, 0.22); }
-separator.groupline { margin: 24px 26px 0; background: alpha(@line, 0.6); min-height: 1px; }
+separator.groupline { margin: 24px 26px 0; background: transparent; min-height: 1px; }
 /* Title bars that GTK draws itself (under Wayfire): part of the window, title centred,
    monochrome buttons on the right, square corners, a soft shadow. Never coloured circles. */
-headerbar, .titlebar { background: @tabs; border: 0; border-bottom: 1px solid @line; box-shadow: none;
+headerbar, .titlebar { background: @tabs; border: 0; box-shadow: none;
   min-height: 30px; padding: 0 4px; border-radius: 0; }
 headerbar .title { font-size: 12px; font-weight: 600; color: @ink; }
 headerbar:backdrop .title { color: @dim; }
@@ -104,40 +113,44 @@ headerbar button.titlebutton { background: transparent; border: 0; box-shadow: n
   min-height: 24px; padding: 0; margin: 0 1px; color: @dim; border-radius: 0; }
 headerbar button.titlebutton:hover { background: @sel; color: @ink; }
 headerbar button.titlebutton.close:hover { background: alpha(@danger, 0.16); color: @ink; }
-/* The window in use stands out: an accent outline and a deeper shadow. Others step back. */
+/* The window in use stands out by a deeper shadow, not a coloured outline. Others step back. */
 window.csd > decoration { border-radius: 0;
-  box-shadow: 0 0 0 1px alpha(@accent, 0.60), 0 10px 28px alpha(black, 0.38), 0 2px 6px alpha(black, 0.22); }
+  box-shadow: 0 0 0 1px alpha(black, 0.10), 0 10px 28px alpha(black, 0.38), 0 2px 6px alpha(black, 0.22); }
 window.csd > decoration:backdrop {
   box-shadow: 0 0 0 1px alpha(black, 0.16), 0 2px 6px alpha(black, 0.10); }
-headerbar:backdrop { border-bottom-color: alpha(@line, 0.6); }
 
 /* AI: the first page, before any question. */
 .guide-title { font-size: 18px; font-weight: 600; color: @ink; }
-/* AI: centred tabs with a line, three large cards side by side, a calm question field. */
+/* AI: centred words for the modes (the one in use dark and bold), three large cards side by side
+   in a quiet tone, a calm question field. */
 .ai-head .modes button { background: none; border: none; box-shadow: none; border-radius: 0; padding: 6px 2px;
-    border-bottom: 2px solid transparent; color: @muted; font-size: 15px; }
-.ai-head .modes button:checked { color: @ink; border-bottom-color: @ink; font-weight: 600; }
+    color: @muted; font-size: 15px; }
+.ai-head .modes button:checked { color: @ink; font-weight: 600; }
 .ai-head .modes button:hover { color: @ink; }
 .guide-name { font-weight: 500; font-size: 19px; color: @ink; }
 label.ai-question { font-size: 26px; font-weight: 500; color: @ink; }
 label.ai-subline { font-size: 14px; color: @muted; }
-button.guide-row { padding: 22px 24px; border: 1px solid alpha(@line, 0.8); background: @paper;
-    margin: 4px 0; }
+button.guide-row { padding: 22px 24px; background: @panel; margin: 4px 0; }
 button.guide-row:hover { background: alpha(@sel, 0.6); }
-button.guide-row.current { border-color: alpha(@ink, 0.25); background: @sel; }
+button.guide-row.current { background: @sel; }
 .ask { padding: 10px 14px; }
+/* What to do with an answer, and Bifoga: words, not boxes. */
+.answer-actions button, .compose button.attach { background: transparent; color: @accent; }
+.answer-actions button:hover, .compose button.attach:hover { background: @sel; }
 label.hint { color: @dim; font-size: 15px; }
-button.send { min-width: 34px; min-height: 34px; padding: 0; font-size: 16px; }
+button.send { min-width: 34px; min-height: 34px; padding: 0; font-size: 16px; background: transparent; }
 
 /* Program: one list with a quiet heading per category; the store is the last rows. */
-list.programs row { border-bottom: 1px solid alpha(@line, 0.6); }
+list.programs row { padding: 3px 0; }
 list.programs label.program-name { font-weight: 500; }
 list.programs label.section { margin-bottom: 2px; }
-list.programs button { padding: 4px 12px; }
+/* Installera: a word in the accent, no box. */
+list.programs button { padding: 4px 12px; background: transparent; color: @accent; }
+list.programs button:hover { background: @sel; }
 .side button label.small { color: @muted; }
 
 /* Utforskaren, refined mockup: the path as quiet breadcrumbs, a title above the side panel. */
-.crumbs { padding: 0 10px; min-height: 30px; background: alpha(@paper, 0.7); border: 1px solid alpha(@line, 0.7); }
+.crumbs { padding: 0 10px; min-height: 30px; background: transparent; }
 .crumbs button { background: none; border: none; box-shadow: none; padding: 2px 4px; color: @muted; }
 .crumbs button:hover { color: @ink; background: none; }
 .crumbs button.current { color: @ink; }
@@ -147,23 +160,22 @@ label.side-title { color: @muted; font-size: 15px; padding: 6px 24px 12px 24px; 
 /* Messages (klart-spela): a heading, the explanation wrapped, the command or folder in a quiet row
    of its own that copies or opens with a click, one clear button for what to do. */
 .message-title { font-size: 17px; font-weight: 600; color: @ink; }
-button.code { background: @panel; border: 1px solid @line; padding: 9px 12px; }
+button.code { background: @panel; padding: 9px 12px; }
 button.code:hover { background: @sel; }
 label.code-text { font-family: "JetBrains Mono", monospace; font-size: 12.5px; color: @ink; }
 button.primary { background: @accent; border-color: @accent; color: @paper; }
 button.primary label { color: @paper; font-weight: 600; }
 button.primary:hover { background: @mark; border-color: @mark; }
-button.primary:focus { border-color: @ink; }
+button.primary:focus { outline-color: @ink; }
 progressbar trough { background: @line; min-height: 4px; border-radius: 0; border: 0; }
 progressbar progress { background: @mark; min-height: 4px; border-radius: 0; border: 0; }
 
 /* Utforskaren's search: light until it is used. No box at rest, only a magnifier and a word; the
    field shows when focused or holding a search. Its width never changes, so narrow windows stay. */
-entry.quiet-search { background: transparent; border-color: transparent; color: @muted; }
+entry.quiet-search { background: transparent; color: @muted; }
 entry.quiet-search image { color: @muted; }
-entry.quiet-search:hover { border-color: alpha(@line, 0.9); }
-entry.quiet-search:focus, entry.quiet-search.filled { background: @paper; border-color: @line; color: @ink; }
-entry.quiet-search:focus { border-color: @mark; }
+entry.quiet-search:hover { background: alpha(@ink, 0.045); }
+entry.quiet-search:focus, entry.quiet-search.filled { background: alpha(@ink, 0.045); color: @ink; }
 
 /* Datorns hälsa: the small round button on Hem. Round on purpose, the one round thing in KLART. */
 button.health-dot { min-width: 14px; min-height: 14px; padding: 0; margin: 0 10px; border: 0;
@@ -175,7 +187,15 @@ popover.health-offer .setting { padding: 6px 0; }
 
 /* Kortkommandon: keys as quiet caps, square like everything in KLART. */
 .keys .section { margin-top: 18px; }
-label.keycap { font-family: Inter, sans-serif; font-feature-settings: "tnum"; padding: 2px 8px;
-  border: 1px solid @line; background: @paper; color: @ink; border-radius: 0; }
+label.keycap { font-family: Inter, sans-serif; font-feature-settings: "tnum"; padding: 3px 9px;
+  background: alpha(@ink, 0.07); color: @ink; border-radius: 0; }
 /* Inställningar: a value changed from the standard. */
 .setting label.changed { color: @mark; font-size: 9px; }
+/* Återställ beside a changed setting shows under the pointer or the keyboard; the dot stays. */
+.setting button.reset { opacity: 0; }
+.setting:hover button.reset, .setting button.reset:focus { opacity: 1; }
+/* A row that opens something: the whole row is the button, with a quiet › at its end. */
+button.link-row { background: transparent; padding: 9px 0; }
+button.link-row:hover { background: @sel; }
+button.link-row label.chevron { color: @dim; font-size: 15px; }
+label.add-tile { background: alpha(@ink, 0.06); color: @muted; font-size: 22px; }

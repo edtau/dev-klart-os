@@ -103,10 +103,11 @@ class Window(Gtk.ApplicationWindow):
             child.show()
 
         compose = add(page, box(space=6, cls="bar"))
-        self.attach = add(compose, button("Bifoga bild", self.choose_picture))
+        mark(compose, "compose")
+        self.attach = add(compose, mark(button("Bifoga bild", self.choose_picture), "attach"))
         self.attach.set_tooltip_text(T("Ctrl + O, dra in en bild eller klistra in med Ctrl + V"))
         # Writing and code read documents: their text goes with the question.
-        self.attach_document = add(compose, button("Bifoga dokument", self.choose_document))
+        self.attach_document = add(compose, mark(button("Bifoga dokument", self.choose_document), "attach"))
         self.attach_document.set_tooltip_text(T("Ctrl + O eller dra in ett dokument: text, Writer, Word eller PDF"))
         self.chip = add(compose, button("", lambda: self.set_picture(None)))
         self.chip.set_tooltip_text(T("Ta bort bilden"))
