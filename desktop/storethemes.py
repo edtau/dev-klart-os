@@ -15,7 +15,6 @@ Every function takes the existing text and returns the new text (write_ini in mo
 returns the text to write in a file KLART owns.
 """
 import configparser
-import io
 import re
 from pathlib import Path
 
@@ -128,7 +127,7 @@ def audacity(existing, dark, version=None):
 def deb_version(package, status="/var/lib/dpkg/status"):
     """(major, minor, micro) of an installed Debian package, or None: 3.7.3+dfsg-1 -> (3, 7, 3)."""
     try:
-        text = open(status, encoding="utf-8").read()
+        text = Path(status).read_text(encoding="utf-8")
     except OSError:
         return None
     found = re.search(rf"^Package: {re.escape(package)}\n(?:(?!\n\n).)*?^Version: (?:\d+:)?(\d+)\.(\d+)(?:\.(\d+))?",
@@ -665,7 +664,7 @@ def files(prefs, tint, config, data, which, blender_versions=(), mozilla=None, t
 def blender_versions(status="/var/lib/dpkg/status"):
     """Blender keeps its settings per version (~/.config/blender/4.3): the installed version from dpkg."""
     try:
-        text = open(status, encoding="utf-8").read()
+        text = Path(status).read_text(encoding="utf-8")
     except OSError:
         return []
     found = re.search(r"^Package: blender\n(?:(?!\n\n).)*?^Version: (?:\d+:)?(\d+\.\d+)", text, re.M | re.S)

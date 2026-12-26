@@ -13,6 +13,7 @@ menu for everything this does not do: keeping Windows, encryption, own partition
 """
 from dataclasses import dataclass
 import json
+from pathlib import Path
 import re
 import unicodedata
 from lang import T
@@ -94,7 +95,7 @@ def partition(disk, number):
     return f"{disk}p{number}" if disk[-1].isdigit() else f"{disk}{number}"
 
 
-def secure_boot(read=lambda p: open(p, "rb").read()):
+def secure_boot(read=lambda p: Path(p).read_bytes()):
     try:
         data = read(SECURE_BOOT)
     except OSError:
@@ -182,7 +183,7 @@ def plan_from(data, zones=None):
     return plan
 
 
-def read_zones(read=lambda p: open(p, encoding="utf-8").read()):
+def read_zones(read=lambda p: Path(p).read_text(encoding="utf-8")):
     text = ""
     for path in ZONE_TABS:
         try:

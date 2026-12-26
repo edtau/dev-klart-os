@@ -383,7 +383,6 @@ class SecurityUpdates(unittest.TestCase):
     """Debian's security updates install by themselves on an installed KLART, never on the live USB."""
 
     def test_status_text(self):
-        import os
         import tempfile
         from model import security_status
         with tempfile.TemporaryDirectory() as tmp:

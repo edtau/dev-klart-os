@@ -5,7 +5,6 @@ fails on the first broken promise. Amiga is reported, not gated: FS-UAE has
 no exit option, so the probe only checks that it keeps running.
 """
 from pathlib import Path
-import os
 import runpy
 import subprocess
 import sys

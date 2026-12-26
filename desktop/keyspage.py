@@ -1,7 +1,7 @@
 """Kortkommandon: a tab in Utforskaren with every key KLART answers to, grouped as its windows
 are. Super + F1, the side panel's Kortkommandon, or the search. The list is shortcuts.py."""
 # widgets first: it selects GTK 3 before gi loads it.
-from widgets import T, add, box, button, label, scroll, side_panel
+from widgets import add, box, button, label, scroll, side_panel
 from gi.repository import Gtk, GLib
 import shortcuts
 

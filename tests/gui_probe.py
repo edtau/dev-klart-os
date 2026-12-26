@@ -17,7 +17,6 @@ import contextlib
 import explorer
 import icons
 import folder
-import icons
 import settingspage
 import programspage
 import model
@@ -144,7 +143,6 @@ def check():
     assert home.back.get_label() == "←" and "Bakåt" in home.back.get_accessible().get_name()
     assert home.links[HOME].get_accessible().get_name() == "Hem"
     # Snabbvisning: Space shows the selected file, ← → step, a picture fits the window.
-    import quicklook
     home.unselect_all()
     home.select_path(Gtk.TreePath.new_from_indices([home.names().index("Läs mig.txt")]))
     assert home.quick_look()

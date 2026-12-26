@@ -1,6 +1,5 @@
 """KLART's program set: one program per job, themed alike, no Thunar or Mousepad."""
 from pathlib import Path
-import re
 import runpy
 import sys
 import tempfile

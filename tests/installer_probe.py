@@ -9,7 +9,7 @@ import time
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "desktop"))
 import installerapp  # noqa: E402
-from installerapp import GLib, Gtk  # noqa: E402
+from installerapp import Gtk  # noqa: E402
 
 out = Path(os.environ.get("EVIDENCE", "evidence"))
 fixture = out / "lsblk.json"

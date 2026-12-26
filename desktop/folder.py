@@ -206,10 +206,6 @@ class Folder(Gtk.Box):
         else:
             self.tree.get_selection().select_path(path)
 
-    def is_chosen(self, path):
-        if P["view"] == "grid":
-            return self.grid.path_is_selected(path)
-        return self.tree.get_selection().path_is_selected(path)
 
     def select_all(self):
         self.grid.select_all() if P["view"] == "grid" else self.tree.get_selection().select_all()

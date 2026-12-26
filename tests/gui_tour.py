@@ -8,7 +8,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "desktop"))
 import icons  # noqa: E402
 import ui  # noqa: E402
-from ui import GLib, Gtk, HOME  # noqa: E402
+from ui import Gtk, HOME  # noqa: E402
 
 assert ui.os.environ.get("WLR_BACKENDS") == "headless" and ui.os.getuid() != 0
 OUT = Path(sys.argv[1])

@@ -1,4 +1,4 @@
-.PHONY: test iso boot
+.PHONY: test iso boot lint
 # unittest -b hides output from passing tests, so test doubles never print PASS or METRIC lines
 # into a CI log, and without GITHUB_STEP_SUMMARY they cannot add to the job summary either.
 test:
@@ -40,3 +40,11 @@ include cloud/targets.mk
 .PHONY: desktop-deb
 desktop-deb:
 	python3 scripts/desktop-deb
+
+# Python without a .py ending is listed by hand. Ruff is not in CI: run this before a commit.
+SCRIPTS = scripts/install-smoke scripts/smoke scripts/cloud scripts/ollama-deb scripts/desktop-deb \
+  scripts/codium-deb scripts/licenses scripts/inventory packaging/klart-update packaging/klart-program \
+  packaging/klart-install packaging/klart-ai packaging/klart-spela packaging/klart-matning packaging/emu \
+  live/config/includes.chroot/usr/local/bin/klart
+lint:
+	ruff check --select F,E9,B904 desktop tests $(SCRIPTS)

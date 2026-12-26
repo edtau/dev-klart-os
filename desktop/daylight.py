@@ -5,7 +5,7 @@ light (wlsunset) lowers the colour temperature: "auto" from the dark time until 
 time, "on" all the time. Labwc's title bars and menus follow through a themerc-override
 in ~/.config/labwc, which Labwc reads before the system one.
 """
-from datetime import datetime, timedelta
+from datetime import timedelta
 
 import palette
 from lang import T

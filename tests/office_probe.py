@@ -33,9 +33,9 @@ def probe(root, mode):
             try:
                 ctx = resolver.resolve("uno:pipe,name=" + pipe + ";urp;StarOffice.ComponentContext")
                 break
-            except Exception:
+            except Exception as err:
                 if proc.poll() is not None:
-                    raise RuntimeError("Office exited before startup")
+                    raise RuntimeError("Office exited before startup") from err
                 time.sleep(.2)
         else:
             raise TimeoutError("Office startup")

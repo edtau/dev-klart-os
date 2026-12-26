@@ -121,8 +121,8 @@ def has_psx_bios(home):
     return bool(names & set(PSX_BIOS))
 
 
-def command(path, home=Path.home(), which=None, shared=Path("/usr/share/vice")):
-    path = Path(path)
+def command(path, home=None, which=None, shared=Path("/usr/share/vice")):
+    path, home = Path(path), Path.home() if home is None else Path(home)
     system = system_for(path)
     if system is None:
         raise Missing(T("KLART vet inte vilket program som öppnar {name}.", name=path.name),

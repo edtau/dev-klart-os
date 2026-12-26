@@ -1,6 +1,5 @@
 from pathlib import Path
 import tempfile
-import re
 import runpy
 import unittest
 from unittest.mock import Mock, patch
@@ -150,7 +149,6 @@ class Workspace(unittest.TestCase):
             self.assertEqual(sorted(p.name for p in target.parent.iterdir()), ["foot.ini"])
 
     def test_impress_is_searchable_and_themed_like_writer(self):
-        source = (ROOT / "live/config/includes.chroot/usr/local/bin/klart").read_text()
         launcher = runpy.run_path(str(ROOT / "live/config/includes.chroot/usr/local/bin/klart"))
         self.assertEqual(launcher["CORE"]["Impress  ·  presentation"], ("klart", "impress"))
         packages = (ROOT / "live/config/package-lists/klart.list.chroot").read_text().split()

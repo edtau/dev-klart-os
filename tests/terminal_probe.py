@@ -1,7 +1,6 @@
 """KLART Terminal in a real Wayland session: it starts a shell in the folder asked for, runs what is
 typed, shows tabs only once there are two, names the window after the folder, follows light and
 dark, and with --hold stays until Enter."""
-import os
 from pathlib import Path
 import sys
 import time
