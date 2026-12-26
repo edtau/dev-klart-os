@@ -138,14 +138,16 @@ jobs:
           pgrep -x Xwayland > /dev/null && echo "AFTER running" >> /tmp/x.log || echo "AFTER not running" >> /tmp/x.log
           SH
           chown klart /tmp/wf.ini /tmp/check.sh
-          cat > /tmp/run.sh <<'SH'
-          export XDG_RUNTIME_DIR=/tmp/seat WLR_BACKENDS=headless WLR_LIBINPUT_NO_DEVICES=1
+          card=$(ls /dev/dri/card* 2>/dev/null | head -1); echo "card $card"
+          cat > /tmp/run.sh <<SH
+          export XDG_RUNTIME_DIR=/tmp/seat WLR_BACKENDS=headless WLR_LIBINPUT_NO_DEVICES=1 WLR_RENDER_DRM_DEVICE=$card
           export WLR_RENDERER=gles2 WLR_HEADLESS_OUTPUTS=1 WLR_RENDERER_ALLOW_SOFTWARE=1 LIBGL_ALWAYS_SOFTWARE=1
           timeout 40 wayfire -c /tmp/wf.ini > /tmp/wf.log 2>&1
           SH
           chown klart /tmp/run.sh
           su klart -c 'dbus-run-session -- sh /tmp/run.sh' || true
-          grep -iE "xwayland|error" /tmp/wf.log | head -20
+          grep -iE "xwayland|EE " /tmp/wf.log | head -20
+          test -e /tmp/x.log || { tail -30 /tmp/wf.log; exit 1; }
           sed 's/^/XWAYLAND /' /tmp/x.log
           grep -q "BEFORE not running" /tmp/x.log
           grep -q "name of display" /tmp/x.log
