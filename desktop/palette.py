@@ -64,13 +64,13 @@ def colors(dark):
 THEMES = {
     # Commodore 64: the blue screen inside the light blue border, yellow and cyan as on the C64
     # (colodore's palette), the text made lighter than the C64's so it can be read for hours.
-    "c64": {"name": "C64", "sans": MONO, "nav": "#5d5ad9", "frame": "#706deb", "flat": "#706deb",
+    "c64": {"name": "C64", "sans": MONO, "dark_only": True, "nav": "#5d5ad9", "frame": "#706deb", "flat": "#706deb",
             "light": ("#2e2c9b", "#d4d2ff", "#4a48b8", "#b4b2f6", "#28268c", "#23217d", "#4644b4",
                       "#edf171", "#b8b6f5", "#75cec8", "#c46c71", "#e8999d"),
             "ansi": ("000000", "e8999d", "a9ff9f", "edf171", "b8b6ff", "d79ad8", "75cec8", "d4d2ff",
                      "4a4a4a", "f0b3b6", "c6ffbf", "f5f7a8", "d4d2ff", "e8bde9", "a6e6e1", "ffffff")},
     # Amiga Workbench 1.3: blue, white and orange.
-    "amiga": {"name": "Amiga", "sans": MONO, "nav": "#003a75", "frame": "#ffffff", "flat": "#0055aa",
+    "amiga": {"name": "Amiga", "sans": MONO, "dark_only": True, "nav": "#003a75", "frame": "#ffffff", "flat": "#0055aa",
               "light": ("#0055aa", "#ffffff", "#3a7cc0", "#d3e3f4", "#004a94", "#003f80", "#1f6fbf",
                         "#ffc285", "#bed3ea", "#ff8800", "#ff8800", "#ffc0b8"),
               "ansi": ("000022", "ff9d8f", "a8e6a0", "ffc285", "bcd6f5", "f0b0e0", "a8e0f0", "ffffff",
@@ -102,6 +102,13 @@ THEMES = {
                           "#6ee7b7", "#97a2c8", "#b79cff", "#f2c46d", "#ff7a8a")},
 }
 _STANDARD = {}
+THEME = ""  # The theme in use, a key in THEMES, or "" for KLART's own.
+
+
+def dark_only():
+    """C64 and Amiga have no light version: the desktop treats them as dark day and night, so
+    every part that differs between light and dark (folder cards, symbols) takes its dark side."""
+    return bool(THEMES.get(THEME, {}).get("dark_only"))
 
 
 def use(name):
@@ -113,6 +120,7 @@ def use(name):
                          TERMINAL=TERMINAL, TERMINAL_LIGHT=TERMINAL_LIGHT)
     g.update(_STANDARD)
     theme = THEMES.get(name)
+    g["THEME"] = name if theme else ""
     if theme is None:
         return False
     light = dict(zip(NAMES, theme["light"]))

@@ -41,6 +41,7 @@ jobs:
           mkdir -p /tmp/seat evidence
           chown klart:klart /tmp/seat evidence
           chmod 700 /tmp/seat
+          chown -R klart:klart /tmp/labtest  # The tour links the desktop's title bar colours in.
           runuser -u klart -- env HOME=/home/klart XDG_RUNTIME_DIR=/tmp/seat XDG_SESSION_TYPE=wayland \
             WLR_BACKENDS=headless WLR_RENDERER=pixman WLR_LIBINPUT_NO_DEVICES=1 GDK_BACKEND=wayland \
             NO_AT_BRIDGE=1 LANG=C.UTF-8 PYTHONDONTWRITEBYTECODE=1 PATH=/usr/bin:/bin \

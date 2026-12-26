@@ -6,6 +6,7 @@ no Mac-blue folders. They follow light and dark through the same palette as the 
 from pathlib import PurePath
 import html
 
+import palette
 from palette import colors, mix
 
 KINDS = ("folder", "link", "file")
@@ -145,6 +146,8 @@ def tile_svg(role, dark, title=""):
     shade deeper with the role's thin symbol on it, and the name on the card."""
     c = colors(dark)
     card, front, symbol = CARDS[role][1 if dark else 0]
+    if palette.THEME:  # A colour theme: the role's hue laid over the theme's own surfaces.
+        card, front, symbol = mix(c["panel"], front, 0.18), mix(c["sel"], front, 0.45), mix(c["ink"], symbol, 0.35)
     back = mix(front, c["ink"], 0.08)  # The back and tab sit a shade deeper than the front.
     name = html.escape(title if len(title) <= 14 else title[:13].rstrip() + "…")
     return (f'<svg xmlns="http://www.w3.org/2000/svg" width="{TILE_W}" height="{TILE_H}" '

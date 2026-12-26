@@ -221,7 +221,13 @@ class Themes(unittest.TestCase):
         self.assertEqual(palette.terminal(True)["regular3"], "edf171")
         args = palette.fuzzel_args(False, "Sök")
         self.assertEqual(args[args.index("--font") + 1], "JetBrains Mono:size=12.5")
+        self.assertTrue(palette.dark_only())
+        import daylight
+        self.assertTrue(daylight.wants_dark({"appearance": "light"}, None))
+        palette.use("lugn")
+        self.assertFalse(palette.dark_only())
         self.assertFalse(palette.use("okänt"))
+        self.assertEqual(palette.THEME, "")
         self.assertEqual((palette.LIGHT, palette.NAV, palette.SANS), standard)
         for theme in palette.THEMES.values():
             self.assertEqual(len(theme["light"]), len(palette.NAMES))

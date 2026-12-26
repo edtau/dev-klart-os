@@ -30,6 +30,8 @@ def dark_at(now, light_from, dark_from):
 
 
 def wants_dark(prefs, now):
+    if palette.dark_only():
+        return True
     if prefs["appearance"] == "auto":
         return dark_at(now, prefs["light_from"], prefs["dark_from"])
     return prefs["appearance"] == "dark"

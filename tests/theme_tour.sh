@@ -14,6 +14,10 @@ echo 'Budget' > "$HOME/Dokument/Ekonomi/Budget 2027.ods"
 cp /usr/share/klart/gryning.png "$HOME/Bilder/Gryning.png"
 mkdir -p "$HOME/Anteckningar/Bok"
 printf '# Veckan\n\n- Handla\n- Ring mamma\n- Skriva kapitel 3\n' > "$HOME/Anteckningar/Bok/Veckan.md"
+# The title bars: Labwc here reads /tmp/labtest, so the desktop's own theme file is linked in;
+# the desktop asks Labwc to read it again whenever it writes it.
+mkdir -p "$HOME/.config/labwc"
+ln -sf "$HOME/.config/labwc/themerc-override" /tmp/labtest/themerc-override 2> /dev/null || true
 for theme in ${THEMES:-klart c64 amiga ogonvila fokus lugn nordljus}; do
   export KLART_THEME=$theme
   echo '{"appearance": "light", "flat": true, "tint": false}' > "$HOME/.config/klart/preferences.json"
