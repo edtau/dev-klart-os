@@ -147,7 +147,7 @@ jobs:
             unsquashfs -cat fs.squashfs "$f" 2>/dev/null | grep -nE "write-cache|PARSER_OPTS|--replace|xargs|nproc" | sed "s|^|AA $f |" || true
           done
           core=$(grep -oE "squashfs-root/[^ ]*wayfire/metadata/core\.xml" list.txt | head -1 | sed 's|squashfs-root/||')
-          unsquashfs -cat fs.squashfs "$core" | grep -n -A12 'xwayland' | sed 's/^/WF /' || true
+          unsquashfs -cat fs.squashfs "$core" | grep -n -A30 'name="xwayland"' | sed 's/^/WF /' || true
           unsquashfs -cat fs.squashfs var/lib/dpkg/status > status
           python3 - <<'PY'
           import re
