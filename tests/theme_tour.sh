@@ -12,8 +12,9 @@ printf 'XDG_DOCUMENTS_DIR="$HOME/Dokument"\nXDG_PICTURES_DIR="$HOME/Bilder"\nXDG
 echo 'KLART OS' > "$HOME/Projekt/Planering.txt"
 echo 'Budget' > "$HOME/Dokument/Ekonomi/Budget 2027.ods"
 cp /usr/share/klart/gryning.png "$HOME/Bilder/Gryning.png"
-mkdir -p "$HOME/Anteckningar/Bok"
-printf '# Veckan\n\n- Handla\n- Ring mamma\n- Skriva kapitel 3\n' > "$HOME/Anteckningar/Bok/Veckan.md"
+note="$HOME/Anteckningar/Min vecka/Att göra/Veckan.md"  # Notebook, section, page (notes.py).
+mkdir -p "${note%/*}"
+printf '# Veckan\n\n- [x] Handla\n- [ ] Ring mamma\n- [ ] Skriva kapitel 3\n\nLugnt tempo, en sak i taget.\n' > "$note"
 # The title bars: Labwc here reads /tmp/labtest, so the desktop's own theme file is linked in;
 # the desktop asks Labwc to read it again whenever it writes it.
 mkdir -p "$HOME/.config/labwc"
@@ -37,11 +38,10 @@ for theme in ${THEMES:-klart c64 amiga ogonvila fokus lugn nordljus}; do
   close
   klart ai & photo "$theme-5-ai" 3
   close
-  klart notes "$HOME/Anteckningar/Bok/Veckan.md" & photo "$theme-6-anteckningar" 3
+  klart notes "$note" & photo "$theme-6-anteckningar" 3
   close
-  klart files & sleep 2; klart terminal & sleep 2.5
-  wtype -M alt -k Tab -s 2000 -m alt & sleep .2; grim "$out/$theme-7-alt-tab.png"; echo "SHOT $theme-7-alt-tab"; sleep 2.5
-  close; close
+  klart files & sleep 2; klart notes "$note" & sleep 2.5; klart terminal & photo "$theme-7-tre-fonster" 2.5
+  close; close; close
   klart appearance dark; sleep 1.5
   klart files & photo "$theme-8-hem-morkt" 2.5
   close
