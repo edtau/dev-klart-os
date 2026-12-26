@@ -17,6 +17,7 @@ test:
 	sh -n live/config/includes.chroot/etc/xdg/labwc/autostart
 	sh -n live/config/hooks/normal/9100-klart-start.hook.chroot
 	sh -n live/config/hooks/normal/9200-klart-smal.hook.chroot
+	sh -n packaging/klart-apparmor-userns
 
 iso: test
 	mkdir -p dist .cache/ollama .cache/codium

@@ -31,3 +31,9 @@ done
 if command -v glib-compile-schemas >/dev/null; then
     glib-compile-schemas /usr/share/glib-2.0/schemas
 fi
+
+# AppArmor's profiles that only allow user namespaces stay unloaded while Debian's kernel does not
+# restrict them; the image starts that way, and every start checks again (klart-apparmor-userns).
+if [ -x /usr/sbin/klart-apparmor-userns ]; then
+    /usr/sbin/klart-apparmor-userns 0
+fi

@@ -1,0 +1,41 @@
+#!/bin/sh
+# KLART OS: AppArmor 4 ships 76 profiles whose only rule lets a program create user namespaces
+# ("userns") when the kernel restricts them: kernel.apparmor_restrict_unprivileged_userns=1, as on
+# Ubuntu. Debian leaves the restriction off. The profiles are unconfined, so they confine nothing,
+# yet AppArmor loads them on every start. They are skipped while the restriction is off, and come
+# back by themselves at the next start if it is turned on. Runs before apparmor.service
+# (apparmor.service.d/klart-apparmor.conf) and once when the image is built, with 0.
+#
+# Usage: klart-apparmor-userns [0|1]   The restriction as given, instead of reading the kernel's.
+set -u
+dir=${KLART_APPARMOR_DIR:-/etc/apparmor.d}
+restrict=${1:-$(cat /proc/sys/kernel/apparmor_restrict_unprivileged_userns 2>/dev/null || echo 0)}
+[ -d "$dir" ] || exit 0
+profiles=$(find "$dir" -maxdepth 1 -type f | sort)
+[ -n "$profiles" ] || exit 0  # awk would otherwise wait for standard input.
+mkdir -p "$dir/disable"
+# A profile counts only if every line is one of: a comment, abi, include, a variable, the profile
+# line with flags=(unconfined), "userns,", or the closing brace. Anything else and it stays.
+awk '
+function done() { if (name != "" && ok && unconfined) print name }
+FNR == 1 { done(); name = FILENAME; ok = 1; unconfined = 0 }
+/^[ \t]*(#.*)?$/ { next }
+/^[ \t]*(abi|include)[ \t]/ { next }
+/^[ \t]*@\{[^}]+\}[ \t]*\+?=/ { next }
+/^[ \t]*profile[ \t].*flags=\(unconfined\)[ \t]*\{[ \t]*$/ { unconfined = 1; next }
+/^[ \t]*userns,[ \t]*$/ { next }
+/^[ \t]*\}[ \t]*$/ { next }
+{ ok = 0 }
+END { done() }
+' $profiles | while read -r profile; do
+    name=${profile##*/}
+    link="$dir/disable/$name"
+    if [ "$restrict" = 1 ]; then
+        if [ -L "$link" ] && [ "$(readlink "$link")" = "../$name" ]; then
+            rm -f "$link"
+        fi
+    elif [ ! -e "$link" ] && [ ! -L "$link" ]; then
+        ln -s "../$name" "$link"
+    fi
+done
+exit 0

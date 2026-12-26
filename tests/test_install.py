@@ -118,6 +118,8 @@ class InstallerTest(TestCase):
             b'cat "$HOME/.cache/klart/matning.txt"; echo KLART_METRICS_""END\n',
             b'systemd-analyze blame --no-pager | head -20 | sed "s/^/BLAME /"; '
             b'systemd-analyze critical-chain graphical.target --no-pager | sed "s/^/CHAIN /"; '
+            b'echo "AA skipped $(ls /etc/apparmor.d/disable | wc -l) restrict '
+            b'$(cat /proc/sys/kernel/apparmor_restrict_unprivileged_userns 2>/dev/null || echo none)"; '
             b'echo KLART_BOOT_""END\n'])
 
     def test_missing_note_and_timeout_must_fail_without_logging_console(self):

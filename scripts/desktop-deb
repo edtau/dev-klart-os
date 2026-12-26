@@ -31,7 +31,8 @@ EXTRA = ("usr/sbin/klart-update", "usr/sbin/klart-install", "usr/bin/klart-hardw
          "usr/share/mime/packages/klart-retro.xml", "usr/bin/emu", "usr/share/applications/klart-spel.desktop",
          "usr/bin/klart-matning", "usr/share/applications/klart-utforskaren.desktop", "usr/bin/klart-ai",
          "usr/bin/klart-terminal", "usr/share/applications/se.klart.Terminal.desktop",
-         "usr/sbin/klart-program", "usr/share/polkit-1/actions/se.klart.program.policy")
+         "usr/sbin/klart-program", "usr/share/polkit-1/actions/se.klart.program.policy",
+         "usr/sbin/klart-apparmor-userns", "usr/lib/systemd/system/apparmor.service.d/klart-apparmor.conf")
 DEPENDS = ("hunspell-sv, firefox-esr-l10n-sv-se, ristretto, mpv, bluez, blueman, libspa-0.2-bluetooth, "
            "cups, cups-filters, system-config-printer, dpkg-repack, gpg, "
            "libreoffice-writer, libreoffice-calc, libreoffice-impress, libreoffice-l10n-sv, libreoffice-gtk3, libreoffice-style-sifr, "

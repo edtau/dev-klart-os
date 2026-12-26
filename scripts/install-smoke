@@ -180,6 +180,9 @@ def read_boot(proc):
     """Where boot time goes: the slowest units and the chain to the desktop. Logged, not judged."""
     proc.stdin.write(b'systemd-analyze blame --no-pager | head -20 | sed "s/^/BLAME /"; '
                      b'systemd-analyze critical-chain graphical.target --no-pager | sed "s/^/CHAIN /"; '
+                     # Profiles AppArmor skips (klart-apparmor-userns) and whether the kernel restricts user namespaces.
+                     b'echo "AA skipped $(ls /etc/apparmor.d/disable | wc -l) restrict '
+                     b'$(cat /proc/sys/kernel/apparmor_restrict_unprivileged_userns 2>/dev/null || echo none)"; '
                      b'echo KLART_BOOT_""END\n')
     deadline, data = time.monotonic() + 30, b""
     while time.monotonic() < deadline and b"KLART_BOOT_END" not in data:
@@ -190,7 +193,7 @@ def read_boot(proc):
             data += chunk
     for line in data.decode(errors="replace").splitlines():
         line = line.strip()
-        if line.startswith(("BLAME ", "CHAIN ")) and "sed" not in line:
+        if line.startswith(("BLAME ", "CHAIN ", "AA skipped ")) and "sed" not in line and "$(" not in line:
             print("BOOT " + re.sub(r"[^A-Za-z0-9_ :./@+()\-\u2514\u2500]", "?", line)[:160], flush=True)
 
 
