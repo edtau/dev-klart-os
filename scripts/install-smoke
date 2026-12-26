@@ -430,6 +430,18 @@ def klart_install(work, iso, password, uefi=False):
                     break
             else:
                 raise RuntimeError("klart-install did not finish in time")
+            # What the start file and AppArmor steps did, from the installer's own log.
+            proc.stdin.write(b'sudo -n grep -E "^AppArmor|Generating /boot|initrd" /var/log/klart-install.log | tail -n 6; '
+                             b'echo KLART_LOG_""DONE\n')
+            log = b""
+            deadline = time.monotonic() + 30
+            while time.monotonic() < deadline and b"KLART_LOG_DONE" not in log:
+                if select.select([proc.stdout], [], [], 1)[0]:
+                    log += os.read(proc.stdout.fileno(), 4096)
+            for line in log.decode(errors="replace").splitlines():
+                if line.strip().startswith(("AppArmor", "update-initramfs", "Generating")) or "initrd.img" in line:
+                    if "grep" not in line:
+                        print("INSTALL-LOG", re.sub(r"[^A-Za-zÅÄÖåäö0-9 /:.,()_+-]", "?", line.strip())[:200], flush=True)
             proc.stdin.write(b"sudo -n poweroff\n")
             proc.wait(timeout=300)  # UEFI without KVM can take minutes to power off.
             print("PASS KLART's own installer: whole disk, account, live parts removed, GRUB", flush=True)
