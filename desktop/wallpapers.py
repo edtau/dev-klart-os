@@ -9,6 +9,7 @@ from pathlib import Path
 import shutil
 import tempfile
 from lang import T
+import xdg
 
 BUILTIN = (("Gryning", "gryning.png"), ("Kväll", "kvall.jpg"), ("Natt", "natt.jpg"), ("Fjäll", "fjall.jpg"))
 TYPES = (".png", ".jpg", ".jpeg", ".webp")
@@ -17,8 +18,7 @@ PREFIX = "bakgrund-"
 
 
 def folder(home, env=os.environ):
-    base = env.get("XDG_DATA_HOME", "")
-    return (Path(base) if base.startswith("/") else Path(home) / ".local/share") / "klart/bakgrund"
+    return xdg.data(env, home) / "klart/bakgrund"
 
 
 def builtin(here):

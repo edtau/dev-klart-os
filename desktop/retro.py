@@ -10,6 +10,7 @@ import shutil
 import textwrap
 
 from lang import T
+import xdg
 
 GAMES = "/usr/games"  # Debian installs some emulators here, and not every PATH has it
 
@@ -186,8 +187,7 @@ download_dir = "~/Spel"
 
 
 def emu_config(home, env):
-    base = env.get("XDG_CONFIG_HOME", "")
-    return (Path(base) if base.startswith("/") else home / ".config") / "emu/config.toml"
+    return xdg.config(env, home) / "emu/config.toml"
 
 
 def first_run(home, env=os.environ):

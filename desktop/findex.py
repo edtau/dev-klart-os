@@ -8,6 +8,8 @@ import os
 from pathlib import Path
 import tempfile
 
+import xdg
+
 HEADER = "klart-index 1"
 LIMIT = 20000          # Indexed file names
 BUDGET = 60000         # Examined directory entries per scan
@@ -18,9 +20,7 @@ DELAY = 1500           # ms of quiet before a rebuild after a name change
 
 
 def index_path(home, env=os.environ):
-    cache = env.get("XDG_CACHE_HOME", "")
-    base = Path(cache) if cache.startswith("/") else Path(home) / ".cache"
-    return base / "klart/filnamn.idx"
+    return xdg.cache(env, home) / "klart/filnamn.idx"
 
 
 def roots(folders, home):

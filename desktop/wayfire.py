@@ -148,13 +148,10 @@ def write(path, dark, tint, glass):
 def main(argv):
     if len(argv) == 3 and argv[1] == "--write":
         from model import Preferences
-        config_home = Path.home() / ".config"
-        import os
-        config_home = Path(os.environ.get("XDG_CONFIG_HOME") or config_home)
-        cache = Path(os.environ.get("XDG_CACHE_HOME") or Path.home() / ".cache")
-        values = Preferences(config_home / "klart/preferences.json").values
+        import xdg
+        values = Preferences(xdg.preferences()).values
         try:
-            tint = (cache / "klart/tint").read_text().strip() or None
+            tint = (xdg.cache() / "klart/tint").read_text().strip() or None
         except OSError:
             tint = None
         write(argv[2], values.get("dark", False), tint if values.get("tint", True) else None,

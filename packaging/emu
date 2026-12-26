@@ -7,11 +7,11 @@ import sys
 sys.path[:0] = ["/usr/share/klart/vendor/emu", "/usr/share/klart"]
 import retro  # noqa: E402
 from model import Preferences  # noqa: E402
+import xdg  # noqa: E402
 
 home = Path.home()
 retro.first_run(home)
-config = os.environ.get("XDG_CONFIG_HOME", "")
-prefs = Preferences((Path(config) if config.startswith("/") else home / ".config") / "klart/preferences.json")
+prefs = Preferences(xdg.preferences(home=home))
 os.environ.update(retro.emu_environment(prefs.values))
 
 from emu.cli import main  # noqa: E402

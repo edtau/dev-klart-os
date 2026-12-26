@@ -18,18 +18,19 @@ from model import Preferences, app_environment
 import lang
 from lang import T
 import palette
+import xdg
 
 HERE = Path(__file__).resolve().parent
 HOME = Path.home()
 POOL = ThreadPoolExecutor(max_workers=4, thread_name_prefix="klart")
-PREFS = Preferences(Path(GLib.get_user_config_dir()) / "klart/preferences.json")
+PREFS = Preferences(xdg.preferences())
 P = PREFS.values
 lang.use(P["language"])
 CSS = Gtk.CssProvider()
 
 
 _TINT = {}
-TINT_FILE = Path(GLib.get_user_cache_dir()) / "klart/tint"
+TINT_FILE = xdg.cache() / "klart/tint"
 
 
 def wallpaper_tint():

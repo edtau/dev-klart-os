@@ -82,8 +82,8 @@ def look(title, placeholder=""):
         tint = None
         if values.get("tint", True):
             try:
-                cache = Path(os.environ.get("XDG_CACHE_HOME") or Path.home() / ".cache")
-                tint = (cache / "klart/tint").read_text().strip() or None
+                import xdg
+                tint = (xdg.cache() / "klart/tint").read_text().strip() or None
             except OSError:
                 tint = None
         glass = values.get("glass", True) and os.environ.get("XDG_CURRENT_DESKTOP", "").lower() == "wayfire"
@@ -245,8 +245,8 @@ def scratch():
 
 def preferences():
     from model import Preferences
-    from gi.repository import GLib
-    return Preferences(Path(GLib.get_user_config_dir()) / "klart/preferences.json").values
+    import xdg
+    return Preferences(xdg.preferences()).values
 
 
 def program_style(command):
@@ -313,8 +313,8 @@ def set_look(key, value, prefs=None, run=subprocess.run):
                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=3).returncode == 0
     if not done:  # No desktop: store it for the next session.
         from model import Preferences
-        config = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config")
-        Preferences(config / "klart/preferences.json").change(**{key: value})
+        import xdg
+        Preferences(xdg.preferences()).change(**{key: value})
     return 0
 
 
@@ -440,7 +440,9 @@ def list_windows():
 def software_glass():
     """klart glas: frosted glass even without a graphics driver, drawn by the processor (slow).
     The session on screen 1 ends and starts again with Wayfire. "klart glas av" undoes it."""
-    flag = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config") / "klart/glas-utan-grafik"
+    sys.path.insert(0, "/usr/share/klart")
+    import xdg
+    flag = xdg.config() / "klart/glas-utan-grafik"
     if sys.argv[2:3] == ["av"]:
         flag.unlink(missing_ok=True)
         print("Glas utan grafikkort är avstängt. Gäller från nästa inloggning.")

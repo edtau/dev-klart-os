@@ -11,9 +11,10 @@ from widgets import T, CSS, HOME, P, add, glass, box, button, follow, label, lau
 from gi.repository import Gtk, Gdk, GdkPixbuf, Gio, GLib, Pango
 import notes
 import palette
+import xdg
 
 GLib.set_prgname("se.klart.Notes")
-LAST = Path(GLib.get_user_config_dir()) / "klart/anteckningar-senast"
+LAST = xdg.config() / "klart/anteckningar-senast"
 OBJECT = "\ufffc"  # How GTK counts a picture in the text.
 PICTURE_WIDTH = 520
 

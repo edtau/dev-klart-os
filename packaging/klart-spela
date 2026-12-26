@@ -1,7 +1,5 @@
 #!/usr/bin/python3
 """Start a retro game file with the emulator that KLART OS picks for it."""
-import os
-from pathlib import Path
 import subprocess
 import sys
 
@@ -12,8 +10,8 @@ import retro  # noqa: E402
 
 def preferences():
     from model import Preferences
-    config = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config")
-    return Preferences(config / "klart/preferences.json").values
+    import xdg
+    return Preferences(xdg.preferences()).values
 
 
 try:  # The message in the desktop's language, as everything else.

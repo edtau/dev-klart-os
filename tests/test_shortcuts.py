@@ -80,7 +80,7 @@ class FirstStart(unittest.TestCase):
                          ["Super + Mellanslag", "Super + E", "Super + T", "Super + A", "Super + F1"])
         self.assertIn("? för att fråga AI", welcome.rows()[0][1])
         ui = (ROOT / "desktop/ui.py").read_text()
-        self.assertIn("if welcome.due(GLib.get_user_config_dir(), os.environ):", ui)
+        self.assertIn("if welcome.due(xdg.config(), os.environ):", ui)
         for script in ("tests/gui.sh", "tests/tour.sh", "tests/store_tour.sh"):
             self.assertIn("KLART_WELCOME=0 exec klart desktop", (ROOT / script).read_text(), script)
         smoke = (ROOT / "scripts/smoke").read_text()

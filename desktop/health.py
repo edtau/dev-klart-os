@@ -21,6 +21,7 @@ import accel
 import ai
 import lang
 from lang import T
+import xdg
 
 # KLART's own programs run as python3; the report says which part it is, never a file it has open.
 PARTS = {"ui.py": "KLART skrivbordet", "aiwindow.py": "AI-fönstret", "notesapp.py": "Anteckningar",
@@ -215,8 +216,7 @@ def collect(proc=Path("/proc"), sysfs=Path("/sys"), home=None, run=subprocess.ru
                 break
             except (OSError, ValueError, ZeroDivisionError):
                 continue
-    cache = Path(env.get("XDG_CACHE_HOME") or home / ".cache")
-    data = Path(env.get("XDG_DATA_HOME") or home / ".local/share")
+    cache, data = xdg.cache(env, home), xdg.data(env, home)
     facts["thumbnails_mb"] = round(_size(cache / "thumbnails") / MB)
     facts["trash_mb"] = round(_size(data / "Trash/files") / MB)
     facts["models_gb"] = round(_size(ai.models_folder(home, env)) / GB, 1)
@@ -338,12 +338,8 @@ def claude_prompt(text):
 # Only these. Each is undone by time or by one switch: the previews are made again, the glass and
 # the model choice switch back in Inställningar. Emptying the trash asks first in the window.
 
-def _cache(env, home):
-    return Path(env.get("XDG_CACHE_HOME") or Path(home) / ".cache")
-
-
 def report_path(env=os.environ, home=None):
-    return _cache(env, home or Path.home()) / "klart" / "halsorapport.txt"
+    return xdg.cache(env, home) / "klart" / "halsorapport.txt"
 
 
 def save_report(text, env=os.environ, home=None):
@@ -358,7 +354,7 @@ def save_report(text, env=os.environ, home=None):
 
 def clear_thumbnails(env=os.environ, home=None):
     """Remove the picture previews (freedesktop thumbnail cache). Returns bytes freed."""
-    folder = _cache(env, home or Path.home()) / "thumbnails"
+    folder = xdg.cache(env, home) / "thumbnails"
     freed = _size(folder)
     if folder.is_dir() and not folder.is_symlink():
         for child in folder.iterdir():
@@ -385,7 +381,7 @@ def noteworthy(found):
 
 
 def hidden_path(env=os.environ, home=None):
-    return _cache(env, home or Path.home()) / "klart" / "halsa-dolt.json"
+    return xdg.cache(env, home) / "klart" / "halsa-dolt.json"
 
 
 def hidden(env=os.environ, home=None):

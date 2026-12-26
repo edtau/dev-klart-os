@@ -6,6 +6,7 @@ import os
 from pathlib import Path
 
 from lang import T
+import xdg
 
 PCI_IDS = Path("/usr/share/misc/pci.ids")
 MAKERS = {"0x10de": "NVIDIA", "0x1002": "AMD", "0x8086": "Intel"}
@@ -154,7 +155,7 @@ def summary(result):
 
 
 def summary_path(env=os.environ, home=None):
-    return Path(env.get("XDG_CACHE_HOME") or Path(home or Path.home()) / ".cache") / "klart" / "ai-matning.txt"
+    return xdg.cache(env, home) / "klart" / "ai-matning.txt"
 
 
 def save_summary(text, env=os.environ, home=None):

@@ -14,6 +14,7 @@ from urllib.parse import quote, unquote
 
 from model import move_across, rename_new
 from lang import T
+import xdg
 
 
 @dataclass(frozen=True)
@@ -27,9 +28,8 @@ class Item:
     info: Path
 
 
-def home_trash(env=os.environ, home=Path.home()):
-    data = env.get("XDG_DATA_HOME") or str(home / ".local/share")
-    return Path(data) / "Trash"
+def home_trash(env=os.environ, home=None):
+    return xdg.data(env, home) / "Trash"
 
 
 def places(home, mounts, uid=None):

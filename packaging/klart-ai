@@ -10,7 +10,6 @@
   klart-ai hf ORD                GGUF models on Hugging Face that fit this computer
 """
 import os
-from pathlib import Path
 import sys
 
 sys.path.insert(0, os.environ.get("KLART_SHARE", "/usr/share/klart"))
@@ -20,8 +19,8 @@ import ai  # noqa: E402
 def preferences():
     try:
         from model import Preferences
-        base = os.environ.get("XDG_CONFIG_HOME") or str(Path.home() / ".config")
-        return Preferences(Path(base) / "klart/preferences.json").values
+        import xdg
+        return Preferences(xdg.preferences()).values
     except Exception:
         return {}
 

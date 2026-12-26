@@ -19,6 +19,7 @@ import wayfire
 import display
 import lang
 import storethemes
+import xdg
 import switcher  # noqa: F401  Tests read switcher constants through ui.switcher.
 from switcher import Switcher
 from model import codium_settings, geany_settings, retire_desktop, seed, write_gtk_settings, write_ini
@@ -205,7 +206,7 @@ class Session(Gtk.Application):
 
     def theme_programs(self):
         try:
-            config = Path(GLib.get_user_config_dir())
+            config = xdg.config()
             write_gtk_settings(P, config / "gtk-3.0/settings.ini")
             write_ini(config / "geany/geany.conf", lambda text: geany_settings(P, text))
             # VSCodium follows light and dark; a settings file KLART cannot read stays as it is.
@@ -227,7 +228,7 @@ class Session(Gtk.Application):
             # The store's programs (Program → Hämta fler), each in the way it can be themed.
             if P["app_theme"]:
                 versions = storethemes.blender_versions()
-                for path, make in storethemes.files(P, wallpaper_tint(), config, Path(GLib.get_user_data_dir()),
+                for path, make in storethemes.files(P, wallpaper_tint(), config, xdg.data(),
                                                     shutil.which, versions):
                     write_ini(path, make)
             # Wayfire rereads its file by itself when it changes.
@@ -309,7 +310,7 @@ class Session(Gtk.Application):
                     self.use_wallpaper(P["wallpaper"], quiet=True)  # A pick from before 0.5 Alfa 6
                 self.set_background()
                 self.theme_programs()
-                config = Path(GLib.get_user_config_dir())
+                config = xdg.config()
                 for name, folder in (("foot.ini", "foot"),):
                     try:
                         seed(HERE / name, config / folder / name)
@@ -332,13 +333,13 @@ class Session(Gtk.Application):
                 self.watch_firefox()
                 GLib.timeout_add_seconds(12 * 3600, lambda: self.check_health() or True)
                 import welcome
-                if welcome.due(GLib.get_user_config_dir(), os.environ):  # Once per person: five keys.
-                    GLib.timeout_add_seconds(2, lambda: welcome.show(self, GLib.get_user_config_dir()) and False)
+                if welcome.due(xdg.config(), os.environ):  # Once per person: five keys.
+                    GLib.timeout_add_seconds(2, lambda: welcome.show(self, xdg.config()) and False)
                 self.hold()
             return 0
         if mode == "welcome":  # klart welcome: the first start's sheet again.
             import welcome
-            welcome.show(self, GLib.get_user_config_dir())
+            welcome.show(self, xdg.config())
             return 0
         if self.desktop:
             self.desktop.capture()  # The window in front, before a KLART window covers it.
