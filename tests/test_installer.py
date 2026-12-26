@@ -152,12 +152,14 @@ class Steps(unittest.TestCase):
         self.assertNotIn(["chroot", installer.TARGET, "update-initramfs", "-u", "-k", "all"], flat)
         with tempfile.TemporaryDirectory() as tmp:
             bin_ = Path(tmp)
-            (bin_ / "linux-version").write_text("#!/bin/sh\necho 6.12.1-amd64; echo 6.12.2-amd64\n")
             (bin_ / "update-initramfs").write_text(f"#!/bin/sh\necho \"$@\" >> {tmp}/calls\n")
-            for name in ("linux-version", "update-initramfs"):
-                (bin_ / name).chmod(0o755)
-            script = installer.INITRAMFS.replace("/boot/", f"{tmp}/boot/")
+            (bin_ / "update-initramfs").chmod(0o755)
+            script = installer.INITRAMFS.replace("/boot/", f"{tmp}/boot/").replace("/lib/modules/", f"{tmp}/modules/")
             (bin_ / "boot").mkdir()
+            for v in ("6.12.1-amd64", "6.12.2-amd64", "6.12.3-gone"):
+                (bin_ / f"boot/vmlinuz-{v}").write_text("kernel")
+            for v in ("6.12.1-amd64", "6.12.2-amd64"):  # A kernel without its modules is skipped.
+                (bin_ / f"modules/{v}").mkdir(parents=True)
             (bin_ / "boot/initrd.img-6.12.1-amd64").write_text("old")
             subprocess.run(["sh", "-c", script], check=True, env={"PATH": f"{tmp}:/usr/bin:/bin"})
             self.assertEqual((bin_ / "calls").read_text().split("\n")[:2], ["-u -k 6.12.1-amd64", "-c -k 6.12.2-amd64"])

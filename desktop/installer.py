@@ -394,9 +394,11 @@ BOOT_PARTS = (
 
 # The image carries no start file (initrd) of its own: the ISO has the live one in /live, and the
 # new system gets one made for it here, without the live parts (104 MB less in the ISO).
-# update-initramfs -u only updates start files that already exist, so each kernel gets -c then.
-INITRAMFS = ("set -e; for v in $(linux-version list); do "
-             "if [ -e /boot/initrd.img-$v ]; then update-initramfs -u -k \"$v\"; "
+# update-initramfs -k all only touches start files that already exist, so each kernel in /boot
+# gets its own: -c when it has none.
+INITRAMFS = ("set -e; for kernel in /boot/vmlinuz-*; do v=${kernel#/boot/vmlinuz-}; "
+             "[ -d \"/lib/modules/$v\" ] || continue; "
+             "if [ -e \"/boot/initrd.img-$v\" ]; then update-initramfs -u -k \"$v\"; "
              "else update-initramfs -c -k \"$v\"; fi; done; "
              "ls /boot/initrd.img-* > /dev/null")
 
