@@ -9,7 +9,7 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-24.04
-    timeout-minutes: 100
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
         with:
@@ -58,3 +58,5 @@ jobs:
           fi
       - name: Install with KLART's own installer and start the installed desktop
         run: python3 scripts/install-smoke --klart
+      - name: Install with Debian's installer and start the installed desktop
+        run: python3 scripts/install-smoke

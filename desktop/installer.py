@@ -342,7 +342,7 @@ def steps(plan, uefi, medium="/run/live/medium", target=TARGET, remove=(), boot_
             chroot + ["passwd", "-l", "root"],
         ]),
         ("Gör startfilen", 7, [
-            chroot + ["update-initramfs", "-u", "-k", "all"],
+            chroot + ["sh", "-c", INITRAMFS],
         ]),
         ("Installerar startmenyn", 5, grub),
         ("Avslutar", 1, [
@@ -390,6 +390,15 @@ BOOT_PARTS = (
     # dpkg with every file at once: they depend on each other. apt refused local files here.
     "DEBIAN_FRONTEND=noninteractive dpkg -i --skip-same-version $debs"
 )
+
+
+# The image carries no start file (initrd) of its own: the ISO has the live one in /live, and the
+# new system gets one made for it here, without the live parts (104 MB less in the ISO).
+# update-initramfs -u only updates start files that already exist, so each kernel gets -c then.
+INITRAMFS = ("set -e; for v in $(linux-version list); do "
+             "if [ -e /boot/initrd.img-$v ]; then update-initramfs -u -k \"$v\"; "
+             "else update-initramfs -c -k \"$v\"; fi; done; "
+             "ls /boot/initrd.img-* > /dev/null")
 
 
 # AppArmor turns its 109 profiles into kernel rules on the first start and keeps them in a cache

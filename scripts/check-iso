@@ -35,6 +35,11 @@ done
 if grep -Eq '^squashfs-root/var/lib/apt/lists/[^/]+_[^/]+$|^squashfs-root/var/cache/apt/[^/]+\.bin$' "$tmp/list"; then
   echo "apt's indices are in the image"; exit 1
 fi
+# The installers make the new system's own initrd; the live one is in /live.
+if grep -Eq '^squashfs-root/boot/initrd\.img-' "$tmp/list"; then
+  echo "A start file (initrd) is in the image"; exit 1
+fi
+grep -Eq '^squashfs-root/boot/vmlinuz-' "$tmp/list" || { echo "Missing the kernel in the image"; exit 1; }
 if grep -Eq '^squashfs-root/usr/share/(locale|help)/(de|fr|zh_CN)/|^squashfs-root/usr/share/doc/[^/]+/changelog\.Debian\.gz$|^squashfs-root/usr/share/codium/locales/de\.pak$' "$tmp/list"; then
   echo "Other languages or documentation are in the image"; exit 1
 fi

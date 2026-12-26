@@ -1,4 +1,5 @@
 """Installera KLART OS: disk choice, answers, and the exact steps, without touching a disk."""
+import tempfile
 import json
 from pathlib import Path
 import runpy
@@ -143,6 +144,27 @@ class Steps(unittest.TestCase):
         fstab = installer.fstab("root-uuid", "efi-uuid")
         self.assertIn("UUID=root-uuid  /          ext4", fstab)
         self.assertIn("/swapfile  none  swap", fstab)
+
+    def test_every_kernel_gets_a_start_file_even_without_one_in_the_image(self):
+        import subprocess
+        flat = self.flat(installer.steps(self.plan(), True))
+        self.assertIn(["chroot", installer.TARGET, "sh", "-c", installer.INITRAMFS], flat)
+        self.assertNotIn(["chroot", installer.TARGET, "update-initramfs", "-u", "-k", "all"], flat)
+        with tempfile.TemporaryDirectory() as tmp:
+            bin_ = Path(tmp)
+            (bin_ / "linux-version").write_text("#!/bin/sh\necho 6.12.1-amd64; echo 6.12.2-amd64\n")
+            (bin_ / "update-initramfs").write_text(f"#!/bin/sh\necho \"$@\" >> {tmp}/calls\n")
+            for name in ("linux-version", "update-initramfs"):
+                (bin_ / name).chmod(0o755)
+            script = installer.INITRAMFS.replace("/boot/", f"{tmp}/boot/")
+            (bin_ / "boot").mkdir()
+            (bin_ / "boot/initrd.img-6.12.1-amd64").write_text("old")
+            subprocess.run(["sh", "-c", script], check=True, env={"PATH": f"{tmp}:/usr/bin:/bin"})
+            self.assertEqual((bin_ / "calls").read_text().split("\n")[:2], ["-u -k 6.12.1-amd64", "-c -k 6.12.2-amd64"])
+            # No start file at all afterwards is a failed installation, not a silent one.
+            (bin_ / "boot/initrd.img-6.12.1-amd64").unlink()
+            failed = subprocess.run(["sh", "-c", script], env={"PATH": f"{tmp}:/usr/bin:/bin"}, capture_output=True)
+            self.assertNotEqual(failed.returncode, 0)
 
     def test_apparmor_cache_is_made_for_the_new_system_without_stopping_the_installation(self):
         flat = self.flat(installer.steps(self.plan(), True))
