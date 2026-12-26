@@ -184,6 +184,12 @@ button.health-dot:hover { background: shade(@mark, 1.25); }
 button.health-dot:focus { outline: 2px solid @mark; outline-offset: 3px; }
 popover.health-offer { padding: 0; border-radius: 0; }
 popover.health-offer .setting { padding: 6px 0; }
+popover.health-offer button { background: transparent; color: @accent; }
+popover.health-offer button:hover { background: @sel; }
+/* Pictures and themes to choose among: no box around each, only the chosen one filled. */
+flowbox.cards button { background: transparent; }
+flowbox.cards button:hover { background: alpha(@sel, 0.7); }
+flowbox.cards button.current { background: @sel; }
 
 /* Kortkommandon: keys as quiet caps, square like everything in KLART. */
 .keys .section { margin-top: 18px; }

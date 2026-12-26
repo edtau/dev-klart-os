@@ -298,8 +298,9 @@ class Settings(Gtk.Box):
             self.row("Språk · Language", language)
             # The pictures themselves are the choice: no second preview of the one in use above them.
             section("Bakgrund")
-            gallery = add(self.content, Gtk.FlowBox(selection_mode=Gtk.SelectionMode.NONE, homogeneous=True,
-                                                     max_children_per_line=4, column_spacing=8, row_spacing=8))
+            gallery = add(self.content, mark(Gtk.FlowBox(selection_mode=Gtk.SelectionMode.NONE, homogeneous=True,
+                                                          max_children_per_line=4, column_spacing=8, row_spacing=8),
+                                             "cards"))
             current = None if P["flat"] else wallpaper().resolve()
             for title, path in wallpapers.builtin(HERE):
                 pick = Gtk.Button()
@@ -341,8 +342,9 @@ class Settings(Gtk.Box):
             looks = ("",) + tuple(k for k in palette.THEMES if k not in palette.MOODS)
             for heading, keys in (("Efter hur du mår", palette.MOODS), ("Utseende och retro", looks)):
                 add(self.content, label(heading, "small"))
-                themes = add(self.content, Gtk.FlowBox(selection_mode=Gtk.SelectionMode.NONE, homogeneous=True,
-                                                        max_children_per_line=4, column_spacing=8, row_spacing=8))
+                themes = add(self.content, mark(Gtk.FlowBox(selection_mode=Gtk.SelectionMode.NONE, homogeneous=True,
+                                                             max_children_per_line=4, column_spacing=8,
+                                                             row_spacing=8), "cards"))
                 for key in keys:
                     themes.add(self.theme_button(key))
             note = add(self.content, label("Temana bygger på forskning om färg och känslor. Effekterna är små och kommer "

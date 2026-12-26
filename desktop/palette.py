@@ -414,7 +414,9 @@ def emu_css(dark, tint=None, glass=False):
         "window.emu list.games button.favorite:not(:checked) { opacity: 0; transition: opacity 120ms; }",
         "window.emu list.games > row:hover menubutton.more, window.emu list.games > row:selected menubutton.more, "
         "window.emu list.games menubutton.more:focus-within, window.emu list.games > row:hover button, "
-        "window.emu list.games > row:selected button, window.emu list.games button:focus { opacity: 1; }",
+        "window.emu list.games > row:selected button, window.emu list.games button:focus, "
+        "window.emu list.games > row:hover button.favorite:not(:checked), "
+        "window.emu list.games > row:selected button.favorite:not(:checked) { opacity: 1; }",
     ])
 
 
