@@ -1,0 +1,74 @@
+name: Measure the image
+# What takes room in the latest ISO, uncompressed and per folder, so the ISO can be made smaller
+# where it does not show: documentation, manuals and translations nobody here reads. Also how
+# AppArmor is set up, for the start-up time. Runs when this file changes on a branch.
+on:
+  push:
+    paths: ['.github/workflows/measure.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  measure:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Latest main image
+        id: latest
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash scripts/latest-iso >> "$GITHUB_OUTPUT"
+      - name: Fetch it
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash scripts/fetch-iso "${{ steps.latest.outputs.run }}" "${{ steps.latest.outputs.number }}" dist
+      - name: Measure
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends xorriso squashfs-tools
+          xorriso -osirrox on -indev dist/klart-os-trixie-amd64.iso -extract /live/filesystem.squashfs fs.squashfs
+          ls -l fs.squashfs | awk '{print "SQUASHFS " $5}'
+          unsquashfs -lls fs.squashfs > list.txt
+          python3 - <<'PY'
+          import collections, re
+          sizes, files = collections.Counter(), collections.Counter()
+          total = 0
+          for line in open("list.txt", encoding="utf-8", errors="replace"):
+              parts = line.split(None, 5)
+              if len(parts) < 6 or not parts[0].startswith("-"):
+                  continue
+              size, path = int(parts[2]), parts[5].strip().removeprefix("squashfs-root")
+              total += size
+              bits = path.split("/")
+              for depth in (2, 3, 4, 5):
+                  if len(bits) > depth:
+                      sizes["/".join(bits[:depth + 1])] += size
+                      files["/".join(bits[:depth + 1])] += 1
+          print("TOTAL", total // 2**20, "MiB")
+          for key in ("/usr/share/doc", "/usr/share/man", "/usr/share/info", "/usr/share/locale", "/usr/share/help",
+                      "/usr/share/gtk-doc", "/usr/share/lintian", "/usr/share/i18n", "/usr/lib/firmware",
+                      "/usr/share/icons", "/usr/share/fonts", "/usr/share/vim", "/usr/share/javascript",
+                      "/usr/share/zoneinfo", "/usr/lib/python3", "/usr/share/qt5", "/usr/share/qt6",
+                      "/usr/lib/libreoffice", "/usr/lib/x86_64-linux-gnu", "/usr/share/godot", "/var/cache/apparmor"):
+              print("DIR", key, sizes[key] // 2**20, "MiB", files[key], "files")
+          for key, size in sizes.most_common(60):
+              if key.count("/") == 4:
+                  print("TOP", key, size // 2**20, "MiB")
+          locale = collections.Counter()
+          for line in open("list.txt", encoding="utf-8", errors="replace"):
+              parts = line.split(None, 5)
+              if len(parts) == 6 and parts[0].startswith("-"):
+                  m = re.search(r"/(?:locale|translations|locales?)/([a-zA-Z_@.-]+)/", parts[5])
+                  if m:
+                      locale[m.group(1).split(".")[0].split("_")[0].split("@")[0]] += int(parts[2])
+          print("LOCALES", len(locale), "languages,", sum(locale.values()) // 2**20, "MiB; sv",
+                locale["sv"] // 2**20, "MiB; en", locale["en"] // 2**20, "MiB")
+          PY
+          unsquashfs -cat fs.squashfs etc/apparmor/parser.conf | grep -v "^#" | grep . | sed 's/^/PARSER /' || true
+          grep -c "squashfs-root/etc/apparmor.d/[^/]*$" list.txt | sed 's/^/APPARMOR_PROFILES /'
+          grep "squashfs-root/var/cache/apparmor" list.txt | head -3 | sed 's/^/APPARMOR_CACHE /' || true
+          unsquashfs -cat fs.squashfs usr/lib/systemd/system/apparmor.service | grep -i "exec\|before\|after" | sed 's/^/UNIT /'
