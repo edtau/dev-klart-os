@@ -411,9 +411,11 @@ class Settings(Gtk.Box):
                 self.row("Hela hemkatalogen", label("Standard", "small"))
             self.row("Fler mappar" if folders else "Bara vissa mappar",
                      button("Lägg till …" if folders else "Välj …", self.add_folder))
+            # The index follows the folders by itself while the desktop runs: a status, no button.
             self.index_label = label("", "small")
-            self.row("Filindex", button("Uppdatera nu", self.reindex))
-            add(self.content, self.index_label)
+            self.index_label.set_line_wrap(True)
+            self.index_label.set_max_width_chars(30)
+            self.row("Filindex", self.index_label)
             note = add(self.content, label("Bara filnamn sparas, aldrig innehåll. Dolda mappar, länkar, "
                                           "node_modules och __pycache__ hoppas över.", "small"))
             note.set_line_wrap(True)
@@ -497,12 +499,6 @@ class Settings(Gtk.Box):
                 text += ". " + T("Gränsen är nådd. Välj färre mappar.")
         self.index_label.set_text(text)
         return bool(watcher and watcher.running)
-
-    def reindex(self):
-        if self.win.app.indexer and P["index_files"]:
-            self.win.app.indexer.rebuild()
-            self.index_status()
-            GLib.timeout_add(400, self.index_status)
 
     def add_folder(self):
         if len(P["index_folders"]) >= FOLDERS:
