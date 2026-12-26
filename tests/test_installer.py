@@ -145,7 +145,7 @@ class Steps(unittest.TestCase):
         self.assertIn("UUID=root-uuid  /          ext4", fstab)
         self.assertIn("/swapfile  none  swap", fstab)
 
-    def test_every_kernel_gets_a_start_file_even_without_one_in_the_image(self):
+    def test_every_kernel_gets_its_own_start_file(self):
         import subprocess
         flat = self.flat(installer.steps(self.plan(), True))
         self.assertIn(["chroot", installer.TARGET, "sh", "-c", installer.INITRAMFS], flat)
@@ -162,7 +162,7 @@ class Steps(unittest.TestCase):
                 (bin_ / f"modules/{v}").mkdir(parents=True)
             (bin_ / "boot/initrd.img-6.12.1-amd64").write_text("old")
             subprocess.run(["sh", "-c", script], check=True, env={"PATH": f"{tmp}:/usr/bin:/bin"})
-            self.assertEqual((bin_ / "calls").read_text().split("\n")[:2], ["-u -k 6.12.1-amd64", "-c -k 6.12.2-amd64"])
+            self.assertEqual((bin_ / "calls").read_text().split("\n")[:2], ["-c -t -k 6.12.1-amd64", "-c -t -k 6.12.2-amd64"])
             # live-tools' stand-in, which does nothing on a live system, is passed by.
             orig = bin_ / "update-initramfs.orig.initramfs-tools"
             orig.write_text(f"#!/bin/sh\necho real \"$@\" >> {tmp}/calls\n")
@@ -170,23 +170,11 @@ class Steps(unittest.TestCase):
             diverted = script.replace("/usr/sbin/update-initramfs.orig.initramfs-tools", str(orig))
             (bin_ / "calls").unlink()
             subprocess.run(["sh", "-c", diverted], check=True, env={"PATH": f"{tmp}:/usr/bin:/bin"})
-            self.assertEqual((bin_ / "calls").read_text().split("\n")[:2], ["real -u -k 6.12.1-amd64", "real -c -k 6.12.2-amd64"])
+            self.assertEqual((bin_ / "calls").read_text().split("\n")[:2], ["real -c -t -k 6.12.1-amd64", "real -c -t -k 6.12.2-amd64"])
             # No start file at all afterwards is a failed installation, not a silent one.
             (bin_ / "boot/initrd.img-6.12.1-amd64").unlink()
             failed = subprocess.run(["sh", "-c", script], env={"PATH": f"{tmp}:/usr/bin:/bin"}, capture_output=True)
             self.assertNotEqual(failed.returncode, 0)
-
-    def test_apparmor_cache_is_made_for_the_new_system_without_stopping_the_installation(self):
-        flat = self.flat(installer.steps(self.plan(), True))
-        cache = ["chroot", installer.TARGET, "sh", "-c", installer.APPARMOR_CACHE]
-        self.assertIn(cache, flat)
-        # After locale-gen with /sys mounted, before the account and the boot files.
-        self.assertGreater(flat.index(cache), flat.index(["mount", "--rbind", "/sys", installer.TARGET + "/sys"]))
-        self.assertLess(flat.index(cache), flat.index(("account",)))
-        self.assertIn("--skip-kernel-load", installer.APPARMOR_CACHE)
-        self.assertIn("--write-cache", installer.APPARMOR_CACHE)
-        self.assertIn("2>&1 | tail -n 5 || true;", installer.APPARMOR_CACHE)
-        self.assertTrue(installer.APPARMOR_CACHE.endswith("fi"))
 
     def test_live_packages_are_removed_only_if_present(self):
         remove = installer.removable_packages("live-boot\nlive-config\nlive-tools\n$(evil)\n", {"live-boot", "live-config"})

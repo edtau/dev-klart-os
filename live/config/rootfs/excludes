@@ -1,3 +1,2 @@
 var/lib/apt/lists/*_*
 var/cache/apt/*.bin
-boot/initrd.img-*

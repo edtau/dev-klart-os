@@ -180,10 +180,6 @@ def read_boot(proc):
     """Where boot time goes: the slowest units and the chain to the desktop. Logged, not judged."""
     proc.stdin.write(b'systemd-analyze blame --no-pager | head -20 | sed "s/^/BLAME /"; '
                      b'systemd-analyze critical-chain graphical.target --no-pager | sed "s/^/CHAIN /"; '
-                     # AppArmor keeps compiled profiles in a cache between starts (desktop/installer.py).
-                     b'ls -l --time-style=+%F_%T /var/cache/apparmor 2>&1 | sed "s/^/AACACHE /"; '
-                     b'find /var/cache/apparmor -type f 2>/dev/null | wc -l | sed "s/^/AACACHE files /"; '
-                     b'find /var/cache/apparmor -type f -newer /etc/machine-id 2>/dev/null | wc -l | sed "s/^/AACACHE written_since_install /"; '
                      b'echo KLART_BOOT_""END\n')
     deadline, data = time.monotonic() + 30, b""
     while time.monotonic() < deadline and b"KLART_BOOT_END" not in data:
@@ -194,7 +190,7 @@ def read_boot(proc):
             data += chunk
     for line in data.decode(errors="replace").splitlines():
         line = line.strip()
-        if line.startswith(("BLAME ", "CHAIN ", "AACACHE ")) and "sed" not in line:
+        if line.startswith(("BLAME ", "CHAIN ")) and "sed" not in line:
             print("BOOT " + re.sub(r"[^A-Za-z0-9_ :./@+()\-\u2514\u2500]", "?", line)[:160], flush=True)
 
 
@@ -430,8 +426,8 @@ def klart_install(work, iso, password, uefi=False):
                     break
             else:
                 raise RuntimeError("klart-install did not finish in time")
-            # What the start file and AppArmor steps did, from the installer's own log.
-            proc.stdin.write(b'sudo -n grep -E "^AppArmor|Generating /boot|initrd" /var/log/klart-install.log | tail -n 6; '
+            # What the start file step did, from the installer's own log.
+            proc.stdin.write(b'sudo -n grep -E "Generating /boot|initrd" /var/log/klart-install.log | tail -n 6; '
                              b'echo KLART_LOG_""DONE\n')
             log = b""
             deadline = time.monotonic() + 30
@@ -439,7 +435,7 @@ def klart_install(work, iso, password, uefi=False):
                 if select.select([proc.stdout], [], [], 1)[0]:
                     log += os.read(proc.stdout.fileno(), 4096)
             for line in log.decode(errors="replace").splitlines():
-                if line.strip().startswith(("AppArmor", "update-initramfs", "Generating")) or "initrd.img" in line:
+                if line.strip().startswith(("update-initramfs", "Generating")) or "initrd.img" in line:
                     if "grep" not in line:
                         print("INSTALL-LOG", re.sub(r"[^A-Za-zÅÄÖåäö0-9 /:.,()_+-]", "?", line.strip())[:200], flush=True)
             proc.stdin.write(b"sudo -n poweroff\n")

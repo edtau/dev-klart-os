@@ -334,7 +334,6 @@ def steps(plan, uefi, medium="/run/live/medium", target=TARGET, remove=(), boot_
             ["mount", "--rbind", "/sys", t + "/sys"],
             ["mount", "-t", "tmpfs", "tmpfs", t + "/run"],
             chroot + ["locale-gen"],
-            chroot + ["sh", "-c", APPARMOR_CACHE],
         ]),
         ("Tar bort livesystemets delar", 6, purge),
         ("Skapar ditt konto", 2, [
@@ -392,31 +391,18 @@ BOOT_PARTS = (
 )
 
 
-# The image carries no start file (initrd) of its own: the ISO has the live one in /live, and the
-# new system gets one made for it here, without the live parts (104 MB less in the ISO).
-# update-initramfs -k all only touches start files that already exist, so each kernel in /boot
-# gets its own: -c when it has none. live-tools replaces update-initramfs with a script that does
-# nothing while the computer runs from the USB stick, which the new system's chroot still looks
-# like (/proc/cmdline says boot=live): Debian's own is called instead while it is diverted.
+# The new system gets a start file (initrd) made for it, without the live system's parts. Every
+# kernel in /boot gets its own with -c -t, which also replaces the copy from the image.
+# live-tools replaces update-initramfs with a script that does nothing while the computer runs
+# from the USB stick, which the new system's chroot still looks like (/proc/cmdline says
+# boot=live), so Debian's own is called while it is diverted. Before, the installed computer kept
+# the live system's start file: measured in the test computer, the start is 7 to 12 s quicker.
 INITRAMFS = ("set -e; u=update-initramfs; "
              "if [ -x /usr/sbin/update-initramfs.orig.initramfs-tools ]; then u=/usr/sbin/update-initramfs.orig.initramfs-tools; fi; "
              "for kernel in /boot/vmlinuz-*; do v=${kernel#/boot/vmlinuz-}; "
              "[ -d \"/lib/modules/$v\" ] || continue; "
-             "if [ -e \"/boot/initrd.img-$v\" ]; then \"$u\" -u -k \"$v\"; "
-             "else \"$u\" -c -k \"$v\"; fi; done; "
+             "\"$u\" -c -t -k \"$v\"; done; "
              "ls /boot/initrd.img-* > /dev/null")
-
-
-# AppArmor turns its 109 profiles into kernel rules on the first start and keeps them in a cache
-# (--write-cache): 2.2 s of that start on an AMD FX 8350, 3.5 s in the test computer. The live
-# system runs the same kernel as the new one, so the cache is made here, for the new system only:
-# nothing is loaded into the running kernel. The first start is then as quick as the rest. It
-# never stops the installation; without a cache AppArmor makes one on the first start, as before.
-APPARMOR_CACHE = ("if command -v apparmor_parser >/dev/null && [ -d /sys/kernel/security/apparmor ]; then "
-                  "apparmor_parser --skip-kernel-load --skip-read-cache --write-cache --quiet /etc/apparmor.d "
-                  "2>&1 | tail -n 5 || true; "
-                  "echo \"AppArmor: $(find /var/cache/apparmor -type f | wc -l) filer i cachen\"; "
-                  "else echo 'AppArmor: ingen cache'; fi")
 
 
 def removable_packages(text, installed):

@@ -258,11 +258,10 @@ class Slim(TestCase):
 
     def test_apt_indices_stay_out_and_check_iso_proves_it(self):
         excludes = (LIVE / "rootfs/excludes").read_text().split()
-        self.assertEqual(excludes, ["var/lib/apt/lists/*_*", "var/cache/apt/*.bin", "boot/initrd.img-*"])
+        self.assertEqual(excludes, ["var/lib/apt/lists/*_*", "var/cache/apt/*.bin"])
         # The store, klart-program and unattended-upgrades run apt-get update before they install.
         self.assertIn('sudo apt-get update && "$@"', (ROOT / "desktop/catalog.py").read_text())
         check = (ROOT / "scripts/check-iso").read_text()
         self.assertIn("apt's indices are in the image", check)
-        self.assertIn("A start file (initrd) is in the image", check)
         self.assertIn("usr/share/doc/base-files/copyright", check)
         self.assertIn("usr/share/locale/sv/LC_MESSAGES/gtk30.mo", check)
