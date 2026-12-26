@@ -41,6 +41,10 @@ jobs:
           ls root/etc/apparmor.d/disable 2>/dev/null | sed 's/^/AADISABLED /'
           for f in $(find root/etc/apparmor.d -maxdepth 1 -type f | head -400); do b=$(basename $f); grep -l "^/etc/apparmor.d/$b$" root/var/lib/dpkg/info/*.list 2>/dev/null | head -1 | xargs -r basename | sed "s/^/AAOWNER $b /"; done | awk '{print $3}' | sort | uniq -c | sed 's/^/AAPKG /'
           grep -rh "userns\|apparmor" root/etc/sysctl.d root/usr/lib/sysctl.d 2>/dev/null | sed 's/^/AASYSCTL /'
+          unsquashfs -cat fs.squashfs boot/config-6.12.122+deb13-amd64 | grep -iE "APPARMOR|USER_NS" | sed 's/^/KCONF /'
+          grep -rl "unprivileged_userns_clone" root/etc/sysctl.d root/usr/lib/sysctl.d 2>/dev/null | sed 's/^/AASYSCTLFILE /'
+          grep -v "^ *#" root/etc/apparmor.d/unprivileged_userns | grep . | sed 's/^/AAUSERNS /'
+          for f in $(grep -l "flags=(unconfined)" root/etc/apparmor.d/*); do grep -vE "^\s*(#|$)|abi <|include|^}|userns,|profile " "$f" | head -3 | sed "s|^|AAEXTRA $(basename $f): |"; done | head -30
       - name: Measure
         if: false
         run: |
