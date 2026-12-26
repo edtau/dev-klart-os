@@ -26,17 +26,21 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: bash scripts/fetch-iso "${{ steps.latest.outputs.run }}" "${{ steps.latest.outputs.number }}" dist
-      - name: update-initramfs in the image
+      - name: AppArmor profiles in the image
         run: |
           sudo apt-get update -qq && sudo apt-get install -y --no-install-recommends xorriso squashfs-tools > /dev/null
           xorriso -osirrox on -indev dist/klart-os-trixie-amd64.iso -extract /live/filesystem.squashfs fs.squashfs > /dev/null 2>&1
-          unsquashfs -lls fs.squashfs > list.txt
-          grep -E "sbin/update-initramfs|sbin/mkinitramfs|var/lib/initramfs-tools|boot/" list.txt | sed 's/^/UIR /'
-          unsquashfs -cat fs.squashfs usr/sbin/update-initramfs | head -12 | sed 's/^/UIRHEAD /'
-          unsquashfs -cat fs.squashfs var/lib/dpkg/diversions | paste - - - | grep -i initramfs | sed 's/^/DIVERT /' || true
-          unsquashfs -cat fs.squashfs etc/initramfs-tools/update-initramfs.conf | grep -v "^#" | grep . | sed 's/^/UIRCONF /'
-          unsquashfs -cat fs.squashfs usr/sbin/update-initramfs | grep -n -A14 "^create()" | sed 's/^/CREATE /'
-          unsquashfs -cat fs.squashfs usr/sbin/update-initramfs | grep -n -A12 "^compare_sha1\|^altered_check" | sed 's/^/SHA /'
+          unsquashfs -q -d root fs.squashfs 'etc/apparmor.d' 'var/lib/dpkg/info' 'etc/sysctl.d' 'usr/lib/sysctl.d' > /dev/null
+          ls root/etc/apparmor.d | tr '\n' ' ' | fold -w 3000 | sed 's/^/AAFILES /'
+          echo
+          find root/etc/apparmor.d -maxdepth 1 -type f | wc -l | sed 's/^/AACOUNT /'
+          grep -l "flags=(unconfined)" root/etc/apparmor.d/* 2>/dev/null | wc -l | sed 's/^/AAUNCONFINED /'
+          grep -L "flags=(unconfined)" $(find root/etc/apparmor.d -maxdepth 1 -type f) | xargs -n1 basename | tr '\n' ' ' | sed 's/^/AACONFINED /'
+          echo
+          for f in root/etc/apparmor.d/code root/etc/apparmor.d/firefox root/etc/apparmor.d/chrome; do [ -f "$f" ] && sed 's/^/AASAMPLE /' "$f" | grep -v "^AASAMPLE #" | head -14; done
+          ls root/etc/apparmor.d/disable 2>/dev/null | sed 's/^/AADISABLED /'
+          for f in $(find root/etc/apparmor.d -maxdepth 1 -type f | head -400); do b=$(basename $f); grep -l "^/etc/apparmor.d/$b$" root/var/lib/dpkg/info/*.list 2>/dev/null | head -1 | xargs -r basename | sed "s/^/AAOWNER $b /"; done | awk '{print $3}' | sort | uniq -c | sed 's/^/AAPKG /'
+          grep -rh "userns\|apparmor" root/etc/sysctl.d root/usr/lib/sysctl.d 2>/dev/null | sed 's/^/AASYSCTL /'
       - name: Measure
         if: false
         run: |
