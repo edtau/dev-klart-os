@@ -258,6 +258,48 @@ class Themes(unittest.TestCase):
         palette.choose("")
         self.assertEqual(palette.THEME, "")
 
+    def test_the_themes_for_a_feeling_keep_to_the_research(self):
+        """docs/FARGTEMAN.md: the mood themes come first in Inställningar, each says what it is for
+        in both languages, and their colours do what the research behind them says."""
+        import colorsys
+        import json
+        en = json.loads((ROOT / "desktop/en.json").read_text())
+        self.assertEqual(set(palette.MOODS) - set(palette.THEMES), set())
+        for key in palette.MOODS:
+            mood = palette.THEMES[key]["mood"]
+            self.assertIn(mood, en)
+            self.assertIn(palette.THEMES[key]["name"], en)
+
+        def hue(color):
+            r, g, b = (int(color[i:i + 2], 16) / 255 for i in (1, 3, 5))
+            h, _l, s = colorsys.rgb_to_hls(r, g, b)
+            return h * 360, s
+        for key in palette.MOODS:
+            for dark in (False, True):
+                palette.use(key)
+                accent, strength = hue(palette.colors(dark)["accent"])
+                with self.subTest(theme=key, dark=dark):
+                    # Red raises arousal most and does not help focus: no mood theme leads with it.
+                    self.assertFalse(accent < 15 or accent > 345, f"{key} accent is red")
+        ratio = GlassContrast.ratio
+        palette.use("dampat")
+        for dark in (False, True):
+            c = palette.colors(dark)
+            # Half KLART's contrast and next to no colour, still AA.
+            self.assertTrue(4.5 <= ratio(GlassContrast, c["ink"], c["paper"]) < 10)
+            self.assertLess(max(hue(c[n])[1] for n in ("paper", "ink", "panel", "line")), .15)
+        palette.use("kvallsvila")
+        self.assertTrue(palette.dark_only())
+        for name, color in palette.colors(True).items():
+            r, b = int(color[1:3], 16), int(color[5:7], 16)
+            with self.subTest(colour=name):
+                self.assertLessEqual(b, r * .8, "Kvällsvila has no blue")
+        palette.use("ljusning")
+        self.assertGreater(GlassContrast.luminance(palette.colors(False)["paper"]), .95)
+        settings = (ROOT / "desktop/settingspage.py").read_text()
+        self.assertIn('("Efter hur du mår", palette.MOODS)', settings)
+        self.assertIn("def theme_button(self, key):", settings)
+
     def test_other_gtk3_programs_follow_a_theme(self):
         """A GTK theme per colour theme, never a user gtk.css: that would sit above KLART's own CSS
         in its windows and stay there in every running program after the theme changed."""

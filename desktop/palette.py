@@ -58,9 +58,14 @@ def colors(dark):
     return DARK if dark else LIGHT
 
 
-# Colour themes to try: the same twelve names as LIGHT and DARK, so every part of KLART follows.
-# Each keeps WCAG AA for text on its surfaces (tests/test_palette.py). A theme without "dark"
-# looks the same day and night. ansi: the terminal's 16 colours, regular 0-7 then bright 0-7.
+# Colour themes: the same twelve names as LIGHT and DARK, so every part of KLART follows. Each
+# keeps WCAG AA for text on its surfaces (tests/test_palette.py). A theme without "dark" looks
+# the same day and night. ansi: the terminal's 16 colours, regular 0-7 then bright 0-7.
+# mood: what the theme is for, shown under its name in Inställningar. They follow what research
+# on colour and feeling supports (docs/FARGTEMAN.md): brightness and saturation matter far more
+# than hue; saturated and bright colours raise arousal, red most, blue and green least; brighter
+# feels more pleasant; high contrast and vivid colour tire some people; and in the evening the
+# screen's blue and brightness keep you awake. Red does not help focus: that effect has not held up.
 THEMES = {
     # Commodore 64: the blue screen inside the light blue border, yellow and cyan as on the C64
     # (colodore's palette), the text made lighter than the C64's so it can be read for hours.
@@ -77,23 +82,55 @@ THEMES = {
                        "4a6a90", "ffbfb5", "c6f2c0", "ffd9b0", "d8e8fa", "f7cdee", "c8eef8", "ffffff")},
     # Ögonvila: warm paper and ink, no pure white or black and little blue light, a little less
     # contrast than KLART's own but well above AA.
-    "ogonvila": {"name": "Ögonvila", "nav": "#6b5638", "frame": "#b3a58a", "flat": "#8c7a5c",
+    "ogonvila": {"name": "Ögonvila", "mood": "Trötta ögon", "nav": "#6b5638", "frame": "#b3a58a", "flat": "#8c7a5c",
                  "light": ("#f5efe1", "#3a332b", "#e3d9c4", "#6b604f", "#efe7d4", "#e9dfc9", "#e6dcc2",
                            "#7a5c2e", "#675d4c", "#8a6a3a", "#c08040", "#a8503a"),
                  "dark": ("#26221d", "#e8dfcd", "#3e372e", "#b8ab94", "#2c2721", "#221e19", "#45392a",
                           "#e0b878", "#a99d88", "#d4a35a", "#d9a066", "#c27560")},
     # Fokus: grey on grey and one colour, for what needs attention; nothing else draws the eye.
-    "fokus": {"name": "Fokus", "nav": "#222222", "frame": "#9a9a9a", "flat": "#3a3a3a",
+    "fokus": {"name": "Fokus", "mood": "När tankarna far iväg", "nav": "#222222", "frame": "#9a9a9a", "flat": "#3a3a3a",
               "light": ("#fbfbfb", "#111111", "#e6e6e6", "#555555", "#f4f4f4", "#eeeeee", "#e8e8e8",
                         "#b44a00", "#5e5e5e", "#b44a00", "#c26a00", "#a32a12"),
               "dark": ("#141414", "#eeeeee", "#2c2c2c", "#a8a8a8", "#1b1b1b", "#101010", "#333333",
                        "#ffa64d", "#9a9a9a", "#ffa64d", "#e0943a", "#d0553a")},
     # Lugn: soft sage and mist, low saturation, and no alarm red: warnings in soft amber.
-    "lugn": {"name": "Lugn", "nav": "#3f5a4e", "frame": "#a3b5a8", "flat": "#6f8f80",
+    "lugn": {"name": "Lugn", "mood": "Mot stress och oro", "nav": "#3f5a4e", "frame": "#a3b5a8", "flat": "#6f8f80",
              "light": ("#f6f8f4", "#2b3a33", "#dde5dc", "#56665d", "#eef3ec", "#e7eee5", "#dbe8dd",
                        "#4a735e", "#5b6b62", "#6f8f9c", "#c49a5a", "#9c5e51"),
              "dark": ("#1d2420", "#e1e9e3", "#33403a", "#aebbb3", "#222b26", "#19201c", "#34483e",
                       "#9fcfb3", "#9fada5", "#a6bfd0", "#d6b27a", "#c88a7c")},
+    # Dämpat: for when everything is too much. Warm grey with almost no colour and about half
+    # KLART's contrast (still above AA): vivid colour and hard contrast are what tire the eyes
+    # (Wilkins), saturation raises arousal, and red, the colour of anger, is left out.
+    "dampat": {"name": "Dämpat", "mood": "När det blir för mycket", "nav": "#4a4844", "frame": "#a8a49c",
+               "flat": "#7a7770",
+               "light": ("#e9e7e2", "#44423d", "#d6d3cc", "#5c5952", "#e3e0da", "#dddad3", "#d2cec5",
+                         "#4c5a54", "#5f5c55", "#6f7f77", "#8a6a3a", "#85584a"),
+               "dark": ("#2a2927", "#c9c5bd", "#3c3a37", "#a19d95", "#302f2c", "#252422", "#45423e",
+                        "#9fb2a9", "#9b978f", "#8fa39a", "#c9a46a", "#c08b78")},
+    # Ljusning: for grey, heavy days. Bright and clear, with sky blue and fresh green, the hues
+    # people find most pleasant (Valdez & Mehrabian); brightness itself reads as good.
+    "ljusning": {"name": "Ljusning", "mood": "För grå, tunga dagar", "nav": "#1f6f9a", "frame": "#a9d2e6",
+                 "flat": "#5aa6c9",
+                 "light": ("#fffdf8", "#1f2a36", "#dce6ee", "#4b5a69", "#f3f8fb", "#eaf3f8", "#cfe8f2",
+                           "#1f6f9a", "#56636f", "#2f9a6a", "#b26a00", "#b0413e"),
+                 "dark": ("#17222c", "#e8f0f5", "#2b3a47", "#a9bac7", "#1c2934", "#141d26", "#28465a",
+                          "#7cc4e8", "#9db0be", "#6fd3a0", "#f0b860", "#f08a80")},
+    # Pigg: tired in the middle of the day. Cool white and a clear blue, crisp contrast: bright,
+    # blue-rich light is what makes people more alert. For the day, not the evening.
+    "pigg": {"name": "Pigg", "mood": "Trött mitt på dagen", "nav": "#0b4fb0", "frame": "#8fb4e6", "flat": "#2a6fd0",
+             "light": ("#f7fbff", "#0b1420", "#d3e0ee", "#3e5068", "#eaf2fb", "#e0ecf8", "#c6dcf5",
+                       "#0b5fd0", "#4a5b70", "#0b84e0", "#a85d00", "#c0262d"),
+             "dark": ("#0d1522", "#f2f7ff", "#243249", "#a8b8d0", "#121c2c", "#0a111c", "#1d3a66",
+                      "#6fb0ff", "#9aabc4", "#49a8ff", "#f5b04a", "#ff7b80")},
+    # Kvällsvila: before sleep. Always dark, dim amber text and almost no blue: in the evening a
+    # screen's blue and brightness hold back melatonin. Dimmer screen and Läsläge help more.
+    "kvallsvila": {"name": "Kvällsvila", "mood": "Inför sömnen", "dark_only": True, "nav": "#3a2a18",
+                   "frame": "#5a4630", "flat": "#2a2016",
+                   "light": ("#1f1912", "#d2b07c", "#3a2f22", "#ad9573", "#261f17", "#1a140e", "#4a3a26",
+                             "#dca456", "#a58e6c", "#d08f3c", "#d49a4c", "#cf7b5a"),
+                   "ansi": ("1f1912", "d98a6a", "b5b46a", "dcb256", "c49a6c", "c98f7a", "a8a878", "d2b07c",
+                            "6a5a44", "e6a184", "cccb86", "ecc878", "d8b48a", "deab98", "c2c298", "eedcbc")},
     # Nordljus: something new, a winter night with aurora green and violet.
     "nordljus": {"name": "Nordljus", "nav": "#2a2160", "frame": "#3a4470", "flat": "#1b2550",
                  "light": ("#f5f7ff", "#1b2240", "#dfe4f5", "#4c5677", "#eef1fb", "#e6eaf7", "#dfe6fb",
@@ -101,6 +138,8 @@ THEMES = {
                  "dark": ("#121829", "#e6ebff", "#273152", "#a9b3d6", "#161d33", "#0f1424", "#243058",
                           "#6ee7b7", "#97a2c8", "#b79cff", "#f2c46d", "#ff7a8a")},
 }
+# Inställningar shows these first, in this order, under "Efter hur du mår"; the rest are looks.
+MOODS = ("lugn", "dampat", "ljusning", "pigg", "fokus", "ogonvila", "kvallsvila")
 _STANDARD = {}
 THEME = ""  # The theme in use, a key in THEMES, or "" for KLART's own.
 
