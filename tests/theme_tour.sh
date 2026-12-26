@@ -30,10 +30,12 @@ for theme in ${THEMES:-klart lugn dampat ljusning pigg fokus ogonvila kvallsvila
   klart files & photo "$theme-1-hem" 2.5
   close
   klart settings & photo "$theme-2-installningar" 2.5
-  wlrctl pointer move 500 400 || true
-  for _ in 1 2 3 4 5 6; do wlrctl pointer scroll 4 0 || true; sleep .1; done
+  # wlrctl moves and scrolls in pixels, relative: to the corner, then over the settings themselves.
+  wlrctl pointer move -3000 -3000 || true
+  wlrctl pointer move 560 420 || true
+  for _ in 1 2 3; do wlrctl pointer scroll 100 0 || true; sleep .15; done
   photo "$theme-2b-fargtema" 1
-  for _ in 1 2 3 4; do wlrctl pointer scroll 4 0 || true; sleep .1; done
+  for _ in 1 2 3; do wlrctl pointer scroll 100 0 || true; sleep .15; done
   photo "$theme-2c-fargtema" 1
   close
   klart search & sleep 1.2; wtype in; photo "$theme-3-sok" 0.8
