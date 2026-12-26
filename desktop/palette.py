@@ -491,18 +491,26 @@ def preview_svg(key, dark, width=96, height=54):
             f'<circle cx="78" cy="39.5" r="3" fill="{c["mark"]}"/></svg>')
 
 
-GTK3_MARK = "/* KLART: colour theme from desktop/palette.py. Remove this line to keep your own changes. */"
+GTK3_MARK = "/* KLART: colour theme from desktop/palette.py, written by the desktop. */"
+GTK3_FILES = (("gtk.css", False), ("gtk-dark.css", True), ("gtk-office-dark.css", True))
 
 
-def gtk3_css(dark, tint=None):
-    """Other GTK 3 programs in the chosen theme: the KLART GTK theme names its colours (paper, ink,
-    panel, line, mark, chosen), and a user's gtk.css comes after it. Written only for a theme."""
+def gtk_theme_name():
+    """The GTK theme other programs use: KLART, or KLART-c64 and so on for a colour theme."""
+    return f"KLART-{THEME}" if THEME else "KLART"
+
+
+def gtk3_css(name, dark, tint=None):
+    """One file of a colour theme's GTK 3 theme (~/.local/share/themes/KLART-<theme>): KLART's own
+    file, then the theme's colours under the names it uses. A GTK theme sits below a program's own
+    CSS, so KLART's windows keep theirs and nothing is left behind when the theme changes."""
     c = tinted(dark, tint)
     names = {"paper": c["paper"], "ink": c["ink"], "panel": c["panel"], "line": c["line"], "mark": c["mark"],
              "chosen": c["sel"], "theme_bg_color": c["panel"], "theme_fg_color": c["ink"],
              "theme_base_color": c["paper"], "theme_text_color": c["ink"], "theme_selected_bg_color": c["sel"],
              "theme_selected_fg_color": c["ink"]}
-    return GTK3_MARK + "\n" + "".join(f"@define-color {name} {value};\n" for name, value in names.items())
+    return (GTK3_MARK + "\n" + f'@import url("file:///usr/share/themes/KLART/gtk-3.0/{name}");\n'
+            + "".join(f"@define-color {key} {value};\n" for key, value in names.items()))
 
 
 # KLART_THEME=c64 and the others in THEMES: for trying a theme in one program, or the tour.

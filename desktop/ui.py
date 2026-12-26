@@ -231,17 +231,9 @@ class Session(Gtk.Application):
                     write_ini(mine, lambda _old: palette.gtk4_css(P["dark"], wallpaper_tint(), glass_active()))
                 elif ours:
                     mine.unlink(missing_ok=True)
-            # Other GTK 3 programs (Firefox, LibreOffice, Ristretto and the others) in a colour theme;
-            # KLART's own colours are the GTK theme itself. Never over the user's own gtk.css.
-            mine = config / "gtk-3.0/gtk.css"
-            try:
-                ours = not mine.exists() or mine.read_text().startswith(palette.GTK3_MARK)
-            except OSError:
-                ours = False
-            if ours and P["app_theme"] and palette.THEME:
-                write_ini(mine, lambda _old: palette.gtk3_css(P["dark"], wallpaper_tint()))
-            elif ours:
-                mine.unlink(missing_ok=True)
+            # Other GTK 3 programs (Firefox, LibreOffice, Ristretto and the others) in a colour theme:
+            # a GTK theme of its own, KLART-<theme>, which settings.ini and GTK_THEME name.
+            self.write_gtk_themes(xdg.data() / "themes")
             # The store's programs (Program → Hämta fler), each in the way it can be themed.
             if P["app_theme"]:
                 versions = storethemes.blender_versions()
@@ -254,6 +246,22 @@ class Session(Gtk.Application):
             pass  # Programs keep their previous look; the desktop itself is unaffected.
         if self.desktop and os.environ.get("LABWC_PID"):
             subprocess.run(["labwc", "--reconfigure"], capture_output=True, timeout=5)
+
+    def write_gtk_themes(self, themes):
+        """The chosen colour theme's GTK 3 theme, and none left for the others (only KLART's own)."""
+        for folder in themes.glob("KLART-*") if themes.is_dir() else ():
+            css = folder / "gtk-3.0/gtk.css"
+            try:
+                ours = css.read_text().startswith(palette.GTK3_MARK)
+            except OSError:
+                ours = False
+            if ours and folder.name != palette.gtk_theme_name():
+                shutil.rmtree(folder, ignore_errors=True)
+        if palette.THEME and P["app_theme"]:
+            folder = themes / palette.gtk_theme_name() / "gtk-3.0"
+            folder.mkdir(parents=True, exist_ok=True)
+            for name, dark in palette.GTK3_FILES:
+                write_ini(folder / name, lambda _old, n=name, d=dark: palette.gtk3_css(n, d, wallpaper_tint()))
 
     def follow_clock(self):
         """Light or dark as the settings and the clock say. Checked every minute."""

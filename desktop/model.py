@@ -159,11 +159,12 @@ def app_environment(command, prefs):
                                   # GTK 3 programs from the store (Program → Hämta fler).
                                   "thunderbird", "inkscape", "audacity", "xarchiver", "gimp"):
         return {}
-    env = {"GTK_THEME": "KLART:dark" if prefs["dark"] else "KLART"}
+    name = palette.gtk_theme_name()  # KLART, or KLART-c64 and the others for a colour theme.
+    env = {"GTK_THEME": f"{name}:dark" if prefs["dark"] else name}
     if office:
         env["SAL_USE_VCLPLUGIN"] = "gtk3"
         if prefs["dark"]:
-            env["GTK_THEME"] = "KLART:office-dark"
+            env["GTK_THEME"] = f"{name}:office-dark"
     return env
 
 
@@ -178,7 +179,7 @@ def gtk_settings(prefs, existing=""):
     The file reaches every GTK 3 program however it starts, from search, Utforskaren or a
     link. GTK 4 reads its own file, and Qt programs ignore it, so neither is affected.
     """
-    theme = "KLART" if prefs["app_theme"] else "Adwaita"
+    theme = palette.gtk_theme_name() if prefs["app_theme"] else "Adwaita"
     dark = "true" if prefs["dark"] else "false"
     lines, seen, inside = [], False, False
     for line in existing.splitlines():

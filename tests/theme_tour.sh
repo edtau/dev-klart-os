@@ -47,7 +47,7 @@ for theme in ${THEMES:-klart c64 amiga ogonvila fokus lugn nordljus}; do
   klart files & sleep 2; klart notes "$note" & sleep 2.5; klart terminal & photo "$theme-7-tre-fonster" 2.5
   close; close; close
   ristretto "$HOME/Bilder/Gryning.png" > /dev/null 2>&1 & photo "$theme-9-ristretto" 3
-  close
+  pkill -x ristretto 2> /dev/null || true; sleep 0.5
   klart appearance dark; sleep 1.5
   klart files & photo "$theme-8-hem-morkt" 2.5
   close

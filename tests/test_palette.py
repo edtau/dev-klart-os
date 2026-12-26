@@ -259,16 +259,26 @@ class Themes(unittest.TestCase):
         self.assertEqual(palette.THEME, "")
 
     def test_other_gtk3_programs_follow_a_theme(self):
+        """A GTK theme per colour theme, never a user gtk.css: that would sit above KLART's own CSS
+        in its windows and stay there in every running program after the theme changed."""
+        import model
         palette.use("nordljus")
-        css = palette.gtk3_css(True)
+        self.assertEqual(palette.gtk_theme_name(), "KLART-nordljus")
+        css = palette.gtk3_css("gtk-dark.css", True)
         self.assertTrue(css.startswith(palette.GTK3_MARK))
+        self.assertIn('@import url("file:///usr/share/themes/KLART/gtk-3.0/gtk-dark.css");', css)
         self.assertIn("@define-color paper #121829;", css)
         self.assertIn("@define-color chosen #243058;", css)
-        self.assertIn("@define-color theme_base_color #121829;", css)
+        prefs = dict(model.DEFAULTS, dark=True)
+        self.assertIn("gtk-theme-name=KLART-nordljus", model.gtk_settings(prefs))
+        self.assertEqual(model.app_environment("ristretto", prefs)["GTK_THEME"], "KLART-nordljus:dark")
+        self.assertEqual(model.app_environment("libreoffice", prefs)["GTK_THEME"], "KLART-nordljus:office-dark")
+        palette.use("")
+        self.assertIn("gtk-theme-name=KLART\n", model.gtk_settings(dict(model.DEFAULTS)))
         ui = (ROOT / "desktop/ui.py").read_text()
-        self.assertIn('write_ini(mine, lambda _old: palette.gtk3_css(P["dark"], wallpaper_tint()))', ui)
+        self.assertIn('self.write_gtk_themes(xdg.data() / "themes")', ui)
+        self.assertNotIn('config / "gtk-3.0/gtk.css"', ui)
         self.assertIn('"glass", "theme"}:', ui)
         settings = (ROOT / "desktop/settingspage.py").read_text()
         self.assertIn('section("Färgtema")', settings)
         self.assertIn("self.win.app.change(theme=k)", settings)
-
