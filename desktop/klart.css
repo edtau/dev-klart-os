@@ -119,7 +119,9 @@ headerbar button.titlebutton:hover { background: @sel; color: @ink; }
 headerbar button.titlebutton.close:hover { background: alpha(@danger, 0.16); color: @ink; }
 /* Utforskaren's combined header: $header high, the navigation, the place and the controls in one row. */
 headerbar.combined { min-height: $header_inner; padding: 6px 8px; }
+headerbar.combined stack, headerbar.combined scrolledwindow, headerbar.combined viewport { background: transparent; }
 headerbar.combined button { background: transparent; }
+headerbar.combined button:disabled { opacity: 0.35; }
 headerbar.combined button:hover { background: @sel; }
 headerbar.combined label.app-name { color: @muted; font-weight: 400; }
 /* The window in use stands out by a slightly deeper shadow. Others step back. */
