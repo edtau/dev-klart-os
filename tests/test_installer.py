@@ -175,7 +175,8 @@ class Steps(unittest.TestCase):
         self.assertLess(flat.index(cache), flat.index(("account",)))
         self.assertIn("--skip-kernel-load", installer.APPARMOR_CACHE)
         self.assertIn("--write-cache", installer.APPARMOR_CACHE)
-        self.assertTrue(installer.APPARMOR_CACHE.endswith("|| true; fi"))
+        self.assertIn("2>&1 | tail -n 5 || true;", installer.APPARMOR_CACHE)
+        self.assertTrue(installer.APPARMOR_CACHE.endswith("fi"))
 
     def test_live_packages_are_removed_only_if_present(self):
         remove = installer.removable_packages("live-boot\nlive-config\nlive-tools\n$(evil)\n", {"live-boot", "live-config"})

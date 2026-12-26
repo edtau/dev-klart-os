@@ -408,7 +408,9 @@ INITRAMFS = ("set -e; for v in $(linux-version list); do "
 # never stops the installation; without a cache AppArmor makes one on the first start, as before.
 APPARMOR_CACHE = ("if command -v apparmor_parser >/dev/null && [ -d /sys/kernel/security/apparmor ]; then "
                   "apparmor_parser --skip-kernel-load --skip-read-cache --write-cache --quiet /etc/apparmor.d "
-                  ">/dev/null 2>&1 || true; fi")
+                  "2>&1 | tail -n 5 || true; "
+                  "echo \"AppArmor: $(find /var/cache/apparmor -type f | wc -l) filer i cachen\"; "
+                  "else echo 'AppArmor: ingen cache'; fi")
 
 
 def removable_packages(text, installed):
