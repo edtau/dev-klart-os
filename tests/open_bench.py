@@ -69,18 +69,36 @@ def fuzzel_once():
     proc = subprocess.Popen(["klart", "search"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     pump(15, lambda: os.path.exists(stamp))
     with open(stamp) as f:
-        at = float(f.read())
+        at = float(f.read())  # The shim writes it whole (mv), so it is never read half-written.
     pump(.3)
     subprocess.run(["pkill", "-x", "fuzzel"])
     proc.wait(timeout=5)
     return (at - start) * 1000
 
 
+def capture_once():
+    """What a shortcut waits for before it starts its program: the picture of the window in front."""
+    start = time.monotonic()
+    subprocess.run(["busctl", "--user", "--timeout=2", "call", "se.klart.Workspace", "/se/klart/Workspace",
+                    "org.gtk.Actions", "Activate", "sava{sv}", "capture", "0", "0"],
+                   stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=True)
+    return (time.monotonic() - start) * 1000
+
+
 def main():
     screen = None
     pump(3, lambda: Xfw.Screen.get_default() is not None)
     screen = Xfw.Screen.get_default()
+    # A window in front, as when a shortcut is pressed while working: Alt + Tab takes its picture.
+    opened = []
+    handler = screen.connect("window-opened", lambda _s, window: opened.append(window))
+    front = subprocess.Popen(["foot", "--app-id", "klart-bench-front", "sleep", "3600"])
+    pump(10, lambda: bool(opened))
+    screen.disconnect(handler)
     pump(1)
+    times = [capture_once() for _ in range(RUNS)]
+    print(f"OPEN {LABEL} picture of the front window: median {median(times):.0f} ms "
+          f"(min {min(times):.0f}, max {max(times):.0f})", flush=True)
     for name, command in COMMANDS:
         times, ids = [], None
         for _ in range(RUNS):
@@ -91,6 +109,7 @@ def main():
     times = [fuzzel_once() for _ in range(RUNS)]
     print(f"OPEN {LABEL} Sök cold {times[0]:.0f} ms, warm median {median(times[1:]):.0f} ms "
           f"(min {min(times[1:]):.0f}, max {max(times[1:]):.0f}) to fuzzel", flush=True)
+    front.terminate()
     return 0
 
 
