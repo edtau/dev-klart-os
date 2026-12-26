@@ -59,4 +59,10 @@ jobs:
       - name: Install with KLART's own installer and start the installed desktop
         run: python3 scripts/install-smoke --klart
       - name: Install with Debian's installer and start the installed desktop
-        run: python3 scripts/install-smoke
+        run: |
+          # The first trial's QEMU can leave /dev/kvm without the runner's access; without KVM
+          # the guest is too slow and the trial runs out of time.
+          sudo udevadm settle || true
+          sudo setfacl -m "u:$(id -un):rw" /dev/kvm 2>/dev/null || sudo chmod 666 /dev/kvm
+          test -w /dev/kvm && echo "KVM available"
+          python3 scripts/install-smoke
