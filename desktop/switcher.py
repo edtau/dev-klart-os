@@ -231,6 +231,7 @@ class Switcher:
                 return None
             self.capture()
             self.choices = listed
+            self.in_use = listed[0]  # Esc gives the keyboard back to this one.
             self.selected = self.order.start(windows, step)
             self.direct = False
             self.started = GLib.get_monotonic_time()
@@ -303,6 +304,11 @@ class Switcher:
                 # keyboard back to the window that had it, on top of the chosen one.
                 self.panel.get_display().flush()
                 GLib.timeout_add(ACTIVATE_MS, self.bring, chosen)
+        elif getattr(self, "in_use", None) is not None:
+            # Esc: the window in use keeps the keyboard. Labwc does not always hand it back by
+            # itself, for instance to a window that draws its own title bar (Utforskaren).
+            self.panel.get_display().flush()
+            GLib.timeout_add(ACTIVATE_MS, self.bring, self.in_use)
         return False
 
     def bring_now(self, chosen):

@@ -544,7 +544,8 @@ def check():
     desk.switch(1)
     desk.finish(False)  # Escape keeps the window in use.
     wait(lambda: not desk.panel.get_visible(), "row hidden after Escape")
-    # Labwc gives the keyboard back to the window a moment after the row lets go of it.
+    # The window in use gets the keyboard back a moment after the row lets go of it.
+    print("AFTER_ESCAPE", active() and active().get_name(), previous.get_name(), flush=True)
     wait(lambda: active() is previous, "Escape keeps the window in use")
     desk.held = real_held
     desk.switch(1)  # A tap: Alt is already up when the row gets the keyboard.
