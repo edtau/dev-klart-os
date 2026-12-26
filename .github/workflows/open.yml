@@ -45,7 +45,7 @@ jobs:
           # KLART's Python files compiled beforehand, as klart-desktop's postinst does.
           python3 -m compileall -q -j 0 desktop vendor/emu > /dev/null
           runuser -p -u klart -- dbus-run-session -- timeout 400 labwc -C /tmp/labtest -s "bash $PWD/tests/open.sh" \
-            2> evidence/labwc.log || { tail -40 evidence/labwc.log; tail -40 evidence/session.log; exit 1; }
+            2> evidence/labwc.log || { tail -40 evidence/labwc.log; tail -40 evidence/session.log; cat evidence/front.log; exit 1; }
           test -f evidence/done || { tail -40 evidence/labwc.log; tail -40 evidence/session.log; exit 1; }
       - uses: actions/upload-artifact@v4
         continue-on-error: true

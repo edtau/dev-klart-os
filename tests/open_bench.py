@@ -11,7 +11,9 @@ import subprocess
 import sys
 import time
 
+import faulthandler
 import gi
+faulthandler.enable()
 gi.require_version("Gtk", "3.0")
 gi.require_version("Libxfce4windowing", "0.0")
 from gi.repository import GLib, Gtk, Libxfce4windowing as Xfw  # noqa: E402
@@ -55,9 +57,11 @@ def open_once(screen, command):
         raise RuntimeError(f"No window from {' '.join(command)}")
     at, window = opened[0]
     ids = window.get_class_ids() or []
+    print("STEP opened", command[1], ids, flush=True)
     pump(.4)  # Let it finish drawing before it is closed again.
     closed = []
     handler = screen.connect("window-closed", lambda _s, w: closed.append(w))
+    print("STEP closing", command[1], flush=True)
     window.close(0)
     if not pump(10, lambda: window in closed):
         raise RuntimeError(f"{ids} did not close")
@@ -102,7 +106,7 @@ def main():
     # A window in front, as when a shortcut is pressed while working: Alt + Tab takes its picture.
     opened = []
     handler = screen.connect("window-opened", lambda _s, window: opened.append(window))
-    front = subprocess.Popen([sys.executable, "-c", FRONT])
+    front = subprocess.Popen([sys.executable, "-c", FRONT], stderr=open("evidence/front.log", "w"))
     pump(10, lambda: bool(opened))
     screen.disconnect(handler)
     pump(1)
