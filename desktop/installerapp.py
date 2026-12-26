@@ -11,8 +11,8 @@ import threading
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 # widgets first: it selects GTK 3 before gi loads it.
-from widgets import T, CSS, add, box, button, label, mark, message, style
-from gi.repository import Gtk, Gdk, Gio, GLib
+from widgets import T, add, box, button, label, mark, message, use_style
+from gi.repository import Gtk, Gio, GLib
 import installer
 
 GLib.set_prgname("se.klart.Installer")
@@ -354,8 +354,7 @@ class App(Gtk.Application):
 
     def do_startup(self):
         Gtk.Application.do_startup(self)
-        Gtk.StyleContext.add_provider_for_screen(Gdk.Screen.get_default(), CSS, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
-        style()
+        use_style()
 
     def do_activate(self):
         (self.get_active_window() or Window(self)).present()

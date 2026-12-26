@@ -7,7 +7,7 @@ import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 # widgets first: it selects GTK 3 before gi loads it.
-from widgets import T, CSS, HOME, P, add, glass, box, button, follow, label, launch, mark, message, Notice, scroll, style
+from widgets import T, HOME, P, add, glass, box, button, follow, label, launch, mark, message, Notice, scroll, use_style
 from gi.repository import Gtk, Gdk, GdkPixbuf, Gio, GLib, Pango
 import notes
 import palette
@@ -606,8 +606,7 @@ class App(Gtk.Application):
 
     def do_startup(self):
         Gtk.Application.do_startup(self)
-        Gtk.StyleContext.add_provider_for_screen(Gdk.Screen.get_default(), CSS, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
-        style()
+        use_style()
 
     def do_command_line(self, line):
         args = line.get_arguments()[1:]

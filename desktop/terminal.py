@@ -17,7 +17,7 @@ from urllib.parse import unquote, urlparse
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 # widgets first: it selects GTK 3 before gi loads it.
-from widgets import T, CSS, P, add, box, button, follow, glass, label, message, style
+from widgets import T, P, add, box, button, follow, glass, label, message, use_style
 import gi
 gi.require_version("Vte", "2.91")
 from gi.repository import Gtk, Gdk, Gio, GLib, Pango, Vte
@@ -411,12 +411,10 @@ class App(Gtk.Application):
 
     def do_startup(self):
         Gtk.Application.do_startup(self)
-        screen = Gdk.Screen.get_default()
-        Gtk.StyleContext.add_provider_for_screen(screen, CSS, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
+        use_style()
         own = Gtk.CssProvider()
         own.load_from_data(TERMINAL_CSS)
-        Gtk.StyleContext.add_provider_for_screen(screen, own, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION + 1)
-        style()
+        Gtk.StyleContext.add_provider_for_screen(Gdk.Screen.get_default(), own, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION + 1)
         follow(lambda: [win.restyle() for win in self.get_windows() if isinstance(win, Window)])
 
     def window(self, cwd=None, command=(), hold=False, title=None):

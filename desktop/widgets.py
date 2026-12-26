@@ -144,6 +144,13 @@ window.glass.switcher .frame { background: alpha(@panel, %(window)s); }
 """
 
 
+def use_style(screen=None):
+    """KLART's colours and CSS for every window of this program. style() keeps them up to date."""
+    Gtk.StyleContext.add_provider_for_screen(screen or Gdk.Screen.get_default(), CSS,
+                                             Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
+    style()
+
+
 def style():
     data = "".join(f"@define-color {key} {value};\n" for key, value in colors().items())
     # Frosted: the blurred desktop shows faintly through the window; text, lists and buttons

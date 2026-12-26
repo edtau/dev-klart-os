@@ -23,7 +23,7 @@ import xdg
 import switcher  # noqa: F401  Tests read switcher constants through ui.switcher.
 from switcher import Switcher
 from model import codium_settings, geany_settings, retire_desktop, seed, write_gtk_settings, write_ini
-from widgets import CSS, HERE, HOME, P, T, PREFS, glass_active, mark, message, run_async, style, wallpaper, wallpaper_tint
+from widgets import HERE, HOME, P, T, PREFS, glass_active, mark, message, run_async, style, wallpaper, wallpaper_tint, use_style
 
 
 class Session(Gtk.Application):
@@ -36,8 +36,7 @@ class Session(Gtk.Application):
     def do_startup(self):
         Gtk.Application.do_startup(self)
         GLib.set_application_name("KLART")
-        Gtk.StyleContext.add_provider_for_screen(Gdk.Screen.get_default(), CSS, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
-        style()
+        use_style()
         # Reachable over D-Bus as org.gtk.Actions on /se/klart/Workspace, so Labwc's key
         # bindings, the launcher and the lock reach the switcher without starting GTK.
         for name, action in (("capture", lambda _v: self.desktop.capture()),
