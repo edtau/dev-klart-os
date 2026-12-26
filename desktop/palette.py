@@ -398,6 +398,9 @@ def emu_css(dark, tint=None, glass=False):
         f"window.emu .navigation-sidebar {{ background-color: {panel}; padding: 18px 10px; }}",
         "window.emu .navigation-sidebar > row { padding: 9px 12px; margin: 1px 0; font-size: 14px; }",
         "window.emu .navigation-sidebar .count { opacity: 0; }",
+        # KLART LUGNT: the side panel ends where its tone ends, with no line beside it.
+        "window.emu separator, window.emu paned > separator { background: transparent; box-shadow: none; }",
+        "window.emu .navigation-sidebar, window.emu .sidebar-pane { border: none; box-shadow: none; }",
         "window.emu label.page-title { font-size: 21px; font-weight: 500; margin: 2px 0 4px 2px; }",
         "window.emu searchentry { min-height: 36px; padding: 0 12px; font-size: 14px; }",
         "window.emu list.games { background: transparent; box-shadow: none; border: none; }",
