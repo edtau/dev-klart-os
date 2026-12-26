@@ -17,6 +17,7 @@ gi.require_version("Libxfce4windowing", "0.0")
 from gi.repository import GLib, Gtk, Libxfce4windowing as Xfw  # noqa: E402
 
 RUNS = 7
+LABEL = os.environ.get("OPEN_LABEL", "")
 COMMANDS = (("Utforskaren", ["klart", "files"]), ("Inställningar", ["klart", "settings"]),
             ("AI", ["klart", "ai"]), ("Anteckningar", ["klart", "notes"]), ("Terminal", ["klart", "terminal"]))
 
@@ -85,10 +86,10 @@ def main():
         for _ in range(RUNS):
             ms, ids = open_once(screen, command)
             times.append(ms)
-        print(f"OPEN {name} cold {times[0]:.0f} ms, warm median {median(times[1:]):.0f} ms "
+        print(f"OPEN {LABEL} {name} cold {times[0]:.0f} ms, warm median {median(times[1:]):.0f} ms "
               f"(min {min(times[1:]):.0f}, max {max(times[1:]):.0f}) app {','.join(ids)}", flush=True)
     times = [fuzzel_once() for _ in range(RUNS)]
-    print(f"OPEN Sök cold {times[0]:.0f} ms, warm median {median(times[1:]):.0f} ms "
+    print(f"OPEN {LABEL} Sök cold {times[0]:.0f} ms, warm median {median(times[1:]):.0f} ms "
           f"(min {min(times[1:]):.0f}, max {max(times[1:]):.0f}) to fuzzel", flush=True)
     return 0
 

@@ -10,8 +10,8 @@ echo 'KLART' > "$HOME/Läs mig.txt"
 for module in ui aiwindow notesapp terminal; do
   python3 -B -X importtime -c "import sys; sys.path.insert(0, 'desktop'); import $module" 2> "evidence/import-$module.txt" > /dev/null || true
   total=$(awk -F'|' -v m="$module" '$3 ~ "^ *"m"$" {gsub(/ /,"",$2); print $2}' "evidence/import-$module.txt" | tail -1)
-  echo "IMPORT $module total ${total:-?} us"
-  sort -t'|' -k2 -n -r "evidence/import-$module.txt" | grep -v "^import time: self" | head -12 | sed "s/^import time:/IMPORT $module /"
+  echo "IMPORT ${OPEN_LABEL:-} $module total ${total:-?} us"
+  sort -t'|' -k2 -n -r "evidence/import-$module.txt" | grep -v "^import time: self" | head -8 | sed "s/^import time:/IMPORT ${OPEN_LABEL:-} $module /"
 done
 mkdir -p /tmp/shim
 printf '#!/bin/sh\ndate +%%s.%%N > /tmp/klart-fuzzel-started\nexec /usr/bin/fuzzel "$@"\n' > /tmp/shim/fuzzel
