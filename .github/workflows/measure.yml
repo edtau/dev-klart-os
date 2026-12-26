@@ -72,3 +72,76 @@ jobs:
           grep -c "squashfs-root/etc/apparmor.d/[^/]*$" list.txt | sed 's/^/APPARMOR_PROFILES /'
           grep "squashfs-root/var/cache/apparmor" list.txt | head -3 | sed 's/^/APPARMOR_CACHE /' || true
           unsquashfs -cat fs.squashfs usr/lib/systemd/system/apparmor.service | grep -i "exec\|before\|after" | sed 's/^/UNIT /'
+      - name: What each saving would give, compressed
+        run: |
+          unsquashfs -s fs.squashfs | grep -iE "compression|block size|^Filesystem size" | sed 's/^/SUPER /'
+          comp=$(unsquashfs -s fs.squashfs | sed -n 's/^Compression //p' | head -1)
+          block=$(unsquashfs -s fs.squashfs | sed -n 's/^Block size //p' | head -1)
+          unsquashfs -cat fs.squashfs var/lib/dpkg/status > status
+          python3 - <<'PY'
+          import re
+          keep_doc = re.compile(r"^(copyright|LICEN[CS]E.*|COPYING.*|NOTICE.*)$", re.I)
+          sets = {k: [] for k in ("doc", "locale", "man", "apt", "codium", "help", "qt")}
+          def keep_lang(lang):
+              return lang.split("_")[0].split("@")[0].split(".")[0].split("-")[0] in ("sv", "en", "C")
+          for line in open("list.txt", encoding="utf-8", errors="replace"):
+              parts = line.split(None, 5)
+              if len(parts) < 6 or parts[0][0] not in "-l":
+                  continue
+              path = parts[5].strip().removeprefix("squashfs-root/").split(" -> ")[0]
+              bits = path.split("/")
+              if path.startswith("usr/share/doc/") and len(bits) >= 4:
+                  if not keep_doc.match(bits[-1]):
+                      sets["doc"].append(path)
+              elif path.startswith("usr/share/locale/") and len(bits) > 4 and not keep_lang(bits[3]):
+                  sets["locale"].append(path)
+              elif path.startswith("usr/share/man/") and len(bits) > 4 and not bits[3].startswith("man") and not keep_lang(bits[3]):
+                  sets["man"].append(path)
+              elif path.startswith("var/lib/apt/lists/") or re.fullmatch(r"var/cache/apt/[^/]+\.bin", path):
+                  sets["apt"].append(path)
+              elif re.fullmatch(r"usr/share/codium/locales/[^/]+\.pak", path) and bits[-1] not in ("en-US.pak", "en-GB.pak", "sv.pak"):
+                  sets["codium"].append(path)
+              elif path.startswith("usr/share/help/") and len(bits) > 4 and not keep_lang(bits[3]):
+                  sets["help"].append(path)
+              elif re.fullmatch(r"usr/share/qt[56]/translations/[^/]+\.qm", path) and not re.search(r"_(sv|en)(_[A-Z]+)?\.qm$", path):
+                  sets["qt"].append(path)
+          for name, paths in sets.items():
+              open("set-" + name, "w").write("\n".join(paths) + "\n")
+              print("SET", name, len(paths), "files")
+          # The biggest packages and what pulls each in.
+          pkgs, deps = {}, {}
+          for block in open("status", encoding="utf-8").read().split("\n\n"):
+              f = dict(re.findall(r"^([A-Za-z-]+): (.*)$", block, re.M))
+              if "Package" in f and "installed" in f.get("Status", ""):
+                  pkgs[f["Package"]] = int(f.get("Installed-Size", "0"))
+                  deps[f["Package"]] = {d.strip().split()[0].split(":")[0] for d in
+                                        re.split(r"[,|]", f.get("Depends", "") + "," + f.get("Pre-Depends", "") + "," + f.get("Recommends", "")) if d.strip()}
+          for name, size in sorted(pkgs.items(), key=lambda kv: -kv[1])[:45]:
+              by = sorted(p for p, d in deps.items() if name in d)[:6]
+              print("PKG", name, size // 1024, "MiB <-", " ".join(by) or "-")
+          PY
+          for name in doc locale man apt codium help qt; do
+            rm -rf part; mkdir part
+            if [ -s "set-$name" ] && grep -q . "set-$name"; then
+              unsquashfs -no-progress -q -f -d part/root -ef "set-$name" fs.squashfs > /dev/null 2>&1 || true
+              mksquashfs part/root part.sqfs -comp "$comp" -b "$block" -noappend -no-progress -quiet > /dev/null
+              echo "SAVE $name $(( $(stat -c %s part.sqfs) / 1048576 )) MiB compressed, $(du -sm part/root | cut -f1) MiB on disk"
+            fi
+          done
+          rm -rf part part.sqfs
+      - name: The ISO outside the squashfs
+        run: |
+          mkdir iso
+          xorriso -osirrox on -indev dist/klart-os-trixie-amd64.iso -extract / iso > /dev/null 2>&1
+          du -sm iso/* iso/*/* 2>/dev/null | sort -n | tail -20 | sed 's/^/ISO /'
+          ls iso/pool/main 2>/dev/null | wc -l | sed 's/^/POOL_DIRS /'
+          find iso/pool -name "*.deb" | wc -l | sed 's/^/POOL_DEBS /'
+          find iso/pool -name "*.deb" -printf "%s %f\n" | sort -n | tail -12 | sed 's/^/POOL_BIG /'
+          rm -rf iso
+      - name: AppArmor cache and Wayfire's Xwayland setting
+        run: |
+          for f in lib/apparmor/rc.apparmor.functions lib/apparmor/apparmor.systemd usr/lib/apparmor/rc.apparmor.functions usr/lib/apparmor/apparmor.systemd; do
+            unsquashfs -cat fs.squashfs "$f" 2>/dev/null | grep -nE "write-cache|PARSER_OPTS|--replace|xargs|nproc" | sed "s|^|AA $f |" || true
+          done
+          unsquashfs -cat fs.squashfs usr/share/wayfire/metadata/core.xml | grep -n -A12 'name="xwayland"' | sed 's/^/WF /' || true
+          unsquashfs -cat fs.squashfs usr/share/wayfire/metadata/core.xml | grep -n 'option name' | sed 's/^/WFOPT /' || true
