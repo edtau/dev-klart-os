@@ -395,8 +395,8 @@ BOOT_PARTS = (
 # kernel in /boot gets its own with -c -t, which also replaces the copy from the image.
 # live-tools replaces update-initramfs with a script that does nothing while the computer runs
 # from the USB stick, which the new system's chroot still looks like (/proc/cmdline says
-# boot=live), so Debian's own is called while it is diverted. Before, the installed computer kept
-# the live system's start file: measured in the test computer, the start is 7 to 12 s quicker.
+# boot=live), so Debian's own is called while it is diverted. Before, the step did nothing and the
+# installed computer kept the live system's start file, with live-boot's parts in it.
 INITRAMFS = ("set -e; u=update-initramfs; "
              "if [ -x /usr/sbin/update-initramfs.orig.initramfs-tools ]; then u=/usr/sbin/update-initramfs.orig.initramfs-tools; fi; "
              "for kernel in /boot/vmlinuz-*; do v=${kernel#/boot/vmlinuz-}; "
