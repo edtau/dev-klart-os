@@ -77,14 +77,8 @@ class Preferences:
                 raise ValueError(key)
         new = {**self.values, **updates}
         self.path.parent.mkdir(parents=True, mode=0o700, exist_ok=True)
-        fd, tmp = tempfile.mkstemp(dir=self.path.parent)
-        try:
-            with os.fdopen(fd, "w", encoding="utf-8") as f:
-                json.dump(new, f, ensure_ascii=False)
-            os.replace(tmp, self.path)
-            self.values.update(updates)
-        finally:
-            Path(tmp).unlink(missing_ok=True)
+        write_atomic(self.path, json.dumps(new, ensure_ascii=False), prefix="tmp")
+        self.values.update(updates)
 
 
 class History:
@@ -275,6 +269,21 @@ def codium_settings(prefs, existing=""):
     return json.dumps(data, ensure_ascii=False, indent=2) + "\n"
 
 
+def write_atomic(path, data, prefix=".klart-"):
+    """All of the file or nothing: the new content goes to a temporary file in the same folder,
+    which then takes the old one's place. A crash or a full disk never leaves half a file, and two
+    writers at once never share a temporary file. The file is readable by its owner only."""
+    path = Path(path)
+    binary = isinstance(data, bytes)
+    fd, tmp = tempfile.mkstemp(dir=path.parent, prefix=prefix)
+    try:
+        with os.fdopen(fd, "wb" if binary else "w", **({} if binary else {"encoding": "utf-8"})) as out:
+            out.write(data)
+        os.replace(tmp, path)
+    finally:
+        Path(tmp).unlink(missing_ok=True)
+
+
 def write_ini(path, make):
     try:
         existing = path.read_text(encoding="utf-8")
@@ -283,9 +292,7 @@ def write_ini(path, make):
     text = make(existing)
     if text != existing:
         path.parent.mkdir(parents=True, exist_ok=True)
-        tmp = path.with_name(path.name + ".klart")
-        tmp.write_text(text, encoding="utf-8")
-        os.replace(tmp, path)
+        write_atomic(path, text)
 
 
 def write_gtk_settings(prefs, path):
@@ -296,13 +303,7 @@ def write_gtk_settings(prefs, path):
     text = gtk_settings(prefs, existing)
     if text != existing:
         path.parent.mkdir(parents=True, exist_ok=True)
-        fd, tmp = tempfile.mkstemp(dir=path.parent, prefix=".settings")
-        try:
-            with os.fdopen(fd, "w", encoding="utf-8") as out:
-                out.write(text)
-            os.replace(tmp, path)
-        finally:
-            Path(tmp).unlink(missing_ok=True)
+        write_atomic(path, text, prefix=".settings")
     return text
 
 

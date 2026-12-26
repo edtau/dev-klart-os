@@ -395,11 +395,10 @@ def hidden(env=os.environ, home=None):
 
 def _keep_hidden(keys, env, home):
     import json
+    from model import write_atomic
     path = hidden_path(env, home)
     path.parent.mkdir(parents=True, exist_ok=True)
-    temporary = path.with_suffix(".tmp")
-    temporary.write_text(json.dumps(sorted(keys)), encoding="utf-8")
-    temporary.replace(path)
+    write_atomic(path, json.dumps(sorted(keys)))
 
 
 def to_show(found, env=os.environ, home=None):

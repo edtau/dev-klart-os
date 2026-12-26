@@ -112,7 +112,6 @@ def report(search, memory, cpu, start, seconds, top=()):
 
 
 def write(path, text):
+    from model import write_atomic
     path.parent.mkdir(parents=True, exist_ok=True)
-    tmp = path.with_suffix(".tmp")
-    tmp.write_text(text, encoding="utf-8")
-    os.replace(tmp, path)
+    write_atomic(path, text)

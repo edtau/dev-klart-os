@@ -11,8 +11,8 @@ from datetime import datetime
 import os
 from pathlib import Path
 import re
-import tempfile
 from lang import T
+from model import write_atomic
 
 EXTENSIONS = (".md", ".txt")
 PICTURES = ".bilder"
@@ -137,13 +137,7 @@ def load(page):
 
 def save(page, text):
     """Write the whole page or nothing: a crash never leaves half a note."""
-    fd, tmp = tempfile.mkstemp(dir=page.parent, prefix=".klart-")
-    try:
-        with os.fdopen(fd, "w", encoding="utf-8") as out:
-            out.write(text)
-        os.replace(tmp, page)
-    finally:
-        Path(tmp).unlink(missing_ok=True)
+    write_atomic(page, text)
 
 
 def picture_path(page):

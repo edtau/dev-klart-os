@@ -138,10 +138,9 @@ def write(path, dark, tint, glass):
             return False
     except OSError:
         pass
+    from model import write_atomic
     path.parent.mkdir(parents=True, exist_ok=True)
-    temporary = path.with_suffix(".tmp")
-    temporary.write_text(text)
-    temporary.replace(path)
+    write_atomic(path, text)
     return True
 
 
