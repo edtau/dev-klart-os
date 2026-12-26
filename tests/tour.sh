@@ -35,7 +35,9 @@ sleep 1
 photo 01-skrivbord
 # KLART's first start: one sheet with five keys (welcome.py), here opened by hand.
 klart welcome & photo 02-valkommen 2
-wtype -k Escape; sleep 0.8
+# Closed by name: Escape needs the keyboard, which the sheet does not always have here.
+wlrctl toplevel close "title:Välkommen till KLART" || wtype -k Escape
+sleep 0.8
 klart search & photo 30-sok
 wtype amiga; photo 31-sok-amiga 0.8
 wtype -k Escape; sleep 0.5
@@ -57,7 +59,7 @@ wtype -M alt -k F4 -m alt; sleep 0.8
 klart files & sleep 2.5; photo 36-utforskaren
 klart terminal & sleep 2.5; photo 37-terminal-ovanpa
 klart notes & sleep 3; photo 38-tre-fonster
-wtype -M alt -k Tab -s 2000 -m alt & photo 39-alt-tab .3; sleep 2.5
+wtype -M alt -k Tab -s 2000 -m alt & sleep .2; grim "$out/39-alt-tab.png"; echo "SHOT 39-alt-tab"; sleep 2.5
 for window in $(seq 4); do wtype -M alt -k F4 -m alt; sleep 0.6; done
 # KLART Terminal: colours that read in daylight, tabs once there are two, then at night.
 klart terminal & sleep 2.5

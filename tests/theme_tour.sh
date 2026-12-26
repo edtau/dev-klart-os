@@ -36,7 +36,7 @@ for theme in ${THEMES:-klart c64 amiga ogonvila fokus lugn nordljus}; do
   klart notes "$HOME/Anteckningar/Bok/Veckan.md" & photo "$theme-6-anteckningar" 3
   close
   klart files & sleep 2; klart terminal & sleep 2.5
-  wtype -M alt -k Tab -s 2000 -m alt & photo "$theme-7-alt-tab" .4; sleep 2.5
+  wtype -M alt -k Tab -s 2000 -m alt & sleep .2; grim "$out/$theme-7-alt-tab.png"; echo "SHOT $theme-7-alt-tab"; sleep 2.5
   close; close
   klart appearance dark; sleep 1.5
   klart files & photo "$theme-8-hem-morkt" 2.5
