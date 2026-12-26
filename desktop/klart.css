@@ -121,6 +121,9 @@ headerbar button.titlebutton.close:hover { background: alpha(@danger, 0.16); col
 headerbar.combined { min-height: $header_inner; padding: 6px 8px; }
 headerbar.combined stack, headerbar.combined scrolledwindow, headerbar.combined viewport { background: transparent; }
 headerbar.combined button { background: transparent; }
+/* GTK's own theme gives title bar buttons and fields a margin above and below; the header's own
+   padding is the margin here, so the row stays $header high. */
+headerbar.combined button, headerbar.combined entry, headerbar.combined stack > * { margin-top: 0; margin-bottom: 0; }
 headerbar.combined button:disabled { opacity: 0.35; }
 headerbar.combined button:hover { background: @sel; }
 headerbar.combined label.app-name { color: @muted; font-weight: 400; }
