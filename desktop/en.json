@@ -636,5 +636,9 @@
  "Att ta bort programmet skulle ta bort mer än programmet självt.": "Removing the program would remove more than the program itself.",
  "Hämtningen lämnade HTTPS": "The download left HTTPS",
  "Kunde inte hämta paketlistorna. Är datorn ansluten till internet?": "Could not fetch the package lists. Is the computer connected to the internet?",
- "Hämtar … {done} av {size} MB": "Downloading … {done} of {size} MB"
+ "Hämtar … {done} av {size} MB": "Downloading … {done} of {size} MB",
+ "Installationen startar bara från KLART:s livesystem.": "The installation only starts from KLART's live system.",
+ "Kopieringen misslyckades. Är USB-minnet helt?": "Copying failed. Is the USB stick intact?",
+ "Secure Boot är på. Stäng av det i datorns inställningar, eller välj Avancerad installation i startmenyn.": "Secure Boot is on. Turn it off in the computer's settings, or choose Advanced installation in the boot menu.",
+ "Installationen behöver root.": "The installation needs root."
 }

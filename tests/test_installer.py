@@ -272,3 +272,26 @@ class Launcher(unittest.TestCase):
         self.assertTrue(hook.stat().st_mode & 0o111)
         self.assertIn("exec update-grub", hook.read_text())
         self.assertEqual(hook.read_text(), (hook.parent.parent / "postrm.d/zz-klart-grub").read_text())
+
+
+class Messages(unittest.TestCase):
+    def test_the_installers_own_messages_are_in_english_too(self):
+        """klart-install sends its errors as FEL lines; the window shows them in the desktop's language."""
+        import ast
+        en = json.loads((ROOT / "desktop/en.json").read_text())
+        tree = ast.parse((ROOT / "packaging/klart-install").read_text())
+        fixed = set()
+        for node in ast.walk(tree):
+            if isinstance(node, ast.Raise) and isinstance(node.exc, ast.Call) and node.exc.args:
+                arg = node.exc.args[0]
+                if isinstance(arg, ast.Constant) and isinstance(arg.value, str):
+                    fixed.add(arg.value)
+            if isinstance(node, ast.Call) and getattr(node.func, "id", "") == "say" and node.args:
+                arg = node.args[0]
+                if isinstance(arg, ast.Constant) and str(arg.value).startswith("FEL "):
+                    fixed.add(arg.value[4:])
+        self.assertGreaterEqual(len(fixed), 4)
+        for text in fixed:
+            self.assertIn(text, en)
+        self.assertIn('T(error) if error', (ROOT / "desktop/installerapp.py").read_text())
+

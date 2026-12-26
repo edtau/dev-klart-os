@@ -331,8 +331,10 @@ class Window(Gtk.ApplicationWindow):
     def finish(self, ok, error):
         self.installing = False
         if not ok:
-            self.done_title.set_text("Installationen stoppades")
-            self.done_text.set_text((error or T("Okänt fel.")) + "\n\n" + T(
+            self.done_title.set_text(T("Installationen stoppades"))
+            # The installer's own messages (packaging/klart-install) are in en.json; a failed
+            # command's output stays as it is.
+            self.done_text.set_text((T(error) if error else T("Okänt fel.")) + "\n\n" + T(
                 "Detaljer finns i /var/log/klart-install.log. Datorn startar fortfarande från USB-minnet, "
                 "och du kan försöka igen."))
             self.restart.hide()
