@@ -156,6 +156,7 @@ def style():
     # Frosted: the blurred desktop shows faintly through the window; text, lists and buttons
     # lie on layers opaque enough for WCAG AA contrast whatever is behind (palette.GLASS).
     glassy = GLASS_CSS % palette.GLASS[P["dark"]]
+    palette.choose(P["theme"])
     # A theme with its own type (palette.THEMES, C64 in JetBrains Mono) after klart.css, so it wins.
     font = "" if palette.SANS == "Inter" else f'* {{ font-family: "{palette.SANS}", monospace; }}\n'
     CSS.load_from_data((data + f"@define-color nav {palette.NAV};\n" + (HERE / "klart.css").read_text()
@@ -184,9 +185,9 @@ def follow(changed):
     monitor = Gio.File.new_for_path(str(PREFS.path)).monitor_file(Gio.FileMonitorFlags.WATCH_MOVES, None)
 
     def reload(*_):
-        dark = P["dark"]
+        dark, theme = P["dark"], P["theme"]
         PREFS.reload()
-        if P["dark"] != dark:
+        if (P["dark"], P["theme"]) != (dark, theme):
             style()
             changed()
     monitor.connect("changed", reload)

@@ -20,8 +20,9 @@ printf '# Veckan\n\n- [x] Handla\n- [ ] Ring mamma\n- [ ] Skriva kapitel 3\n\nLu
 mkdir -p "$HOME/.config/labwc"
 ln -sf "$HOME/.config/labwc/themerc-override" /tmp/labtest/themerc-override 2> /dev/null || true
 for theme in ${THEMES:-klart c64 amiga ogonvila fokus lugn nordljus}; do
-  export KLART_THEME=$theme
-  echo '{"appearance": "light", "flat": true, "tint": false}' > "$HOME/.config/klart/preferences.json"
+  # Chosen as in Inställningar: the theme in the preferences every program reads.
+  key=$theme; [ "$key" = klart ] && key=""
+  echo "{\"appearance\": \"light\", \"flat\": true, \"tint\": false, \"theme\": \"$key\"}" > "$HOME/.config/klart/preferences.json"
   (cd "$HOME" && KLART_WELCOME=0 exec klart desktop) > "$out/session-$theme.log" 2>&1 &
   desktop=$!
   for _ in $(seq 100); do busctl --user status se.klart.Workspace > /dev/null 2>&1 && break; sleep 0.1; done
@@ -29,6 +30,9 @@ for theme in ${THEMES:-klart c64 amiga ogonvila fokus lugn nordljus}; do
   klart files & photo "$theme-1-hem" 2.5
   close
   klart settings & photo "$theme-2-installningar" 2.5
+  wlrctl pointer move 500 400 || true
+  for _ in 1 2 3 4 5 6; do wlrctl pointer scroll 4 0 || true; sleep .1; done
+  photo "$theme-2b-fargtema" 1
   close
   klart search & sleep 1.2; wtype in; photo "$theme-3-sok" 0.8
   wtype -k Escape; sleep 0.5
@@ -42,6 +46,8 @@ for theme in ${THEMES:-klart c64 amiga ogonvila fokus lugn nordljus}; do
   close
   klart files & sleep 2; klart notes "$note" & sleep 2.5; klart terminal & photo "$theme-7-tre-fonster" 2.5
   close; close; close
+  ristretto "$HOME/Bilder/Gryning.png" > /dev/null 2>&1 & photo "$theme-9-ristretto" 3
+  close
   klart appearance dark; sleep 1.5
   klart files & photo "$theme-8-hem-morkt" 2.5
   close

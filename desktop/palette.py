@@ -466,6 +466,45 @@ def codium_extension():
                                        {"label": CODIUM[True], "uiTheme": "vs-dark", "path": "./themes/natt.json"}]}}
 
 
-# KLART_THEME=c64 and the others in THEMES: for trying a theme before it is a choice in Inställningar.
+def choose(name):
+    """The theme Inställningar chose (preferences "theme"). KLART_THEME in the environment wins,
+    for the screenshot tour and for trying a theme in one program."""
+    return use(_os.environ.get("KLART_THEME") or name or "")
+
+
+def preview_svg(key, dark, width=96, height=54):
+    """A small picture of a theme for Inställningar: its background, a window with a title bar,
+    a side panel with the chosen line, text, a button in the accent and a focus mark."""
+    theme = THEMES.get(key)
+    if theme:
+        c = dict(zip(NAMES, theme.get("dark", theme["light"]) if dark or theme.get("dark_only") else theme["light"]))
+        nav, flat = theme["nav"], theme["flat"]
+    else:
+        c = dict(_STANDARD["DARK"] if dark else _STANDARD["LIGHT"])
+        nav, flat = _STANDARD["NAV"], _STANDARD["FLAT"]
+    shapes = [("0", "0", width, height, flat), (8, 7, 80, 40, c["paper"]), (8, 7, 80, 6, nav),
+              (8, 13, 18, 34, c["panel"]), (10, 17, 14, 4, c["sel"]), (31, 18, 40, 3, c["ink"]),
+              (31, 24, 30, 2, c["muted"]), (31, 29, 34, 2, c["muted"]), (31, 37, 14, 5, c["accent"])]
+    rects = "".join(f'<rect x="{x}" y="{y}" width="{w}" height="{h}" fill="{f}"/>' for x, y, w, h, f in shapes)
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}" viewBox="0 0 {width} {height}">'
+            f'{rects}<rect x="8.5" y="7.5" width="79" height="39" fill="none" stroke="{c["line"]}"/>'
+            f'<circle cx="78" cy="39.5" r="3" fill="{c["mark"]}"/></svg>')
+
+
+GTK3_MARK = "/* KLART: colour theme from desktop/palette.py. Remove this line to keep your own changes. */"
+
+
+def gtk3_css(dark, tint=None):
+    """Other GTK 3 programs in the chosen theme: the KLART GTK theme names its colours (paper, ink,
+    panel, line, mark, chosen), and a user's gtk.css comes after it. Written only for a theme."""
+    c = tinted(dark, tint)
+    names = {"paper": c["paper"], "ink": c["ink"], "panel": c["panel"], "line": c["line"], "mark": c["mark"],
+             "chosen": c["sel"], "theme_bg_color": c["panel"], "theme_fg_color": c["ink"],
+             "theme_base_color": c["paper"], "theme_text_color": c["ink"], "theme_selected_bg_color": c["sel"],
+             "theme_selected_fg_color": c["ink"]}
+    return GTK3_MARK + "\n" + "".join(f"@define-color {name} {value};\n" for name, value in names.items())
+
+
+# KLART_THEME=c64 and the others in THEMES: for trying a theme in one program, or the tour.
 import os as _os  # noqa: E402
 use(_os.environ.get("KLART_THEME", ""))

@@ -6,6 +6,7 @@ from pathlib import Path
 import re
 import tempfile
 from lang import T
+import palette
 
 DEFAULTS = dict(dark=False, app_theme=True, hidden=False, compact=False, titles=True,
                 right=False, wallpaper="", flat=False, motion=False,
@@ -15,14 +16,15 @@ DEFAULTS = dict(dark=False, app_theme=True, hidden=False, compact=False, titles=
                 ai_gpu="auto",  # auto: Ollama may use the graphics card; off: the processor only.
                 # Light and dark: auto follows the clock. warm is the reading light.
                 appearance="auto", light_from="07:00", dark_from="19:00", warm="auto", warm_k=4000,
-                view="grid", tint=True, glass=True, language="sv")  # Utforskaren: grid of pictures, or the list with columns.
+                view="grid", tint=True, glass=True, language="sv",  # view: Utforskaren's grid of pictures, or the list.
+                theme="")  # Colour theme: "" is KLART's own, else a key in palette.THEMES.
 FOLDERS = 32
 SCALES = (0, 100, 125, 150, 175, 200, 250, 300)  # Percent; 0 is automatic. Same as display.CHOICES.
 APP_ID = re.compile(r"[A-Za-z0-9._-]{1,128}")
 MODEL_NAME = re.compile(r"[A-Za-z0-9._:/-]{0,160}")
 CLOCK = re.compile(r"([01]\d|2[0-3]):[0-5]\d")
 CHOICES = {"appearance": ("auto", "light", "dark"), "warm": ("auto", "on", "off"), "view": ("grid", "list"),
-           "language": ("sv", "en"), "ai_gpu": ("auto", "off")}
+           "language": ("sv", "en"), "ai_gpu": ("auto", "off"), "theme": ("", *palette.THEMES)}
 WARM = (3400, 4000, 4500, 5000)
 
 

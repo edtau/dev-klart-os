@@ -79,6 +79,7 @@ def look(title, placeholder=""):
         sys.path.insert(0, "/usr/share/klart")
         import palette
         values = preferences()
+        palette.choose(values.get("theme", ""))
         tint = None
         if values.get("tint", True):
             try:

@@ -149,6 +149,7 @@ def main(argv):
         from model import Preferences
         import xdg
         values = Preferences(xdg.preferences()).values
+        palette.choose(values.get("theme", ""))
         try:
             tint = (xdg.cache() / "klart/tint").read_text().strip() or None
         except OSError:

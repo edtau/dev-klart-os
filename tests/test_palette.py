@@ -234,3 +234,41 @@ class Themes(unittest.TestCase):
             self.assertEqual(len(theme.get("dark", theme["light"])), len(palette.NAMES))
             self.assertEqual(len(theme.get("ansi", "x" * 16)), 16)
 
+    def test_a_choice_in_installningar(self):
+        """theme in the preferences, a picture of each theme, and KLART_THEME still wins."""
+        import os
+        import model
+        self.assertEqual(model.DEFAULTS["theme"], "")
+        for key in ("", *palette.THEMES):
+            self.assertTrue(model.valid("theme", key))
+            svg = palette.preview_svg(key, False)
+            self.assertTrue(svg.startswith("<svg") and svg.endswith("</svg>"))
+        self.assertFalse(model.valid("theme", "matrix"))
+        self.assertIn(palette.THEMES["c64"]["light"][0], palette.preview_svg("c64", False))
+        self.assertIn(palette.THEMES["lugn"]["dark"][0], palette.preview_svg("lugn", True))
+        self.assertIn(palette.LIGHT["paper"], palette.preview_svg("", False))
+        palette.choose("fokus")
+        self.assertEqual(palette.THEME, "fokus")
+        os.environ["KLART_THEME"] = "c64"
+        try:
+            palette.choose("fokus")
+            self.assertEqual(palette.THEME, "c64")
+        finally:
+            del os.environ["KLART_THEME"]
+        palette.choose("")
+        self.assertEqual(palette.THEME, "")
+
+    def test_other_gtk3_programs_follow_a_theme(self):
+        palette.use("nordljus")
+        css = palette.gtk3_css(True)
+        self.assertTrue(css.startswith(palette.GTK3_MARK))
+        self.assertIn("@define-color paper #121829;", css)
+        self.assertIn("@define-color chosen #243058;", css)
+        self.assertIn("@define-color theme_base_color #121829;", css)
+        ui = (ROOT / "desktop/ui.py").read_text()
+        self.assertIn('write_ini(mine, lambda _old: palette.gtk3_css(P["dark"], wallpaper_tint()))', ui)
+        self.assertIn('"glass", "theme"}:', ui)
+        settings = (ROOT / "desktop/settingspage.py").read_text()
+        self.assertIn('section("Färgtema")', settings)
+        self.assertIn("self.win.app.change(theme=k)", settings)
+

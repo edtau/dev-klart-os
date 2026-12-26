@@ -9,6 +9,8 @@ from widgets import T, HERE, HOME, P, add, box, button, label, launch, mark, mes
 from gi.repository import Gtk, GLib, GdkPixbuf, Pango
 import aisettings
 import healthsettings
+import icons
+import palette
 import termopts
 import daylight
 import lang
@@ -263,6 +265,26 @@ class Settings(Gtk.Box):
             self.toggle("Enfärgad bakgrund", "flat")
             self.toggle("Låt bakgrunden färga fönstren", "tint")
             self.toggle("Frostat glas", "glass")
+            section("Färgtema")
+            themes = add(self.content, Gtk.FlowBox(selection_mode=Gtk.SelectionMode.NONE, homogeneous=True,
+                                                    max_children_per_line=4, column_spacing=8, row_spacing=8))
+            for key, name in (("", "KLART"), *((k, t["name"]) for k, t in palette.THEMES.items())):
+                pick = Gtk.Button()
+                pick.get_accessible().set_name(T("Färgtema") + " " + T(name))
+                inner = box(True, 4)
+                small = icons.render_svg(palette.preview_svg(key, P["dark"]), (96, 54))
+                if small is not None:
+                    inner.add(Gtk.Image.new_from_pixbuf(small))
+                inner.add(label(T(name) + ("  ✓" if key == P["theme"] else ""), "small", raw=True))
+                pick.add(inner)
+                if key == P["theme"]:
+                    mark(pick, "current")
+                pick.connect("clicked", lambda _b, k=key: k != P["theme"] and self.win.app.change(theme=k))
+                themes.add(pick)
+            note = add(self.content, label("C64 och Amiga är alltid mörka. Systemets egna fönster byter tema "
+                                           "direkt, andra program när de startas om.", "small"))
+            note.set_line_wrap(True)
+            note.set_max_width_chars(52)
             section("Utseende")
             self.choice("Ljust och mörkt", "appearance",
                         (("auto", "Efter klockan"), ("light", "Alltid ljust"), ("dark", "Alltid mörkt")))

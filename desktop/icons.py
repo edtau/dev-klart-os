@@ -92,13 +92,13 @@ class Pictures:
     def get(self, name, kind, dark, size):
         kind = kind if kind in KINDS else "file"
         letters = label(name, kind)
-        key = (kind, letters, dark, size)
+        key = (kind, letters, dark, size, palette.THEME)
         if key not in self.cache:
             self.cache[key] = self.render(svg(kind, dark, letters), size)
         return self.cache[key]
 
     def tile(self, role, dark, title=""):
-        key = ("tile", role, dark, title)
+        key = ("tile", role, dark, title, palette.THEME)
         if key not in self.cache:
             self.cache[key] = self.render(tile_svg(role, dark, title), (TILE_W, TILE_H))
         return self.cache[key]

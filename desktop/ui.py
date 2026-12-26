@@ -175,22 +175,24 @@ class Session(Gtk.Application):
         except (OSError, ValueError) as err:
             message(self.last, str(err))
             return False
-        if updates.keys() & {"appearance", "light_from", "dark_from"} and "dark" not in updates:
+        if updates.keys() & {"appearance", "light_from", "dark_from", "theme"} and "dark" not in updates:
+            style()  # The theme first: C64 and Amiga are dark whatever the clock says.
             self.follow_clock()
         if self.desktop and updates.keys() & {"warm", "warm_k", "light_from", "dark_from"}:
             self.reading_light()
         style()
-        if "language" in updates:
-            lang.use(P["language"])
+        if "language" in updates or "theme" in updates:
+            if "language" in updates:
+                lang.use(P["language"])
             GLib.idle_add(self.rebuild_windows)
-        if updates.keys() & {"dark", "app_theme", "tint", "wallpaper", "flat", "glass"}:
+        if updates.keys() & {"dark", "app_theme", "tint", "wallpaper", "flat", "glass", "theme"}:
             self.theme_programs()
         if "scale" in updates:
             self.scale_screens()
         if "index_files" in updates or "index_folders" in updates:
             self.index()
         if self.desktop:
-            if "flat" in updates or "wallpaper" in updates:
+            if updates.keys() & {"flat", "wallpaper", "theme"}:
                 self.set_background()
             if not P["thumbs"]:
                 self.desktop.forget()
@@ -229,6 +231,17 @@ class Session(Gtk.Application):
                     write_ini(mine, lambda _old: palette.gtk4_css(P["dark"], wallpaper_tint(), glass_active()))
                 elif ours:
                     mine.unlink(missing_ok=True)
+            # Other GTK 3 programs (Firefox, LibreOffice, Ristretto and the others) in a colour theme;
+            # KLART's own colours are the GTK theme itself. Never over the user's own gtk.css.
+            mine = config / "gtk-3.0/gtk.css"
+            try:
+                ours = not mine.exists() or mine.read_text().startswith(palette.GTK3_MARK)
+            except OSError:
+                ours = False
+            if ours and P["app_theme"] and palette.THEME:
+                write_ini(mine, lambda _old: palette.gtk3_css(P["dark"], wallpaper_tint()))
+            elif ours:
+                mine.unlink(missing_ok=True)
             # The store's programs (Program → Hämta fler), each in the way it can be themed.
             if P["app_theme"]:
                 versions = storethemes.blender_versions()
@@ -274,7 +287,8 @@ class Session(Gtk.Application):
         run_async(work, lambda _done: None, lambda _err: None)
 
     def rebuild_windows(self):
-        """A new language: every Utforskaren window opens again with the same tabs, in it."""
+        """A new language or colour theme: every Utforskaren window opens again with the same
+        tabs, in it."""
         from explorer import Explorer
         for old in [w for w in self.get_windows() if isinstance(w, Explorer)]:
             pages = [(page.kind, getattr(getattr(page, "history", None), "path", HOME))

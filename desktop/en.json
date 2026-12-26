@@ -640,5 +640,11 @@
  "Installationen startar bara från KLART:s livesystem.": "The installation only starts from KLART's live system.",
  "Kopieringen misslyckades. Är USB-minnet helt?": "Copying failed. Is the USB stick intact?",
  "Secure Boot är på. Stäng av det i datorns inställningar, eller välj Avancerad installation i startmenyn.": "Secure Boot is on. Turn it off in the computer's settings, or choose Advanced installation in the boot menu.",
- "Installationen behöver root.": "The installation needs root."
+ "Installationen behöver root.": "The installation needs root.",
+ "Färgtema": "Colour theme",
+ "Ögonvila": "Eye rest",
+ "Fokus": "Focus",
+ "Lugn": "Calm",
+ "Nordljus": "Northern lights",
+ "C64 och Amiga är alltid mörka. Systemets egna fönster byter tema direkt, andra program när de startas om.": "C64 and Amiga are always dark. The system's own windows change theme at once, other programs when they are restarted."
 }
