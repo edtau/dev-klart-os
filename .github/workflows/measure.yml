@@ -158,3 +158,13 @@ jobs:
                   for key in ("Depends", "Recommends"):
                       print("DEP", f["Package"], key + ":", f.get(key, "-"))
           PY
+      - name: The start files
+        run: |
+          grep -E "^-.* squashfs-root/boot/" list.txt | awk '{print "BOOT " $3 " " $NF}'
+          sudo apt-get install -y --no-install-recommends initramfs-tools-core zstd > /dev/null
+          xorriso -osirrox on -indev dist/klart-os-trixie-amd64.iso -extract /live/initrd.img initrd.img > /dev/null 2>&1
+          mkdir rd && unmkinitramfs initrd.img rd
+          du -sm rd/* rd/*/* rd/*/*/* rd/*/*/*/* 2>/dev/null | sort -n | tail -15 | sed 's/^/INITRD /'
+          find rd -path "*lib/firmware/*" -maxdepth 5 -mindepth 4 -type d -exec du -sm {} + 2>/dev/null | sort -n | tail -8 | sed 's/^/INITRD_FW /'
+          unsquashfs -cat fs.squashfs etc/initramfs-tools/initramfs.conf | grep -E "^(MODULES|COMPRESS|BUSYBOX)" | sed 's/^/CONF /'
+          unsquashfs -l fs.squashfs | grep -E "etc/initramfs-tools/conf.d/|usr/share/initramfs-tools/hooks/" | sed 's/^/HOOKS /' | head -40
