@@ -137,11 +137,24 @@ jobs:
           ls iso/pool/main 2>/dev/null | wc -l | sed 's/^/POOL_DIRS /'
           find iso/pool -name "*.deb" | wc -l | sed 's/^/POOL_DEBS /'
           find iso/pool -name "*.deb" -printf "%s %f\n" | sort -n | tail -12 | sed 's/^/POOL_BIG /'
-          rm -rf iso
+          find iso/live iso/install* -maxdepth 2 -type f -printf "%s %p\n" | sort -n | tail -12 | sed 's/^/LIVE /'
+          du -sm --apparent-size iso/pool iso/pool-udeb | sed 's/^/APPARENT /'
+          chmod -R u+w iso && rm -rf iso
       - name: AppArmor cache and Wayfire's Xwayland setting
         run: |
-          for f in lib/apparmor/rc.apparmor.functions lib/apparmor/apparmor.systemd usr/lib/apparmor/rc.apparmor.functions usr/lib/apparmor/apparmor.systemd; do
+          grep -E "apparmor\.systemd|rc\.apparmor|wayfire/metadata/core|timers\.target\.wants|fstrim" list.txt | awk '{print "FOUND " $NF}' | head -20
+          for f in usr/lib/apparmor/rc.apparmor.functions usr/lib/apparmor/apparmor.systemd; do
             unsquashfs -cat fs.squashfs "$f" 2>/dev/null | grep -nE "write-cache|PARSER_OPTS|--replace|xargs|nproc" | sed "s|^|AA $f |" || true
           done
-          unsquashfs -cat fs.squashfs usr/share/wayfire/metadata/core.xml | grep -n -A12 'name="xwayland"' | sed 's/^/WF /' || true
-          unsquashfs -cat fs.squashfs usr/share/wayfire/metadata/core.xml | grep -n 'option name' | sed 's/^/WFOPT /' || true
+          core=$(grep -oE "squashfs-root/[^ ]*wayfire/metadata/core\.xml" list.txt | head -1 | sed 's|squashfs-root/||')
+          unsquashfs -cat fs.squashfs "$core" | grep -n -A12 'xwayland' | sed 's/^/WF /' || true
+          unsquashfs -cat fs.squashfs var/lib/dpkg/status > status
+          python3 - <<'PY'
+          import re
+          for block in open("status", encoding="utf-8").read().split("\n\n"):
+              f = dict(re.findall(r"^([A-Za-z-]+): (.*)$", block, re.M))
+              if f.get("Package") in ("python3-fonttools", "python3-sympy", "isympy3", "unicode-data", "python3-matplotlib",
+                                      "gstreamer1.0-plugins-bad", "libonnxruntime1.21", "pitivi", "python3-mpmath"):
+                  for key in ("Depends", "Recommends"):
+                      print("DEP", f["Package"], key + ":", f.get(key, "-"))
+          PY
