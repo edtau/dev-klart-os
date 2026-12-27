@@ -135,12 +135,17 @@ window.glass headerbar, window.glass .titlebar { background: alpha(@tabs, %(titl
 window.glass headerbar:backdrop, window.glass .titlebar:backdrop { background: alpha(@panel, %(title)s); }
 window.glass headerbar button.titlebutton { background: transparent; border: 0; }
 window.glass headerbar button.titlebutton:hover { background: alpha(@sel, 0.95); }
-window.glass entry, window.glass button { background: alpha(@paper, %(control)s); border-color: @line; }
-window.glass button.flat, window.glass .side button { background: transparent; }
-window.glass row:selected, window.glass treeview:selected, window.glass button:hover,
-window.glass row:hover { background: alpha(@sel, 0.95); }
+window.glass entry { background: alpha(@paper, %(control)s); border-color: transparent; }
+window.glass button { background: alpha(@ink, 0.06); border-color: transparent; }
+window.glass button.flat, window.glass .side button, window.glass .side-foot button,
+window.glass headerbar.combined button { background: transparent; }
+window.glass row:selected, window.glass treeview:selected, window.glass row:hover { background: alpha(@sel, 0.95); }
+window.glass button:hover, window.glass headerbar.combined button:hover,
+window.glass .side button:hover, window.glass .side-foot button:hover { background: alpha(@ink, 0.07); }
+window.glass .side button.current, window.glass .side list row:selected { background: alpha(@accent, 0.14); }
 window.glass iconview.files:selected { background-color: alpha(@sel, 0.95); }
-window.glass separator { background: @line; }
+window.glass separator { background: alpha(@line, 0.5); }
+window.glass .side separator, window.glass .side-foot separator { background: transparent; }
 window.glass.switcher .frame { background: alpha(@panel, %(window)s); }
 """
 

@@ -17,8 +17,11 @@ DARK = dict(zip(NAMES, ("#1c2226", "#ecf0f1", "#384349", "#b3c0c6", "#222b30",
 # Frosted glass: how opaque each layer is. Wayfire blurs only what lies behind the window's own
 # area. Text sits on at least the window layer, which is opaque enough for WCAG AA (4.5:1) even
 # over a black or white backdrop; tests/test_palette.py checks it.
-GLASS = {False: {"window": 0.91, "panel": 0.55, "reading": 0.97, "control": 0.92, "title": 0.90},
-         True: {"window": 0.87, "panel": 0.55, "reading": 0.97, "control": 0.92, "title": 0.90}}
+# Förfining 3: very little see-through. The blur behind is felt more than seen, as in a pane of
+# frosted glass; the side panel is as near opaque as the window, so the panel and the page read as
+# two tones of one material rather than a hole beside a sheet.
+GLASS = {False: {"window": 0.94, "panel": 0.86, "reading": 0.985, "control": 0.95, "title": 0.92},
+         True: {"window": 0.92, "panel": 0.84, "reading": 0.98, "control": 0.95, "title": 0.92}}
 # The terminal's background when it is see-through (Inställningar → Genomskinlig terminal): only
 # just, so the picture behind is a hint and the text stays as clear as on paper.
 TERMINAL_SEE_THROUGH = {False: 0.93, True: 0.88}

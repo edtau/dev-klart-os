@@ -1,0 +1,77 @@
+name: Frosted glass
+# KLART's own windows in Wayfire with blur, as on a computer with a graphics driver: the GL renderer
+# on a virtual DRM device (vkms), drawn by the processor. Photos are printed as SHOT_ lines.
+on:
+  workflow_dispatch:
+  push:
+    # Also on a refinement branch, before the workflow is on main and can be started by hand.
+    branches: ['forfina-*']
+    paths: ['desktop/**', 'tests/glass_tour.sh', '.github/workflows/glass.yml']
+permissions:
+  contents: read
+jobs:
+  glass:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    container:
+      image: debian:trixie
+      options: --privileged
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install Wayfire and KLART's dependencies
+        run: |
+          apt-get update -qq
+          DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+            wayfire foot fuzzel swaybg grim wtype wlrctl dbus-daemon dbus-x11 python3-gi gir1.2-gtk-3.0 \
+            librsvg2-common gir1.2-gtklayershell-0.1 gir1.2-libxfce4windowing-0.0 adwaita-icon-theme \
+            fonts-dejavu-core fonts-inter fonts-jetbrains-mono gir1.2-vte-2.91 python3-pil xdg-user-dirs \
+            webp-pixbuf-loader libgl1-mesa-dri libegl-mesa0 libgles2 kmod swaylock
+          modprobe vkms 2>&1 || nsenter -t 1 -m -- modprobe vkms 2>&1 || true
+          sleep 1; ls -la /dev/dri 2>&1 || true
+      - name: Wayfire with blur
+        run: |
+          useradd -m -s /bin/bash klart
+          mkdir -p /tmp/seat evidence
+          chown klart:klart /tmp/seat evidence
+          chmod 700 /tmp/seat
+          chmod 666 /dev/dri/* || true
+          ln -s "$PWD/desktop" /usr/share/klart
+          install -d /usr/share/themes/KLART/gtk-3.0
+          install -m644 applications/*.css /usr/share/themes/KLART/gtk-3.0/
+          install -m755 live/config/includes.chroot/usr/local/bin/klart /usr/bin/klart
+          runuser -u klart -- python3 desktop/wayfire.py --write /tmp/wf.ini
+          chown klart /tmp/wf.ini
+          cat > /tmp/run.sh <<EOF
+          export XDG_RUNTIME_DIR=/tmp/seat HOME=/home/klart XDG_SESSION_TYPE=wayland XDG_CURRENT_DESKTOP=wayfire
+          export WLR_BACKENDS=headless WLR_LIBINPUT_NO_DEVICES=1 WLR_RENDERER=gles2 WLR_HEADLESS_OUTPUTS=1
+          export WLR_RENDERER_ALLOW_SOFTWARE=1 LIBGL_ALWAYS_SOFTWARE=1 GDK_BACKEND=wayland NO_AT_BRIDGE=1
+          export KLART_SOURCE="$PWD"
+          wayfire -c /tmp/wf.ini > /tmp/wf.log 2>&1 &
+          sleep 5
+          export WAYLAND_DISPLAY=\$(ls /tmp/seat | grep -m1 '^wayland-[0-9]*\$')
+          echo "display \$WAYLAND_DISPLAY"
+          cd "$PWD" && timeout 150 bash tests/glass_tour.sh "$PWD/evidence"
+          EOF
+          sed -i 's/^          //' /tmp/run.sh
+          chown klart /tmp/run.sh
+          runuser -u klart -- dbus-run-session -- bash /tmp/run.sh || true
+          grep -v "^EE .*#[0-9]" /tmp/wf.log | tail -30
+          tail -20 evidence/session.log 2>/dev/null || true
+          test -f evidence/done
+      - name: Photos
+        if: always()
+        run: |
+          cd evidence
+          python3 - <<'PY'
+          from PIL import Image
+          import glob, base64, io, textwrap
+          for name in sorted(glob.glob("*.png")):
+              frame = Image.open(name).convert("RGB")
+              frame.thumbnail((1280, 800))
+              data = io.BytesIO()
+              frame.save(data, format="JPEG", quality=87)
+              for line in textwrap.wrap(base64.b64encode(data.getvalue()).decode(), width=2048, break_on_hyphens=False):
+                  print("SHOT_" + name, line)
+          PY
