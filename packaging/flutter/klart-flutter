@@ -81,15 +81,15 @@ def stable_release(manifest):
         if release.get("hash") == stable and release.get("channel") == "stable":
             archive = release["archive"]
             if not re.fullmatch(r"stable/linux/flutter_linux_[0-9A-Za-z.+\-]+-stable\.tar\.xz", archive):
-                raise ValueError(f"Oväntat arkiv: {archive}")
+                raise ValueError(t(f"Oväntat arkiv: {archive}", f"Unexpected archive: {archive}"))
             base = manifest.get("base_url", "").rstrip("/")
             if base != "https://storage.googleapis.com/flutter_infra_release/releases":
-                raise ValueError(f"Oväntad adress: {base}")
+                raise ValueError(t(f"Oväntad adress: {base}", f"Unexpected address: {base}"))
             if not re.fullmatch(r"[0-9a-f]{64}", release.get("sha256", "")):
-                raise ValueError("Kontrollsumman saknas")
+                raise ValueError(t("Kontrollsumman saknas", "The checksum is missing"))
             return {"version": release["version"], "url": f"{base}/{archive}", "sha256": release["sha256"],
                     "dart": release.get("dart_sdk_version", "")}
-    raise ValueError("Ingen stabil version i listan")
+    raise ValueError(t("Ingen stabil version i listan", "No stable version in the list"))
 
 
 def local_name(tag):
@@ -122,16 +122,16 @@ def cmdline_tools(xml_text):
                 continue
             name = url.text.strip()
             if not re.fullmatch(r"commandlinetools-linux-\d+_latest\.zip", name):
-                raise ValueError(f"Oväntat arkiv: {name}")
+                raise ValueError(t(f"Oväntat arkiv: {name}", f"Unexpected archive: {name}"))
             kind = {"sha-256": "sha256", "sha256": "sha256", "sha1": "sha1"}.get(checksum.get("type", "sha1"))
             if kind is None:
-                raise ValueError(f"Okänd kontrollsumma: {checksum.get('type')}")
+                raise ValueError(t(f"Okänd kontrollsumma: {checksum.get('type')}", f"Unknown checksum: {checksum.get('type')}"))
             found.append((channel.get("ref") if channel is not None else "channel-0", {
                 "url": REPOSITORY_BASE + name, "kind": kind, "checksum": checksum.text.strip().lower(),
                 "size": int(size.text) if size is not None else 0, "version": version}))
     for channel, tools in sorted(found, key=lambda f: f[0] != "channel-0"):
         return tools
-    raise ValueError("Androids kommandoradsverktyg finns inte i listan")
+    raise ValueError(t("Androids kommandoradsverktyg finns inte i listan", "Android's command-line tools are not in the list"))
 
 
 # ------------------------------------------------------------------------------ downloading
@@ -139,7 +139,7 @@ def cmdline_tools(xml_text):
 def fetch_text(url):
     with urllib.request.urlopen(url, timeout=60) as response:
         if not response.geturl().startswith("https://"):
-            raise ValueError("Hämtningen lämnade HTTPS")
+            raise ValueError(t("Hämtningen lämnade HTTPS", "The download left HTTPS"))
         return response.read().decode("utf-8")
 
 
@@ -147,7 +147,7 @@ def download(url, dest, size=0):
     """HTTPS only, with a line that counts up."""
     with urllib.request.urlopen(url, timeout=60) as response, open(dest, "wb") as out:
         if not response.geturl().startswith("https://"):
-            raise ValueError("Hämtningen lämnade HTTPS")
+            raise ValueError(t("Hämtningen lämnade HTTPS", "The download left HTTPS"))
         size = int(response.headers.get("Content-Length") or size or 0)
         done, shown = 0, -1
         while block := response.read(1 << 20):
@@ -185,7 +185,7 @@ def unpack_flutter(archive, target):
             tar.extractall(part, filter="data")
         unpacked = Path(part) / "flutter"
         if not (unpacked / "bin/flutter").is_file():
-            raise ValueError("Arkivet innehåller ingen Flutter")
+            raise ValueError(t("Arkivet innehåller ingen Flutter", "The archive holds no Flutter"))
         if target.exists():
             shutil.rmtree(target)
         unpacked.rename(target)

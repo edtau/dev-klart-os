@@ -162,7 +162,7 @@ def main(argv, run=os.execvp, tell=print, show=print):
     dry = argv[:1] == ["--dry-run"]
     args = argv[1:] if dry else argv
     if len(args) != 1:
-        tell("Använd: klart-spela FIL")
+        tell(T("Använd: klart-spela FIL"))
         return 2
     try:
         cmd = command(args[0])

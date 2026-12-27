@@ -130,10 +130,11 @@ def klart_facts():
     """What KLART's own modules know, so the knowledge never falls behind the code: every key,
     every program in Program and the AI's modes."""
     pieces = []
+    import lang
+    spoken = lang.current()
     try:
-        import lang
         import shortcuts
-        lang.use("sv")
+        lang.use("sv")  # The knowledge is Swedish; the window goes on in its own language below.
         # One piece per key: a question about one thing ("hur låser jag?") finds its one line,
         # which a long list of every key would bury.
         for title, rows in shortcuts.sections():
@@ -141,6 +142,8 @@ def klart_facts():
                 pieces.append(Piece("KLART", f"Kortkommando, {title}", f"{key}: {what}"))
     except Exception:  # noqa: BLE001 - the help still works without the key list.
         pass
+    finally:
+        lang.use(spoken)
     try:
         import catalog
         names = {key: sv for key, sv, _en in catalog.CATEGORIES}
@@ -403,6 +406,26 @@ def line_score(line, groups, idf):
     return best, (line if len(sentences) <= 2 else shown)
 
 
+KEY = re.compile(r"\b(?:Super|Ctrl|Alt|Shift)(?: \+ (?:[A-ZÅÄÖ0-9]\w*|[←→↑↓]|F\d+))+")
+
+
+def shown(question, found=None):
+    """KLART's own lines under the answer, in the window's language. The knowledge is written in
+    Swedish, so in English only what reads the same in both stays: commands and keys."""
+    import lang
+    text = quick(question, found)
+    if not text or lang.current() == "sv":
+        return text
+    lines = []
+    for line in text.splitlines()[1:]:
+        if line.endswith(":") and not line.startswith("- "):
+            continue  # A heading from the Swedish knowledge.
+        parts = re.findall(r"`[^`]+`", line) or KEY.findall(line)
+        if parts:
+            lines.append("- " + ", ".join(dict.fromkeys(parts)))
+    return "\n".join([lang.T("Ur KLART:s dokumentation:")] + lines) if lines else ""
+
+
 def logical(text):
     """Markdown lines with hard-wrapped paragraphs and list items joined, so each is one thought."""
     out, blank = [], True
@@ -528,6 +551,13 @@ def chosen_model():
 
 def main(argv):
     import ai
+    import lang
+    try:  # In the desktop's language, as the AI window.
+        from model import Preferences
+        import xdg
+        lang.use(Preferences(xdg.preferences()).values["language"])
+    except (ImportError, OSError, KeyError, ValueError):
+        pass
     if not argv or argv[0] in ("-h", "--help"):
         print(__doc__.split("\n\n")[-1].strip())
         return 0
@@ -542,7 +572,7 @@ def main(argv):
         return 1
     model = chosen_model()
     if not client.has(model):
-        print(f"Modellen {model} finns inte på datorn. Hämta den i AI-fönstret (Super + A).")
+        print(lang.T("Modellen {model} finns inte på datorn. Hämta den i AI-fönstret (Super + A).", model=model))
         return 1
     if argv[0] == "--prov":
         return 0 if trial(client, model) == len(TRIAL) else 1
@@ -550,7 +580,7 @@ def main(argv):
     client.chat(model, [{"role": "system", "content": SYSTEM}, {"role": "user", "content": prompt(question)}],
                 lambda piece: print(piece, end="", flush=True), temperature=0.2)
     print()
-    lines = quick(question)
+    lines = shown(question)
     if lines:
         print("\n" + lines)
     return 0

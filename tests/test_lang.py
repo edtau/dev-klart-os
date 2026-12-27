@@ -79,6 +79,12 @@ class Catalog(unittest.TestCase):
                                   if SWEDISH.search(text) and text != "Språk · Language"]
         self.assertEqual(found, [])
 
+    def test_commands_in_a_terminal_are_translated_too(self):
+        commands = [ROOT / "packaging" / name for name in ("klart-update", "klart-ai", "klart-matning", "klart-spela")]
+        commands.append(ROOT / "live/config/includes.chroot/usr/local/bin/klart")
+        missing = {path.name: sorted(texts(path) - EN.keys()) for path in commands}
+        self.assertEqual({k: v for k, v in missing.items() if v}, {})
+
     def test_fields_match_in_both_languages(self):
         for sv, en in EN.items():
             self.assertEqual(sorted(re.findall(r"\{(\w+)\}", sv)), sorted(re.findall(r"\{(\w+)\}", en)), sv)
@@ -201,6 +207,38 @@ class Switch(unittest.TestCase):
                          [a[1] for _t, _s, actions in swedish for a in actions if isinstance(a, tuple) and a[0] == "write"])
         session = (ROOT / "live/config/includes.chroot/usr/local/bin/klart-session").read_text()
         self.assertIn("export LANGUAGE=sv_SE:sv", session)
+
+    def test_klart_update_speaks_the_sessions_language(self):
+        import runpy
+        update = runpy.run_path(str(ROOT / "packaging/klart-update"))
+        self.assertTrue(update["english"]({"LANGUAGE": "en_GB:en"}))
+        self.assertFalse(update["english"]({"LANGUAGE": "sv_SE:sv", "LANG": "en_US.UTF-8"}))
+        update["T"].__globals__.update(ENGLISH=True, CATALOG=DESKTOP / "en.json")
+        self.assertEqual(update["T"]("Uppdaterad till {version}", version="1+b2"), "Updated to 1+b2")
+        update["T"].__globals__["ENGLISH"] = False
+        self.assertEqual(update["T"]("Ingen nyare version."), "Ingen nyare version.")
+
+    def test_klart_ai_in_english(self):
+        import runpy
+        from unittest.mock import patch
+        command = runpy.run_path(str(ROOT / "packaging/klart-ai"), init_globals={})
+        lines = []
+        command["main"].__globals__["preferences"] = lambda: {"language": "en"}
+        with patch.dict("os.environ", {"KLART_SHARE": str(DESKTOP)}):
+            self.assertEqual(command["main"](["dator"], lines.append), 0)
+        self.assertTrue(any(line.startswith("Memory") for line in lines), lines)
+        self.assertFalse([line for line in lines if re.search(r"[åäö]|kärnor|Arbetsminne", line)])
+
+    def test_klart_hjalpen_keeps_the_windows_language(self):
+        # Its knowledge is Swedish; reading it must not turn an English AI window Swedish.
+        import expert
+        lang.use("en")
+        expert.klart_facts()
+        self.assertEqual(lang.current(), "en")
+        lines = expert.shown("Hur låser jag skärmen?")
+        self.assertTrue(lines.startswith("From KLART's documentation:"), lines)
+        self.assertIn("Super + L", lines)
+        self.assertNotRegex(lines, r"[åäö]")
 
     def test_language_is_a_setting(self):
         import runpy

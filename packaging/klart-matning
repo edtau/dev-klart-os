@@ -9,8 +9,16 @@ import runpy
 import sys
 
 sys.path.insert(0, "/usr/share/klart")
+import lang  # noqa: E402
 import matning  # noqa: E402
 import xdg  # noqa: E402
+
+try:  # In the desktop's language, as the rest of KLART.
+    from model import Preferences
+    lang.use(Preferences(xdg.preferences()).values["language"])
+except (ImportError, OSError, KeyError, ValueError):
+    pass
+T = lang.T
 
 result = xdg.cache() / "klart/matning.txt"
 seconds = int(sys.argv[1]) if len(sys.argv) > 1 and sys.argv[1].isdigit() else 60
@@ -24,10 +32,10 @@ def search():
 
 try:
     launcher = runpy.run_path("/usr/bin/klart")
-    print("Mäter sökningen ...", flush=True)
+    print(T("Mäter sökningen …"), flush=True)
     measured = matning.timed(search)
     matning.write(result, matning.search_report(measured))
-    print(f"Vilar {seconds} s för tomgångsmätningen. Rör inte musen.", flush=True)
+    print(T("Vilar {seconds} s för tomgångsmätningen. Rör inte musen.", seconds=seconds), flush=True)
     memory, cpu = matning.idle(seconds)
     text = matning.report(measured, memory, cpu, matning.startup(), seconds, matning.largest())
     matning.write(result, text)
