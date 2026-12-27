@@ -78,12 +78,14 @@ def get_artifact():
         print("Sparad ISO ·", revision)
         return verify(cache)
     print("Söker ISO för main ·", revision, flush=True)
+    # Filtered here, not with --status success: GitHub's filter can leave out a started build
+    # (workflow_dispatch) that did finish, and that is the run with the ISO.
     data = subprocess.check_output([
         "gh", "run", "list", "-R", REPO, "--workflow", "live.yml",
-        "--branch", "main", "--status", "success", "--limit", "30",
-        "--json", "databaseId,number,event,headSha"], text=True)
+        "--branch", "main", "--limit", "30",
+        "--json", "databaseId,number,event,headSha,conclusion"], text=True)
     for row in json.loads(data):
-        if row["event"] not in ("push", "workflow_dispatch"):
+        if row["event"] not in ("push", "workflow_dispatch") or row.get("conclusion") != "success":
             continue
         run = str(row["databaseId"])
         if run in WITHDRAWN or row["headSha"] != revision:

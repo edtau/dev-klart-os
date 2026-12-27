@@ -85,9 +85,9 @@ class BrowserLab(TestCase):
                          {"actions": "read"})
 
     def test_artifact_selection(self):
-        entries = [dict(databaseId=i, number=i, event=e, headSha="abc")
+        entries = [dict(databaseId=i, number=i, event=e, headSha="abc", conclusion="success")
                    for i, e in enumerate(["pull_request", "push", "workflow_dispatch"])]
-        entries.insert(0, dict(databaseId=50071632066, event="push", number=8))
+        entries.insert(0, dict(databaseId=50071632066, event="push", number=8, conclusion="success"))
         entries[2]["headSha"] = "old"
         responses = ["abc", json.dumps(entries), "abc", "abc"]
 
@@ -109,8 +109,9 @@ class BrowserLab(TestCase):
             self.assertEqual(fetch.call_count, 1)
 
     def test_a_run_without_an_iso_is_skipped_for_the_next(self):
-        rows = [dict(databaseId=9, number=9, event="push", headSha="abc"),
-                dict(databaseId=8, number=8, event="workflow_dispatch", headSha="abc")]
+        rows = [dict(databaseId=10, number=10, event="workflow_dispatch", headSha="abc", conclusion="failure"),
+                dict(databaseId=9, number=9, event="push", headSha="abc", conclusion="success"),
+                dict(databaseId=8, number=8, event="workflow_dispatch", headSha="abc", conclusion="success")]
 
         def download(cmd):
             if cmd[3] == "9":
@@ -129,6 +130,8 @@ class BrowserLab(TestCase):
             self.assertEqual(get(), self.root / "image" / C["ISO"])
         self.assertEqual([c.args[0][3] for c in fetch.call_args_list], ["9", "8"])
         self.assertEqual((self.root / "image" / "run").read_text(), "8")
+        # GitHub's own --status filter left out the started build with the ISO (bygge 273).
+        self.assertNotIn('"--status"', (ROOT / "scripts/cloud").read_text())
 
     def test_stale_cache_is_preserved_but_never_started(self):
         image = self.root / "image"
