@@ -192,3 +192,39 @@ class Channel(TestCase):
         stored = {k: v for k, v in heard.items() if not k.startswith("api")}
         self.assertEqual(len(stored), len(FILES))
         self.assertEqual(set(stored.values()), {None})
+
+
+class BuildNumbers(TestCase):
+    """Every build on main is newer than the one before, so klart-update takes it."""
+
+    def test_versions_rise_with_the_build_and_the_next_alfa(self):
+        import subprocess
+        chain = ["0.5.0~alpha20", "0.5.0~alpha20+b263", "0.5.0~alpha20+b264", "0.5.0~alpha20+b264+vm1", "0.5.0~alpha21"]
+        for older, newer in zip(chain, chain[1:]):
+            self.assertEqual(subprocess.call(["dpkg", "--compare-versions", newer, "gt", older]), 0, (newer, older))
+
+    def test_the_build_gives_the_package_its_number(self):
+        build = (ROOT / "scripts/build").read_text()
+        self.assertIn('if [[ ${KLART_BUILD:-} =~ ^[0-9]+$ ]]; then version="$version+b$KLART_BUILD"; fi', build)
+        self.assertIn('--version "$version"', build)
+        self.assertIn('echo "klart-desktop=$version" >> /out/build.txt', build)
+        self.assertIn("KLART_BUILD: ${{ github.run_number }}", (ROOT / ".github/workflows/live.yml").read_text())
+        self.assertIn('-e KLART_BUILD="$${KLART_BUILD:-}"', (ROOT / "Makefile").read_text())
+        self.assertIn("s/^klart-desktop=//p", (ROOT / "tests/recovery-media.sh").read_text())
+
+    def test_apt_waits_for_debians_own_updates(self):
+        self.assertEqual((ROOT / "packaging/klart-update").read_text().count('"DPkg::Lock::Timeout=120"'), 2)
+
+    def test_settings_shows_the_build(self):
+        import sys
+        sys.path.insert(0, str(ROOT / "desktop"))
+        import lang
+        try:
+            import settingspage
+        except (ImportError, ValueError):
+            self.skipTest("GTK 3 is not installed here")
+        lang.use("sv")
+        with patch("health._run", return_value="0.5.0~alpha20+b264\n"):
+            self.assertEqual(settingspage.version(), "0.5 · Alfa 20 · bygge 264")
+        with patch("health._run", return_value="0.5.0~alpha20"):
+            self.assertEqual(settingspage.version(), "0.5 · Alfa 20")

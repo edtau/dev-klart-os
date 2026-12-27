@@ -259,7 +259,8 @@ def apply():
     github = load_github()
     if github:
         fetch(github, token_text())
-    options = ["-o", f"Dir::Etc::sourcelist={SOURCE}", "-o", "Dir::Etc::sourceparts=-",
+    # Waits up to two minutes for Debian's own daily updates instead of failing on their lock.
+    options = ["-o", "DPkg::Lock::Timeout=120", "-o", f"Dir::Etc::sourcelist={SOURCE}", "-o", "Dir::Etc::sourceparts=-",
                "-o", f"Dir::State::lists={CACHE}/lists", "-o", "Dir::Cache::pkgcache=",
                "-o", "Dir::Cache::srcpkgcache=", "-o", "Acquire::AllowInsecureRepositories=false",
                "-o", "APT::Get::AllowUnauthenticated=false"]
@@ -277,7 +278,7 @@ def apply():
         for field, expected in (("Package",PACKAGE),("Version",candidate),("Architecture","amd64")):
             if read("dpkg-deb","-f",deb,field) != expected:
                 raise ValueError("Felaktig paketidentitet.")
-        command = ["apt-get","--no-remove","--no-install-recommends","-o",
+        command = ["apt-get","--no-remove","--no-install-recommends","-o","DPkg::Lock::Timeout=120","-o",
                    "Dpkg::Options::=--force-confold","-y","install",str(deb)]
         run(*command,"--simulate")
         snapshot()

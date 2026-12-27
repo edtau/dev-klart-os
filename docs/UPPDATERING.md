@@ -2,7 +2,33 @@
 
 ## Automatiska uppdateringar via GitHub
 
-Varje grönt bygge på `main` lägger det signerade paketet `klart-desktop` i releasen **uppdatering**. Samma paket finns i ISO:n. `klart-update` hämtar det en gång om dygnet, kontrollerar signaturen, sparar den gamla versionen och backar själv om installationen misslyckas. Medan förrådet är privat hämtar datorn med en token som bara kan läsa. När förrådet blir publikt tar du bort token. Inget annat ändras.
+Varje grönt bygge på `main` lägger det signerade paketet `klart-desktop` i releasen **uppdatering**. Samma paket finns i ISO:n. `klart-update` hämtar det en gång om dygnet, kontrollerar signaturen, sparar den gamla versionen och backar själv om installationen misslyckas. Förrådet är publikt, så datorn behöver ingen token.
+
+Varje bygge har ett eget nummer i versionen, till exempel `0.5.0~alpha20+b264`. Ett nytt bygge är alltid nyare än det förra och äldre än nästa Alfa. Inställningar → System visar det som **0.5 · Alfa 20 · bygge 264**.
+
+### Snabbast: allt på KLART-datorn
+
+Första gången, i terminalen (Super + T):
+
+```sh
+sudo apt install gh git
+gh auth login                       # GitHub.com, logga in med webbläsaren
+gh repo clone edtau/dev-klart-os && cd dev-klart-os
+bash scripts/setup-signing          # skriver ut fingeravtrycket och nästa kommando
+```
+
+Flytta `~/klart-signeringsnyckel.asc` till ett USB-minne och ta bort den från datorn. Starta sedan ett bygge: **Actions → Debian Live → Run workflow** på `main`. Det skapar releasen **uppdatering**. När bygget är grönt:
+
+```sh
+sudo klart-update github edtau/dev-klart-os FINGERAVTRYCK
+sudo systemctl enable --now klart-update.timer
+sudo klart-update apply
+klart-update status
+```
+
+Logga ut och in igen efter uppdateringen. Sedan uppdaterar datorn sig själv en gång om dygnet, eller direkt med `sudo klart-update apply`.
+
+Uppdateringen gäller KLART:s eget paket. Debians program, som Firefox och LibreOffice, uppdateras av Debians säkerhetsuppdateringar. Ett nytt Debianprogram som bara läggs till i en ny ISO kommer inte med i uppdateringen.
 
 Debians säkerhetsuppdateringar installeras automatiskt en gång om dygnet med unattended-upgrades (`/etc/apt/apt.conf.d/52klart-auto-upgrades`), aldrig i livesystemet och utan automatisk omstart. Inställningar → System visar när de senast kördes och om en omstart behövs. Övriga uppdateringar görs som vanligt med `sudo apt update && sudo apt upgrade`. Emulatorerna följer med `klart-desktop`. VICE (C64) finns bara i ISO:n, eftersom det ligger i Debians contrib.
 
@@ -32,7 +58,7 @@ gpg --armor --export-secret-keys 'KLART uppdateringar'
 
 **Skapa kanalen direkt:** **Actions → Debian Live → Run workflow** på `main`. Bygget publicerar ISO:n och releasen **uppdatering**. Arbetsflödet **Update channel** signerar sedan om den varje måndag, eftersom signaturen gäller i tio dagar.
 
-### 2. Token för datorn, en gång per dator
+### 2. Token för datorn, bara om förrådet görs privat igen
 
 GitHub: **Settings → Developer settings → Fine-grained tokens → Generate new token**.
 
@@ -43,6 +69,8 @@ GitHub: **Settings → Developer settings → Fine-grained tokens → Generate n
 ### 3. På det installerade KLART OS
 
 Kräver ett system installerat från bygge 25 eller senare. Ett äldre system behöver först `klart-desktop` 0.5.0~alpha5 installerat för hand.
+
+Med ett publikt förråd hoppar du över `klart-update token`.
 
 ```sh
 sudo klart-update token

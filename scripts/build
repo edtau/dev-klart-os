@@ -25,7 +25,11 @@ lb config --mode debian --distribution trixie --architecture amd64 \
 cp -a /src/live/config/. config/
 # The desktop is owned by dpkg on both live and installed systems.
 mkdir -p config/packages.chroot
-python3 /src/scripts/desktop-deb --out /work/pkg
+# Each build on main is newer than the one before, so klart-update takes it: 0.5.0~alpha20+b264
+# comes after 0.5.0~alpha20+b263 and before 0.5.0~alpha21. A local build keeps the plain version.
+version=$(cat /src/packaging/VERSION)
+if [[ ${KLART_BUILD:-} =~ ^[0-9]+$ ]]; then version="$version+b$KLART_BUILD"; fi
+python3 /src/scripts/desktop-deb --out /work/pkg --version "$version"
 cp /work/pkg/klart-desktop_*.deb config/packages.chroot/
 # Ollama for local AI, checked against its release checksum. Cached between CI runs.
 python3 /src/scripts/ollama-deb --out /work/pkg --cache /src/.cache/ollama
@@ -49,6 +53,7 @@ cp "$iso" "/out/$name.iso"
 # The same package that is inside the ISO feeds the update channel.
 cp /work/pkg/klart-desktop_*.deb /out/
 cp config/includes.chroot/etc/klart-build /out/build.txt
+echo "klart-desktop=$version" >> /out/build.txt
 dpkg-query -W live-build debootstrap xorriso >> /out/build.txt
 cd /out
 sha256sum "$name.iso" > SHA256SUMS

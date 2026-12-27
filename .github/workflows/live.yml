@@ -45,6 +45,8 @@ jobs:
           path: .cache/codium
           key: codium-${{ hashFiles('packaging/VSCODIUM') }}
       - name: Build and verify ISO on Debian 13
+        env:
+          KLART_BUILD: ${{ github.run_number }}
         run: make iso
       - name: Verify build revision matches checkout
         run: |

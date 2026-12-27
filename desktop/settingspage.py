@@ -24,7 +24,9 @@ SEARCH = "Sök"  # Not a section: every section's rows that match what is typed.
 
 
 def version():
-    """The installed klart-desktop, as KLART's own version text: 0.5.0~alpha20 -> 0.5 · Alfa 20."""
+    """The installed klart-desktop, as KLART's own version text: 0.5.0~alpha20 -> 0.5 · Alfa 20,
+    and a build from main with its number, 0.5.0~alpha20+b264 -> 0.5 · Alfa 20 · bygge 264, so an
+    update shows."""
     import health
     import re
     raw = health._run(subprocess.run, ["dpkg-query", "-W", "-f=${Version}", "klart-desktop"]).strip()
@@ -33,8 +35,12 @@ def version():
             raw = (HERE.parent / "packaging/VERSION").read_text().strip()
         except OSError:
             return "?"
-    match = re.match(r"(\d+)\.(\d+)(?:\.\d+)?~alpha(\d+)", raw)
-    return T("{major}.{minor} · Alfa {n}", major=match[1], minor=match[2], n=match[3]) if match else raw
+    match = re.match(r"(\d+)\.(\d+)(?:\.\d+)?~alpha(\d+)(?:\+b(\d+))?", raw)
+    if not match:
+        return raw
+    if match[4]:
+        return T("{major}.{minor} · Alfa {n} · bygge {build}", major=match[1], minor=match[2], n=match[3], build=match[4])
+    return T("{major}.{minor} · Alfa {n}", major=match[1], minor=match[2], n=match[3])
 
 
 _PICTURES = {}

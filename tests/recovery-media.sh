@@ -8,7 +8,9 @@ gpg --batch --pinentry-mode loopback --passphrase '' --quick-generate-key 'KLART
 fingerprint=$(gpg --with-colons --list-keys | awk -F: '$1=="fpr"{print $10; exit}')
 root=$(mktemp -d)
 mkdir "$root/media"
-version=$(cat packaging/VERSION)
+# The version installed from the ISO: 0.5.0~alpha20+b264 from a main build, as build.txt says.
+version=$(sed -n 's/^klart-desktop=//p' dist/build.txt 2>/dev/null | head -1)
+version=${version:-$(cat packaging/VERSION)}
 python3 scripts/desktop-deb --version "$version+vm1" --out "$root/good"
 bash scripts/publish-apt "$root"/good/*.deb "$root/media/upgrade" "$fingerprint"
 dpkg-deb -R "$root"/good/*.deb "$root/bad"
