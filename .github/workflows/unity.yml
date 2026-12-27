@@ -68,7 +68,7 @@ jobs:
             test ! -f "$f" || ldd "$f" 2> /dev/null | grep "not found" | sed "s|^|$f |" || true
           done | tee /tmp/missing
           test ! -s /tmp/missing
-          # The Hub draws with Vulkan: Mesa's processor driver here, the graphics card on a computer.
+          # mesa-vulkan-drivers as on the ISO: there is no graphics card here, so the processor draws.
           DEBIAN_FRONTEND=noninteractive apt-get install -y -qq xvfb imagemagick dbus-x11 xauth procps mesa-vulkan-drivers > /dev/null
           useradd -m -s /bin/bash klart
           mkdir -p evidence && chown klart evidence

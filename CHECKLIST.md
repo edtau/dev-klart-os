@@ -367,6 +367,6 @@ Provet på en HP Pavilion med 13-tums skärm visade för liten text, en kolumn s
 - [x] Volym-, mikrofon- och ljusstyrketangenter i Wayfire och Labwc. `tests/test_shortcuts.py`, `tests/test_wayfire.py`.
 - [x] Testlista för hårdvaruprovet i `~/Dokument/KLART-testlista.md`. `tests/test_live.py`.
 - [x] Unity i Program: Unity Hub från Unitys eget paketförråd. Bara nyckeln med fingeravtrycket i `desktop/catalog.py` godtas, apt får bara ta `unityhub` därifrån, och förrådet försvinner när Unity tas bort. `tests/test_unity.py`.
-- [ ] Unity Hub installeras, öppnas och tas bort i Debian 13. `.github/workflows/unity.yml`.
+- [x] Unity Hub 4.0.4 installeras, öppnas och tas bort i Debian 13. Paketet lägger in en egen adress i apt; KLART tar då bort sin, så att apt inte stannar. `.github/workflows/unity.yml`.
 - [ ] Unity-editorn på FX 8350: logga in, hämta en editor och öppna ett projekt.
 - [ ] Prova på riktig hårdvara med testlistan: frostat glas i Wayfire, rubriken i helskärm, Flutter mot en telefon via USB, volym och ljusstyrka.
