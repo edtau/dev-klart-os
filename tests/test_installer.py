@@ -42,7 +42,7 @@ class Disks(unittest.TestCase):
         self.assertEqual(sda.label, "Disk 256 GB · Samsung SSD 860  (/dev/sda)")
         self.assertEqual(nvme.reason, "Mindre än 16 GB")
         self.assertEqual(usb.reason, "KLART OS startar från den här")
-        self.assertTrue(usb.label.startswith("USB-disk 32 GB"))
+        self.assertTrue(usb.label.startswith("USB-disk 32 GB"))  # Swedish here; T() gives "USB disk" in English.
 
     def test_partition_names(self):
         self.assertEqual(installer.partition("/dev/sda", 3), "/dev/sda3")

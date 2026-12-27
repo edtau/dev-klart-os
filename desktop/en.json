@@ -758,5 +758,18 @@
  "Ström …": "Power …",
  "Fyll skärmen": "Fill the screen",
  "Alltid överst": "Always on top",
- "program": "program"
+ "program": "program",
+ "Ditt namn": "Your name",
+ "Datorns namn": "Computer name",
+ "Tangentbord": "Keyboard",
+ "Tidszon": "Time zone",
+ "Svenskt": "Swedish",
+ "Norskt": "Norwegian",
+ "Danskt": "Danish",
+ "Finskt": "Finnish",
+ "Engelskt (USA)": "English (US)",
+ "Engelskt (Storbritannien)": "English (UK)",
+ "Tyskt": "German",
+ "USB-disk": "USB disk",
+ "Disk": "Disk"
 }

@@ -50,7 +50,7 @@ class Disk:
 
     @property
     def label(self):
-        kind = "USB-disk" if self.removable else "Disk"
+        kind = T("USB-disk") if self.removable else T("Disk")
         model = f" · {self.model}" if self.model else ""
         return f"{kind} {gb(self.size)}{model}  ({self.path})"
 

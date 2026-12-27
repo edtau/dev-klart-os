@@ -52,6 +52,10 @@ search files folder folders show hide new cancel error loading install uninstall
 back next home trash window windows desktop sound network display keyboard shortcuts games notes
 copy paste move rename empty choose select remove add none all nothing found ask explain
 write code picture computer today yesterday ago minutes seconds hours days""".split())
+# And every word KLART writes in Swedish that its English never uses: "Tangentbord", "Svenskt".
+_english_words = {w.lower() for v in EN.values() for w in re.findall(r"[A-Za-zÅÄÖåäöÉéü]+", v)}
+SWEDISH |= {w.lower() for k in EN for w in re.findall(r"[A-Za-zÅÄÖåäöÉéü]+", k)
+            if len(w) > 3 and w.lower() not in _english_words}
 # Text that is the same in both languages, or deliberately in both.
 BOTH = {"Svenska", "English", "Språk · Language", "Language · Språk", "KLART", "KLART OS", "AI",
         "Internet", "System", "OK", "Wi-Fi", "Bluetooth", "VPN", "Terminal", "Program"}
