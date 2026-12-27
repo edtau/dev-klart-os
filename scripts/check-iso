@@ -14,6 +14,11 @@ for path in '/live/vmlinuz' '/live/initrd' '/install(\.amd)?/vmlinuz' '/install(
   '/pool/.*/grub-efi-amd64-unsigned_[^/]*_amd64\.deb'; do
   grep -Eq "$path" "$tmp/files" || { echo "Missing $path"; exit 1; }
 done
+# Both installers take the live system's parts away after copying (live.list.chroot_live).
+xorriso -osirrox on -indev "$iso" -extract /live/filesystem.packages-remove "$tmp/remove" 2>/dev/null || true
+for package in live-boot live-config; do
+  grep -qx "$package" "$tmp/remove" 2>/dev/null || { echo "$package is not marked for removal after install"; exit 1; }
+done
 xorriso -osirrox on -indev "$iso" -extract /live/filesystem.squashfs "$tmp/root.sfs"
 unsquashfs -cat "$tmp/root.sfs" usr/lib/os-release > "$tmp/os"
 grep -qx 'VERSION_CODENAME=trixie' "$tmp/os"

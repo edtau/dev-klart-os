@@ -89,8 +89,10 @@ class Desktop(TestCase):
 
     def test_dependencies(self):
         packages = set((LIVE / "package-lists/klart.list.chroot").read_text().split())
-        self.assertTrue({"labwc", "foot", "live-config-systemd", "fuzzel", "python3-gi", "udisks2",
+        self.assertTrue({"labwc", "foot", "fuzzel", "python3-gi", "udisks2",
                          "mypaint", "pencil2d", "pitivi"} <= packages)
+        # The live system's parts only in the live image, so the installers take them away.
+        self.assertIn("live-config-systemd", (LIVE / "package-lists/live.list.chroot_live").read_text().split())
         self.assertNotIn("geany", packages)  # VSCodium is KLART's code editor (scripts/codium-deb).
         self.assertIn("codium-deb", (ROOT / "scripts/build").read_text())
         self.assertNotIn("zim", packages)

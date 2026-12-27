@@ -180,7 +180,25 @@ class Steps(unittest.TestCase):
         remove = installer.removable_packages("live-boot\nlive-config\nlive-tools\n$(evil)\n", {"live-boot", "live-config"})
         self.assertEqual(remove, ["live-boot", "live-config"])
         flat = self.flat(installer.steps(self.plan(), True, remove=remove))
-        self.assertIn(["chroot", installer.TARGET, "apt-get", "-y", "-q", "purge", "live-boot", "live-config"], flat)
+        self.assertIn(["chroot", installer.TARGET, "dpkg", "--purge", "live-boot", "live-config"], flat)
+
+    def test_the_live_system_goes_even_without_live_builds_list(self):
+        # The ISO has no live/filesystem.packages-remove: the installed system kept live-boot.
+        installed = {"live-boot", "live-boot-doc", "live-boot-initramfs-tools", "live-config", "live-config-doc",
+                     "live-config-systemd", "live-tools", "klart-desktop", "bash"}
+        self.assertEqual(installer.removable_packages("", installed), list(installer.LIVE_PACKAGES))
+        self.assertNotIn("klart-desktop", installer.removable_packages("", installed))
+        # The start file is made after they are gone, so live-boot is not in it.
+        titles = [title for title, _share, _actions in installer.steps(self.plan(), True, remove=["live-boot"])]
+        self.assertLess(titles.index("Tar bort livesystemets delar"), titles.index("Gör startfilen"))
+
+    def test_the_image_marks_the_live_parts_for_removal(self):
+        root = Path(__file__).resolve().parents[1]
+        live = (root / "live/config/package-lists/live.list.chroot_live").read_text().split()
+        self.assertEqual(live, ["live-boot", "live-config", "live-config-systemd"])
+        chroot = (root / "live/config/package-lists/klart.list.chroot").read_text().split()
+        self.assertFalse(set(live) & set(chroot))
+        self.assertIn("rm -f config/package-lists/live.list.chroot", (root / "scripts/build").read_text())
 
     def test_boot_parts_stay_after_install(self):
         listed = "live-boot\nsquashfs-tools\ngrub-pc-bin\ngrub-efi-amd64-bin\ngrub2-common\nefibootmgr\n"

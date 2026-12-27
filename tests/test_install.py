@@ -95,6 +95,7 @@ class InstallerTest(TestCase):
         with patch("subprocess.Popen") as launch, patch("select.select", return_value=([1], [], [])), \
                 patch("os.read", side_effect=[b"log", b"in:", b"Password: ", b"user$ ",
                                                digest[:40], digest[40:]+b"  /home/testuser/",
+                                               b"dpkg-query ... || echo KLART_LIVE_\"\"GONE\r\nKLART_LIVE_GONE\r\n",
                                                b'cat x; echo KLART_METRICS_""END\r\ncat x; echo KLART_METRICS_""END\r\nMETRIC sok_p95_ms 6.1\r\n'
                                                b'METRIC bad;name 1\r\nKLART_METRICS_END\r\n',
                                                b'BLAME 9.1s NetworkManager-wait-online.service\r\n'
@@ -104,6 +105,7 @@ class InstallerTest(TestCase):
         printed = [c.args[0] for c in shown.call_args_list if c.args]
         self.assertIn("METRIC vm_sok_p95_ms 6.1", printed)
         self.assertIn("BOOT BLAME 9.1s NetworkManager-wait-online.service", printed)
+        self.assertIn("PASS no live-boot, live-config or live-tools on the installed disk", printed)
         self.assertFalse(any("bad" in str(p) for p in printed))
         args = launch.call_args.args[0]
         self.assertIn("file=disk.qcow2,if=virtio,format=qcow2", args)
@@ -115,6 +117,8 @@ class InstallerTest(TestCase):
         writes = launch.return_value.__enter__.return_value.stdin.write.call_args_list
         self.assertEqual([x.args[0] for x in writes], [
             b"testuser\n", b"testonly\n", b'sha256sum "$HOME/.local/share/klart/scratch.txt"\n',
+            b"dpkg-query -W -f='${db:Status-Abbrev} ${Package}\\n' 'live-*' 2>/dev/null | grep -q '^ii' "
+            b'|| echo KLART_LIVE_""GONE\n',
             b'cat "$HOME/.cache/klart/matning.txt"; echo KLART_METRICS_""END\n',
             b'systemd-analyze blame --no-pager | head -20 | sed "s/^/BLAME /"; '
             b'systemd-analyze critical-chain graphical.target --no-pager | sed "s/^/CHAIN /"; '

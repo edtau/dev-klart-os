@@ -205,6 +205,11 @@ def read_note(proc, password):
     proc.stdin.write(b'sha256sum "$HOME/.local/share/klart/scratch.txt"\n')
     digest = hashlib.sha256((NOTE + "\n").encode()).hexdigest().encode()
     expect_console(proc.stdout, digest + b"  ", 20)
+    # The live system's parts are gone from the installed system (the split word cannot echo back).
+    proc.stdin.write(b"dpkg-query -W -f='${db:Status-Abbrev} ${Package}\\n' 'live-*' 2>/dev/null | grep -q '^ii' "
+                     b'|| echo KLART_LIVE_""GONE\n')
+    expect_console(proc.stdout, b"KLART_LIVE_GONE", 20)
+    print("PASS no live-boot, live-config or live-tools on the installed disk", flush=True)
 
 
 def recover_guest(proc, password):

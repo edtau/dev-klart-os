@@ -292,7 +292,9 @@ def steps(plan, uefi, medium="/run/live/medium", target=TARGET, remove=(), boot_
         grub.append(chroot + ["grub-install", "--target=x86_64-efi", "--efi-directory=/boot/efi",
                               "--bootloader-id=klart"])
     grub.append(chroot + ["update-grub"])
-    purge = [chroot + ["apt-get", "-y", "-q", "purge", *remove]] if remove else []
+    # dpkg, not apt: exactly these packages go, or the step fails. apt would also take whatever
+    # depends on them without asking.
+    purge = [chroot + ["dpkg", "--purge", *remove]] if remove else []
     return [
         ("Förbereder disken", 3, [
             ["wipefs", "-a", "-f", disk],
@@ -406,7 +408,15 @@ INITRAMFS = ("set -e; u=update-initramfs; "
              "ls /boot/initrd.img-* > /dev/null")
 
 
+# The live system's own parts, which an installed KLART must not keep: live-boot in the start file
+# would look for a live medium at every start. KLART's build makes no filesystem.packages-remove
+# (that list comes with Debian's installer), so KLART names them itself and adds any list there is.
+LIVE_PACKAGES = ("live-boot", "live-boot-doc", "live-boot-initramfs-tools", "live-config", "live-config-doc",
+                 "live-config-systemd", "live-tools")
+
+
 def removable_packages(text, installed):
-    """Packages live-build lists for removal after install, if the image has them."""
-    wanted = [name.strip() for name in text.split() if re.fullmatch(r"[a-z0-9][a-z0-9+.-]+", name.strip())]
+    """The live system's packages that are installed, and any that live-build lists for removal."""
+    listed = [name.strip() for name in text.split() if re.fullmatch(r"[a-z0-9][a-z0-9+.-]+", name.strip())]
+    wanted = list(dict.fromkeys([*LIVE_PACKAGES, *listed]))
     return [name for name in wanted if name in installed and name not in KEEP]
