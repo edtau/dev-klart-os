@@ -25,7 +25,7 @@ class Tokens(unittest.TestCase):
     def test_the_stylesheet_takes_every_measure_from_the_tokens(self):
         raw = (ROOT / "desktop/klart.css").read_text()
         used = set(re.findall(r"\$([a-z_]+)", raw))
-        self.assertLessEqual(used, set(design.TOKENS) | set(design.DERIVED))
+        self.assertLessEqual(used, set(design.TOKENS) | set(design.DERIVED) | {"text_" + n for n in design.TYPE})
         for name in ("radius", "row", "content", "section", "vspace", "header_inner", "button_inner"):
             self.assertIn(name, used)
         css = design.css(raw)
@@ -127,6 +127,22 @@ class Refinement3(unittest.TestCase):
         self.assertIn("row = Gtk.Overlay()", code)
         self.assertIn('"Genomskinlig terminal", "terminal_glass"', (ROOT / "desktop/settingspage.py").read_text())
         self.assertIn('"terminal_glass"', (ROOT / "desktop/widgets.py").read_text())
+
+
+class Type(unittest.TestCase):
+    def test_five_text_sizes_and_a_dot(self):
+        self.assertEqual(sorted(design.TYPE.values()), [9, 12, 13, 15, 18, 22])
+        raw = (ROOT / "desktop/klart.css").read_text()
+        # Every size in the stylesheet is one of them, written by name.
+        self.assertEqual(re.findall(r"font-size: *[0-9.]+(?:px|pt|em)", raw), [])
+        sizes = set(re.findall(r"font-size: *\$text_([a-z]+)", raw))
+        self.assertEqual(sizes, set(design.TYPE))
+        # The games library and the terminal's dot use the same sizes.
+        import palette
+        emu = palette.emu_css(False)
+        for size in re.findall(r"font-size: *([0-9.]+)px", emu):
+            self.assertIn(int(size), design.TYPE.values())
+        self.assertIn('TERMINAL_CSS % design.TYPE["dot"]', (ROOT / "desktop/terminal.py").read_text())
 
 
 class ThemePicker(unittest.TestCase):

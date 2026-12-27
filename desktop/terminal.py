@@ -21,6 +21,7 @@ from widgets import T, P, CombinedHeader, add, box, button, follow, glass, label
 import gi
 gi.require_version("Vte", "2.91")
 from gi.repository import Gtk, Gdk, Gio, GLib, Pango, Vte
+import design
 import palette
 import termopts
 from termopts import folder_title, parse
@@ -36,7 +37,7 @@ TERMINAL_CSS = b"""
 vte-terminal { padding: 10px 14px; }
 window.terminal notebook > header { padding: 2px 4px 0; }
 window.terminal .finder { padding: 4px 10px; border-top: 1px solid alpha(currentColor, 0.15); }
-window.terminal label.done-dot { color: @mark; font-size: 9px; }
+window.terminal label.done-dot { color: @mark; font-size: %dpx; }
 window.terminal.see-through, window.terminal.see-through.background,
 window.terminal.see-through notebook, window.terminal.see-through notebook > stack { background: transparent; }
 window.terminal.see-through .finder { background: alpha(@paper, 0.96); }
@@ -435,7 +436,7 @@ class App(Gtk.Application):
         Gtk.Application.do_startup(self)
         use_style()
         own = Gtk.CssProvider()
-        own.load_from_data(TERMINAL_CSS)
+        own.load_from_data(TERMINAL_CSS % design.TYPE["dot"])
         Gtk.StyleContext.add_provider_for_screen(Gdk.Screen.get_default(), own, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION + 1)
         follow(lambda: [win.restyle() for win in self.get_windows() if isinstance(win, Window)])
 

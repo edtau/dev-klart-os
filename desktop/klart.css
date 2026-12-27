@@ -1,4 +1,4 @@
-* { font-family: "Inter", "Noto Sans", sans-serif; font-size: 13px; }
+* { font-family: "Inter", "Noto Sans", sans-serif; font-size: $text_body; }
 window, .paper, viewport, scrolledwindow, treeview, list, row, notebook, stack, textview text {
   background: @paper; color: @ink; border: 0;
 }
@@ -22,8 +22,8 @@ button:disabled, entry:disabled { color: @dim; opacity: 0.6; }
 .bar button:disabled { opacity: 0; }
 entry:focus { box-shadow: inset 0 -2px @mark; }
 button:focus, .side button:focus, button.flat:focus { outline: 2px solid alpha(@mark, 0.7); outline-offset: -2px; }
-button.glyph { font-size: 17px; padding: 3px 6px; min-width: $glyph_wide; min-height: $glyph_inner; }
-button.glyph label { font-size: 17px; }
+button.glyph { font-size: $text_heading; padding: 3px 6px; min-width: $glyph_wide; min-height: $glyph_inner; }
+button.glyph label { font-size: $text_heading; }
 entry image { color: @ink; -gtk-icon-style: symbolic; }
 .side separator, .side-foot separator { margin: 7px 14px; background: transparent; }
 /* Lås and Stäng av at the foot of every side panel, below the rows that scroll. */
@@ -57,14 +57,14 @@ notebook tab:checked button, notebook tab:hover button, notebook tab button:focu
 .side list row:selected label.small { font-weight: normal; }
 .accent { color: @accent; }
 .status { padding: 5px 12px; }
-.status label, .small { color: @muted; font-size: 12px; }
+.status label, .small { color: @muted; font-size: $text_caption; }
 treeview { -GtkTreeView-vertical-separator: 10; -GtkTreeView-horizontal-separator: 16; }
 .compact treeview { -GtkTreeView-vertical-separator: 3; }
 treeview header button { padding: 4px 8px; background: @paper; color: @muted; border: 0; }
 treeview:hover { background-color: @panel; }
 treeview:selected { background-color: @sel; color: @ink; }
-.title { font-weight: bold; font-size: 21px; }
-.section { font-weight: bold; font-size: 13px; color: @accent; margin-top: $vspace; }
+.title { font-weight: bold; font-size: $text_title; }
+.section { font-weight: bold; font-size: $text_body; color: @accent; margin-top: $vspace; }
 .setting { padding: 9px 0; }
 .preview { padding: 9px; }
 /* The chosen picture or theme: filled, with its ✓; no frame. */
@@ -95,10 +95,10 @@ switch:focus, treeview:focus, list row:focus, .switcher button:focus {
 tooltip, tooltip.background { background: @ink; color: @paper; border-radius: 0; }
 tooltip label { color: @paper; }
 combobox button { border-radius: 0; background: alpha(@ink, 0.06); color: @ink; }
-entry.pagetitle { font-size: 24px; font-weight: 600; border: 0; background: @paper; padding: 18px 26px 2px; }
+entry.pagetitle { font-size: $text_title; font-weight: 600; border: 0; background: @paper; padding: 18px 26px 2px; }
 entry.pagetitle:focus { border: 0; box-shadow: inset 0 -2px @mark; }
 .bar scrolledwindow, .bar viewport { background: transparent; }
-textview.note text { font-size: 15px; }
+textview.note text { font-size: $text_reading; }
 label.warning { background: alpha(@warn, 0.16); border-radius: 0; padding: 12px 14px; color: @ink; }
 button.destructive-action { background: @danger; color: @paper; border-color: @danger; }
 button.destructive-action:disabled { background: alpha(@danger, 0.35); color: alpha(@paper, 0.8); }
@@ -108,7 +108,7 @@ iconview.files:hover { background-color: transparent; }
 iconview.files:selected { background-color: @sel; color: @ink; }
 /* Home's two groups: a quiet heading, generous space, no boxes around them. */
 .grid-page { background: @paper; }
-.grid-page label.group { color: @muted; font-size: 12px; margin: $section $content $vspace; }
+.grid-page label.group { color: @muted; font-size: $text_caption; margin: $section $content $vspace; }
 /* More air above the own folders, so Hämtade filer and the rest sit quietly under the cards. */
 .grid-page separator.groupline + label.group { margin-top: $vspace; }
 separator.groupline { margin: $vspace $content 0; background: transparent; min-height: 1px; }
@@ -118,7 +118,7 @@ separator.groupline { margin: $vspace $content 0; background: transparent; min-h
    under it. Never coloured circles. */
 headerbar, .titlebar { background: @tabs; border: 0; box-shadow: none;
   min-height: 30px; padding: 0 6px; border-radius: $radius $radius 0 0; }
-headerbar .title { font-size: 12px; font-weight: 600; color: @ink; }
+headerbar .title { font-size: $text_caption; font-weight: 600; color: @ink; }
 headerbar:backdrop .title { color: @dim; }
 headerbar button.titlebutton { background: transparent; border: 0; box-shadow: none; min-width: $glyph_inner;
   min-height: $glyph_inner; padding: 0; margin: 0 1px; color: @dim; border-radius: 0; }
@@ -145,21 +145,21 @@ window.csd.background { border-radius: 0 0 $radius $radius; }
 window.csd.combined-header.background { border-radius: $radius; }
 
 /* AI: the first page, before any question. */
-.guide-title { font-size: 18px; font-weight: 600; color: @ink; }
+.guide-title { font-size: $text_heading; font-weight: 600; color: @ink; }
 /* AI: centred words for the modes in the header (the one in use dark and bold), one calm question
    and a line on what the mode does, a calm question field. */
 .ai-head .modes button { background: none; border: none; box-shadow: none; border-radius: 0; padding: 6px 2px;
-    color: @muted; font-size: 15px; }
+    color: @muted; font-size: $text_reading; }
 .ai-head .modes button:checked { color: @ink; font-weight: 600; }
 .ai-head .modes button:hover { color: @ink; }
-label.ai-question { font-size: 26px; font-weight: 500; color: @ink; }
-label.ai-subline { font-size: 14px; color: @muted; }
+label.ai-question { font-size: $text_title; font-weight: 500; color: @ink; }
+label.ai-subline { font-size: $text_reading; color: @muted; }
 .ask { padding: 10px 14px; }
 /* What to do with an answer, and Bifoga: words, not boxes. */
 .answer-actions button, .compose button.attach { background: transparent; color: @accent; }
 .answer-actions button:hover, .compose button.attach:hover { background: @sel; }
-label.hint { color: @dim; font-size: 15px; }
-button.send { min-width: 34px; min-height: 34px; padding: 0; font-size: 16px; background: transparent; }
+label.hint { color: @dim; font-size: $text_reading; }
+button.send { min-width: 34px; min-height: 34px; padding: 0; font-size: $text_reading; background: transparent; }
 
 /* Program: one list with a quiet heading per category; the store is the last rows. */
 list.programs row { padding: 3px 0; }
@@ -179,10 +179,10 @@ label.crumb-sep { color: @dim; margin: 0 2px; }
 
 /* Messages (klart-spela): a heading, the explanation wrapped, the command or folder in a quiet row
    of its own that copies or opens with a click, one clear button for what to do. */
-.message-title { font-size: 17px; font-weight: 600; color: @ink; }
+.message-title { font-size: $text_heading; font-weight: 600; color: @ink; }
 button.code { background: @panel; padding: 9px 12px; }
 button.code:hover { background: @sel; }
-label.code-text { font-family: "JetBrains Mono", monospace; font-size: 12.5px; color: @ink; }
+label.code-text { font-family: "JetBrains Mono", monospace; font-size: $text_caption; color: @ink; }
 /* The one thing to do: filled in the accent. Everything beside it is quieter. */
 button.primary, button.suggested-action { background: @accent; border-color: @accent; color: @paper; }
 button.primary label, button.suggested-action label { color: @paper; font-weight: 600; }
@@ -225,13 +225,13 @@ label.theme-name { font-weight: 600; margin-top: 4px; }
 label.keycap { font-family: Inter, sans-serif; font-feature-settings: "tnum"; padding: 3px 9px;
   background: alpha(@ink, 0.07); color: @ink; border-radius: 0; }
 /* Inställningar: a value changed from the standard. */
-.setting label.changed { color: @mark; font-size: 9px; }
-.setting label.important { color: @warn; font-size: 8px; }
+.setting label.changed { color: @mark; font-size: $text_dot; }
+.setting label.important { color: @warn; font-size: $text_dot; }
 /* Återställ beside a changed setting shows under the pointer or the keyboard; the dot stays. */
 .setting button.reset { opacity: 0; }
 .setting:hover button.reset, .setting button.reset:focus { opacity: 1; }
 /* A row that opens something: the whole row is the button, with a quiet › at its end. */
 button.link-row { background: transparent; padding: 9px 0; }
 button.link-row:hover { background: @sel; }
-button.link-row label.chevron { color: @dim; font-size: 15px; }
-label.add-tile { background: alpha(@ink, 0.06); color: @muted; font-size: 22px; }
+button.link-row label.chevron { color: @dim; font-size: $text_reading; }
+label.add-tile { background: alpha(@ink, 0.06); color: @muted; font-size: $text_title; }

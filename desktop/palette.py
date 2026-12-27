@@ -3,6 +3,7 @@
 The workspace, the GTK theme for programs, Labwc's title bars, search, the lock screen and
 the terminal all take their colours from here, so the desktop looks like one thing.
 """
+from design import TYPE as TEXT  # The five text sizes, shared with klart.css (design.TYPE).
 
 # warn and danger are for warnings that must be read and for buttons that erase.
 NAMES = ("paper", "ink", "line", "muted", "panel", "tabs", "sel", "accent", "dim", "mark", "warn", "danger")
@@ -401,18 +402,18 @@ def emu_css(dark, tint=None, glass=False):
         "window.emu headerbar { background: transparent; box-shadow: none; border: none; }",
         "window.emu, window.emu.csd, window.emu * { border-radius: 0; }",
         f"window.emu .navigation-sidebar {{ background-color: {panel}; padding: 18px 10px; }}",
-        "window.emu .navigation-sidebar > row { padding: 9px 12px; margin: 1px 0; font-size: 14px; }",
+        f"window.emu .navigation-sidebar > row {{ padding: 9px 12px; margin: 1px 0; font-size: {TEXT['body']}px; }}",
         "window.emu .navigation-sidebar .count { opacity: 0; }",
         # KLART LUGNT: the side panel ends where its tone ends, with no line beside it.
         "window.emu separator, window.emu paned > separator { background: transparent; box-shadow: none; }",
         "window.emu .navigation-sidebar, window.emu .sidebar-pane { border: none; box-shadow: none; }",
-        "window.emu label.page-title { font-size: 21px; font-weight: 500; margin: 2px 0 4px 2px; }",
-        "window.emu searchentry { min-height: 36px; padding: 0 12px; font-size: 14px; }",
+        f"window.emu label.page-title {{ font-size: {TEXT['title']}px; font-weight: 500; margin: 2px 0 4px 2px; }}",
+        f"window.emu searchentry {{ min-height: 36px; padding: 0 12px; font-size: {TEXT['body']}px; }}",
         "window.emu list.games { background: transparent; box-shadow: none; border: none; }",
         "window.emu list.games > row { background: transparent; border: none; box-shadow: none; "
         "padding: 13px 4px; }",
-        "window.emu list.games > row label.title { font-size: 15px; font-weight: 500; }",
-        f"window.emu list.games > row label.subtitle {{ font-size: 12px; font-weight: 400; color: {c['muted']}; "
+        f"window.emu list.games > row label.title {{ font-size: {TEXT['reading']}px; font-weight: 500; }}",
+        f"window.emu list.games > row label.subtitle {{ font-size: {TEXT['caption']}px; font-weight: 400; color: {c['muted']}; "
         "opacity: 1; }",
         f"window.emu list.games > row:hover {{ background-color: {_rgba(c['ink'], 0.05)}; }}",
         "window.emu list.games > row:selected { background-color: var(--klart-sel); }",

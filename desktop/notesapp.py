@@ -8,6 +8,7 @@ import sys
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 # widgets first: it selects GTK 3 before gi loads it.
 from widgets import T, HOME, P, CombinedHeader, HeaderSearch, SidePanel, add, glass, box, button, follow, label, launch, mark, message, Notice, scroll, use_style
+import design
 from gi.repository import Gtk, Gdk, GdkPixbuf, Gio, GLib, Pango
 import notes
 import palette
@@ -108,9 +109,14 @@ class Window(Gtk.ApplicationWindow):
             tag = table.lookup(name) or self.text.create_tag(name)
             for key, value in props.items():
                 tag.set_property(key.replace("_", "-"), value)
-        make("h1", scale=1.55, weight=Pango.Weight.BOLD, pixels_above_lines=10, pixels_below_lines=4)
-        make("h2", scale=1.28, weight=Pango.Weight.BOLD, pixels_above_lines=8, pixels_below_lines=2)
-        make("h3", scale=1.1, weight=Pango.Weight.BOLD, pixels_above_lines=6)
+        # Headings in KLART's text sizes (design.TYPE), on the note's reading size: # as large as a
+        # page title, ## as a heading, ### reading size in bold, so three levels need two sizes.
+        size = design.TYPE
+        make("h1", scale=size["title"] / size["reading"], weight=Pango.Weight.BOLD,
+             pixels_above_lines=10, pixels_below_lines=4)
+        make("h2", scale=size["heading"] / size["reading"], weight=Pango.Weight.BOLD,
+             pixels_above_lines=8, pixels_below_lines=2)
+        make("h3", scale=1.0, weight=Pango.Weight.BOLD, pixels_above_lines=6)
         make("marker", foreground=c["dim"])
         make("syntax", invisible=True)  # Shown again on the line being written.
         make("syntax-here", foreground=c["dim"])
@@ -121,7 +127,7 @@ class Window(Gtk.ApplicationWindow):
         make("bold", weight=Pango.Weight.BOLD)
         make("italic", style=Pango.Style.ITALIC)
         make("link", foreground=c["accent"], underline=Pango.Underline.SINGLE)
-        make("picture", foreground=c["dim"], scale=0.85)
+        make("picture", foreground=c["dim"], scale=design.TYPE["caption"] / design.TYPE["reading"])
 
     def restyle(self):
         self.style_timer = 0

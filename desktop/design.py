@@ -21,6 +21,17 @@ TOKENS = {
     "target": 32,    # The least size of anything to click or tap.
 }
 
+# Förfining 3: five text sizes and a dot, so the hierarchy is read at a glance. Weight and colour
+# do the rest: a section is body size in bold accent, a header's title caption size in semibold.
+TYPE = {
+    "caption": 12,   # Notes, status, group names, the header's title.
+    "body": 13,      # Everything else: rows, buttons, settings.
+    "reading": 15,   # Text to read or write at length: notes, AI, hints.
+    "heading": 18,   # A dialog's or a guide's heading.
+    "title": 22,     # A page's title: the section in Inställningar, the page in Anteckningar.
+    "dot": 9,        # The small ● beside a changed or important setting.
+}
+
 RADIUS, BORDER, HEADER = TOKENS["radius"], TOKENS["border"], TOKENS["header"]
 SIDEBAR, ROW, CONTENT = TOKENS["sidebar"], TOKENS["row"], TOKENS["content"]
 SPACE, VSPACE, SECTION = TOKENS["space"], TOKENS["vspace"], TOKENS["section"]
@@ -45,7 +56,7 @@ GLYPH = round(ICON * 24 / 19)
 def css(text):
     """klart.css with every $name replaced by its value in px, longest names first so $header_inner
     is not read as $header followed by _inner."""
-    values = {**TOKENS, **DERIVED}
+    values = {**TOKENS, **DERIVED, **{"text_" + name: size for name, size in TYPE.items()}}
     for name in sorted(values, key=len, reverse=True):
         text = text.replace("$" + name, f"{values[name]}px")
     return text
