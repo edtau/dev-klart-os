@@ -383,11 +383,12 @@ class Window(Gtk.ApplicationWindow):
         if not self.page:
             return
         count = notes.words(self.contents())
-        self.meta.set_text(f"{state}  ·  {count} ord")
+        self.meta.set_text(T(state) + "  ·  " + T("{n} ord", n=count))
         self.status.set_text("")
 
     def remove(self, path, what):
-        if not message(self, f"Flytta {what} ”{path.stem if path.is_file() else path.name}” till papperskorgen?", True):
+        name = path.stem if path.is_file() else path.name
+        if not message(self, T("Flytta {what} ”{name}” till papperskorgen?", what=T(what), name=name), True):
             return
         self.flush()
         try:

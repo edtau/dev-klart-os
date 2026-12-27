@@ -114,7 +114,8 @@ def shown(widget):
 
 def wrong(text, mine):
     """Why a text is in the other language, or None."""
-    if text in BOTH or text in mine or KEYS.match(text) or text.startswith(("/", "~")):
+    if (text in BOTH or text in mine or KEYS.match(text) or text.startswith(("/", "~"))
+            or re.fullmatch(r"[A-Za-z_]+(/[A-Za-z0-9_+-]+)+", text)):  # A time zone: America/Fort_Nelson.
         return None
     words = [w.lower() for w in WORD.findall(text)]
     if CODE == "en":

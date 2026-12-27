@@ -487,7 +487,7 @@ class Settings(Gtk.Box):
                 self.row(model if model and model != "Unknown" else "Skärm", label(f"{geo.width} × {geo.height}"))
             scale = Gtk.ComboBoxText()
             for percent in SCALES:
-                scale.append(str(percent), "Automatisk" if not percent else f"{percent} %")
+                scale.append(str(percent), T("Automatisk") if not percent else f"{percent} %")
             scale.set_active_id(str(P["scale"]))
             scale.connect("changed", lambda combo: self.win.app.change(scale=int(combo.get_active_id())))
             scale.get_accessible().set_name(T("Skala"))

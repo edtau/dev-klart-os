@@ -771,5 +771,14 @@
  "Engelskt (Storbritannien)": "English (UK)",
  "Tyskt": "German",
  "USB-disk": "USB disk",
- "Disk": "Disk"
+ "Disk": "Disk",
+ "Mata ut {name}": "Eject {name}",
+ "Fönster {n}": "Window {n}",
+ "Svar saknas: {error}": "An answer is missing: {error}",
+ "Sparad": "Saved",
+ "{n} ord": "{n} words",
+ "Flytta {what} ”{name}” till papperskorgen?": "Move {what} “{name}” to the trash?",
+ "sidan": "the page",
+ "avsnittet": "the section",
+ "Automatisk": "Automatic"
 }

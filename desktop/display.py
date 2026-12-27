@@ -4,6 +4,7 @@ A laptop is read closer than a desktop screen, so built-in panels aim for a dens
 Scales come in quarter steps between 100 and 300 %. A screen that reports no size gets 100 %.
 """
 import re
+from lang import T
 
 STEP = 0.25
 LOWEST, HIGHEST = 1.0, 3.0
@@ -69,4 +70,4 @@ def commands(outputs, percent):
 
 
 def label(percent):
-    return "Automatisk" if not percent else f"{percent} %"
+    return T("Automatisk") if not percent else f"{percent} %"

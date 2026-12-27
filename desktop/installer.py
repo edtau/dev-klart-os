@@ -160,7 +160,7 @@ def plan_from(data, zones=None):
                     keyboard=data.get("keyboard", "se"), locale=data.get("locale", "sv_SE.UTF-8"),
                     password=data.get("password", ""), password_hash=data.get("password_hash", ""))
     except (KeyError, TypeError) as err:
-        raise ValueError(f"Svar saknas: {err}") from err
+        raise ValueError(T("Svar saknas: {error}", error=err)) from err
     if data.get("confirm") != plan.disk:
         raise ValueError(T("Raderingen av disken är inte bekräftad."))
     if not re.fullmatch(r"/dev/[a-z0-9]+", plan.disk):

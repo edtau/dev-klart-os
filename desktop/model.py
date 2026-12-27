@@ -140,7 +140,7 @@ def visible(rows, query):
 def shelf_title(name, index, show_titles):
     """Keep title-free buttons distinct without disclosing window names to ATK."""
     title = " ".join((name or "").split()) if show_titles else ""
-    return title or f"Fönster {index + 1}"
+    return title or T("Fönster {n}", n=index + 1)
 
 
 QT6 = ("obs",)  # Qt 6 programs from the store.

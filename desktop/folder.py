@@ -284,7 +284,8 @@ class Folder(Gtk.Box):
             if root:
                 self.drive_links[Path(root)] = link
             if mount and (mount.can_eject() or mount.can_unmount()):
-                add(line, mark(button("Mata ut " + name, lambda m=mount, n=name: self.eject(m, n), glyph="⏏"), "eject"))
+                add(line, mark(button(T("Mata ut {name}", name=name), lambda m=mount, n=name: self.eject(m, n), glyph="⏏",
+                                      raw=True), "eject"))
         self.drives.show_all()
         for target, btn in self.drive_links.items():
             mark(btn, "current", self.history.path == target)

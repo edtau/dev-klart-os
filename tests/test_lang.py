@@ -85,6 +85,32 @@ class Catalog(unittest.TestCase):
         missing = {path.name: sorted(texts(path) - EN.keys()) for path in commands}
         self.assertEqual({k: v for k, v in missing.items() if v}, {})
 
+    def test_no_swedish_is_built_into_a_text_without_t(self):
+        # f"{state}  ·  {count} ord" and "Mata ut " + name stayed Swedish in English.
+        english = {w.lower() for v in EN.values() for w in re.findall(r"[A-Za-zÅÄÖåäö]+", v)}
+        swedish = {w.lower() for k in EN for w in re.findall(r"[A-Za-zÅÄÖåäö]+", k)
+                   if len(w) > 2 and w.lower() not in english} | {"och", "av", "för", "till", "med", "ord"}
+
+        def machine(text):  # Not for people: metrics, the AI's markers, shell, CSS, protocol words.
+            return text.startswith(("METRIC", "sammanfatta:")) or "hälsorapport>" in text or "px;" in text \
+                or "sed " in text or "-spel." in text
+        found = []
+        for path in sorted(DESKTOP.glob("*.py")):
+            if path.name == "expert.py":  # KLART-hjälpen's Swedish knowledge for the model.
+                continue
+            for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
+                parts = []
+                if isinstance(node, ast.JoinedStr):
+                    parts = [v.value for v in node.values if isinstance(v, ast.Constant)]
+                elif isinstance(node, ast.BinOp) and isinstance(node.op, ast.Add):
+                    parts = [side.value for side in (node.left, node.right)
+                             if isinstance(side, ast.Constant) and isinstance(side.value, str)]
+                text = " ".join(parts)
+                words = {w.lower() for w in re.findall(r"[A-Za-zÅÄÖåäö]+", text)}
+                if words & swedish and not machine(text):
+                    found.append(f"{path.name}:{node.lineno} {text[:60]}")
+        self.assertEqual(found, [])
+
     def test_fields_match_in_both_languages(self):
         for sv, en in EN.items():
             self.assertEqual(sorted(re.findall(r"\{(\w+)\}", sv)), sorted(re.findall(r"\{(\w+)\}", en)), sv)
