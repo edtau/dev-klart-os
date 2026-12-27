@@ -49,8 +49,9 @@ notebook tab:checked button, notebook tab:hover button, notebook tab button:focu
 .side button.current { background: alpha(@accent, 0.12); box-shadow: inset 2px 0 @accent; }
 /* A disk: its row keeps the side panel's margins, the name takes the room and ⏏ only its own width. */
 .side .drive-line { margin: 0 10px; }
-.side .drive-line button.drive { margin: 0; padding: 0 4px 0 14px; }
-.side .drive-line button.eject { margin: 0; padding: 0 6px; min-width: 24px; }
+.side .drive-line button.drive { margin: 0; padding: 0 2px 0 14px; }
+.side .drive-line button.glyph.eject { margin: 0; padding: 0 3px; min-width: 0; }
+.side .drive-line button.glyph.eject label { font-size: $text_body; }
 /* More rows than room: the edge fades into the panel instead of cutting a row in half. */
 scrolledwindow.side-rows undershoot.bottom { background: linear-gradient(to top, @panel, alpha(@panel, 0)); }
 scrolledwindow.side-rows undershoot.top { background: linear-gradient(to bottom, @panel, alpha(@panel, 0)); }

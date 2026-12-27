@@ -150,7 +150,7 @@ class Trash(unittest.TestCase):
 class SideRows(unittest.TestCase):
     def test_a_disk_name_has_room_and_cut_rows_fade(self):
         css = (ROOT / "desktop/klart.css").read_text()
-        self.assertIn(".side .drive-line button.eject { margin: 0;", css)
+        self.assertIn(".side .drive-line button.glyph.eject { margin: 0;", css)
         self.assertIn("scrolledwindow.side-rows undershoot.bottom", css)
         self.assertIn('"drive-line"', (ROOT / "desktop/folder.py").read_text())
         self.assertIn('"side-rows"', (ROOT / "desktop/widgets.py").read_text())

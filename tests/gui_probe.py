@@ -457,7 +457,9 @@ def check():
     wait(lambda: disk.get_mapped() and disk.get_allocated_width() > 1, "a disk row in the side panel")
     for _ in range(10):
         Gtk.main_iteration_do(False)
-    assert not disk_label(disk).get_layout().is_ellipsized(), disk_label(disk).get_layout().get_text()
+    label = disk_label(disk)
+    assert not label.get_layout().is_ellipsized(), (label.get_allocated_width(), label.get_layout().get_pixel_size(),
+                                                     disk.get_allocated_width(), line.get_allocated_width())
     assert first.sidebar.get_allocated_width() == design.SIDEBAR
     line.destroy()
     print("PASS a disk's name fits beside its eject symbol")
