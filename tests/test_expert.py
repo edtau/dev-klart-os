@@ -129,8 +129,9 @@ class Prompt(unittest.TestCase):
         run = Computer().run_fake
         text = expert.material("Hur uppdaterar jag KLART nu?", run=run, which=lambda c: None, env={})
         self.assertIn("Fakta om datorn:", text)
-        self.assertIn("[UPPDATERING]", text)
         self.assertIn("klart-update apply", text)
+        self.assertTrue(text.rstrip().endswith(expert.focus(expert.found_for("Hur uppdaterar jag KLART nu?")[0],
+                                                             "Hur uppdaterar jag KLART nu?")[-80:]))  # Best last.
         self.assertLess(len(text), expert.LIMIT + 1200)
 
     def test_only_the_latest_question_carries_material(self):
@@ -144,8 +145,21 @@ class Prompt(unittest.TestCase):
         self.assertTrue(messages[3]["content"].endswith("Fråga: Och backa?"))
 
     def test_the_rules_a_small_model_needs(self):
-        for rule in ("Hitta aldrig på", "kodblock", "Varna tydligt", "Du kan inte köra något själv", "[debian]"):
+        for rule in ("Hitta aldrig på", "kodblock", "Varna före", "Du kan inte köra något själv", "exakt"):
             self.assertIn(rule, expert.SYSTEM)
+        self.assertLess(len(expert.SYSTEM), 600)  # Few rules: the smallest model follows them.
+
+    def test_focus_keeps_the_lines_the_question_is_about(self):
+        piece = expert.Piece("debian", "Nätverk", "- Lista nät: `nmcli device wifi list`.\n- DNS: `resolvectl status`.\n"
+                             + "\n".join(f"- annat {n}" for n in range(20)))
+        text = expert.focus(piece, "Hur listar jag wifi-nät?")
+        self.assertTrue(text.startswith("- Lista nät"))
+        self.assertLessEqual(len(text.splitlines()), expert.LINES)
+
+    def test_sources_are_named_by_klart(self):
+        found = [expert.Piece("UPPDATERING", "x", "y"), expert.Piece("debian", "x", "y"), expert.Piece("debian", "z", "w")]
+        self.assertEqual(expert.cited(found), ["Uppdatering", "Debian 13"])
+        self.assertIn('T("Underlag")', (ROOT / "desktop/aiwindow.py").read_text())
 
     def test_the_ai_window_has_a_datorn_mode(self):
         import ai

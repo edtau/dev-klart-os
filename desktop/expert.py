@@ -34,8 +34,9 @@ SOURCE = HERE.parent
 DOCS = ("README.md", "docs/UPPDATERING.md", "docs/INSTALLERA.md", "docs/AI.md", "docs/FLUTTER.md",
         "docs/BEGRANSNINGAR.md", "docs/ANTECKNINGAR.md", "docs/GRANSSNITT.md", "docs/FARGTEMAN.md",
         "docs/kunskap/debian.md")
-LIMIT = 2600         # Characters of documentation per question: a small model on a processor
+LIMIT = 1600         # Characters of documentation per question: a small model on a processor
 PIECE = 900          # reads about 30 words a second, so less is faster and stays on topic.
+LINES = 8            # Of each section found, the lines the question is about.
 HELP_LIMIT = 900
 # Commands whose --help is read when the question names them: only ones where --help is harmless.
 HELPFUL = ("apt", "apt-get", "apt-cache", "dpkg", "systemctl", "journalctl", "nmcli", "ip", "lsblk", "df",
@@ -305,14 +306,14 @@ def helps(question, run=subprocess.run, which=shutil.which):
 
 # ----------------------------------------------------------------------------------- prompt
 
+# Short and plain: the smallest model follows a few clear rules better than many. The sources are
+# shown by the window itself (sources()), so the model does not have to name them.
 SYSTEM = (
-    "Du är KLART-hjälpen: expert på KLART OS och Debian 13 (trixie) på just den här datorn. "
-    "Svara kort och konkret på samma språk som frågan. Bygg svaret på fakta om datorn och underlaget "
-    "mellan <<< och >>>. Står svaret inte där, säg det rakt ut och säg var det kan stå. Hitta aldrig på "
-    "program, menyer, inställningar, kommandon eller flaggor. Ge kommandon i ett kodblock (sh), ett per rad, "
-    "och skriv sudo bara när det behövs. Varna tydligt före kommandon som raderar filer, formaterar diskar "
-    "eller ändrar uppstarten. Du kan inte köra något själv: personen kör kommandona i terminalen (Super + T). "
-    "Säg vilket avsnitt svaret kommer från, inom hakparentes, till exempel [UPPDATERING] eller [debian]."
+    "Du är KLART-hjälpen för KLART OS, som bygger på Debian 13. Svara kort, på samma språk som frågan. "
+    "Använd bara underlaget mellan <<< och >>>: skriv av kommandon och tangenter exakt som de står där. "
+    "Står svaret inte i underlaget, säg att du inte vet. Hitta aldrig på kommandon, menyer eller inställningar. "
+    "Lägg kommandon i ett kodblock. Varna före kommandon som raderar filer eller diskar. "
+    "Du kan inte köra något själv: personen gör det i terminalen."
 )
 
 _INDEX = None
@@ -325,22 +326,50 @@ def index():
     return _INDEX
 
 
+def focus(piece, question, keep=LINES):
+    """The lines of a section the question is about, in their own order: "hur låser jag" gets
+    the line with Super + L, not the whole list. A section none of whose lines match keeps its start."""
+    groups = list(dict.fromkeys(variants(question)))
+    lines = [line for line in piece.text.splitlines() if line.strip() and not line.strip().startswith("```")]
+    scored = []
+    for n, line in enumerate(lines):
+        forms = set(words(line))
+        hits = sum(1 for group in groups if forms & set(group))
+        if hits:
+            scored.append((hits, n))
+    chosen = sorted(n for _hits, n in sorted(scored, key=lambda s: (-s[0], s[1]))[:keep]) or range(min(keep, len(lines)))
+    return "\n".join(lines[n] for n in chosen)
+
+
 def material(question, run=subprocess.run, which=shutil.which, root=Path("/"), env=os.environ, found=None):
-    """Everything the model gets with the question, short enough for a small model."""
+    """Everything the model gets with the question, short enough for a small model. The best
+    section comes last, nearest the question, where a small model looks hardest."""
     facts = computer(run, root, env)
     pieces = index().search(question) if found is None else found
     parts = ["Fakta om datorn:\n" + "\n".join(f"- {line}" for line in facts)]
-    budget = LIMIT
-    for piece in pieces:
-        text = piece.text[:budget]
-        if not text:
-            break
-        parts.append(f"[{piece.source}] {piece.title}\n{text}")
-        budget -= len(text)
     helped = helps(question, run, which)
     if helped:
         parts.append(helped)
+    budget, texts = LIMIT, []
+    for piece in pieces:
+        text = focus(piece, question)[:budget]
+        if not text:
+            break
+        texts.append(f"{piece.title}:\n{text}")
+        budget -= len(text)
+    parts += reversed(texts)
     return "\n\n".join(parts)
+
+
+NAMES = {"README": "Om KLART", "UPPDATERING": "Uppdatering", "INSTALLERA": "Installera", "AI": "AI",
+         "FLUTTER": "Flutter", "BEGRANSNINGAR": "Begränsningar", "ANTECKNINGAR": "Anteckningar",
+         "GRANSSNITT": "Gränssnitt", "FARGTEMAN": "Färgteman", "debian": "Debian 13", "KLART": "KLART:s tangenter och program"}
+
+
+def cited(found):
+    """The documents an answer was built on, by name, for the window to show under it: the model
+    does not have to remember to name them, and cannot name one it was not given."""
+    return list(dict.fromkeys(NAMES.get(piece.source, piece.source) for piece in found))
 
 
 def prompt(question, **kw):
@@ -396,6 +425,8 @@ def trial(client=None, model=None, out=print):
         ok = all(any(word in answer.lower() for word in group) for group in groups)
         right += ok
         out(f"{'RÄTT' if ok else 'FEL '} {seconds:5.1f} s  {question}")
+        if not ok:
+            out("       " + " ".join(answer.split())[:220])
     out(f"{right} av {len(TRIAL)} rätt med {model}")
     return right
 

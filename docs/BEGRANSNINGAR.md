@@ -4,7 +4,7 @@ Gäller KLART OS 0.5 Alfa 20. Uppdateras med varje utgåva. Det som provas autom
 
 ## Hårdvara
 
-- **Ingen fysisk dator är provad än.** Byggen provas i virtuell maskin med BIOS och UEFI. Grafik, Wi-Fi, ljud, viloläge, batteri, skärmskalning och flera skärmar är inte bekräftade.
+- **En fysisk dator är provad: en AMD FX 8350, installerad med Alfa 20.** Den startar, kör skrivbordet och uppdaterar sig. Testlistan (`~/Dokument/KLART-testlista.md`) är inte ifylld än, så Wi-Fi, ljud, viloläge, batteri, skärmskalning och flera skärmar är inte bekräftade. Varje bygge provas också i virtuell maskin med BIOS och UEFI.
 - **Secure Boot är inte provat.** Stäng av det om datorn inte startar.
 - **Kärnan är Debians 6.12.** Nyare hårdvara kan sakna drivrutin. USB-adaptrar för Wi-Fi med RTL8812AU får stöd först i 6.14.
 - **NVIDIA körs med den öppna drivrutinen nouveau.** Den proprietära drivrutinen ingår inte. Prestanda och viloläge kan bli sämre.
