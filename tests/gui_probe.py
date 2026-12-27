@@ -437,6 +437,8 @@ def check():
     for panel in (settings.sidebar, win.tabs.get_nth_page(0).sidebar):
         assert names(panel)[-2:] == ["Lås", "Stäng av …"], names(panel)[-3:]
     print("PASS Lås and Stäng av in the side panels")
+    # Förfining 3: Inställningar's side panel as wide as Program's and Utforskaren's.
+    wait(lambda: settings.sidebar.get_allocated_width() == design.SIDEBAR, "Inställningar's side panel width")
     settings.select("Skrivbord")
     def look():
         controls = [w for row in settings.content.get_children() if isinstance(row, Gtk.Box)
@@ -470,6 +472,9 @@ def check():
     win.key(win, Mock(keyval=Gdk.KEY_t, state=0))
     assert apps.search.get_visible() and apps.search.get_text() == "t", apps.search.get_text()
     apps.search.emit("stop-search")
+    # Förfining 3: every side panel exactly as wide, whatever the words in it.
+    wait(lambda: apps.sidebar.get_allocated_width() == design.SIDEBAR,
+         f"Program's side panel {apps.sidebar.get_allocated_width()} != {design.SIDEBAR}")
     # Categories, not one long list: each program under a heading, the store last in each.
     shown = {row.entry.name: row.entry.category for row in apps.visible_rows()}
     assert shown["Anteckningar"] == "office" and shown["Terminal"] == "code", shown

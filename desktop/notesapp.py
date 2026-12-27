@@ -7,8 +7,7 @@ import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 # widgets first: it selects GTK 3 before gi loads it.
-from widgets import T, HOME, P, CombinedHeader, HeaderSearch, add, glass, box, button, follow, label, launch, mark, message, Notice, scroll, use_style
-import design
+from widgets import T, HOME, P, CombinedHeader, HeaderSearch, SidePanel, add, glass, box, button, follow, label, launch, mark, message, Notice, scroll, use_style
 from gi.repository import Gtk, Gdk, GdkPixbuf, Gio, GLib, Pango
 import notes
 import palette
@@ -51,8 +50,7 @@ class Window(Gtk.ApplicationWindow):
         add(page, CombinedHeader(self, start=[self.books, tabs_scroll, plus], end=[self.finder]))
 
         body = add(page, box(), True)
-        side = self.side = add(body, box(True, cls="side"))
-        side.set_size_request(design.SIDEBAR, -1)
+        side = self.side = add(body, SidePanel("side"))
         add(side, button("Ny sida · Ctrl + N", self.add_page, side=True))
         add(side, Gtk.Separator())
         self.list = Gtk.ListBox()

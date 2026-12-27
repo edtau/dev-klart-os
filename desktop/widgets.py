@@ -265,10 +265,10 @@ def button(title, action, *, glyph=None, side=False, raw=False, icon=None):
         if icon:
             inner = box(space=10)
             add(inner, glyph_image(icon))
-            add(inner, label(title, raw=True), True)
+            add(inner, label(title, limit=24, raw=True), True)
             b.add(inner)
         else:
-            b.add(label(title, raw=True))
+            b.add(label(title, limit=24, raw=True))
     else:
         b.set_label(glyph or title)
     b.get_accessible().set_name(title)
@@ -433,13 +433,26 @@ def wallpaper():
     return path if path.is_file() else HERE / "gryning.png"
 
 
-def side_panel(side, width=None, win=None):
+class SidePanel(Gtk.Box):
+    """A side panel exactly $sidebar wide in every window: Utforskaren's places, Inställningar,
+    Program, Kortkommandon and the pages in Anteckningar line up, whatever the words in it.
+    Long names are shortened with … instead of widening the panel."""
+
+    def __init__(self, cls=None):
+        super().__init__(orientation=Gtk.Orientation.VERTICAL)
+        if cls:
+            mark(self, cls)
+
+    def do_get_preferred_width(self):
+        return design.SIDEBAR, design.SIDEBAR
+
+
+def side_panel(side, win=None):
     """A side panel whose rows scroll, with Kortkommandon, Lås and Stäng av pinned at its foot:
     always in view, the same in every tab, so the keys can be looked up and the computer locked or
     shut down from Utforskaren. With its window, Kortkommandon opens as a tab beside the others."""
-    column = box(True)
-    rows = add(column, scroll(side), True)
-    rows.set_min_content_width(width or design.SIDEBAR)
+    column = SidePanel()
+    add(column, scroll(side), True)
     foot = add(column, box(True, cls="side-foot"))
     add(foot, Gtk.Separator())
     for title, icon, action in (("Kortkommandon", "keys", "shortcuts"), ("Lås", "lock", "lock"),

@@ -34,7 +34,7 @@ class Tokens(unittest.TestCase):
         self.assertIn("border-radius: 5px;", css)
         widgets = (ROOT / "desktop/widgets.py").read_text()
         self.assertIn('design.css((HERE / "klart.css").read_text())', widgets)
-        self.assertIn("rows.set_min_content_width(width or design.SIDEBAR)", widgets)
+        self.assertIn("return design.SIDEBAR, design.SIDEBAR", widgets)
         for name in ("folder.py", "settingspage.py", "programspage.py", "keyspage.py"):
             code = (ROOT / "desktop" / name).read_text()
             self.assertIn("side_panel(side, win=win)", code, name)

@@ -55,7 +55,7 @@ class Programs(Gtk.Box):
                 add(side, Gtk.Separator())
             title = T(title) if key in (ALL, STORE) else title
             line = box(space=8)
-            add(line, label(title, raw=True), True)
+            add(line, label(title, limit=20, raw=True), True)
             self.numbers[key] = add(line, label("", "small", raw=True))
             link = Gtk.Button()
             link.add(line)

@@ -29,7 +29,6 @@ entry image { color: @ink; -gtk-icon-style: symbolic; }
 /* Lås and Stäng av at the foot of every side panel, below the rows that scroll. */
 .side-foot { background: @panel; color: @ink; padding: 0 0 9px; }
 .side-foot button { border-width: 0; background: transparent; padding: 0 14px; margin: 0 10px; min-height: $row; }
-.side-foot button:hover { background: @sel; }
 .side button.current label, tab:checked label { font-weight: 600; }
 entry selection, textview text selection { background: @nav; color:white; }
 notebook > header { background: @tabs; border: 0; padding: 4px 4px 0; }
@@ -52,7 +51,7 @@ notebook tab:checked button, notebook tab:hover button, notebook tab button:focu
    chosen row looks like the current row everywhere else. */
 .side list, .side scrolledwindow, .side viewport { background: transparent; }
 .side list row { margin: 0 10px; padding: 0 14px; min-height: $row; }
-.side list row:hover { background: alpha(@ink, 0.04); }
+.side list row:hover, .side button:hover, .side-foot button:hover { background: alpha(@ink, 0.05); }
 .side list row:selected { background: alpha(@accent, 0.12); box-shadow: inset 2px 0 @accent; color: @ink; }
 .side list row:selected label { font-weight: 600; }
 .side list row:selected label.small { font-weight: normal; }
