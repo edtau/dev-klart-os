@@ -24,6 +24,7 @@ iso: test
 	docker run --rm --privileged --platform linux/amd64 \
 	  -v "$(CURDIR)/live:/src/live:ro" -v "$(CURDIR)/scripts:/src/scripts:ro" \
 	  -v "$(CURDIR)/applications:/src/applications:ro" -v "$(CURDIR)/desktop:/src/desktop:ro" -v "$(CURDIR)/packaging:/src/packaging:ro" -v "$(CURDIR)/vendor:/src/vendor:ro" \
+	  -v "$(CURDIR)/docs:/src/docs:ro" -v "$(CURDIR)/README.md:/src/README.md:ro" \
 	  -v "$(CURDIR)/.cache/ollama:/src/.cache/ollama" -v "$(CURDIR)/.cache/codium:/src/.cache/codium" -v "$(CURDIR)/dist:/out" -e REVISION="$$(git rev-parse HEAD)" -e KLART_BUILD="$${KLART_BUILD:-}" \
 	  debian:trixie bash /src/scripts/build
 

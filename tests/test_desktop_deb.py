@@ -1,4 +1,5 @@
 from pathlib import Path
+import re
 import runpy
 import subprocess
 import sys
@@ -74,6 +75,17 @@ class DesktopPackage(TestCase):
         for theme in ("gtk.css", "gtk-dark.css"):
             self.assertIn('@import url("chrome.css")', (ROOT / "applications" / theme).read_text())
         self.assertIn("applications:/src/applications:ro", (ROOT / "Makefile").read_text())
+
+    def test_the_iso_build_sees_every_file_the_package_copies(self):
+        # The ISO is built in a container that only sees what the Makefile mounts under /src.
+        # Without docs/ and README.md there, KLART-hjälpen's knowledge stopped the build.
+        make = (ROOT / "Makefile").read_text()
+        mounted = re.findall(r'\$\(CURDIR\)/([^:"]+):/src/', make)
+        for name in expert.DOCS:
+            self.assertTrue(any(name == m or name.startswith(m + "/") for m in mounted), name)
+        update = (ROOT / ".github/workflows/desktop.yml").read_text()
+        self.assertIn("'docs/**'", update)
+        self.assertIn("'README.md'", update)
         for name in ("libreoffice-writer", "libreoffice-calc", "libreoffice-style-sifr",
                      "libreoffice-gtk3", "libreoffice-l10n-sv"):
             self.assertIn(name, D["DEPENDS"].split(", "))
