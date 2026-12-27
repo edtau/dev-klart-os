@@ -103,6 +103,17 @@ try:
     send("-M", "ctrl", "-M", "shift", "-k", "c", "-m", "shift", "-m", "ctrl")
     time.sleep(.5)
     sp.run(["grim", str(out / "ai-kopierat.png")], check=True)
+    # Datorn (Ctrl + 4), KLART-hjälpen: the answer comes from KLART's own key list, even from the smallest model.
+    send("-M", "ctrl", "-k", "4", "-m", "ctrl")
+    time.sleep(1)
+    send("Hur låser jag skärmen?")
+    send("-k", "Return")
+    wait(lambda: len(answers()) >= 7, "an answer about this computer", tries=1200)
+    time.sleep(.5)
+    sp.run(["grim", str(out / "ai-datorn.png")], check=True)
+    assert answers()[6].startswith("datorn\t"), answers()[6]
+    assert "super" in answers()[6].lower(), answers()[6]
+    print("PASS Datorn answered from KLART's keys:", answers()[6][:200], flush=True)
 finally:
     app.terminate()
     sp.run(["labwc", "--exit"])

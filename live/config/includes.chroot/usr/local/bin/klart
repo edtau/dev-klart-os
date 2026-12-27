@@ -515,6 +515,9 @@ if __name__ == "__main__":
         sys.exit(list_windows())
     if sys.argv[1:2] == ["glas"]:
         sys.exit(software_glass())
+    if sys.argv[1:2] in (["fråga"], ["fraga"], ["ask"]):
+        # KLART-hjälpen in the terminal: klart fråga "hur uppdaterar jag?" (desktop/expert.py).
+        os.execv("/usr/bin/python3", ["python3", "-B", "/usr/share/klart/expert.py", *sys.argv[2:]])
     if sys.argv[1:2] == ["matning"]:
         # Letters only, so a test can type it on any keyboard layout.
         seconds = [a for a in sys.argv[2:3] if a.isdigit()]

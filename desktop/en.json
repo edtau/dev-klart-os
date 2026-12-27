@@ -674,5 +674,10 @@
  "Genomskinlig terminal": "See-through terminal",
  "Ljud- och ljustangenterna": "Sound and light keys",
  "Volym, ljud av, mikrofon av och ljusstyrka": "Volume, mute, microphone mute and brightness",
- "{major}.{minor} · Alfa {n} · bygge {build}": "{major}.{minor} · Alpha {n} · build {build}"
+ "{major}.{minor} · Alfa {n} · bygge {build}": "{major}.{minor} · Alpha {n} · build {build}",
+ "Ctrl + 1 / 2 / 3 / 4": "Ctrl + 1 / 2 / 3 / 4",
+ "Skriva, Kod, Bild, Datorn": "Write, Code, Picture, Computer",
+ "Datorn": "Computer",
+ "Frågor om KLART, Debian och den här datorn: uppdatera, installera, nätverk, fel.": "Questions about KLART, Debian and this computer: updating, installing, networks, errors.",
+ "frågor om datorn": "questions about the computer"
 }

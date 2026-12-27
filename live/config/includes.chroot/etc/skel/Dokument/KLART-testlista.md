@@ -83,6 +83,7 @@ Skicka gärna hela filen till Claude efteråt, så blir fynden nästa steg.
 - [ ] Anteckningar (Super + N): ny sida, bockrutor med Ctrl + L, rubriker med Ctrl + 1/2/3 →
 - [ ] AI (Super + A): modellen hämtas, och ett svar kommer. Svarstid: →
 - [ ] AI: Skriva, Kod och Bild i rubriken (Ctrl + 1/2/3), bifoga ett dokument →
+- [ ] AI → Datorn (Ctrl + 4): fråga något om KLART eller Debian, till exempel "hur uppdaterar jag?" →
 - [ ] Inställningar → AI → Mät: processor eller grafik? →
 - [ ] Spel: ett retrospel startar från Spel-mappen →
 
