@@ -254,8 +254,13 @@ def game():
         game_file.unlink()
 
 
+def install():
+    import installerapp
+    installerapp.Window(app)  # Every page is built at once, so every page is read.
+
+
 for where, step in (("Anteckningar", notes), ("AI", assistant), ("Terminal", terminal),
-                    ("Välkommen", sheet), ("Spelbesked", game)):
+                    ("Välkommen", sheet), ("Spelbesked", game), ("Installera", install)):
     attempt(where, step)
 
 import shutil  # noqa: E402
