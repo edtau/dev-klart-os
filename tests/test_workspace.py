@@ -1,10 +1,12 @@
 from pathlib import Path
 import tempfile
 import runpy
+import sys
 import unittest
 from unittest.mock import Mock, patch
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "desktop"))  # model.py imports lang.
 M = runpy.run_path(str(ROOT / "desktop/model.py"))
 
 
@@ -254,7 +256,6 @@ class Workspace(unittest.TestCase):
 
     def test_writer_and_calc_launch_without_a_shell(self):
         launch = runpy.run_path(str(ROOT / "live/config/includes.chroot/usr/local/bin/klart"))["main"]
-        import sys
         with patch.object(sys, "path", list(sys.path)), patch("subprocess.call", return_value=0) as call, \
                 patch.dict(launch.__globals__, program_style=lambda _: None):
             for mode in ("writer", "calc"):

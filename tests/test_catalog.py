@@ -5,6 +5,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "desktop"))
@@ -62,7 +63,8 @@ class Store(unittest.TestCase):
 
     def test_the_terminal_script_takes_names_as_arguments_only(self):
         offer = catalog.BY_KEY["thunderbird"]
-        argv = catalog.terminal_command(offer, "en")
+        with patch("termopts.terminal", return_value="foot"):  # Not what this computer has.
+            argv = catalog.terminal_command(offer, "en")
         self.assertEqual(argv[:4], ["foot", "--title", "Thunderbird", "bash"])
         self.assertNotIn("thunderbird", catalog.SCRIPT)
         self.assertIn("Done. Press Enter to close.", argv)
