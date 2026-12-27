@@ -8,9 +8,10 @@ Varje bygge har ett eget nummer i versionen, till exempel `0.5.0~alpha20+b264`. 
 
 ### Snabbast: allt på KLART-datorn
 
-Första gången, i terminalen (Super + T):
+Första gången, i terminalen (Super + T), ett kommando i taget. ISO:n har inte med Debians paketlistor, så `apt update` behövs först:
 
 ```sh
+sudo apt update
 sudo apt install gh git
 gh auth login                       # GitHub.com, logga in med webbläsaren
 gh repo clone edtau/dev-klart-os && cd dev-klart-os
