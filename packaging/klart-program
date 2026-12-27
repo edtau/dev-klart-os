@@ -284,6 +284,16 @@ def place_source(offer, key, root=Path("/")):
         path.chmod(0o644)  # apt reads them as its own user, _apt.
 
 
+def settle_source(offer, root=Path("/")):
+    """Some packages add the same address themselves, with their own copy of the key, as Unity Hub
+    does. Two keys for one address stop apt completely, for every program and every security
+    update, so then the package's address is the one. The rule stays."""
+    if source_known(offer, root):
+        keyring, address, _rule = source_paths(offer, root)
+        address.unlink(missing_ok=True)
+        keyring.unlink(missing_ok=True)
+
+
 def remove_source(offer, root=Path("/")):
     """Only what place_source placed, the address first."""
     keyring, address, rule = source_paths(offer, root)
@@ -325,8 +335,8 @@ def main(argv, catalog=None, run=sp.run, apt=run_apt, root=Path("/"), share=SHAR
         # to install until this has worked, so a failure here is almost always the network.
         updated = run([*APT, "update"], env=ENV, stdout=sp.DEVNULL, stderr=sp.DEVNULL, check=False)
         code, err = apt(["install", "-y", "--no-remove", *offer.packages])
-        if code != 0 and offer.source:
-            remove_source(offer, root)
+        if offer.source:
+            (settle_source if code == 0 else remove_source)(offer, root)
         if code != 0 and updated.returncode != 0 and not offer.source:
             say("fel", OFFLINE)
             return 1

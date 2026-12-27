@@ -98,7 +98,7 @@ class Repository(unittest.TestCase):
     def files(self):
         return sorted(str(p.relative_to(self.root)) for p in self.root.rglob("*") if p.is_file())
 
-    def main(self, action, key=EXPECTED, code=0, updated=0, plan="Remv prov [1]\n"):
+    def main(self, action, key=EXPECTED, code=0, updated=0, plan="Remv prov [1]\n", brings=""):
         def run(args, **kw):
             self.calls.append(args[-2:] if "remove" in args else args[-1:])
             return type("Done", (), {"returncode": updated, "stdout": plan})()
@@ -106,6 +106,9 @@ class Repository(unittest.TestCase):
         def apt(args):
             self.calls.append(["APT", *args])
             self.seen = self.files()  # What apt had to go by.
+            if brings:  # The package's own postinst and postrm.
+                own = self.root / brings
+                own.write_text(self.BROUGHT) if args[0] == "install" else own.unlink()
             return code, "E: Unable to locate package prov" if code else ""
 
         def get_key(url):
@@ -137,6 +140,22 @@ class Repository(unittest.TestCase):
         self.assertIn('Package: *\nPin: origin "example.org"\nPin-Priority: -1\n', rule)
         self.assertIn('Package: prov\nPin: origin "example.org"\nPin-Priority: 500\n', rule)
         self.assertEqual(self.main("remove"), (0, ("done",)))
+        self.assertEqual(self.files(), [])
+
+    BROUGHT = ("Types: deb\nURIs: https://example.org/linux/repos/deb\nSuites: stable\nComponents: main\n"
+               "Signed-By: /usr/share/keyrings/prov.gpg\n")
+
+    @unittest.skipUnless(shutil.which("gpg"), "gpg is needed")
+    def test_a_package_that_brings_its_own_address_leaves_one(self):
+        # As Unity Hub 4 does. With both, apt stops for every program: "Conflicting values set for
+        # option Signed-By". KLART's rule stays, so apt still takes nothing else from there.
+        brings = "etc/apt/sources.list.d/prov.sources"
+        for code in (0, 100):
+            with self.subTest(code=code):
+                self.main("install", code=code, brings=brings)
+                self.assertEqual(self.files(), ["etc/apt/preferences.d/klart-prov"] * (not code) + [brings])
+        self.main("install", brings=brings)
+        self.assertEqual(self.main("remove", brings=brings)[0], 0)
         self.assertEqual(self.files(), [])
 
     @unittest.skipUnless(shutil.which("gpg"), "gpg is needed")

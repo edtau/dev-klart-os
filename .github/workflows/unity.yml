@@ -35,23 +35,16 @@ jobs:
           /usr/sbin/klart-program install unity | tail -5
           dpkg-query -W unityhub
           command -v unityhub
-      - name: What the package itself does to apt
+      - name: apt has one address for Unity, takes only Unity Hub from there, and has no complaints
         run: |
-          grep -rl unity /etc/apt /usr/share/keyrings /etc/cron* /etc/default 2> /dev/null | tee /tmp/unityfiles
-          for f in $(grep -v gpg /tmp/unityfiles); do echo "=== $f ($(dpkg -S "$f" 2>&1))"; cat "$f"; done
-          for f in preinst postinst prerm postrm conffiles; do
-            test ! -f "/var/lib/dpkg/info/unityhub.$f" || { echo "=== $f"; cat "/var/lib/dpkg/info/unityhub.$f"; }
-          done
-          apt-get update 2>&1 | tail -5 || true
-      - name: apt takes only Unity Hub from there, and has no complaints
-        run: |
-          ls /etc/apt/sources.list.d /etc/apt/keyrings /etc/apt/preferences.d
-          diff <(cat /tmp/before; echo klart-unity.sources) <(ls /etc/apt/sources.list.d | sort) || {
-            echo "The package brought a repository of its own"; exit 1; }
+          grep -r hub.unity3d.com /etc/apt | tee /tmp/addresses
+          test "$(grep -c 'URIs: https://hub.unity3d.com' /tmp/addresses)" = 1
+          test -f /etc/apt/preferences.d/klart-unity
           apt-get update 2>&1 | tee /tmp/update
           if grep -E '^(W|E):' /tmp/update; then exit 1; fi
           apt-cache policy unityhub | tee /tmp/policy
           grep -q '500$' /tmp/policy
+          grep -q -- '-1 https://hub.unity3d.com' /tmp/policy
       - name: Program shows it under Programmera and can remove it
         run: |
           entry=$(dpkg -L unityhub | grep '/applications/.*\.desktop$' | head -1)
@@ -71,16 +64,17 @@ jobs:
           PY
       - name: The Hub has every library it needs, and opens
         run: |
-          hub=$(dirname "$(readlink -f "$(command -v unityhub)")")
-          find "$hub" -type f \( -name '*.so*' -o -perm -u+x \) -exec sh -c 'ldd "$1" 2>/dev/null | grep "not found" | sed "s|^|$1 |"' _ {} \; | tee /tmp/missing
+          for f in $(dpkg -L unityhub); do
+            test ! -f "$f" || ldd "$f" 2> /dev/null | grep "not found" | sed "s|^|$f |" || true
+          done | tee /tmp/missing
           test ! -s /tmp/missing
-          DEBIAN_FRONTEND=noninteractive apt-get install -y -qq xvfb imagemagick dbus-x11 xauth procps > /dev/null
+          # The Hub draws with Vulkan: Mesa's processor driver here, the graphics card on a computer.
+          DEBIAN_FRONTEND=noninteractive apt-get install -y -qq xvfb imagemagick dbus-x11 xauth procps mesa-vulkan-drivers > /dev/null
           useradd -m -s /bin/bash klart
           mkdir -p evidence && chown klart evidence
-          # Chromium's sandbox needs what a CI container may not do. On a computer it is on.
           runuser -u klart -- env HOME=/home/klart LANG=C.UTF-8 OUT="$PWD/evidence" xvfb-run -a -s "-screen 0 1280x800x24" \
-            dbus-run-session -- bash -c 'unityhub --no-sandbox --disable-gpu > "$OUT/hub.log" 2>&1 & sleep 30
-              import -window root "$OUT/hub.png"; pgrep -f unityhub > /dev/null && echo open > "$OUT/open"; pkill -f unityhub; true'
+            dbus-run-session -- bash -c 'unityhub > "$OUT/hub.log" 2>&1 & hub=$!; sleep 30
+              import -window root "$OUT/hub.png"; kill -0 "$hub" && touch "$OUT/open"; kill "$hub"; true'
           tail -20 evidence/hub.log
           test -f evidence/open
       - name: Print the photo
@@ -90,7 +84,6 @@ jobs:
         run: |
           /usr/sbin/klart-program remove unity | tail -2
           if dpkg-query -W -f='${db:Status-Status}\n' unityhub 2> /dev/null | grep -x installed; then exit 1; fi
-          for f in keyrings/klart-unity.gpg sources.list.d/klart-unity.sources preferences.d/klart-unity; do
-            test ! -e "/etc/apt/$f"
-          done
+          if grep -rl unity /etc/apt; then exit 1; fi
+          apt-get update 2>&1 | tail -2
           diff /tmp/before <(ls /etc/apt/sources.list.d)
