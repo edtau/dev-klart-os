@@ -273,6 +273,9 @@ def apply():
         print("Ingen nyare version.")
         return
     with tempfile.TemporaryDirectory(dir=STATE) as work:
+        # Readable by apt's own user _apt, so apt opens the package in its sandbox and does not
+        # note that it read it as root. The package is still only root's to change.
+        os.chmod(work, 0o755)
         run("apt-get",*options,"download",PACKAGE+"="+candidate,cwd=work)
         deb, = Path(work).glob("*.deb")
         for field, expected in (("Package",PACKAGE),("Version",candidate),("Architecture","amd64")):

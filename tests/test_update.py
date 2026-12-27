@@ -212,6 +212,13 @@ class BuildNumbers(TestCase):
         self.assertIn('-e KLART_BUILD="$${KLART_BUILD:-}"', (ROOT / "Makefile").read_text())
         self.assertIn("s/^klart-desktop=//p", (ROOT / "tests/recovery-media.sh").read_text())
 
+    def test_apt_reads_the_package_in_its_sandbox(self):
+        code = (ROOT / "packaging/klart-update").read_text()
+        self.assertIn("os.chmod(work, 0o755)", code)
+        self.assertLess(code.index("os.chmod(work, 0o755)"), code.index('"download",PACKAGE'))
+        # klart-update is in /usr/sbin: the documented status command works for anyone.
+        self.assertNotIn("\nklart-update status\n", (ROOT / "docs/UPPDATERING.md").read_text())
+
     def test_apt_waits_for_debians_own_updates(self):
         self.assertEqual((ROOT / "packaging/klart-update").read_text().count('"DPkg::Lock::Timeout=120"'), 2)
 

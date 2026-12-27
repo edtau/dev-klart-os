@@ -24,7 +24,7 @@ Flytta `~/klart-signeringsnyckel.asc` till ett USB-minne och ta bort den från d
 sudo klart-update github edtau/dev-klart-os FINGERAVTRYCK
 sudo systemctl enable --now klart-update.timer
 sudo klart-update apply
-klart-update status
+sudo klart-update status
 ```
 
 Logga ut och in igen efter uppdateringen. Sedan uppdaterar datorn sig själv en gång om dygnet, eller direkt med `sudo klart-update apply`.
@@ -77,7 +77,7 @@ Med ett publikt förråd hoppar du över `klart-update token`.
 sudo klart-update token
 sudo klart-update github edtau/dev-klart-os FINGERAVTRYCK
 sudo systemctl enable --now klart-update.timer
-klart-update status
+sudo klart-update status
 ```
 
 Det första kommandot frågar efter token utan att visa den och sparar den så att bara root kan läsa den. Det andra hämtar kanalen, kontrollerar att nyckeln har just det fingeravtrycket och sparar källan. Avbryts något ändras ingenting.
