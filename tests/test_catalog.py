@@ -165,7 +165,7 @@ class Rows(unittest.TestCase):
         rows = catalog.entries(self.APPS, lambda command: False, "en")
         self.assertTrue(any(r.text == "Kart racing, alone or together." for r in rows))
         games = [r.name for r in rows if catalog.matches(r, "games")]
-        self.assertEqual(set(games), {"Games", "SuperTuxKart", "Godot"})  # Godot makes games.
+        self.assertEqual(set(games), {"Games", "SuperTuxKart", "Godot", "Unity"})  # The last two make games.
         installed, present, offers = catalog.counts(rows)
         self.assertEqual(installed["games"], 1)  # Spel; SuperTuxKart is in the store.
         self.assertEqual(installed["office"], 1)

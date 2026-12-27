@@ -14,6 +14,7 @@ HOW = {
     "thunderbird": "gtk", "zathura": "own", "keepassxc": "qt", "gimp": "own", "inkscape": "gtk",
     "krita": "own", "blender": "own", "audacity": "own", "obs": "qt", "git": "none",
     "supertuxkart": "none", "xarchiver": "gtk", "disks": "gtk4", "godot": "own",
+    "unity": "none",  # Unity Hub and the editor have their own themes, chosen in them.
     "flutter": "none",  # No window of its own: it works in KLART Terminal and VSCodium, already KLART's.
 }
 

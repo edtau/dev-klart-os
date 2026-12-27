@@ -184,7 +184,8 @@ class Programs(Gtk.Box):
 
     def install(self, entry, row=None):
         offer = catalog.BY_KEY[entry.key]
-        if not message(self.win, T("Installera {name}? Programmet hämtas från Debian.", name=offer.name), True):
+        if not message(self.win, T("Installera {name}? Programmet hämtas från {origin}.", name=offer.name,
+                                   origin=offer.origin), True):
             return
         self.change("install", offer, row)
 

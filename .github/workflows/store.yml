@@ -22,7 +22,7 @@ jobs:
         run: |
           apt-get update -qq
           DEBIAN_FRONTEND=noninteractive apt-get install -y -qq python3 > /dev/null
-          packages=$(python3 -c 'import sys; sys.path.insert(0, "desktop"); import catalog; print(" ".join(p for o in catalog.STORE for p in o.packages))')
+          packages=$(python3 -c 'import sys; sys.path.insert(0, "desktop"); import catalog; print(" ".join(p for o in catalog.STORE if not o.source for p in o.packages))')
           DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends \
             labwc foot fuzzel swaybg dbus-daemon dbus-x11 python3-gi gir1.2-gtk-3.0 gir1.2-gtk-4.0 gir1.2-adw-1 \
             gir1.2-gtklayershell-0.1 gir1.2-libxfce4windowing-0.0 adwaita-icon-theme librsvg2-common \

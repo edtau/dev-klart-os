@@ -1,0 +1,88 @@
+name: Unity
+# Unity in KLART as a person gets it: Program adds Unity's own apt repository, installs Unity Hub on
+# Debian 13 and takes both away again. The Hub needs an account and the editor is several GB, so
+# signing in and opening a project are left to the test list for real hardware.
+on:
+  workflow_dispatch:
+  push:
+    branches: ['unity', 'unity-*']
+    paths: ['packaging/klart-program', 'desktop/catalog.py', '.github/workflows/unity.yml']
+permissions:
+  contents: read
+jobs:
+  unity:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    container: debian:trixie
+    defaults:
+      run:
+        shell: bash  # With pipefail, so a failed install is not hidden by tail.
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: The key Unity serves
+        run: |
+          apt-get update -qq
+          DEBIAN_FRONTEND=noninteractive apt-get install -y -qq python3 ca-certificates curl gpg > /dev/null
+          curl -fsSL https://hub.unity3d.com/linux/keys/public | gpg --show-keys --with-fingerprint
+      - name: Program installs Unity Hub
+        run: |
+          mkdir -p /usr/share/klart
+          for f in desktop/*; do ln -s "$PWD/$f" /usr/share/klart/; done
+          install -m755 packaging/klart-program /usr/sbin/klart-program
+          ls /etc/apt/sources.list.d > /tmp/before
+          /usr/sbin/klart-program install unity | tail -5
+          dpkg-query -W unityhub
+          command -v unityhub
+      - name: apt takes only Unity Hub from there, and has no complaints
+        run: |
+          ls /etc/apt/sources.list.d /etc/apt/keyrings /etc/apt/preferences.d
+          diff <(cat /tmp/before; echo klart-unity.sources) <(ls /etc/apt/sources.list.d | sort) || {
+            echo "The package brought a repository of its own"; exit 1; }
+          apt-get update 2>&1 | tee /tmp/update
+          if grep -E '^(W|E):' /tmp/update; then exit 1; fi
+          apt-cache policy unityhub | tee /tmp/policy
+          grep -q '500$' /tmp/policy
+      - name: Program shows it under Programmera and can remove it
+        run: |
+          entry=$(dpkg -L unityhub | grep '/applications/.*\.desktop$' | head -1)
+          cat "$entry"
+          python3 -B - "$entry" <<'PY'
+          import configparser, os, shlex, sys
+          sys.path.insert(0, "desktop")
+          import catalog
+          ini = configparser.ConfigParser(interpolation=None, strict=False)
+          ini.read(sys.argv[1], encoding="utf-8")
+          e = ini["Desktop Entry"]
+          app = (os.path.basename(sys.argv[1]), e["Name"], e.get("Comment", ""), e.get("Categories", ""), shlex.split(e["Exec"])[0])
+          row = next(r for r in catalog.entries([app], lambda c: False) if r.installed)
+          print(row)
+          assert (row.category, row.offer) == ("code", "unity"), row
+          assert "x-scheme-handler/unityhub" in e.get("MimeType", ""), "signing in could not find its way back to the Hub"
+          PY
+      - name: The Hub has every library it needs, and opens
+        run: |
+          hub=$(dirname "$(readlink -f "$(command -v unityhub)")")
+          find "$hub" -type f \( -name '*.so*' -o -perm -u+x \) -exec sh -c 'ldd "$1" 2>/dev/null | grep "not found" | sed "s|^|$1 |"' _ {} \; | tee /tmp/missing
+          test ! -s /tmp/missing
+          DEBIAN_FRONTEND=noninteractive apt-get install -y -qq xvfb imagemagick dbus-x11 xauth procps > /dev/null
+          useradd -m -s /bin/bash klart
+          mkdir -p evidence && chown klart evidence
+          # Chromium's sandbox needs what a CI container may not do. On a computer it is on.
+          runuser -u klart -- env HOME=/home/klart LANG=C.UTF-8 OUT="$PWD/evidence" xvfb-run -a -s "-screen 0 1280x800x24" \
+            dbus-run-session -- bash -c 'unityhub --no-sandbox --disable-gpu > "$OUT/hub.log" 2>&1 & sleep 30
+              import -window root "$OUT/hub.png"; pgrep -f unityhub > /dev/null && echo open > "$OUT/open"; pkill -f unityhub; true'
+          tail -20 evidence/hub.log
+          test -f evidence/open
+      - name: Print the photo
+        if: always()
+        run: test ! -f evidence/hub.png || convert evidence/hub.png -quality 85 jpg:- | base64 -w 2048 | sed 's/^/SHOT_hub.png /'
+      - name: Program removes Unity Hub and the repository
+        run: |
+          /usr/sbin/klart-program remove unity | tail -2
+          if dpkg-query -W -f='${db:Status-Status}\n' unityhub 2> /dev/null | grep -x installed; then exit 1; fi
+          for f in keyrings/klart-unity.gpg sources.list.d/klart-unity.sources preferences.d/klart-unity; do
+            test ! -e "/etc/apt/$f"
+          done
+          diff /tmp/before <(ls /etc/apt/sources.list.d)

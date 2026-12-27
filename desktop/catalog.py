@@ -37,7 +37,7 @@ RULES = (
 # A few programs whose own categories put them in the wrong place for a person looking for them.
 FIXED = {
     "klart-ai": "create", "klart-anteckningar": "office", "org.pitivi.Pitivi": "create",
-    "pitivi": "create", "ristretto": "media", "org.xfce.ristretto": "media", "codium": "code",
+    "pitivi": "create", "ristretto": "media", "org.xfce.ristretto": "media", "codium": "code", "unityhub": "code",
     "foot": "code", "org.codeberg.dnkl.foot": "code", "se.klart.Terminal": "code", "klart-terminal": "code",
     "firefox-esr": "internet",
 }
@@ -134,6 +134,7 @@ SWEDISH = {
     "codium": "Skriv och redigera kod.",
     "foot": "Kommandon i en terminal.",
     "klart-terminal": "Kommandon i en terminal.",
+    "unityhub": "Gör spel i 2D och 3D med Unity.",
 }
 
 
@@ -184,11 +185,29 @@ class Download:
 
 
 @dataclass(frozen=True)
+class Source:
+    """A project's own apt repository, for a program that is not in Debian. The key's fingerprint
+    is pinned here, in a root-owned file: klart-program fetches the key and keeps it only if it is
+    that one. apt then checks every package against it, and may take nothing but the offer's own
+    packages from this repository, so it can never replace a part of Debian."""
+    uri: str
+    suite: str
+    component: str
+    key_url: str
+    fingerprint: str  # The primary key's, all 40 digits.
+
+    @property
+    def host(self):
+        return self.uri.split("/")[2]
+
+
+@dataclass(frozen=True)
 class Offer:
     """A program the store can install. packages are Debian 13 package names; a program that
     comes from its own project instead has download set and no packages. kit: a small KLART
     program shipped in /usr/share/klart/<key> (its command, menu entry and icon) that becomes a
-    program in the menu once its packages are installed, as Flutter does."""
+    program in the menu once its packages are installed, as Flutter does. source: the packages
+    come from the project's own apt repository instead of Debian's."""
     key: str
     name: str
     category: str
@@ -198,9 +217,15 @@ class Offer:
     packages: tuple
     download: Download = None
     kit: bool = False
+    source: Source = None
 
     def text(self, lang):
         return self.en if lang == "en" else self.sv
+
+    @property
+    def origin(self):
+        """Where the program comes from, for the question before it is installed."""
+        return self.name if self.download or self.source else "Debian"
 
 
 # Godot 4: Debian 13 has only Godot 3.6. The official Linux build is one self-contained file.
@@ -211,7 +236,14 @@ GODOT = Download(
     "Godot_v4.8-stable_linux.x86_64", 66987858)
 
 
-# Debian 13 main, so apt on every KLART computer finds them, and Godot 4 from its own project.
+# Unity Hub, which fetches the Unity editor into the home folder. Unity's instructions for Debian and
+# Ubuntu: https://docs.unity.com/en-us/hub/install-hub-linux. The key is "Unity Technologies ApS
+# <security@unity3d.com>"; .github/workflows/unity.yml checks it against the one Unity serves.
+UNITY = Source("https://hub.unity3d.com/linux/repos/deb", "stable", "main",
+               "https://hub.unity3d.com/linux/keys/public", "A08CA7CD4D006A4128EC2850BE3E6EA534E8243F")
+
+
+# Debian 13 main, so apt on every KLART computer finds them, and Godot 4 and Unity from their own projects.
 # One program per task, and nothing KLART already has (LibreOffice, Firefox, VSCodium, MyPaint,
 # Pencil2D, Pitivi, mpv).
 STORE = (
@@ -235,6 +267,8 @@ STORE = (
           "obs", ("obs-studio", "qt6ct", "qt6-gtk-platformtheme")),  # Qt 6: KLART's palette through qt6ct.
     Offer("godot", "Godot", "code", "Gör spel i 2D och 3D med Godot 4.",
           "Make 2D and 3D games with Godot 4.", "godot", (), GODOT),
+    Offer("unity", "Unity", "code", "Gör spel i 2D och 3D med Unity. Kräver ett konto.",
+          "Make 2D and 3D games with Unity. Needs an account.", "unityhub", ("unityhub",), source=UNITY),
     Offer("git", "Git", "code", "Versionshantera dina projekt.", "Version control for your projects.",
           "git", ("git",)),
     # Flutter and Dart for apps on Android (and Linux and the web): the system's part from Debian
@@ -291,7 +325,8 @@ def progress_line(line):
 # The helper's own words, which the store shows under the row. apt's lines pass through as they are.
 HELPER_TEXTS = ("Hämtar paketlistor …", "Packar upp …", "Klart att starta", "Klart", "Okänt program",
                 "Att ta bort programmet skulle ta bort mer än programmet självt.", "Hämtningen lämnade HTTPS",
-                "Kunde inte hämta paketlistorna. Är datorn ansluten till internet?")
+                "Kunde inte hämta paketlistorna. Är datorn ansluten till internet?",
+                "Signeringsnyckeln är inte den väntade. Inget installerades.")
 
 
 def helper_text(text):
@@ -308,7 +343,7 @@ def install_command(offer):
     """What the terminal runs to install an offer. apt may never remove anything, and it still
     asks before it installs, so the person sees exactly what comes with the program. A program
     from its own project goes through the same checked helper as in the window."""
-    if offer.download or offer.kit:
+    if offer.download or offer.kit or offer.source:
         return ["sudo", HELPER, "install", offer.key]
     return ["sudo", "apt-get", "--no-remove", "install", *offer.packages]
 

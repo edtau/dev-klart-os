@@ -9,6 +9,7 @@ nothing a person set themselves is overwritten:
   when the program uses its platform style: KeePassXC "classic", OBS "System".
 - Zathura, Krita, GIMP, Audacity's tracks and Blender have their own colour settings: KLART
   writes its colours there, in files or keys KLART owns, and points the program at them once.
+- Unity Hub and the Unity editor have their own themes, chosen in them. Nothing to write.
 - Git and SuperTuxKart have no window to theme (a command and a game with its own look).
 
 Every function takes the existing text and returns the new text (write_ini in model.py), or

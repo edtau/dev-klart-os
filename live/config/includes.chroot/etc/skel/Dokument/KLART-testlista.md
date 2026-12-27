@@ -75,6 +75,8 @@ Skicka gärna hela filen till Claude efteråt, så blir fynden nästa steg.
 
 - [ ] Program öppnas med sökningen dold. Att skriva söker direkt →
 - [ ] Installera ett program (till exempel Zathura) och ta bort det igen →
+- [ ] Program → Programmera → Unity installeras, och inloggningen i Firefox hittar tillbaka till Unity Hub →
+- [ ] En Unity-editor hämtas i Hub och ett nytt 3D-projekt öppnas →
 - [ ] Terminalen (Super + T): flikar, Ctrl + Shift + F och genomskinlig bakgrund →
 - [ ] VSCodium öppnar en mapp, i KLART:s färger →
 

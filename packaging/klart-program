@@ -12,6 +12,10 @@ catalog, checked against the pinned SHA-512 before it is opened, and placed in /
 with a link in /usr/local/bin and its menu entry and icon in /usr/local/share. Removing it
 removes exactly those files.
 
+A program from its project's own apt repository (Unity) gets that repository added first: its key,
+only if it has the fingerprint pinned in the catalog, its address, and a rule that apt may take
+nothing else from there. They go away again when the program is removed or cannot be installed.
+
 Progress goes to standard output as "percent<TAB>text" lines; the last line is "klart" or
 "fel<TAB>message". Exit status 0 on success.
 """
@@ -22,6 +26,8 @@ import re
 import shutil
 import subprocess as sp
 import sys
+import tempfile
+import urllib.error
 import urllib.request
 import zipfile
 
@@ -198,7 +204,94 @@ def remove_kit(offer, share=SHARE, root=Path("/")):
         path.unlink(missing_ok=True)
 
 
-def main(argv, catalog=None, run=sp.run, apt=run_apt, root=Path("/"), share=SHARE, get=fetch):
+BADKEY = "Signeringsnyckeln är inte den väntade. Inget installerades."
+
+
+def fetch_key(url, limit=1 << 16):
+    """A project's signing key: a small file, HTTPS only."""
+    request = urllib.request.Request(url, headers={"User-Agent": "klart-program"})
+    with urllib.request.urlopen(request, timeout=60) as response:
+        if not response.geturl().startswith("https://"):
+            raise ValueError("Hämtningen lämnade HTTPS")
+        return response.read(limit)
+
+
+def primary_keys(listing):
+    """Fingerprints of the primary keys in gpg's --with-colons listing. A subkey does not count:
+    anyone can hang a known key under their own."""
+    found, primary = [], False
+    for line in listing.splitlines():
+        fields = line.split(":")
+        if fields[0] in ("pub", "sub"):
+            primary = fields[0] == "pub"
+        elif fields[0] == "fpr" and primary:
+            found.append(fields[9])
+            primary = False
+    return found
+
+
+def pinned_key(source, data):
+    """The one key with the pinned fingerprint, out of what the project serves. Anything else in
+    the file is left out, and without that key nothing is trusted."""
+    with tempfile.TemporaryDirectory(prefix="klart-program-") as home:
+        def gpg(*args, given=None):
+            return sp.run(["gpg", "--homedir", home, "--batch", "--quiet", "--no-autostart", *args], input=given,
+                          env=ENV, stdout=sp.PIPE, stderr=sp.DEVNULL, check=False).stdout
+        gpg("--import", given=data)
+        key = gpg("--export", source.fingerprint)
+        listing = gpg("--with-colons", "--show-keys", given=key).decode("utf-8", "replace") if key else ""
+    if primary_keys(listing) != [source.fingerprint]:
+        raise ValueError(BADKEY)
+    return key
+
+
+def source_paths(offer, root=Path("/")):
+    """What a repository of its own adds to apt: (key, address, rule)."""
+    return (root / "etc/apt/keyrings" / f"klart-{offer.key}.gpg",
+            root / "etc/apt/sources.list.d" / f"klart-{offer.key}.sources",
+            root / "etc/apt/preferences.d" / f"klart-{offer.key}")
+
+
+def source_known(offer, root=Path("/")):
+    """The person has added the repository themselves, as the project's own guide says. apt stops
+    completely when one address has two keys, so then theirs is used and left alone."""
+    own, folder = source_paths(offer, root)[1], root / "etc/apt/sources.list.d"
+    files = [root / "etc/apt/sources.list", *folder.glob("*.list"), *folder.glob("*.sources")]
+    for path in files:
+        if path == own or not path.is_file():
+            continue
+        lines = path.read_text(encoding="utf-8", errors="replace").splitlines()
+        if any(offer.source.uri in line for line in lines if not line.lstrip().startswith("#")):
+            return True
+    return False
+
+
+def place_source(offer, key, root=Path("/")):
+    """The key, the address and the rule: only the offer's packages may come from there."""
+    keyring, address, rule = source_paths(offer, root)
+    s = offer.source
+    texts = ((keyring, key),
+             (rule, (f"# KLART: only {offer.name} may come from here, never a part of Debian.\n"
+                     f"Package: *\nPin: origin \"{s.host}\"\nPin-Priority: -1\n\n"
+                     f"Package: {' '.join(offer.packages)}\nPin: origin \"{s.host}\"\nPin-Priority: 500\n").encode()),
+             # Last: apt reads the repository only once its key and its rule are there.
+             (address, (f"# KLART: {offer.name}, added by Program and removed with it.\n"
+                        f"Types: deb\nURIs: {s.uri}\nSuites: {s.suite}\nComponents: {s.component}\n"
+                        f"Architectures: amd64\nSigned-By: /etc/apt/keyrings/{keyring.name}\n").encode()))
+    for path, data in texts:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(data)
+        path.chmod(0o644)  # apt reads them as its own user, _apt.
+
+
+def remove_source(offer, root=Path("/")):
+    """Only what place_source placed, the address first."""
+    keyring, address, rule = source_paths(offer, root)
+    for path in (address, rule, keyring):
+        path.unlink(missing_ok=True)
+
+
+def main(argv, catalog=None, run=sp.run, apt=run_apt, root=Path("/"), share=SHARE, get=fetch, get_key=fetch_key):
     if len(argv) != 2 or argv[0] not in ("install", "remove"):
         say("fel", "Användning: klart-program install|remove NYCKEL")
         return 2
@@ -221,11 +314,20 @@ def main(argv, catalog=None, run=sp.run, apt=run_apt, root=Path("/"), share=SHAR
         return 0
     if argv[0] == "install":
         say(0, "Hämtar paketlistor …")
+        if offer.source and not source_known(offer, root):
+            try:
+                place_source(offer, pinned_key(offer.source, get_key(offer.source.key_url)), root)
+            except (OSError, ValueError) as error:
+                remove_source(offer, root)
+                say("fel", OFFLINE if isinstance(error, urllib.error.URLError) else str(error)[:200])
+                return 1
         # The image carries no package lists (live/config/rootfs/excludes): apt knows of nothing
         # to install until this has worked, so a failure here is almost always the network.
         updated = run([*APT, "update"], env=ENV, stdout=sp.DEVNULL, stderr=sp.DEVNULL, check=False)
         code, err = apt(["install", "-y", "--no-remove", *offer.packages])
-        if code != 0 and updated.returncode != 0:
+        if code != 0 and offer.source:
+            remove_source(offer, root)
+        if code != 0 and updated.returncode != 0 and not offer.source:
             say("fel", OFFLINE)
             return 1
     else:
@@ -237,6 +339,8 @@ def main(argv, catalog=None, run=sp.run, apt=run_apt, root=Path("/"), share=SHAR
                 say("fel", "Att ta bort programmet skulle ta bort mer än programmet självt.")
                 return 1
             code, err = apt(["remove", "-y", *packages])
+        if code == 0 and offer.source:
+            remove_source(offer, root)
     if code != 0:
         last = [line for line in err.splitlines() if line.strip()][-1:] or ["apt misslyckades"]
         say("fel", last[0][:200])
