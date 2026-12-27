@@ -147,18 +147,14 @@ window.csd.combined-header.background { border-radius: $radius; }
 
 /* AI: the first page, before any question. */
 .guide-title { font-size: 18px; font-weight: 600; color: @ink; }
-/* AI: centred words for the modes (the one in use dark and bold), three large cards side by side
-   in a quiet tone, a calm question field. */
+/* AI: centred words for the modes in the header (the one in use dark and bold), one calm question
+   and a line on what the mode does, a calm question field. */
 .ai-head .modes button { background: none; border: none; box-shadow: none; border-radius: 0; padding: 6px 2px;
     color: @muted; font-size: 15px; }
 .ai-head .modes button:checked { color: @ink; font-weight: 600; }
 .ai-head .modes button:hover { color: @ink; }
-.guide-name { font-weight: 500; font-size: 19px; color: @ink; }
 label.ai-question { font-size: 26px; font-weight: 500; color: @ink; }
 label.ai-subline { font-size: 14px; color: @muted; }
-button.guide-row { padding: 22px 24px; background: @panel; margin: 4px 0; }
-button.guide-row:hover { background: alpha(@sel, 0.6); }
-button.guide-row.current { background: @sel; }
 .ask { padding: 10px 14px; }
 /* What to do with an answer, and Bifoga: words, not boxes. */
 .answer-actions button, .compose button.attach { background: transparent; color: @accent; }

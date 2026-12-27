@@ -383,6 +383,7 @@ class Settings(Gtk.Box):
             self.toggle("Enfärgad bakgrund", "flat")
             self.toggle("Låt bakgrunden färga fönstren", "tint")
             self.toggle("Frostat glas", "glass")
+            self.toggle("Genomskinlig terminal", "terminal_glass")
             section("Färgtema")
             self.theme_picker()
             note = add(self.content, label("Temana bygger på forskning om färg och känslor. Effekterna är små och kommer "

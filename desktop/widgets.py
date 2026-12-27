@@ -177,6 +177,9 @@ def style():
 _WATCH = []
 
 
+FOLLOWED = ("dark", "theme", "glass", "terminal_glass")
+
+
 def follow(changed):
     """For KLART's own programs: switch light and dark when the desktop does.
 
@@ -186,11 +189,13 @@ def follow(changed):
     monitor = Gio.File.new_for_path(str(PREFS.path)).monitor_file(Gio.FileMonitorFlags.WATCH_MOVES, None)
 
     def reload(*_):
-        dark, theme = P["dark"], P["theme"]
+        before = {key: P[key] for key in FOLLOWED}
         PREFS.reload()
-        if (P["dark"], P["theme"]) != (dark, theme):
+        if (P["dark"], P["theme"]) != (before["dark"], before["theme"]):
             style()
             changed()
+        elif any(P[key] != value for key, value in before.items()):
+            changed()  # Frostat glas or Genomskinlig terminal: no new CSS, but the program's own look.
     monitor.connect("changed", reload)
     _WATCH.append(monitor)  # Kept alive as long as the program runs.
     return monitor

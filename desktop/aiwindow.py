@@ -50,6 +50,8 @@ class Window(Gtk.ApplicationWindow):
             tab.set_mode(False)
             group = group or tab
             tab.connect("toggled", lambda t, m=mode: t.get_active() and self.switch(m))
+            number = list(ai.MODES).index(mode) + 1
+            tab.set_tooltip_text(T(ai.GUIDE[mode]) + f"  ·  Ctrl + {number}")
             self.tabs[mode] = add(modes, tab)
         right = box(space=6)
         self.model_label = add(right, label("", "small"))
@@ -163,26 +165,13 @@ class Window(Gtk.ApplicationWindow):
         inner.set_halign(Gtk.Align.CENTER)
         inner.set_valign(Gtk.Align.CENTER)
         inner.set_size_request(600, -1)
-        # One calm question first (KLART LUFT, next level), then the three ways to answer it.
+        # One calm question and one line on what the chosen mode does. The modes themselves are the
+        # words in the header (Ctrl + 1, 2, 3): no cards repeating them in the middle.
         question = add(inner, label("Hur kan jag stötta dig idag?", "ai-question"))
         question.set_halign(Gtk.Align.CENTER)
-        helps = add(inner, label("Jag kan svara på frågor, ge perspektiv eller hjälpa dig framåt.", "ai-subline"))
-        helps.set_halign(Gtk.Align.CENTER)
-        helps.set_margin_bottom(18)
-        # Three soft cards side by side, one per mode: the name and its key; what each does is the tooltip.
-        self.guide_rows = {}
-        cards = add(inner, Gtk.Box(spacing=14, homogeneous=True))
-        for mode, (title, _) in ai.MODES.items():
-            row = mark(Gtk.Button(), "guide-row")
-            words = Gtk.Label(xalign=0.5)
-            words.set_markup(f"<b>{GLib.markup_escape_text(T(title))}</b>"
-                             f"<span alpha='60%'>  ·  Ctrl + {list(ai.MODES).index(mode) + 1}</span>")
-            mark(words, "guide-name")
-            row.add(words)
-            row.set_tooltip_text(T(ai.GUIDE[mode]))
-            row.get_accessible().set_description(T(ai.GUIDE[mode]))
-            row.connect("clicked", lambda _b, m=mode: self.switch(m))
-            self.guide_rows[mode] = add(cards, row)
+        self.guide_line = add(inner, label("", "ai-subline", raw=True))
+        self.guide_line.set_halign(Gtk.Align.CENTER)
+        self.guide_line.set_margin_bottom(18)
         self.guide_model = add(inner, label(""))
         self.guide_model.set_line_wrap(True)
         line = add(inner, box(space=10))
@@ -195,8 +184,7 @@ class Window(Gtk.ApplicationWindow):
     def update_guide(self, error=None):
         name = self.model()
         has = self.has.get(name)
-        for mode, row in self.guide_rows.items():
-            mark(row, "current", mode == self.mode)
+        self.guide_line.set_text(T(ai.GUIDE[self.mode]))
         self.guide_model.set_text(error or ai.model_status(self.mode, name, has))
         size = ai.SIZES.get(name)
         self.guide_fetch.set_label(T("Hämta {name}", name=name) + (f" · {ai.size_text(size)}" if size else ""))

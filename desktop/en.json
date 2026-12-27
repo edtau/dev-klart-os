@@ -400,7 +400,6 @@
  "{name} innehåller ingen text.": "{name} contains no text.",
  "(Bara början av dokumentet kom med.)": "(Only the beginning of the document was included.)",
  "Hur kan jag stötta dig idag?": "How can I help you today?",
- "Jag kan svara på frågor, ge perspektiv eller hjälpa dig framåt.": "I can answer questions, offer perspective or help you move forward.",
  "{n} kärnor": "{n} cores",
  "utan AVX2": "without AVX2",
  "Ta bort {name}? Den kan hämtas igen senare.": "Remove {name}? It can be downloaded again later.",
@@ -669,5 +668,6 @@
  "Sök inställning · Ctrl + F": "Search settings · Ctrl + F",
  "Sök program · Ctrl + F": "Search programs · Ctrl + F",
  "Återställ · Enter": "Restore · Enter",
- "Radera för alltid · Delete": "Delete forever · Delete"
+ "Radera för alltid · Delete": "Delete forever · Delete",
+ "Genomskinlig terminal": "See-through terminal"
 }

@@ -69,7 +69,17 @@ wtype -M ctrl -M shift -k f -m shift -m ctrl; sleep 0.5; wtype 'grön'; photo 47
 wtype -k Escape; sleep 0.5
 wtype -M ctrl -M shift -k t -m shift -m ctrl; sleep 0.8; wtype 'cd ~/Bilder'; wtype -k Return; photo 47-terminal-flikar 1
 klart appearance dark; photo 47-terminal-morkt 2
-klart appearance light; sleep 1.5
+# Genomskinlig terminal, as turned on in Inställningar: at night and by day.
+function terminal_glass() {
+  python3 -c "import json, pathlib, sys
+p = pathlib.Path.home() / '.config/klart/preferences.json'
+d = json.loads(p.read_text()) if p.exists() else {}
+d['terminal_glass'] = sys.argv[1] == 'on'
+p.write_text(json.dumps(d))" "$1"
+}
+terminal_glass on; photo 47-terminal-genomskinlig-morkt 2
+klart appearance light; sleep 1.5; terminal_glass on; photo 47-terminal-genomskinlig 1.5
+terminal_glass off; sleep 1.5
 wtype -M alt -k F4 -m alt; sleep 0.8
 # One program per job, all in KLART's colours.
 printf 'def hej(namn):\n    """Säg hej på svenska."""\n    return f"Hej {namn}!"  # KLART\n\n\nfor n in range(3):\n    print(hej("världen"), n * 2.5)\n' > "$HOME/Projekt/Källkod/hej.py"

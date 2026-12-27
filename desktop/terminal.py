@@ -17,7 +17,7 @@ from urllib.parse import unquote, urlparse
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 # widgets first: it selects GTK 3 before gi loads it.
-from widgets import T, P, CombinedHeader, add, box, button, follow, glass, label, message, use_style
+from widgets import T, P, CombinedHeader, add, box, button, follow, glass, label, mark, message, use_style
 import gi
 gi.require_version("Vte", "2.91")
 from gi.repository import Gtk, Gdk, Gio, GLib, Pango, Vte
@@ -37,6 +37,9 @@ vte-terminal { padding: 10px 14px; }
 window.terminal notebook > header { padding: 2px 4px 0; }
 window.terminal .finder { padding: 4px 10px; border-top: 1px solid alpha(currentColor, 0.15); }
 window.terminal label.done-dot { color: @mark; font-size: 9px; }
+window.terminal.see-through, window.terminal.see-through.background,
+window.terminal.see-through notebook, window.terminal.see-through notebook > stack { background: transparent; }
+window.terminal.see-through .finder { background: alpha(@paper, 0.96); }
 """
 
 
@@ -81,11 +84,15 @@ class Tab(Gtk.Box):
         self.term.connect("button-press-event", self.pressed)
         self.term.connect("key-press-event", self.key)
         self.colours()
+        # The scroll bar lies over the terminal's right edge, so a see-through background is one
+        # even surface to the window's edge.
         scroll = Gtk.Scrollbar(orientation=Gtk.Orientation.VERTICAL, adjustment=self.term.get_vadjustment())
         scroll.get_style_context().add_class("overlay-indicator")
-        row = add(self, box(), True)
-        add(row, self.term, True)
-        add(row, scroll)
+        scroll.set_halign(Gtk.Align.END)
+        row = Gtk.Overlay()
+        row.add(self.term)
+        row.add_overlay(scroll)
+        add(self, row, True)
         # Ctrl + Shift + F: a thin line at the bottom that searches what the terminal has shown.
         self.finder = add(self, box(space=8, cls="finder"))
         self.finder.set_no_show_all(True)
@@ -120,6 +127,8 @@ class Tab(Gtk.Box):
     def colours(self):
         c = palette.terminal(P["dark"])
         alpha = palette.GLASS[P["dark"]]["reading"] if getattr(self.win, "klart_glass", False) and P["glass"] else 1.0
+        if P["terminal_glass"]:
+            alpha = min(alpha, palette.TERMINAL_SEE_THROUGH[P["dark"]])
         ansi = [rgba(c[f"regular{n}"]) for n in range(8)] + [rgba(c[f"bright{n}"]) for n in range(8)]
         self.term.set_colors(rgba(c["foreground"]), rgba(c["background"], alpha), ansi)
         self.term.set_color_cursor(rgba(c["cursor"]))
@@ -265,7 +274,14 @@ class Window(Gtk.ApplicationWindow):
     def __init__(self, app):
         super().__init__(application=app, title=T("Terminal"))
         glass(self)
+        if not getattr(self, "klart_glass", False):
+            # See-through needs a window that can be: chosen once, before it is shown, so the
+            # setting can then be turned on and off while the terminal is open (restyle).
+            visual = self.get_screen().get_rgba_visual()
+            if visual is not None:
+                self.set_visual(visual)
         self.get_style_context().add_class("terminal")
+        mark(self, "see-through", P["terminal_glass"])
         self.set_default_size(820, 500)
         self.set_icon_name("utilities-terminal")
         self.tabs = Gtk.Notebook(scrollable=True, show_border=False)
@@ -406,6 +422,7 @@ class Window(Gtk.ApplicationWindow):
         menu.popup_at_pointer(event)
 
     def restyle(self):
+        mark(self, "see-through", P["terminal_glass"])
         for page in self.tabs.get_children():
             page.colours()
 

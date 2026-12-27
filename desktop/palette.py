@@ -18,6 +18,9 @@ DARK = dict(zip(NAMES, ("#1c2226", "#ecf0f1", "#384349", "#b3c0c6", "#222b30",
 # over a black or white backdrop; tests/test_palette.py checks it.
 GLASS = {False: {"window": 0.91, "panel": 0.55, "reading": 0.97, "control": 0.92, "title": 0.90},
          True: {"window": 0.87, "panel": 0.55, "reading": 0.97, "control": 0.92, "title": 0.90}}
+# The terminal's background when it is see-through (Inställningar → Genomskinlig terminal): only
+# just, so the picture behind is a hint and the text stays as clear as on paper.
+TERMINAL_SEE_THROUGH = {False: 0.93, True: 0.88}
 NAV = "#304e58"  # Title bars and the sidebar marker, the same in light and dark.
 FRAME = "#87959c"  # Window and menu borders against white.
 FLAT = "#29485b"  # The plain background when no picture is wanted.

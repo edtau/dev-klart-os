@@ -110,6 +110,25 @@ class Header(unittest.TestCase):
             self.assertIn(":minimize,maximize,close", (ROOT / "desktop" / model).read_text())
 
 
+class Refinement3(unittest.TestCase):
+    def test_ai_has_no_cards_repeating_the_modes_in_the_header(self):
+        code = (ROOT / "desktop/aiwindow.py").read_text()
+        self.assertNotIn("guide-row", code)
+        self.assertNotIn("guide-row", (ROOT / "desktop/klart.css").read_text())
+        self.assertIn("self.guide_line.set_text(T(ai.GUIDE[self.mode]))", code)
+
+    def test_terminal_can_be_discreetly_see_through(self):
+        import model
+        self.assertIs(model.DEFAULTS["terminal_glass"], False)
+        for dark in (False, True):
+            self.assertTrue(0.85 <= palette.TERMINAL_SEE_THROUGH[dark] < 1)
+        code = (ROOT / "desktop/terminal.py").read_text()
+        self.assertIn('mark(self, "see-through", P["terminal_glass"])', code)
+        self.assertIn("row = Gtk.Overlay()", code)
+        self.assertIn('"Genomskinlig terminal", "terminal_glass"', (ROOT / "desktop/settingspage.py").read_text())
+        self.assertIn('"terminal_glass"', (ROOT / "desktop/widgets.py").read_text())
+
+
 class ThemePicker(unittest.TestCase):
     def test_a_list_in_two_groups_and_one_large_preview(self):
         self.assertEqual(palette.MOODS, ("lugn", "dampat", "ljusning", "pigg", "fokus", "ogonvila", "kvallsvila"))
