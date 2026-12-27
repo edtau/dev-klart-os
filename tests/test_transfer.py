@@ -1,11 +1,14 @@
 from pathlib import Path
 import tempfile
 import runpy
+import sys
 import os
 from unittest import TestCase
 from unittest.mock import patch
 
-model = runpy.run_path(str(Path(__file__).resolve().parents[1] / "desktop/model.py"))
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "desktop"))  # model.py imports lang.
+model = runpy.run_path(str(ROOT / "desktop/model.py"))
 transfer = model["transfer"]
 
 

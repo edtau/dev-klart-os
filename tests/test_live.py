@@ -139,14 +139,17 @@ class Desktop(TestCase):
                                        ("rm -rf x", 0, None), ("", 1, None)]:
             def fake(*args, **kwargs):
                 return SimpleNamespace(returncode=code, stdout=output)
-            self.assertEqual(K["choose"](["Sök"], "Titel", fake), expected)
+            # look() reads this computer's settings and turns palette to its theme for every later test.
+            with patch.dict(K["choose"].__globals__, look=lambda *_: []):
+                self.assertEqual(K["choose"](["Sök"], "Titel", fake), expected)
 
     def test_power_needs_confirmation(self):
         main = K["main"]
         with patch("subprocess.call") as call:
             for reply in ("Avbryt", None, "Stäng av"):
                 answers = iter(["Stäng av", reply])
-                with patch.dict(main.__globals__, choose=lambda *args, **kw: next(answers)):
+                with patch.dict(main.__globals__, T=str,  # Swedish, whatever this computer speaks.
+                                choose=lambda *args, **kw: next(answers)):
                     main("power")
             call.assert_called_once_with(("systemctl", "poweroff"))
 

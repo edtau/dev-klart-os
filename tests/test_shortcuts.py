@@ -111,6 +111,7 @@ class Requests(unittest.TestCase):
 
     def test_the_search_sends_unmatched_questions_to_the_ai(self):
         klart = runpy.run_path(str(ROOT / "live/config/includes.chroot/usr/local/bin/klart"), run_name="klart_test")
+        klart["choose"].__globals__["look"] = lambda *_: []  # Not this computer's settings and theme.
         typed = []
 
         class Done:

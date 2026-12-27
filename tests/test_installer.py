@@ -154,7 +154,11 @@ class Steps(unittest.TestCase):
             bin_ = Path(tmp)
             (bin_ / "update-initramfs").write_text(f"#!/bin/sh\necho \"$@\" >> {tmp}/calls\n")
             (bin_ / "update-initramfs").chmod(0o755)
+            # Every path is moved: on a computer with KLART the real tool exists and would be run.
+            orig = bin_ / "update-initramfs.orig.initramfs-tools"
             script = installer.INITRAMFS.replace("/boot/", f"{tmp}/boot/").replace("/lib/modules/", f"{tmp}/modules/")
+            script = script.replace("/usr/sbin/update-initramfs.orig.initramfs-tools", str(orig))
+            self.assertNotIn("/usr/sbin/", script)
             (bin_ / "boot").mkdir()
             for v in ("6.12.1-amd64", "6.12.2-amd64", "6.12.3-gone"):
                 (bin_ / f"boot/vmlinuz-{v}").write_text("kernel")
@@ -164,12 +168,10 @@ class Steps(unittest.TestCase):
             subprocess.run(["sh", "-c", script], check=True, env={"PATH": f"{tmp}:/usr/bin:/bin"})
             self.assertEqual((bin_ / "calls").read_text().split("\n")[:2], ["-c -t -k 6.12.1-amd64", "-c -t -k 6.12.2-amd64"])
             # live-tools' stand-in, which does nothing on a live system, is passed by.
-            orig = bin_ / "update-initramfs.orig.initramfs-tools"
             orig.write_text(f"#!/bin/sh\necho real \"$@\" >> {tmp}/calls\n")
             orig.chmod(0o755)
-            diverted = script.replace("/usr/sbin/update-initramfs.orig.initramfs-tools", str(orig))
             (bin_ / "calls").unlink()
-            subprocess.run(["sh", "-c", diverted], check=True, env={"PATH": f"{tmp}:/usr/bin:/bin"})
+            subprocess.run(["sh", "-c", script], check=True, env={"PATH": f"{tmp}:/usr/bin:/bin"})
             self.assertEqual((bin_ / "calls").read_text().split("\n")[:2], ["real -c -t -k 6.12.1-amd64", "real -c -t -k 6.12.2-amd64"])
             # No start file at all afterwards is a failed installation, not a silent one.
             (bin_ / "boot/initrd.img-6.12.1-amd64").unlink()
