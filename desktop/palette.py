@@ -268,6 +268,18 @@ def fuzzel_args(dark, prompt, placeholder="", tint=None, glass=False):
     return args
 
 
+def console_issue():
+    """The login on screen 1 (agetty's issue file): the console in KLART's dark colours and
+    KLART's name above the prompt, nothing else. \\e is agetty's escape; ]P sets one of the
+    console's sixteen colours (0 the background, 7 the text, 15 bold text), then the screen is
+    cleared so the new background fills it. Words are left out: the prompt is the system's own,
+    in its language."""
+    c = DARK
+    colours = {"0": c["paper"], "7": c["ink"], "8": c["dim"], "f": c["ink"], "4": c["mark"], "c": c["mark"]}
+    palette_codes = "".join(f"\\e]P{index}{value.lstrip('#')}" for index, value in colours.items())
+    return palette_codes + "\\e[2J\\e[H\n\n\n    \\e{bold}KLART OS\\e{reset}\n\n"
+
+
 def swaylock_args():
     """The lock screen: the dark palette, a thin ring in the accent colour, no clutter."""
     c = DARK

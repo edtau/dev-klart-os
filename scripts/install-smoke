@@ -264,6 +264,13 @@ def desktop_login(work, password):
             SMOKE["qmp"](channel, "send-key", keys=[
                 {"type": "qcode", "data": key} for key in ("ctrl", "alt", "f1")])
             time.sleep(2)
+            # The login on screen 1 before anything is typed: a fresh test machine, nothing private.
+            SMOKE["qmp"](channel, "screendump", filename=str(work / "inloggning.ppm"))
+            target = Path("evidence/installed")
+            target.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(work / "inloggning.ppm", target / "inloggning.ppm")
+            print("VIEW inloggning", flush=True)
+            SMOKE["print_preview"](work / "inloggning.ppm")
             type_line(channel, "testuser")
             time.sleep(3)
             type_line(channel, password)

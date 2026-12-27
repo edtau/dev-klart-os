@@ -31,10 +31,20 @@ class DesktopPackage(TestCase):
                                  *("usr/share/klart/godot/" + name for name in ("godot.desktop", "godot.svg", "LOGO-LICENSE.txt")),
                          *("usr/share/klart/flutter/" + name for name in ("klart-flutter", "flutter.desktop", "flutter.svg")),
                          *("usr/share/klart/kunskap/" + Path(name).name for name in expert.DOCS),
-                         "usr/share/klart/en/labwc/menu.xml"})
+                         "usr/share/klart/en/labwc/menu.xml", "usr/share/klart/issue"})
             english_menu = (stage / "usr/share/klart/en/labwc/menu.xml").read_text()
             self.assertIn('label="Close · Alt + F4"', english_menu)
             self.assertNotRegex(english_menu.split("-->")[-1], r'label="[^"]*[åäöÅÄÖ]')
+            # The login on screen 1: KLART's colours, and only for screen 1 of an installed KLART.
+            issue = (stage / "usr/share/klart/issue").read_text()
+            self.assertIn("\\e]P01c2226", issue)
+            self.assertIn("KLART OS", issue)
+            getty = (stage / "usr/lib/systemd/system/getty@tty1.service.d/00-klart.conf").read_text()
+            self.assertIn("--issue-file /usr/share/klart/issue", getty)
+            self.assertIn("\nExecStart=\n", getty)  # Debian's own line is replaced, not doubled.
+            # The live system's automatic login comes after this file and wins there.
+            self.assertLess("00-klart.conf", "live-config_autologin.conf")
+            self.assertLess("00-klart.conf", "autologin.conf")
             import json
             manifest = json.loads((stage / D["CODIUM_THEME"] / "package.json").read_text())
             self.assertEqual([t["label"] for t in manifest["contributes"]["themes"]], ["KLART Dag", "KLART Natt"])
