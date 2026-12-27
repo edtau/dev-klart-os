@@ -1,6 +1,6 @@
 """Papperskorg: a tab in Utforskaren. Restore, delete for good or empty, with nothing hidden."""
 # widgets first: it selects GTK 3 before gi loads it.
-from widgets import T, HOME, add, box, button, label, mark, message, run_async, scroll
+from widgets import T, HOME, add, box, button, confirm, label, mark, message, run_async, scroll
 from gi.repository import Gtk, Gio, GLib, Pango
 import trash
 
@@ -22,15 +22,17 @@ class TrashPage(Gtk.Box):
         self.connect("destroy", self.dispose_page)
         self.connect("map", lambda *_: GLib.idle_add(self.focus))
         # In Utforskaren's combined header (KLART LUFT 2.0), no toolbar of its own: Hem to the left,
-        # to the right Återställ and Radera för alltid as thin symbols while something is marked
-        # (Enter and Delete, as the foot says) and Töm papperskorgen as one quiet word while there
-        # is something to empty. Few enough that the name in the middle keeps its room.
+        # to the right Återställ as a thin symbol while something is marked (Enter, as the foot
+        # says). What cannot be undone stands apart, after a clear gap: Radera för alltid as the
+        # crossed-out trash can (Delete) and Töm papperskorgen as one quiet word, both in the
+        # warning colour under the pointer and both asking first in words.
         start, end = box(), box(space=2)
         self.header = (start, None, end)
         add(start, button("Hem", win.home, icon="home"))
         self.restore_button = add(end, button("Återställ · Enter", self.restore, icon="restore"))
-        self.delete_button = add(end, button("Radera för alltid · Delete", self.delete, icon="trash"))
-        self.empty_button = add(end, mark(button("Töm papperskorgen", self.empty), "quiet-action"))
+        forever = add(end, mark(box(space=2), "erase-group"))
+        self.delete_button = add(forever, mark(button("Radera för alltid · Delete", self.delete, icon="erase"), "erase"))
+        self.empty_button = add(forever, mark(button("Töm papperskorgen", self.empty), "erase-word"))
         for action in (self.restore_button, self.delete_button, self.empty_button):
             action.set_no_show_all(True)
         self.listing = Gtk.ListStore(str, str, str, int)
@@ -151,11 +153,14 @@ class TrashPage(Gtk.Box):
         if not items:
             return
         title = f"”{items[0].origin.name}”" if len(items) == 1 else T("{n} objekt", n=len(items))
-        if message(self.win, T("Radera {title} för alltid? Det går inte att ångra.", title=title), True):
+        if confirm(self.win, T("Radera {title} för alltid?", title=title), T("Det går inte att ångra."),
+                   "Radera för alltid"):
             self.work(lambda item: trash.purge([item]), items)
 
     def empty(self):
-        if self.items and message(self.win, T("Töm papperskorgen? {n} objekt raderas för alltid.", n=len(self.items)), True):
+        if self.items and confirm(self.win, T("Töm papperskorgen?"),
+                                  T("{n} objekt raderas för alltid. Det går inte att ångra.", n=len(self.items)),
+                                  "Töm papperskorgen"):
             self.work(lambda item: trash.purge([item]), list(self.items))
 
     def key(self, _, event):

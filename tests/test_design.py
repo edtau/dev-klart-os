@@ -129,6 +129,24 @@ class Refinement3(unittest.TestCase):
         self.assertIn('"terminal_glass"', (ROOT / "desktop/widgets.py").read_text())
 
 
+class Trash(unittest.TestCase):
+    def test_erasing_for_good_stands_apart_from_restoring(self):
+        code = (ROOT / "desktop/trashpage.py").read_text()
+        # Its own symbol, apart from Återställ, and a question that names the action.
+        self.assertIn('icon="erase"', code)
+        self.assertIn('mark(box(space=2), "erase-group")', code)
+        self.assertNotIn("message(self.win, T(\"Radera", code)
+        self.assertIn('"Radera för alltid"):', code)
+        import icons
+        self.assertIn("erase", icons.GLYPHS)
+        css = (ROOT / "desktop/klart.css").read_text()
+        self.assertIn(".erase-group { margin-left: $space; }", css)
+        self.assertIn("headerbar.combined button.erase:hover", css)
+        widgets = (ROOT / "desktop/widgets.py").read_text()
+        self.assertIn('mark(Gtk.Button(label=T(action)), "destructive-action")', widgets)
+        self.assertIn("cancel.grab_focus()", widgets)
+
+
 class Type(unittest.TestCase):
     def test_five_text_sizes_and_a_dot(self):
         self.assertEqual(sorted(design.TYPE.values()), [9, 12, 13, 15, 18, 22])

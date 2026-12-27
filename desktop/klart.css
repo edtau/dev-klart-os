@@ -101,6 +101,11 @@ entry.pagetitle:focus { border: 0; box-shadow: inset 0 -2px @mark; }
 textview.note text { font-size: $text_reading; }
 label.warning { background: alpha(@warn, 0.16); border-radius: 0; padding: 12px 14px; color: @ink; }
 button.destructive-action { background: @danger; color: @paper; border-color: @danger; }
+/* Förfining 3: what cannot be undone stands apart from Återställ and warns under the pointer. */
+.erase-group { margin-left: $space; }
+headerbar.combined button.erase-word { color: @muted; }
+headerbar.combined button.erase:hover, headerbar.combined button.erase-word:hover { background: alpha(@danger, 0.12); color: @danger; }
+dialog.confirm .paper { background: @paper; }
 button.destructive-action:disabled { background: alpha(@danger, 0.35); color: alpha(@paper, 0.8); }
 /* Utforskaren's grid: calm cells, the selection a soft tint, square. */
 iconview.files { background: @paper; color: @ink; }

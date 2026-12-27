@@ -132,7 +132,12 @@ print(" ".join(f"{k}={v}" for k, v in model.app_environment("pitivi", p).items()
 ls /usr/share/pitivi/ui 2>/dev/null | tr '\n' ' ' | sed 's/^/PITIVI_LS /'; echo
 grep -rn -i "welcome\|greeter\|logo\|pixel.size\|icon.name" /usr/share/pitivi/ui/greeter*.ui /usr/lib/python3/dist-packages/pitivi/greeterperspective.py 2>/dev/null | head -40 | sed 's/^/PITIVI_UI /'
 python3 -B -c 'from gi.repository import Gio; from pathlib import Path; Gio.File.new_for_path(str(Path.home() / "Projekt/Planering.txt")).trash(None)'
-program 2.5 45-papperskorg klart trash
+klart trash > "$out/45-papperskorg.log" 2>&1 &
+photo 45-papperskorg 2.5
+# Radera för alltid asks first, in words, with Avbryt in focus.
+wtype -k Delete; photo 45-papperskorg-radera 1.2
+wtype -k Escape; sleep 0.5
+wtype -M alt -k F4 -m alt; sleep 1
 program 3 46-ai klart ai
 emu gtk > "$out/emu.log" 2>&1 &
 for _ in $(seq 40); do wlrctl toplevel find app_id:se.edtau.Emu 2>/dev/null && break; sleep 0.5; done
