@@ -446,7 +446,10 @@ def cmd_install(args, which=shutil.which):
         heading("Androids licenser", "Android's licences")
         say("Läs villkoren och svara y på dem du godkänner. Utan dem går det inte att bygga för Android.",
             "Read the terms and answer y to those you accept. Without them, Android apps cannot be built.")
-        run([sdkmanager, "--licenses"], check=False)
+        # Through Flutter, which knows which of Android's tools asks for them (sdkmanager is
+        # giving way to the android command in the newest tools).
+        run([FLUTTER / "bin/flutter", "config", "--android-sdk", ANDROID], check=False)
+        run([FLUTTER / "bin/flutter", "doctor", "--android-licenses"], check=False)
         if run([sdkmanager, "platform-tools"], check=False) != 0:
             say("Androids plattformsverktyg installerades inte. Kör klart-flutter installera igen när du vill.",
                 "Android's platform tools were not installed. Run klart-flutter installera again when you like.")
