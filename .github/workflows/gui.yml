@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['desktop/**', 'live/config/includes.chroot/**', 'tests/gui*', '.github/workflows/gui.yml']
+    paths: ['desktop/**', 'live/config/includes.chroot/**', 'tests/gui*', 'tests/lang_probe.py', '.github/workflows/gui.yml']
 permissions:
   contents: read
 jobs:
