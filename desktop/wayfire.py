@@ -49,11 +49,19 @@ GLASS_VIEWS = ('app_id contains "se.klart" | app_id is "fuzzel" | app_id is "lau
                'title is "fuzzel" | app_id is "klart-switcher" | app_id is "se.edtau.Emu"')
 
 
+def wayfire_color(hex_colour, alpha):
+    """A colour as Wayfire's four numbers, "r g b a" from 0 to 1. Never #rrggbb: Wayfire's config
+    reads # as the start of a comment, so the colour was thrown away and X11 programs such as
+    VSCodium got Wayfire's own title bar colours."""
+    red, green, blue = (int(hex_colour[i:i + 2], 16) / 255 for i in (1, 3, 5))
+    return " ".join(f"{value:.4f}" for value in (red, green, blue, alpha))
+
+
 def title_colors(dark, tint, glass):
-    """Active and inactive title bar colours as #rrggbbaa: part of the window, lightly frosted."""
+    """Active and inactive title bar colours: part of the window, lightly frosted."""
     c = palette.tinted(dark, tint)
-    alpha = "b0" if glass else "ff"
-    return "#" + c["tabs"][1:] + alpha, "#" + c["tabs"][1:] + alpha
+    alpha = 0xb0 / 255 if glass else 1.0
+    return wayfire_color(c["tabs"], alpha), wayfire_color(c["tabs"], alpha)
 
 
 def config(dark=False, tint=None, glass=True, layout="se"):
