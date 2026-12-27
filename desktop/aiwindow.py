@@ -323,9 +323,8 @@ class Window(Gtk.ApplicationWindow):
         self.pages.set_visible_child_name("chat")
         for turn in self.turns[self.mode]:
             self.show_turn(turn["role"], turn.get("shown", turn["content"]), bool(turn.get("images")))
-            if turn.get("cited"):  # Datorn: what the answer was built on, written by KLART, not the model.
-                self.text.insert_with_tags_by_name(self.text.get_end_iter(),
-                                                   T("Underlag") + ": " + " · ".join(turn["cited"]) + "\n", "note")
+            if turn.get("klart"):  # Datorn: the documentation's own lines, written by KLART, not the model.
+                self.text.insert_with_tags_by_name(self.text.get_end_iter(), "\n" + turn["klart"] + "\n", "note")
 
     def show_turn(self, role, content, picture=False):
         end = self.text.get_end_iter()
@@ -404,7 +403,7 @@ class Window(Gtk.ApplicationWindow):
             turns = list(self.turns[mode])
 
             def ask():
-                self.cited_next = expert.cited(expert.found_for(turns[-1].get("question", "")))
+                self.klart_next = expert.quick(turns[-1].get("question", ""))
                 return self.client.chat(name, expert.conversation(turns), piece, self.stop.is_set,
                                         gpu=P["ai_gpu"] != "off", temperature=0.2)
         else:
@@ -436,8 +435,8 @@ class Window(Gtk.ApplicationWindow):
         self.send_button.get_accessible().set_name(T("Skicka"))
         if answer:
             self.turns[mode].append({"role": "assistant", "content": answer})
-            if mode == "datorn" and getattr(self, "cited_next", None):
-                self.turns[mode][-1]["cited"] = self.cited_next
+            if mode == "datorn" and getattr(self, "klart_next", None):
+                self.turns[mode][-1]["klart"] = self.klart_next
             self.status.set_text("")
             name = ai.model_for(mode, P, self.advice)
             if getattr(self.client, "speed", None):

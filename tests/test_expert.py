@@ -156,10 +156,30 @@ class Prompt(unittest.TestCase):
         self.assertTrue(text.startswith("- Lista nät"))
         self.assertLessEqual(len(text.splitlines()), expert.LINES)
 
-    def test_sources_are_named_by_klart(self):
-        found = [expert.Piece("UPPDATERING", "x", "y"), expert.Piece("debian", "x", "y"), expert.Piece("debian", "z", "w")]
-        self.assertEqual(expert.cited(found), ["Uppdatering", "Debian 13"])
-        self.assertIn('T("Underlag")', (ROOT / "desktop/aiwindow.py").read_text())
+    def test_klart_shows_the_lines_that_answer_word_for_word(self):
+        # The window and `klart fråga` put these under the model's answer, so the right command is
+        # there even when the smallest model gets it wrong. Every trial question gets its fact.
+        for question, groups, _source in expert.TRIAL:
+            lines = expert.quick(question).lower()
+            for group in groups:
+                self.assertTrue(any(word in lines for word in group), (question, lines))
+            self.assertLessEqual(len(lines.splitlines()), 2 + 2 * 4)
+        self.assertIn("Debian 13 · Tjänster och systemd:", expert.quick("Vilken tjänst har misslyckats?"))
+        self.assertEqual(expert.quick("xyzzy plugh"), "")
+        self.assertIn('turn["klart"]', (ROOT / "desktop/aiwindow.py").read_text())
+
+    def test_wrapped_markdown_is_read_as_whole_lines(self):
+        text = "Med Flutter bygger du appar\noch släpper dem.\n\n1. Öppna **Program**\n   och välj.\n- En rad\n| A | B |\n|---|---|"
+        self.assertEqual(expert.logical(text), ["Med Flutter bygger du appar och släpper dem.",
+                                                "1. Öppna **Program** och välj.", "- En rad", "| A | B |", "|---|---|"])
+        self.assertEqual(expert.tidy("| Backa | `sudo klart-update rollback` |"), "Backa: `sudo klart-update rollback`")
+        self.assertEqual(expert.tidy("|---|---|"), "")
+        self.assertEqual(expert.tidy("Välj **Installera**."), "Välj Installera.")
+
+    def test_a_long_line_is_cut_between_sentences(self):
+        long = " ".join(f"Mening nummer {n} om frostat glas." for n in range(80))
+        for piece in expert.sections("# Rubrik\n" + long, "README"):
+            self.assertTrue(piece.text.endswith("."), piece.text[-40:])
 
     def test_the_ai_window_has_a_datorn_mode(self):
         import ai

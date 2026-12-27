@@ -106,6 +106,8 @@ def sections(text, source):
             cut = joined[:PIECE]
             if len(joined) > PIECE + PIECE // 3:  # A short tail stays with its piece, not on its own.
                 stop = cut.rfind("\n")
+                if stop <= PIECE // 2:  # One long line: cut it between two sentences instead.
+                    stop = cut.rfind(". ") + 1
                 cut = cut[:stop] if stop > PIECE // 2 else cut
             else:
                 cut = joined
@@ -366,10 +368,90 @@ NAMES = {"README": "Om KLART", "UPPDATERING": "Uppdatering", "INSTALLERA": "Inst
          "GRANSSNITT": "Gränssnitt", "FARGTEMAN": "Färgteman", "debian": "Debian 13", "KLART": "KLART:s tangenter och program"}
 
 
-def cited(found):
-    """The documents an answer was built on, by name, for the window to show under it: the model
-    does not have to remember to name them, and cannot name one it was not given."""
-    return list(dict.fromkeys(NAMES.get(piece.source, piece.source) for piece in found))
+def tidy(line):
+    """A line of Markdown as plain text: a table row as "Uppdatera nu: sudo klart-update apply"."""
+    line = line.strip()
+    if line.startswith("|") and set(line) <= set("|-: "):
+        return ""
+    if line.startswith("|"):
+        cells = [c.strip() for c in line.strip("|").split("|") if c.strip()]
+        line = ": ".join(cells[:2]) if len(cells) > 1 else (cells[0] if cells else "")
+    return re.sub(r"\*\*(.+?)\*\*", r"\1", line)
+
+
+CODE = re.compile(r"`[^`]+`|\b(Super|Ctrl|Alt) \+|→")
+
+
+SENTENCE = re.compile(r"(?<=[.!?])\s+(?=[A-ZÅÄÖ`])")
+
+
+def line_score(line, groups, idf):
+    """How much one line answers the question, by its best sentence, and the text to show: the
+    line, or only that sentence when the line is long. Rare words count most, a long sentence
+    counts a little less, and one that holds a command, a key or a menu path counts more, since
+    that is what a how-question wants."""
+    best, shown = 0, line
+    sentences = SENTENCE.split(line)
+    for sentence in sentences:
+        found = words(sentence)
+        forms = set(found)
+        score = sum(max((idf.get(w, 0) for w in group if w in forms), default=0) for group in groups)
+        score /= 1 + max(0, len(found) - 20) / 20
+        score *= 1.5 if score and CODE.search(sentence) else 1
+        if score > best:
+            best, shown = score, sentence
+    return best, (line if len(sentences) <= 2 else shown)
+
+
+def logical(text):
+    """Markdown lines with hard-wrapped paragraphs and list items joined, so each is one thought."""
+    out, blank = [], True
+    for line in text.splitlines():
+        bare = line.strip()
+        if not bare or bare.startswith("```"):
+            blank = True
+            continue
+        starts = blank or re.match(r"([-*|>]|\d+\.)\s", bare) or bare.startswith("|")
+        if starts or not out:
+            out.append(bare)
+        else:
+            out[-1] += " " + bare
+        blank = False
+    return out
+
+
+def quick(question, found=None, keep=4):
+    """The lines that answer the question best, word for word, from at most two sections: shown
+    under the model's own words, so the right command is there even when a small model gets it
+    wrong."""
+    found = index().search(question, k=5) if found is None else found
+    groups = list(dict.fromkeys(variants(question)))
+    idf = index().idf
+    lines = []
+    for rank, piece in enumerate(found):
+        plain = [line for line in logical(piece.text) if tidy(line)]
+        for n, line in enumerate(plain):
+            if n == len(plain) - 1 and len(piece.text) > PIECE * 0.9 and not re.search(r"[.:`)]$", line):
+                line += " …"  # The piece was cut in the middle of this line.
+            score, shown = line_score(line, groups, idf)
+            if score > 0:
+                lines.append((score, rank, n, shown))
+    if not lines:
+        return ""
+    lines.sort(key=lambda e: (-e[0], e[1]))
+    top, first = lines[0][0], lines[0][1]
+    chosen = [e for e in lines if e[0] >= (top / 2 if e[1] == first else top * 0.7)]
+    out, seen = [], set()
+    for rank in list(dict.fromkeys(e[1] for e in chosen))[:2]:
+        mine = [tidy(e[3]) for e in sorted((e for e in chosen if e[1] == rank), key=lambda e: e[2])[:keep]]
+        mine = [line for line in mine if line.lstrip("- ")[:12] not in seen]
+        if not mine:
+            continue
+        seen.update(line.lstrip("- ")[:12] for line in mine)
+        piece = found[rank]
+        out.append(f"{NAMES.get(piece.source, piece.source)} · {piece.title}:")
+        out += [line if re.match(r"(- |\d+\. )", line) else "- " + line for line in mine]
+    return "\n".join(out)
 
 
 def prompt(question, **kw):
@@ -416,18 +498,21 @@ def trial(client=None, model=None, out=print):
     """Ask the trial questions and count the facts in the answers, with the time each took."""
     import ai
     client = client or ai.Ollama()
-    right = 0
+    right = with_lines = 0
     for question, groups, _source in TRIAL:
         started = time.monotonic()
         answer = client.chat(model, [{"role": "system", "content": SYSTEM},
                                      {"role": "user", "content": prompt(question)}], temperature=0.2, limit=400)
         seconds = time.monotonic() - started
         ok = all(any(word in answer.lower() for word in group) for group in groups)
+        shown = (answer + "\n" + quick(question)).lower()
         right += ok
+        with_lines += all(any(word in shown for word in group) for group in groups)
         out(f"{'RÄTT' if ok else 'FEL '} {seconds:5.1f} s  {question}")
         if not ok:
             out("       " + " ".join(answer.split())[:220])
     out(f"{right} av {len(TRIAL)} rätt med {model}")
+    out(f"{with_lines} av {len(TRIAL)} rätt med KLART:s egna rader under svaret")
     return right
 
 
@@ -465,6 +550,9 @@ def main(argv):
     client.chat(model, [{"role": "system", "content": SYSTEM}, {"role": "user", "content": prompt(question)}],
                 lambda piece: print(piece, end="", flush=True), temperature=0.2)
     print()
+    lines = quick(question)
+    if lines:
+        print("\n" + lines)
     return 0
 
 
