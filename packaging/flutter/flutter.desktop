@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=Flutter
+GenericName=App development
+GenericName[sv]=Apputveckling
+Comment=Build and release apps for Android and Linux in Dart
+Comment[sv]=Bygg och släpp appar för Android och Linux i Dart
+Keywords=flutter;dart;android;app;mobile;mobil;development;utveckling;
+Exec=klart-flutter
+Icon=klart-flutter
+Terminal=false
+Categories=Development;

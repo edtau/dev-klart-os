@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" fill="none" stroke="#4e6b7a" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+  <!-- KLART's own sign for app development: a phone with code in it. Not Flutter's logo. -->
+  <rect x="13" y="5" width="22" height="38" rx="3.5"/>
+  <path d="M21 39h6"/>
+  <path d="M20.5 17.5l-4 4.5 4 4.5"/>
+  <path d="M27.5 17.5l4 4.5-4 4.5"/>
+  <path d="M25.5 15.5l-3 13"/>
+</svg>

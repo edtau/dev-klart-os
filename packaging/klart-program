@@ -41,10 +41,17 @@ def removals(simulation):
     return {m.group(1) for m in re.finditer(r"^Remv (\S+)", simulation, re.M)}
 
 
-def removal_ok(simulation, offer):
+def own_packages(offer, catalog):
+    """The offer's packages that no other program in the store also needs: removing Flutter
+    leaves Git, unzip and zip to Git and Xarchiver."""
+    others = {p for o in catalog.STORE if o.key != offer.key for p in o.packages}
+    return tuple(p for p in offer.packages if p not in others)
+
+
+def removal_ok(simulation, offer, packages=None):
     """Removing may only take the offer's own packages."""
     gone = removals(simulation)
-    return bool(gone) and gone <= set(offer.packages)
+    return bool(gone) and gone <= set(offer.packages if packages is None else packages)
 
 
 def progress(line):
@@ -160,6 +167,37 @@ def remove_download(offer, root=Path("/")):
         pass
 
 
+def kit_paths(offer, root=Path("/"), share=SHARE):
+    """A kit's command as KLART ships it, and where it is placed: (command, link, menu entry, icon)."""
+    return (share / offer.key / offer.command,
+            root / "usr/local/bin" / offer.command,
+            root / "usr/local/share/applications" / f"klart-{offer.key}.desktop",
+            root / "usr/local/share/icons/hicolor/scalable/apps" / f"klart-{offer.key}.svg")
+
+
+def place_kit(offer, share=SHARE, root=Path("/")):
+    """The kit's command in /usr/local/bin and its menu entry and icon: then it is a program."""
+    program, link, entry, icon = kit_paths(offer, root, share)
+    for path in (link, entry, icon):
+        path.parent.mkdir(parents=True, exist_ok=True)
+    if link.is_symlink() or link.exists():
+        link.unlink()
+    link.symlink_to(program)
+    shutil.copyfile(share / offer.key / f"{offer.key}.desktop", entry)
+    shutil.copyfile(share / offer.key / f"{offer.key}.svg", icon)
+    for path in (entry, icon):
+        path.chmod(0o644)
+
+
+def remove_kit(offer, share=SHARE, root=Path("/")):
+    """Only what place_kit placed; the link only if it is still KLART's."""
+    program, link, entry, icon = kit_paths(offer, root, share)
+    if link.is_symlink() and os.readlink(link) == str(program):
+        link.unlink()
+    for path in (entry, icon):
+        path.unlink(missing_ok=True)
+
+
 def main(argv, catalog=None, run=sp.run, apt=run_apt, root=Path("/"), share=SHARE, get=fetch):
     if len(argv) != 2 or argv[0] not in ("install", "remove"):
         say("fel", "Användning: klart-program install|remove NYCKEL")
@@ -191,15 +229,26 @@ def main(argv, catalog=None, run=sp.run, apt=run_apt, root=Path("/"), share=SHAR
             say("fel", OFFLINE)
             return 1
     else:
-        plan = run([*APT, "-s", "remove", *offer.packages], env=ENV, capture_output=True, text=True, check=False)
-        if plan.returncode != 0 or not removal_ok(plan.stdout, offer):
-            say("fel", "Att ta bort programmet skulle ta bort mer än programmet självt.")
-            return 1
-        code, err = apt(["remove", "-y", *offer.packages])
+        packages = own_packages(offer, catalog)
+        code, err = 0, ""
+        if packages:
+            plan = run([*APT, "-s", "remove", *packages], env=ENV, capture_output=True, text=True, check=False)
+            if plan.returncode != 0 or not removal_ok(plan.stdout, offer, packages):
+                say("fel", "Att ta bort programmet skulle ta bort mer än programmet självt.")
+                return 1
+            code, err = apt(["remove", "-y", *packages])
     if code != 0:
         last = [line for line in err.splitlines() if line.strip()][-1:] or ["apt misslyckades"]
         say("fel", last[0][:200])
         return 1
+    if offer.kit:
+        try:
+            (place_kit if argv[0] == "install" else remove_kit)(offer, share, root)
+        except OSError as error:
+            say("fel", str(error)[:200])
+            return 1
+        if argv[0] == "install":
+            say(95, "Klart att starta")
     say(100, "Klart")
     say("klart")
     return 0

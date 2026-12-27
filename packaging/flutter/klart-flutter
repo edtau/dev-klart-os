@@ -1,0 +1,648 @@
+#!/usr/bin/python3 -I
+"""Flutter and Dart in KLART: develop apps and release them for Android, and for iOS through a Mac.
+
+  klart-flutter                The next step: the setup the first time, then a terminal in Projekt.
+  klart-flutter installera     Flutter (stable) and Android's command-line tools into your home
+                               folder, checked against Google's published checksums. Android's
+                               licences are shown in the terminal, and you accept them yourself.
+  klart-flutter ny NAMN        A new app in ~/Projekt/NAMN, ready to sign, opened in VSCodium.
+  klart-flutter nyckel         Your upload key for Google Play (keytool asks for its password).
+  klart-flutter släpp [--höj]  A signed release: an .aab for Google Play and an .apk to share.
+  klart-flutter ios            A GitHub Actions workflow that builds the iOS app on a Mac.
+  klart-flutter uppdatera      A newer Flutter (flutter upgrade).
+
+The system's part (Java, Git, the build tools) comes from Debian through Program in Utforskaren,
+which also puts this command in the menu. Everything here lives in your home folder, so Flutter
+can update itself: Flutter in ~/.local/share/klart/flutter, Android's tools in ~/Android/Sdk
+(where Flutter and Android Studio look by themselves), flutter and dart in ~/.local/bin.
+The release key's password is asked for at each release and handed to Gradle in the
+environment, never written to a file.
+"""
+import getpass
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
+import shutil
+import subprocess
+import sys
+import tarfile
+import tempfile
+import urllib.request
+import xml.etree.ElementTree as ET
+import zipfile
+
+HOME = Path.home()
+FLUTTER = HOME / ".local/share/klart/flutter"
+ANDROID = HOME / "Android/Sdk"
+BIN = HOME / ".local/bin"
+OWN = HOME / ".config/klart/flutter"
+KEYSTORE = OWN / "upload-keystore.jks"
+SETTINGS = OWN / "settings.json"
+PROJECTS = HOME / "Projekt"
+CACHE = HOME / ".cache/klart/flutter"
+RELEASES = "https://storage.googleapis.com/flutter_infra_release/releases/releases_linux.json"
+REPOSITORY = "https://dl.google.com/android/repository/repository2-3.xml"
+REPOSITORY_BASE = "https://dl.google.com/android/repository/"
+NEEDED = ("git", "java", "keytool", "unzip", "clang", "cmake", "ninja", "pkg-config")
+KEY_ENV, PASSWORD_ENV = "KLART_UPLOAD_KEYSTORE", "KLART_UPLOAD_PASSWORD"
+
+
+def english():
+    try:
+        prefs = json.loads((HOME / ".config/klart/preferences.json").read_text())
+    except (OSError, ValueError):
+        return False
+    return prefs.get("language") == "en"
+
+
+EN = english()
+
+
+def t(sv, en):
+    return en if EN else sv
+
+
+def say(sv, en=""):
+    print(t(sv, en or sv), flush=True)
+
+
+def heading(sv, en):
+    print("\n\033[1m" + t(sv, en) + "\033[0m", flush=True)
+
+
+# ---------------------------------------------------------------------------------- manifests
+
+def stable_release(manifest):
+    """Flutter's current stable release from releases_linux.json: version, address, SHA-256."""
+    stable = manifest["current_release"]["stable"]
+    for release in manifest["releases"]:
+        if release.get("hash") == stable and release.get("channel") == "stable":
+            archive = release["archive"]
+            if not re.fullmatch(r"stable/linux/flutter_linux_[0-9A-Za-z.+\-]+-stable\.tar\.xz", archive):
+                raise ValueError(f"Oväntat arkiv: {archive}")
+            base = manifest.get("base_url", "").rstrip("/")
+            if base != "https://storage.googleapis.com/flutter_infra_release/releases":
+                raise ValueError(f"Oväntad adress: {base}")
+            if not re.fullmatch(r"[0-9a-f]{64}", release.get("sha256", "")):
+                raise ValueError("Kontrollsumman saknas")
+            return {"version": release["version"], "url": f"{base}/{archive}", "sha256": release["sha256"],
+                    "dart": release.get("dart_sdk_version", "")}
+    raise ValueError("Ingen stabil version i listan")
+
+
+def local_name(tag):
+    return tag.rsplit("}", 1)[-1]
+
+
+def child(element, name):
+    return next((c for c in element if local_name(c.tag) == name), None)
+
+
+def cmdline_tools(xml_text):
+    """Android's command-line tools for Linux from Google's repository list: address, checksum
+    (kind and value), size and version. The stable channel when the list names channels."""
+    root = ET.fromstring(xml_text)
+    found = []
+    for package in root.iter():
+        if local_name(package.tag) != "remotePackage" or package.get("path") != "cmdline-tools;latest":
+            continue
+        channel = child(package, "channelRef")
+        revision = child(package, "revision")
+        version = ".".join(c.text or "0" for c in revision) if revision is not None else ""
+        archives = child(package, "archives")
+        for archive in (archives if archives is not None else ()):
+            host = child(archive, "host-os")
+            if host is not None and host.text != "linux":
+                continue
+            complete = child(archive, "complete")
+            url, checksum, size = (child(complete, n) for n in ("url", "checksum", "size"))
+            if url is None or checksum is None:
+                continue
+            name = url.text.strip()
+            if not re.fullmatch(r"commandlinetools-linux-\d+_latest\.zip", name):
+                raise ValueError(f"Oväntat arkiv: {name}")
+            kind = {"sha-256": "sha256", "sha256": "sha256", "sha1": "sha1"}.get(checksum.get("type", "sha1"))
+            if kind is None:
+                raise ValueError(f"Okänd kontrollsumma: {checksum.get('type')}")
+            found.append((channel.get("ref") if channel is not None else "channel-0", {
+                "url": REPOSITORY_BASE + name, "kind": kind, "checksum": checksum.text.strip().lower(),
+                "size": int(size.text) if size is not None else 0, "version": version}))
+    for channel, tools in sorted(found, key=lambda f: f[0] != "channel-0"):
+        return tools
+    raise ValueError("Androids kommandoradsverktyg finns inte i listan")
+
+
+# ------------------------------------------------------------------------------ downloading
+
+def fetch_text(url):
+    with urllib.request.urlopen(url, timeout=60) as response:
+        if not response.geturl().startswith("https://"):
+            raise ValueError("Hämtningen lämnade HTTPS")
+        return response.read().decode("utf-8")
+
+
+def download(url, dest, size=0):
+    """HTTPS only, with a line that counts up."""
+    with urllib.request.urlopen(url, timeout=60) as response, open(dest, "wb") as out:
+        if not response.geturl().startswith("https://"):
+            raise ValueError("Hämtningen lämnade HTTPS")
+        size = int(response.headers.get("Content-Length") or size or 0)
+        done, shown = 0, -1
+        while block := response.read(1 << 20):
+            out.write(block)
+            done += len(block)
+            percent = done * 100 // size if size else -1
+            if percent != shown and (percent % 5 == 0 or percent < 0):
+                shown = percent
+                total = f" {t('av', 'of')} {size >> 20} MB" if size else " MB"
+                print(f"\r  {done >> 20}{total}", end="", flush=True)
+        print(flush=True)
+
+
+def checksum(path, kind):
+    digest = hashlib.new(kind)
+    with open(path, "rb") as f:
+        for block in iter(lambda: f.read(1 << 20), b""):
+            digest.update(block)
+    return digest.hexdigest()
+
+
+def checked(path, kind, expected):
+    if checksum(path, kind) != expected:
+        path.unlink(missing_ok=True)
+        raise ValueError(t("Filen stämmer inte med Googles kontrollsumma. Inget installerades.",
+                           "The file does not match Google's checksum. Nothing was installed."))
+
+
+def unpack_flutter(archive, target):
+    """The tarball's flutter/ folder becomes target. Unpacked beside it first, so a broken
+    download never leaves half an SDK, and with tarfile's data filter: nothing outside."""
+    target.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=target.parent, prefix=".flutter-") as part:
+        with tarfile.open(archive, "r:xz") as tar:
+            tar.extractall(part, filter="data")
+        unpacked = Path(part) / "flutter"
+        if not (unpacked / "bin/flutter").is_file():
+            raise ValueError("Arkivet innehåller ingen Flutter")
+        if target.exists():
+            shutil.rmtree(target)
+        unpacked.rename(target)
+
+
+def unpack_cmdline_tools(archive, sdk):
+    """The zip's cmdline-tools/ folder becomes <sdk>/cmdline-tools/latest, where sdkmanager and
+    Flutter expect it. Execute bits come from the zip; paths that would leave the folder are skipped."""
+    latest = sdk / "cmdline-tools/latest"
+    if latest.exists():
+        shutil.rmtree(latest)
+    latest.mkdir(parents=True)
+    with zipfile.ZipFile(archive) as zf:
+        for info in zf.infolist():
+            parts = Path(info.filename).parts
+            if not parts or parts[0] != "cmdline-tools" or ".." in parts or info.filename.startswith("/"):
+                continue
+            dest = latest.joinpath(*parts[1:]) if len(parts) > 1 else latest
+            if info.is_dir():
+                dest.mkdir(parents=True, exist_ok=True)
+                continue
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            with zf.open(info) as src, open(dest, "wb") as out:
+                shutil.copyfileobj(src, out)
+            mode = (info.external_attr >> 16) & 0o777
+            dest.chmod(mode | 0o600 if mode else 0o644)
+    return latest
+
+
+# ----------------------------------------------------------------------------- Gradle, pubspec
+
+SIGNING = """    // KLART: signed with your upload key when klart-flutter släpp hands it over in the
+    // environment; otherwise with the debug key, so flutter run --release still works.
+    signingConfigs {
+        create("release") {
+            val store = System.getenv("%(key)s")
+            if (store != null) {
+                storeFile = file(store)
+                storePassword = System.getenv("%(password)s")
+                keyAlias = "upload"
+                keyPassword = System.getenv("%(password)s")
+            }
+        }
+    }
+""" % {"key": KEY_ENV, "password": PASSWORD_ENV}
+DEBUG_SIGNING = 'signingConfig = signingConfigs.getByName("debug")'
+RELEASE_SIGNING = (f'signingConfig = if (System.getenv("{KEY_ENV}") != null) signingConfigs.getByName("release") '
+                   'else signingConfigs.getByName("debug")')
+
+
+def patch_gradle(text):
+    """Flutter's app/build.gradle.kts signed by the upload key from the environment. Returns
+    (text, state): state is "patched", "already" or "unknown" (a file KLART does not recognise
+    is left exactly as it is)."""
+    if KEY_ENV in text:
+        return text, "already"
+    anchor = re.search(r"^    buildTypes \{", text, re.M)
+    if not anchor or DEBUG_SIGNING not in text:
+        return text, "unknown"
+    text = text[:anchor.start()] + SIGNING + text[anchor.start():]
+    return text.replace(DEBUG_SIGNING, RELEASE_SIGNING, 1), "patched"
+
+
+def application_id(gradle_text):
+    found = re.search(r'applicationId\s*=\s*"([^"]+)"', gradle_text)
+    return found.group(1) if found else ""
+
+
+def bump_build(pubspec_text):
+    """version: 1.2.3+4 becomes 1.2.3+5 (Google Play needs a higher build number for each upload)."""
+    found = re.search(r"^version:[ \t]*(\d+\.\d+\.\d+)(?:\+(\d+))?[ \t]*$", pubspec_text, re.M)
+    if not found:
+        raise ValueError(t("pubspec.yaml saknar en version som 1.0.0+1", "pubspec.yaml has no version like 1.0.0+1"))
+    number = int(found.group(2) or 0) + 1
+    version = f"{found.group(1)}+{number}"
+    return pubspec_text[:found.start()] + f"version: {version}" + pubspec_text[found.end():], version
+
+
+def valid_name(name):
+    return bool(re.fullmatch(r"[a-z][a-z0-9_]{0,63}", name)) and name not in ("flutter", "test", "dart")
+
+
+def valid_org(org):
+    return bool(re.fullmatch(r"[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)+", org)) and not org.startswith("com.example")
+
+
+IOS_WORKFLOW = """name: iOS
+# Builds the iOS app on a Mac at GitHub (made by klart-flutter ios). Unsigned: to put it on an
+# iPhone or in the App Store, sign it with your Apple Developer account in Xcode or with
+# codemagic-cli-tools/fastlane on the Mac.
+on:
+  workflow_dispatch:
+  push:
+    tags: ['v*']
+permissions:
+  contents: read
+jobs:
+  ios:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+      - run: flutter pub get
+      - run: flutter build ios --release --no-codesign
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ios-app
+          path: build/ios/iphoneos/Runner.app
+"""
+
+
+# ------------------------------------------------------------------------------- running
+
+def environment(extra=None):
+    env = dict(os.environ)
+    paths = [str(BIN), str(FLUTTER / "bin"), str(ANDROID / "platform-tools"), str(ANDROID / "cmdline-tools/latest/bin")]
+    env["PATH"] = os.pathsep.join(paths + [env.get("PATH", "/usr/bin:/bin")])
+    env.setdefault("ANDROID_HOME", str(ANDROID))
+    env.update(extra or {})
+    return env
+
+
+def run(argv, extra=None, cwd=None, check=True):
+    print("\033[2m$ " + " ".join(str(a) for a in argv) + "\033[0m", flush=True)
+    done = subprocess.run([str(a) for a in argv], env=environment(extra), cwd=cwd)
+    if check and done.returncode != 0:
+        raise SystemExit(done.returncode)
+    return done.returncode
+
+
+def installed():
+    return (FLUTTER / "bin/flutter").is_file()
+
+
+def missing_tools(which=shutil.which):
+    return [tool for tool in NEEDED if which(tool) is None]
+
+
+def link_commands():
+    BIN.mkdir(parents=True, exist_ok=True)
+    for name in ("flutter", "dart"):
+        link = BIN / name
+        if link.is_symlink() or not link.exists():
+            link.unlink(missing_ok=True)
+            link.symlink_to(FLUTTER / "bin" / name)
+
+
+def codium_settings():
+    """VSCodium's Dart extension finds this Flutter without asking."""
+    path = HOME / ".config/VSCodium/User/settings.json"
+    try:
+        settings = json.loads(path.read_text()) if path.exists() else {}
+    except ValueError:
+        return  # A file with comments is the person's own: left alone.
+    settings["dart.flutterSdkPath"] = str(FLUTTER)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(settings, ensure_ascii=False, indent=2) + "\n")
+
+
+def settings():
+    try:
+        return json.loads(SETTINGS.read_text())
+    except (OSError, ValueError):
+        return {}
+
+
+def save_settings(values):
+    OWN.mkdir(parents=True, exist_ok=True)
+    SETTINGS.write_text(json.dumps(values, ensure_ascii=False, indent=2) + "\n")
+
+
+def open_terminal(*command, cwd=None):
+    argv = ["klart-terminal", "--title", "Flutter"]
+    if cwd:
+        argv.append(f"--working-directory={cwd}")
+    subprocess.Popen(argv + list(command), start_new_session=True)
+
+
+# -------------------------------------------------------------------------------- commands
+
+def cmd_start(_args):
+    """From the menu: the setup the first time, then a terminal in Projekt with the commands."""
+    if not installed():
+        open_terminal("--hold", sys.argv[0], "installera")
+        return 0
+    PROJECTS.mkdir(exist_ok=True)
+    rc = "/usr/share/klart/terminal-bashrc"
+    shell = f"{sys.argv[0]} hjälp; exec bash --rcfile {rc}" if Path(rc).exists() else f"{sys.argv[0]} hjälp; exec bash"
+    open_terminal("bash", "-c", shell, cwd=PROJECTS)
+    return 0
+
+
+def cmd_help(_args):
+    version = ""
+    if installed():
+        try:
+            version = (FLUTTER / "version").read_text().strip()
+        except OSError:
+            version = ""
+    heading("Flutter i KLART" + (f" · {version}" if version else ""), "Flutter in KLART" + (f" · {version}" if version else ""))
+    rows = (("klart-flutter ny NAMN", "en ny app i ~/Projekt/NAMN", "a new app in ~/Projekt/NAMN"),
+            ("flutter run", "kör appen på telefonen (USB) eller på datorn", "run the app on the phone (USB) or the computer"),
+            ("klart-flutter nyckel", "din uppladdningsnyckel för Google Play", "your upload key for Google Play"),
+            ("klart-flutter släpp --höj", "signerad .aab och .apk, nytt byggnummer", "signed .aab and .apk, new build number"),
+            ("klart-flutter ios", "bygg iOS-appen på en Mac hos GitHub", "build the iOS app on a Mac at GitHub"),
+            ("klart-flutter uppdatera", "nyare Flutter", "a newer Flutter"),
+            ("flutter doctor", "vad som saknas", "what is missing"))
+    for command, sv, en in rows:
+        print(f"  {command:<28} {t(sv, en)}")
+    print()
+    return 0
+
+
+def cmd_install(args, which=shutil.which):
+    licences = "--utan-licenser" not in args
+    missing = missing_tools(which)
+    if missing:
+        say("Det här saknas: " + ", ".join(missing) + ".\nInstallera Flutter i Program först "
+            "(Utforskaren → Program → Programmera → Flutter): det lägger till Java, Git och byggverktygen.",
+            "Missing: " + ", ".join(missing) + ".\nInstall Flutter in Program first "
+            "(Utforskaren → Program → Code → Flutter): it adds Java, Git and the build tools.")
+        return 1
+    heading("Flutter och Dart", "Flutter and Dart")
+    say("Hämtas från Google. Flutter och Dart har BSD-licens.", "Fetched from Google. Flutter and Dart are BSD licensed.")
+    release = stable_release(json.loads(fetch_text(RELEASES)))
+    current = ""
+    try:
+        current = (FLUTTER / "version").read_text().strip()
+    except OSError:
+        pass
+    CACHE.mkdir(parents=True, exist_ok=True)
+    if current == release["version"]:
+        say(f"Flutter {current} finns redan.", f"Flutter {current} is already here.")
+    else:
+        say(f"Flutter {release['version']} (Dart {release['dart']})")
+        archive = CACHE / Path(release["url"]).name
+        download(release["url"], archive)
+        checked(archive, "sha256", release["sha256"])
+        say("Kontrollsumman stämmer. Packar upp …", "The checksum matches. Unpacking …")
+        unpack_flutter(archive, FLUTTER)
+        archive.unlink(missing_ok=True)
+    link_commands()
+    heading("Androids verktyg", "Android's tools")
+    tools = cmdline_tools(fetch_text(REPOSITORY))
+    if not (ANDROID / "cmdline-tools/latest/bin/sdkmanager").is_file():
+        say(f"Kommandoradsverktyg {tools['version']}", f"Command-line tools {tools['version']}")
+        archive = CACHE / Path(tools["url"]).name
+        download(tools["url"], archive, tools["size"])
+        checked(archive, tools["kind"], tools["checksum"])
+        unpack_cmdline_tools(archive, ANDROID)
+        archive.unlink(missing_ok=True)
+    else:
+        say("Kommandoradsverktygen finns redan.", "The command-line tools are already here.")
+    sdkmanager = ANDROID / "cmdline-tools/latest/bin/sdkmanager"
+    if licences:
+        heading("Androids licenser", "Android's licences")
+        say("Läs villkoren och svara y på dem du godkänner. Utan dem går det inte att bygga för Android.",
+            "Read the terms and answer y to those you accept. Without them, Android apps cannot be built.")
+        run([sdkmanager, "--licenses"], check=False)
+        if run([sdkmanager, "platform-tools"], check=False) != 0:
+            say("Androids plattformsverktyg installerades inte. Kör klart-flutter installera igen när du vill.",
+                "Android's platform tools were not installed. Run klart-flutter installera again when you like.")
+    heading("Inställningar", "Settings")
+    flutter = FLUTTER / "bin/flutter"
+    run([flutter, "config", "--no-analytics", "--no-cli-animations", "--android-sdk", ANDROID], check=False)
+    run([flutter, "--disable-analytics"], check=False)
+    run([FLUTTER / "bin/dart", "--disable-analytics"], check=False)
+    run([flutter, "precache", "--android", "--linux"], check=False)
+    if shutil.which("codium"):
+        heading("VSCodium", "VSCodium")
+        run(["codium", "--install-extension", "Dart-Code.flutter"], check=False)
+        codium_settings()
+    heading("Klart", "Done")
+    run([flutter, "doctor"], check=False)
+    say("\nNästa steg: klart-flutter ny min_app", "\nNext: klart-flutter ny my_app")
+    return 0
+
+
+def ask_org():
+    org = settings().get("org", "")
+    while not valid_org(org):
+        org = input(t("Ditt omvända domännamn, till exempel se.edtau (blir appens id i Google Play): ",
+                      "Your reverse domain name, for example com.yourname (it becomes the app's id on Google Play): ")).strip().lower()
+        if not valid_org(org):
+            say("Små bokstäver, siffror och _, med minst en punkt, och inte com.example.",
+                "Lowercase letters, digits and _, with at least one dot, and not com.example.")
+    values = settings()
+    values["org"] = org
+    save_settings(values)
+    return org
+
+
+def cmd_new(args):
+    if not installed():
+        say("Flutter finns inte än: kör klart-flutter installera.", "Flutter is not here yet: run klart-flutter installera.")
+        return 1
+    if not args:
+        say("Användning: klart-flutter ny NAMN", "Usage: klart-flutter ny NAME")
+        return 2
+    name = args[0]
+    if not valid_name(name):
+        suggestion = re.sub(r"[^a-z0-9_]", "_", name.lower()).strip("_") or "min_app"
+        say(f"Namnet ska vara små bokstäver, siffror och _, till exempel {suggestion}.",
+            f"The name must be lowercase letters, digits and _, for example {suggestion}.")
+        return 2
+    target = PROJECTS / name
+    if target.exists():
+        say(f"{target} finns redan.", f"{target} already exists.")
+        return 1
+    org = ask_org()
+    PROJECTS.mkdir(exist_ok=True)
+    run([FLUTTER / "bin/flutter", "create", "--org", org, "--project-name", name,
+         "--platforms", "android,ios,linux,web", target])
+    gradle = target / "android/app/build.gradle.kts"
+    if gradle.exists():
+        text, state = patch_gradle(gradle.read_text())
+        if state == "patched":
+            gradle.write_text(text)
+    say(f"\n{name} ligger i {target}.", f"\n{name} is in {target}.")
+    if shutil.which("codium"):
+        subprocess.Popen(["codium", str(target)], start_new_session=True)
+    return 0
+
+
+def cmd_key(_args):
+    if KEYSTORE.exists():
+        say(f"Nyckeln finns redan: {KEYSTORE}", f"The key already exists: {KEYSTORE}")
+        return 0
+    if shutil.which("keytool") is None:
+        say("keytool saknas: installera Flutter i Program först.", "keytool is missing: install Flutter in Program first.")
+        return 1
+    OWN.mkdir(parents=True, exist_ok=True)
+    OWN.chmod(0o700)
+    heading("Uppladdningsnyckel för Google Play", "Upload key for Google Play")
+    say("keytool frågar efter ett lösenord och ditt namn. Välj ett lösenord du kommer ihåg.",
+        "keytool asks for a password and your name. Choose a password you will remember.")
+    code = run(["keytool", "-genkeypair", "-v", "-keystore", KEYSTORE, "-storetype", "PKCS12",
+                "-keyalg", "RSA", "-keysize", "2048", "-validity", "10000", "-alias", "upload"], check=False)
+    if code != 0 or not KEYSTORE.exists():
+        return 1
+    KEYSTORE.chmod(0o600)
+    say(f"\nNyckeln ligger i {KEYSTORE}.\nSäkerhetskopiera den och lösenordet, utanför datorn. Med Play App Signing "
+        "kan Google byta en förlorad uppladdningsnyckel, men det tar tid.",
+        f"\nThe key is in {KEYSTORE}.\nBack it up, and the password, away from this computer. With Play App Signing "
+        "Google can replace a lost upload key, but it takes time.")
+    return 0
+
+
+def project_dir(args):
+    folder = Path(next((a for a in args if not a.startswith("-")), ".")).resolve()
+    if not (folder / "pubspec.yaml").is_file():
+        say("Ingen Flutter-app här: gå till appens mapp (där pubspec.yaml ligger).",
+            "No Flutter app here: go to the app's folder (where pubspec.yaml is).")
+        return None
+    return folder
+
+
+def cmd_release(args):
+    folder = project_dir(args)
+    if folder is None:
+        return 1
+    gradle = folder / "android/app/build.gradle.kts"
+    if not gradle.exists():
+        say("android/app/build.gradle.kts saknas: KLART signerar appar i Flutters nuvarande form.",
+            "android/app/build.gradle.kts is missing: KLART signs apps in Flutter's current layout.")
+        return 1
+    text = gradle.read_text()
+    app_id = application_id(text)
+    if not app_id or app_id.startswith("com.example"):
+        say(f"Appens id är {app_id or 'okänt'}: Google Play tar inte emot com.example. Ändra applicationId i {gradle}.",
+            f"The app's id is {app_id or 'unknown'}: Google Play does not accept com.example. Change applicationId in {gradle}.")
+        return 1
+    text, state = patch_gradle(text)
+    if state == "unknown":
+        say("KLART känner inte igen signeringen i build.gradle.kts. Se docs/FLUTTER.md för hur du lägger till den.",
+            "KLART does not recognise the signing in build.gradle.kts. See docs/FLUTTER.md for how to add it.")
+        return 1
+    if state == "patched":
+        gradle.write_text(text)
+        say("build.gradle.kts signerar nu med din uppladdningsnyckel.", "build.gradle.kts now signs with your upload key.")
+    if "--höj" in args or "--bump" in args:
+        pubspec = folder / "pubspec.yaml"
+        new, version = bump_build(pubspec.read_text())
+        pubspec.write_text(new)
+        say(f"Version {version}")
+    if not KEYSTORE.exists() and cmd_key([]) != 0:
+        return 1
+    password = getpass.getpass(t("Lösenord för uppladdningsnyckeln: ", "Upload key password: "))
+    extra = {KEY_ENV: str(KEYSTORE), PASSWORD_ENV: password}
+    flutter = FLUTTER / "bin/flutter"
+    heading("Bygger för Google Play", "Building for Google Play")
+    run([flutter, "build", "appbundle", "--release"], extra, folder)
+    heading("Bygger en .apk att dela", "Building an .apk to share")
+    run([flutter, "build", "apk", "--release"], extra, folder)
+    bundle = folder / "build/app/outputs/bundle/release/app-release.aab"
+    apk = folder / "build/app/outputs/flutter-apk/app-release.apk"
+    heading("Klart", "Done")
+    say(f"  Google Play:  {bundle}\n  Att dela:     {apk}\n\nLadda upp .aab-filen i Play Console under Testning eller "
+        "Produktion. Höj byggnumret till nästa gång med klart-flutter släpp --höj.",
+        f"  Google Play:  {bundle}\n  To share:     {apk}\n\nUpload the .aab file in Play Console under Testing or "
+        "Production. Raise the build number next time with klart-flutter släpp --höj.")
+    if shutil.which("klart"):
+        subprocess.Popen(["klart", "files", str(bundle.parent)], start_new_session=True)
+    return 0
+
+
+def cmd_ios(args):
+    folder = project_dir(args)
+    if folder is None:
+        return 1
+    workflow = folder / ".github/workflows/ios.yml"
+    if workflow.exists():
+        say(f"{workflow} finns redan.", f"{workflow} already exists.")
+    else:
+        workflow.parent.mkdir(parents=True, exist_ok=True)
+        workflow.write_text(IOS_WORKFLOW)
+        say(f"Skrev {workflow}.", f"Wrote {workflow}.")
+    say("iOS-appar byggs bara på en Mac. Lägg appen på GitHub: arbetsflödet bygger den där vid varje tagg v… "
+        "eller när du startar det. För att lägga den på en iPhone eller i App Store behövs ett Apple "
+        "Developer-konto och signering på en Mac.",
+        "iOS apps are built only on a Mac. Put the app on GitHub: the workflow builds it there for every tag v… "
+        "or when you start it. To put it on an iPhone or in the App Store you need an Apple Developer "
+        "account and signing on a Mac.")
+    return 0
+
+
+def cmd_upgrade(_args):
+    if not installed():
+        return cmd_install([])
+    run([FLUTTER / "bin/flutter", "upgrade"], check=False)
+    return 0
+
+
+COMMANDS = {"installera": cmd_install, "install": cmd_install, "ny": cmd_new, "new": cmd_new,
+            "nyckel": cmd_key, "key": cmd_key, "släpp": cmd_release, "release": cmd_release,
+            "ios": cmd_ios, "uppdatera": cmd_upgrade, "upgrade": cmd_upgrade,
+            "hjälp": cmd_help, "help": cmd_help, "--help": cmd_help, "-h": cmd_help}
+
+
+def main(argv):
+    if not argv:
+        return cmd_start([])
+    command = COMMANDS.get(argv[0])
+    if command is None:
+        cmd_help([])
+        return 2
+    try:
+        return command(argv[1:])
+    except (OSError, ValueError, ET.ParseError, tarfile.TarError, zipfile.BadZipFile) as error:
+        say(f"\nDet gick inte: {error}", f"\nThat did not work: {error}")
+        return 1
+    except KeyboardInterrupt:
+        print()
+        return 130
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

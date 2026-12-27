@@ -186,7 +186,9 @@ class Download:
 @dataclass(frozen=True)
 class Offer:
     """A program the store can install. packages are Debian 13 package names; a program that
-    comes from its own project instead has download set and no packages."""
+    comes from its own project instead has download set and no packages. kit: a small KLART
+    program shipped in /usr/share/klart/<key> (its command, menu entry and icon) that becomes a
+    program in the menu once its packages are installed, as Flutter does."""
     key: str
     name: str
     category: str
@@ -195,6 +197,7 @@ class Offer:
     command: str
     packages: tuple
     download: Download = None
+    kit: bool = False
 
     def text(self, lang):
         return self.en if lang == "en" else self.sv
@@ -234,6 +237,15 @@ STORE = (
           "Make 2D and 3D games with Godot 4.", "godot", (), GODOT),
     Offer("git", "Git", "code", "Versionshantera dina projekt.", "Version control for your projects.",
           "git", ("git",)),
+    # Flutter and Dart for apps on Android (and Linux and the web): the system's part from Debian
+    # (Java, Git, the C++ tools Flutter builds Linux apps with, and the rules that let adb see a
+    # phone on USB). Flutter itself and Android's tools are fetched by klart-flutter into the home
+    # folder, where Flutter updates itself, and Android's licences are accepted there, by you.
+    Offer("flutter", "Flutter", "code", "Bygg och släpp appar för Android och Linux i Dart.",
+          "Build and release apps for Android and Linux in Dart.", "klart-flutter",
+          ("default-jdk-headless", "git", "curl", "unzip", "zip", "xz-utils", "clang", "cmake", "ninja-build",
+           "pkg-config", "libgtk-3-dev", "liblzma-dev", "libstdc++-14-dev", "android-sdk-platform-tools-common"),
+          kit=True),
     Offer("supertuxkart", "SuperTuxKart", "games", "Racing med kartar, för en eller flera.",
           "Kart racing, alone or together.", "supertuxkart", ("supertuxkart",)),
     Offer("xarchiver", "Xarchiver", "system", "Packa upp och skapa zip och andra arkiv.",
@@ -296,7 +308,7 @@ def install_command(offer):
     """What the terminal runs to install an offer. apt may never remove anything, and it still
     asks before it installs, so the person sees exactly what comes with the program. A program
     from its own project goes through the same checked helper as in the window."""
-    if offer.download:
+    if offer.download or offer.kit:
         return ["sudo", HELPER, "install", offer.key]
     return ["sudo", "apt-get", "--no-remove", "install", *offer.packages]
 

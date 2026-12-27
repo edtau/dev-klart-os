@@ -1,0 +1,52 @@
+name: Flutter
+# Flutter in KLART as a person gets it: the store installs the system's part from Debian 13 and
+# places klart-flutter; klart-flutter fetches Flutter and Android's tools from Google, checked
+# against Google's own lists; a new app is made and built for Linux and the web. Android's licences
+# are the person's to accept, so no Android build is made here.
+on:
+  workflow_dispatch:
+  push:
+    branches: ['flutter', 'flutter-*']
+    paths: ['packaging/flutter/**', 'packaging/klart-program', 'desktop/catalog.py', '.github/workflows/flutter.yml']
+permissions:
+  contents: read
+jobs:
+  flutter:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    container: debian:trixie
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: The store installs Flutter's packages and places klart-flutter
+        run: |
+          apt-get update -qq
+          DEBIAN_FRONTEND=noninteractive apt-get install -y -qq python3 ca-certificates sudo > /dev/null
+          mkdir -p /usr/share/klart
+          for f in desktop/*; do ln -s "$PWD/$f" /usr/share/klart/; done
+          cp -r packaging/flutter /usr/share/klart/flutter
+          install -m755 packaging/klart-program /usr/sbin/klart-program
+          /usr/sbin/klart-program install flutter | tail -5
+          ls -l /usr/local/bin/klart-flutter /usr/local/share/applications/klart-flutter.desktop
+          java -version
+      - name: klart-flutter fetches Flutter and Android's tools
+        run: |
+          useradd -m -s /bin/bash klart
+          runuser -u klart -- env HOME=/home/klart LANG=C.UTF-8 klart-flutter installera --utan-licenser
+          runuser -u klart -- /home/klart/.local/bin/flutter --version
+          runuser -u klart -- /home/klart/Android/Sdk/cmdline-tools/latest/bin/sdkmanager --version
+      - name: A new app, built for Linux and the web
+        run: |
+          mkdir -p /home/klart/.config/klart/flutter
+          echo '{"org": "se.klart.prov"}' > /home/klart/.config/klart/flutter/settings.json
+          chown -R klart:klart /home/klart/.config
+          runuser -u klart -- env HOME=/home/klart LANG=C.UTF-8 klart-flutter ny prov_app
+          grep -n "KLART_UPLOAD_KEYSTORE" /home/klart/Projekt/prov_app/android/app/build.gradle.kts
+          grep -n 'applicationId = "se.klart.prov.prov_app"' /home/klart/Projekt/prov_app/android/app/build.gradle.kts
+          cd /home/klart/Projekt/prov_app
+          runuser -u klart -- env HOME=/home/klart PATH=/home/klart/.local/bin:/usr/bin:/bin flutter build linux --release
+          runuser -u klart -- env HOME=/home/klart PATH=/home/klart/.local/bin:/usr/bin:/bin flutter build web --release
+          ls -la build/linux/x64/release/bundle build/web | head -20
+          runuser -u klart -- env HOME=/home/klart LANG=C.UTF-8 klart-flutter ios
+          test -f .github/workflows/ios.yml

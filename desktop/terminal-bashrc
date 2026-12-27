@@ -5,6 +5,12 @@
 if [ -f "$HOME/.bashrc" ]; then
     . "$HOME/.bashrc"
 fi
+# Your own programs in ~/.local/bin (flutter and dart from klart-flutter, pip's tools) are found
+# even when the session did not start through a login shell that adds it.
+case ":$PATH:" in
+    *":$HOME/.local/bin:"*) ;;
+    *) [ -d "$HOME/.local/bin" ] && PATH="$HOME/.local/bin:$PATH" ;;
+esac
 if [ -f /etc/profile.d/vte-2.91.sh ]; then
     . /etc/profile.d/vte-2.91.sh
 fi
