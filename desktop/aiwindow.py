@@ -174,6 +174,9 @@ class Window(Gtk.ApplicationWindow):
         self.guide_line.set_margin_bottom(18)
         self.guide_model = add(inner, label(""))
         self.guide_model.set_line_wrap(True)
+        # Centred under the question, as the line above it: one axis down the middle of the page.
+        self.guide_model.set_justify(Gtk.Justification.CENTER)
+        self.guide_model.set_xalign(0.5)
         line = add(inner, box(space=10))
         self.guide_progress = add(line, Gtk.ProgressBar(valign=Gtk.Align.CENTER), True)
         self.guide_fetch = add(line, mark(button("Hämta", self.download), "suggested-action"))

@@ -443,6 +443,7 @@ def confirm(owner, heading, text, action):
     area.add(page)
     page.show_all()
     cancel.grab_focus()
+    dialog.set_focus_visible(False)  # Avbryt has the focus; its outline only once the keyboard is used.
     ok = dialog.run() == Gtk.ResponseType.OK
     dialog.destroy()
     return ok
@@ -476,10 +477,16 @@ class SidePanel(Gtk.Box):
 
     def __init__(self, cls=None):
         super().__init__(orientation=Gtk.Orientation.VERTICAL)
+        self.set_size_request(design.SIDEBAR, -1)
         if cls:
             mark(self, cls)
 
+    # A row of panels asks for the width at a given height (width-for-height), a window for the
+    # plain width: both answers are the same.
     def do_get_preferred_width(self):
+        return design.SIDEBAR, design.SIDEBAR
+
+    def do_get_preferred_width_for_height(self, _height):
         return design.SIDEBAR, design.SIDEBAR
 
 

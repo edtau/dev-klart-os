@@ -105,7 +105,7 @@ button.destructive-action { background: @danger; color: @paper; border-color: @d
 .erase-group { margin-left: $space; }
 headerbar.combined button.erase-word { color: @muted; }
 headerbar.combined button.erase:hover, headerbar.combined button.erase-word:hover { background: alpha(@danger, 0.12); color: @danger; }
-dialog.confirm .paper { background: @paper; }
+dialog.confirm, dialog.confirm .paper { background: @paper; }
 button.destructive-action:disabled { background: alpha(@danger, 0.35); color: alpha(@paper, 0.8); }
 /* Utforskaren's grid: calm cells, the selection a soft tint, square. */
 iconview.files { background: @paper; color: @ink; }

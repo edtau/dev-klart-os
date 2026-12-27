@@ -41,6 +41,7 @@ window.terminal label.done-dot { color: @mark; font-size: %dpx; }
 window.terminal.see-through, window.terminal.see-through.background,
 window.terminal.see-through notebook, window.terminal.see-through notebook > stack { background: transparent; }
 window.terminal.see-through .finder { background: alpha(@paper, 0.96); }
+window.terminal.see-through scrollbar, window.terminal.see-through scrollbar trough { background: transparent; border: 0; }
 """
 
 
