@@ -64,7 +64,7 @@ WORD = re.compile(r"[A-Za-zÅÄÖåäöÉéü]+")
 def names_on_disk():
     """The person's own files and folders: their names are theirs, in any language."""
     found = set()
-    for path in list(HOME.glob("*")) + list(HOME.glob("*/*")):
+    for path in HOME.glob("**/*"):
         found.update({path.name, path.stem})
     return found
 
@@ -202,10 +202,15 @@ def health():
 attempt("Inställningar/System/hälsa", health)
 
 
+made = []
+
+
 def notes():
     import notes as notes_model
     import notesapp
     base = notes_model.root(ui.HOME)
+    if not base.exists():
+        made.append(base)  # Named in this language; the next run starts without it.
     base.mkdir(exist_ok=True)
     window = notesapp.Window(app, base.resolve())
     window.start(None)
@@ -253,6 +258,9 @@ for where, step in (("Anteckningar", notes), ("AI", assistant), ("Terminal", ter
                     ("Välkommen", sheet), ("Spelbesked", game)):
     attempt(where, step)
 
+import shutil  # noqa: E402
+for folder in made:
+    shutil.rmtree(folder, ignore_errors=True)
 if saved is None:
     PREFS.unlink()
 else:

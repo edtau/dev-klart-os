@@ -5,8 +5,12 @@ state="${XDG_STATE_HOME:-$HOME/.local/state}/klart"
 config="${XDG_CONFIG_HOME:-$HOME/.config}/klart"
 mkdir -p "$state" "$config"
 # Svenska eller English (Inställningar → Skrivbord): programs that use gettext follow LANGUAGE.
+# Always set: an English system (LANGUAGE=en from the installation) with KLART in Swedish
+# would otherwise give English programs on a Swedish desktop.
 if grep -q '"language": "en"' "$config/preferences.json" 2>/dev/null; then
     export LANGUAGE=en_GB:en
+else
+    export LANGUAGE=sv_SE:sv
 fi
 # Qt programs (Pencil2D, KeePassXC, OBS) in KLART's colours: qt5ct reads the palette KLART writes,
 # and qt6ct answers to the same name. Without qt5ct, Qt's GTK theme (fonts and file dialogs) stays.

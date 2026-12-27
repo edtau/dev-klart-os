@@ -35,7 +35,7 @@ cat evidence/terminal.log
 for code in en sv; do
     # As klart-session starts it: a Swedish system, and LANGUAGE for English.
     language=$([ "$code" = en ] && echo en_GB:en || echo sv_SE:sv)
-    LANG=sv_SE.UTF-8 LANGUAGE="$language" python3 -B tests/lang_probe.py "$code" --report > "evidence/lang-$code.log" 2>&1 || { cat "evidence/lang-$code.log"; exit 1; }
+    LANG=sv_SE.UTF-8 LANGUAGE="$language" python3 -B tests/lang_probe.py "$code" > "evidence/lang-$code.log" 2>&1 || { cat "evidence/lang-$code.log"; exit 1; }
     cat "evidence/lang-$code.log"
 done
 kill "$backdrop"

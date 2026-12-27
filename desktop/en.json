@@ -688,5 +688,11 @@
  "Min anteckningsbok": "My notebook",
  "Välkommen": "Welcome",
  "? fråga": "? question",
- "Secure Boot är på. KLART:s installation startar inte med det. Stäng av Secure Boot i datorns inställningar eller använd Avancerad installation.": "Secure Boot is on. KLART's installation does not start with it. Turn off Secure Boot in the computer's settings or use Advanced installation."
+ "Secure Boot är på. KLART:s installation startar inte med det. Stäng av Secure Boot i datorns inställningar eller använd Avancerad installation.": "Secure Boot is on. KLART's installation does not start with it. Turn off Secure Boot in the computer's settings or use Advanced installation.",
+ "Formaterar": "Formatting",
+ "Kopierar KLART OS": "Copying KLART OS",
+ "Tar bort livesystemets delar": "Removing the live system's parts",
+ "Skapar ditt konto": "Creating your account",
+ "Installerar startmenyn": "Installing the boot menu",
+ "Avslutar": "Finishing"
 }

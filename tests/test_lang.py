@@ -186,6 +186,22 @@ class Switch(unittest.TestCase):
             else:
                 os.environ["LANGUAGE"] = before
 
+    def test_the_installer_speaks_english_too(self):
+        # Its steps, as the window shows them while it works, and the language it leaves behind.
+        import installer
+        plan = installer.Plan(disk="/dev/vda", user="eva", full_name="Eva", password="x", hostname="klart",
+                              timezone="Europe/Stockholm", keyboard="us", locale="en_US.UTF-8")
+        steps = installer.steps(plan, True)
+        self.assertEqual([title for title, _share, _actions in steps if title not in EN], [])
+        writes = {a[1]: a[2] for _t, _s, actions in steps for a in actions if isinstance(a, tuple) and a[0] == "write"}
+        self.assertEqual(json.loads(writes["/etc/skel/.config/klart/preferences.json"]), {"language": "en"})
+        import dataclasses
+        swedish = installer.steps(dataclasses.replace(plan, locale="sv_SE.UTF-8"), True)
+        self.assertNotIn("/etc/skel/.config/klart/preferences.json",
+                         [a[1] for _t, _s, actions in swedish for a in actions if isinstance(a, tuple) and a[0] == "write"])
+        session = (ROOT / "live/config/includes.chroot/usr/local/bin/klart-session").read_text()
+        self.assertIn("export LANGUAGE=sv_SE:sv", session)
+
     def test_language_is_a_setting(self):
         import runpy
         model = runpy.run_path(str(DESKTOP / "model.py"))
