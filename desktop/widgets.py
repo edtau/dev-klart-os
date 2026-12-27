@@ -495,7 +495,9 @@ def side_panel(side, win=None):
     always in view, the same in every tab, so the keys can be looked up and the computer locked or
     shut down from Utforskaren. With its window, Kortkommandon opens as a tab beside the others."""
     column = SidePanel()
-    add(column, scroll(side), True)
+    # When the rows do not all fit, the last one fades out instead of being cut (klart.css): it
+    # shows there is more to scroll to, without a line or a scroll bar.
+    mark(add(column, scroll(side), True), "side-rows")
     foot = add(column, box(True, cls="side-foot"))
     add(foot, Gtk.Separator())
     for title, icon, action in (("Kortkommandon", "keys", "shortcuts"), ("Lås", "lock", "lock"),
