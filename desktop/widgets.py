@@ -346,9 +346,9 @@ class CombinedHeader(Gtk.EventBox):
 
 
 class HeaderSearch(Gtk.Box):
-    """KLART LUFT 2.0: a search in Utforskaren's combined header that waits behind its symbol.
-    A click, Ctrl + F (the page's find) or the page opening with it in focus shows the field;
-    Esc clears it and it goes back to its symbol, as it does when it loses focus empty."""
+    """KLART LUFT 2.0: a search in the combined header that waits behind its symbol. A click,
+    Ctrl + F (the page's find) or simply typing on the page (type) shows the field; Esc clears it
+    and it goes back to its symbol, as it does when it loses focus empty."""
 
     def __init__(self, placeholder, name, width=16):
         super().__init__(orientation=Gtk.Orientation.HORIZONTAL, spacing=2)
@@ -364,6 +364,12 @@ class HeaderSearch(Gtk.Box):
         self.entry.show()
         self.entry.grab_focus()
         self.entry.select_region(0, -1)
+
+    def type(self, char):
+        """Typing on the page searches at once: "te" in Program shows Terminal."""
+        self.open()
+        self.entry.set_text(char)
+        self.entry.set_position(-1)
 
     def close(self, keep=False):
         """Back to the symbol; with keep, only when nothing is typed in it."""

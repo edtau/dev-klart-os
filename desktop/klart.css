@@ -48,6 +48,14 @@ notebook tab:checked button, notebook tab:hover button, notebook tab button:focu
    Inställningar, Program and Kortkommandon, so where you are is plain to see. */
 .side button { padding: 0 14px; margin: 0 10px; border-width: 0; min-height: $row; }
 .side button.current { background: alpha(@accent, 0.12); box-shadow: inset 2px 0 @accent; }
+/* A list in a side panel (the pages in Anteckningar) is the panel, one tone to the bottom, and its
+   chosen row looks like the current row everywhere else. */
+.side list, .side scrolledwindow, .side viewport { background: transparent; }
+.side list row { margin: 0 10px; padding: 0 14px; min-height: $row; }
+.side list row:hover { background: alpha(@ink, 0.04); }
+.side list row:selected { background: alpha(@accent, 0.12); box-shadow: inset 2px 0 @accent; color: @ink; }
+.side list row:selected label { font-weight: 600; }
+.side list row:selected label.small { font-weight: normal; }
 .accent { color: @accent; }
 .status { padding: 5px 12px; }
 .status label, .small { color: @muted; font-size: 12px; }

@@ -8,6 +8,7 @@ import sys
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 # widgets first: it selects GTK 3 before gi loads it.
 from widgets import T, HOME, P, CombinedHeader, HeaderSearch, add, glass, box, button, follow, label, launch, mark, message, Notice, scroll, use_style
+import design
 from gi.repository import Gtk, Gdk, GdkPixbuf, Gio, GLib, Pango
 import notes
 import palette
@@ -51,7 +52,7 @@ class Window(Gtk.ApplicationWindow):
 
         body = add(page, box(), True)
         side = self.side = add(body, box(True, cls="side"))
-        side.set_size_request(230, -1)
+        side.set_size_request(design.SIDEBAR, -1)
         add(side, button("Ny sida · Ctrl + N", self.add_page, side=True))
         add(side, Gtk.Separator())
         self.list = Gtk.ListBox()
@@ -251,11 +252,12 @@ class Window(Gtk.ApplicationWindow):
             row = Gtk.ListBoxRow()
             row.path = page
             lines = box(True, space=1)
-            lines.set_border_width(8)
-            add(lines, label(notes.title(page), limit=26))
+            lines.set_margin_top(8)
+            lines.set_margin_bottom(8)
+            add(lines, label(notes.title(page), limit=18))
             for extra in (place, line):
                 if extra:
-                    add(lines, label(extra, "small", 30))
+                    add(lines, label(extra, "small", 22))
             row.add(lines)
             self.list.add(row)
             if page == self.page:

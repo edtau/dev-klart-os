@@ -86,11 +86,18 @@ class Explorer(Gtk.ApplicationWindow):
             page.header_title = add(title, label(page.title, "title", limit=24, raw=True))
             add(title, label("·  " + T("Utforskaren"), "app-name", limit=16, raw=True))
         page.header_name = str(id(page))
-        parts = (start or box(), title, end or box())
-        for stack, part in zip(self.header_parts, parts):
-            stack.add_named(part, page.header_name)
-            part.show_all()
-        page.connect("destroy", lambda *_: [part.destroy() for part in parts])
+        # Each part in a holder that is always shown: a stack does not switch to a child that is
+        # hidden, and a part may be (Program's category list waits for a narrow window), which
+        # left the tab before's ← → standing in the header.
+        holders = []
+        for stack, part in zip(self.header_parts, (start, title, end)):
+            holder = box()
+            if part is not None:
+                add(holder, part, stack is self.header_parts[1])
+            stack.add_named(holder, page.header_name)
+            holder.show_all()
+            holders.append(holder)
+        page.connect("destroy", lambda *_: [holder.destroy() for holder in holders])
 
     def current(self):
         return self.tabs.get_nth_page(self.tabs.get_current_page())
@@ -101,7 +108,7 @@ class Explorer(Gtk.ApplicationWindow):
                 if page.kind == kind:
                     self.tabs.set_current_page(self.tabs.page_num(page))
                     if kind == "apps":
-                        page.find()
+                        page.ready()
                     return page
         if kind == "files":
             page, title = Folder(self, path), T("Hem")
@@ -130,7 +137,7 @@ class Explorer(Gtk.ApplicationWindow):
         elif isinstance(page, TrashPage):
             page.tree.grab_focus()
         elif kind == "apps":
-            page.find()
+            page.ready()
         return page
 
     def caption(self, page, title):
@@ -201,6 +208,9 @@ class Explorer(Gtk.ApplicationWindow):
             elif k in (Gdk.KEY_c, Gdk.KEY_x): page.copy(page.selection(), move=k == Gdk.KEY_x)
             elif k == Gdk.KEY_v: page.paste()
             else: return False
+        elif (getattr(page, "finder", None) is not None and state in (0, shift) and typed(event)
+              and not isinstance(self.get_focus(), (Gtk.Entry, Gtk.TextView))):
+            page.finder.type(typed(event))  # Program and Inställningar: type to search.
         elif isinstance(page, TrashPage) and not state:
             return page.key(page, event)
         elif isinstance(page, Folder):

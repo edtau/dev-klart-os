@@ -157,6 +157,7 @@ GLYPHS = {
               'A1.5 1.5 0 0 1 3.5 18z"/>',
     "drive": '<rect x="3.5" y="8" width="17" height="9"/><path d="M7 12.5h.01M11 12.5h6"/>',
     "back": '<path d="M14.5 6l-6 6 6 6"/>',
+    "restore": '<path d="M9 6l-4 4 4 4"/><path d="M5 10h9a5 5 0 0 1 0 10h-4"/>',
     "forward": '<path d="M9.5 6l6 6-6 6"/>',
     "search": '<circle cx="10.5" cy="10.5" r="5.5"/><path d="M14.6 14.6l5 5"/>',
     "more": '<circle cx="6" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="18" cy="12" r="1"/>',

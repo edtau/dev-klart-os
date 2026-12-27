@@ -22,12 +22,14 @@ class TrashPage(Gtk.Box):
         self.connect("destroy", self.dispose_page)
         self.connect("map", lambda *_: GLib.idle_add(self.focus))
         # In Utforskaren's combined header (KLART LUFT 2.0), no toolbar of its own: Hem to the left,
-        # the actions to the right as quiet words, each only while it can be used.
+        # to the right Återställ and Radera för alltid as thin symbols while something is marked
+        # (Enter and Delete, as the foot says) and Töm papperskorgen as one quiet word while there
+        # is something to empty. Few enough that the name in the middle keeps its room.
         start, end = box(), box(space=2)
         self.header = (start, None, end)
         add(start, button("Hem", win.home, icon="home"))
-        self.restore_button = add(end, mark(button("Återställ", self.restore), "quiet-action"))
-        self.delete_button = add(end, mark(button("Radera för alltid", self.delete), "quiet-action"))
+        self.restore_button = add(end, button("Återställ · Enter", self.restore, icon="restore"))
+        self.delete_button = add(end, button("Radera för alltid · Delete", self.delete, icon="trash"))
         self.empty_button = add(end, mark(button("Töm papperskorgen", self.empty), "quiet-action"))
         for action in (self.restore_button, self.delete_button, self.empty_button):
             action.set_no_show_all(True)

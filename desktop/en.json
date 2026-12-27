@@ -667,5 +667,7 @@
  "Viktigt": "Important",
  "Sök här · Ctrl + F": "Search · Ctrl + F",
  "Sök inställning · Ctrl + F": "Search settings · Ctrl + F",
- "Sök program · Ctrl + F": "Search programs · Ctrl + F"
+ "Sök program · Ctrl + F": "Search programs · Ctrl + F",
+ "Återställ · Enter": "Restore · Enter",
+ "Radera för alltid · Delete": "Delete forever · Delete"
 }

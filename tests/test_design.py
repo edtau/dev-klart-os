@@ -76,6 +76,12 @@ class Header(unittest.TestCase):
         self.assertIn("show_window_menu(event)", widgets)
         self.assertIn("CombinedHeader(self, start=[self.header_parts[0]], end=[self.header_parts[2]],", explorer)
         # The same header in KLART's other windows: Anteckningar, AI and Terminal.
+        # A part that is hidden (Program's category list) still switches the header: each part
+        # sits in a holder that is always shown.
+        self.assertIn("holder = box()", explorer)
+        # Program and Inställningar search as you type, behind the symbol until then.
+        self.assertIn("page.finder.type(typed(event))", explorer)
+        self.assertIn("page.ready()", explorer)
         for name in ("notesapp.py", "aiwindow.py", "terminal.py"):
             code = (ROOT / "desktop" / name).read_text()
             self.assertIn("CombinedHeader(self", code, name)

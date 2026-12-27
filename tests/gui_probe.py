@@ -385,8 +385,11 @@ def check():
     settings.select("Program")
     frame("app-settings")
     win.resize(380, 610)
-    wait(lambda: settings.quick.get_mapped() and not settings.sidebar.get_visible()
+    wait(lambda: settings.sections.get_mapped() and not settings.sidebar.get_visible()
          and settings.get_allocated_width() <= 400, "compact settings")
+    # No extra row in a narrow window: Hem and the sections are in the combined header.
+    assert settings.place.get_visible_child_name() == "sections" and settings.home_button.get_mapped()
+    assert not any(child.get_style_context().has_class("bar") for child in settings.get_children())
     for section in settings.links:
         settings.sections.set_active_id(section)
         assert settings.current == section
@@ -413,7 +416,8 @@ def check():
     assert work.address.get_visible()
     win.settings()
     win.resize(876,573)
-    wait(lambda: settings.sidebar.get_mapped() and not settings.quick.get_visible(), "full settings")
+    wait(lambda: settings.sidebar.get_mapped() and not settings.home_button.get_visible()
+         and settings.place.get_visible_child_name() == "title", "full settings")
     print("PASS compact categories, saved theme toggle and narrow file search")
     # Hem tops every side panel: from Inställningar one click goes back to the files, in Hem.
     win.home()
@@ -458,6 +462,14 @@ def check():
     terminal = program("Terminal", "se.klart.Terminal.desktop", "Terminal")
     with patch.object(ui.Gio.AppInfo, "get_all", return_value=[terminal, editor]):
         apps = win.page("apps")
+    # Program opens calm: the list in focus, the search behind its symbol, and the header shows
+    # Program's own parts (not the folder's ← → from the tab before).
+    assert not apps.search.get_visible() and apps.finder.symbol.get_visible()
+    assert win.header_parts[0].get_visible_child_name() == apps.header_name
+    # Typing searches at once.
+    win.key(win, Mock(keyval=Gdk.KEY_t, state=0))
+    assert apps.search.get_visible() and apps.search.get_text() == "t", apps.search.get_text()
+    apps.search.emit("stop-search")
     # Categories, not one long list: each program under a heading, the store last in each.
     shown = {row.entry.name: row.entry.category for row in apps.visible_rows()}
     assert shown["Anteckningar"] == "office" and shown["Terminal"] == "code", shown
@@ -477,7 +489,7 @@ def check():
     assert not apps.search.get_visible() and apps.finder.symbol.get_visible()
     apps.find()
     assert apps.search.get_visible() and not apps.finder.symbol.get_visible()
-    assert apps.finder.get_parent() is win.header_parts[2], "the search is in the header"
+    assert apps.finder.get_parent().get_parent() is win.header_parts[2], "the search is in the header"
     apps.search.set_text("term")
     apps.search.emit("activate")
     assert terminal.launch.call_count == 1 and terminal.launch.call_args[0][0] == []

@@ -261,8 +261,15 @@ class Programs(Gtk.Box):
         return [row for row in self.list.get_children() if self.visible(row)]
 
     def find(self):
-        """Ctrl + F, and Program opening: the search shows, in focus."""
+        """Ctrl + F: the search shows, in focus."""
         self.finder.open()
+
+    def ready(self):
+        """Program opening: the list in focus and the search behind its symbol. Typing a letter
+        searches straight away (Utforskaren hands it to finder.type), so "term" + Enter still
+        starts Terminal."""
+        rows = self.visible_rows()
+        (rows[0] if rows else self.list).grab_focus()
 
     def first_match(self, _entry):
         rows = self.visible_rows()

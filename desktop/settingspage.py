@@ -63,15 +63,23 @@ class Settings(Gtk.Box):
         # Ctrl + F: one field for every section. "glas" shows Frostat glas and Låt bakgrunden färga fönstren.
         # It sits in Utforskaren's combined header, behind its symbol until it is used (KLART LUFT 2.0).
         self.finder = HeaderSearch("Sök inställning", "Sök inställning")
-        self.header = (None, None, self.finder)
         self.search = self.finder.entry
         self.search.connect("search-changed", lambda entry: self.searched(entry.get_text()))
         self.search.connect("stop-search", lambda entry: (entry.set_text(""), self.finder.close(),
                                                           self.sw.grab_focus()))
-        self.quick = add(self, box(space=6, cls="bar"))
-        add(self.quick, button("Hem", win.home))
-        self.sections = add(self.quick, Gtk.ComboBoxText(), True)
+        # A narrow window has no side panel and no extra row either: Hem goes to the left of the
+        # header and the sections take the middle, where the name stands when there is room.
+        self.home_button = button("Hem", win.home, icon="home")
+        self.home_button.set_no_show_all(True)
+        self.sections = Gtk.ComboBoxText()
         self.sections.get_accessible().set_name(T("Inställningskategori"))
+        self.place = Gtk.Stack(hhomogeneous=False)
+        title = box(space=6)
+        add(title, label("Inställningar", "title", limit=24))
+        add(title, label("·  " + T("Utforskaren"), "app-name", limit=16, raw=True))
+        self.place.add_named(title, "title")
+        self.place.add_named(self.sections, "sections")
+        self.header = (self.home_button, self.place, self.finder)
         body = add(self, box(), True)
         side = box(True, cls="side")
         self.sidebar = add(body, side_panel(side, win=win))
@@ -90,9 +98,10 @@ class Settings(Gtk.Box):
 
     def layout_controls(self, _, area):
         narrow = area.width < 540
-        if self.sidebar.get_visible() == narrow or self.quick.get_visible() != narrow:
+        if self.sidebar.get_visible() == narrow or self.home_button.get_visible() != narrow:
             self.sidebar.set_visible(not narrow)
-            self.quick.set_visible(narrow)
+            self.home_button.set_visible(narrow)
+            self.place.set_visible_child_name("sections" if narrow else "title")
             GLib.idle_add(self.queue_resize)
 
     def pick(self, combo):
