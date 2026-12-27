@@ -47,6 +47,13 @@ notebook tab:checked button, notebook tab:hover button, notebook tab button:focu
    Inställningar, Program and Kortkommandon, so where you are is plain to see. */
 .side button { padding: 0 14px; margin: 0 10px; border-width: 0; min-height: $row; }
 .side button.current { background: alpha(@accent, 0.12); box-shadow: inset 2px 0 @accent; }
+/* A disk: its row keeps the side panel's margins, the name takes the room and ⏏ only its own width. */
+.side .drive-line { margin: 0 10px; }
+.side .drive-line button.drive { margin: 0; padding: 0 4px 0 14px; }
+.side .drive-line button.eject { margin: 0; padding: 0 6px; min-width: 24px; }
+/* More rows than room: the edge fades into the panel instead of cutting a row in half. */
+scrolledwindow.side-rows undershoot.bottom { background: linear-gradient(to top, @panel, alpha(@panel, 0)); }
+scrolledwindow.side-rows undershoot.top { background: linear-gradient(to bottom, @panel, alpha(@panel, 0)); }
 /* A list in a side panel (the pages in Anteckningar) is the panel, one tone to the bottom, and its
    chosen row looks like the current row everywhere else. */
 .side list, .side scrolledwindow, .side viewport { background: transparent; }

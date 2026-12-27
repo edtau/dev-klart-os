@@ -437,6 +437,30 @@ def check():
     for panel in (settings.sidebar, win.tabs.get_nth_page(0).sidebar):
         assert names(panel)[-2:] == ["Lås", "Stäng av …"], names(panel)[-3:]
     print("PASS Lås and Stäng av in the side panels")
+    # A disk's name fits beside ⏏ in the side panel (it showed as "KLA…" on an FX 8350).
+    import widgets
+    first = win.tabs.get_nth_page(0)
+    win.tabs.set_current_page(0)
+    line = widgets.mark(widgets.add(first.drives, widgets.box(space=0)), "drive-line")
+    disk = widgets.add(line, widgets.mark(widgets.button("KLART_OS_13", lambda: None, side=True, raw=True, icon="drive"),
+                                          "drive"), True)
+    widgets.add(line, widgets.mark(widgets.button("Mata ut KLART_OS_13", lambda: None, glyph="⏏"), "eject"))
+    first.drives.show_all()
+
+    def disk_label(widget):
+        if isinstance(widget, Gtk.Label):
+            return widget
+        for child in (widget.get_children() if isinstance(widget, Gtk.Container) else ()):
+            found = disk_label(child)
+            if found:
+                return found
+    wait(lambda: disk.get_mapped() and disk.get_allocated_width() > 1, "a disk row in the side panel")
+    for _ in range(10):
+        Gtk.main_iteration_do(False)
+    assert not disk_label(disk).get_layout().is_ellipsized(), disk_label(disk).get_layout().get_text()
+    assert first.sidebar.get_allocated_width() == design.SIDEBAR
+    line.destroy()
+    print("PASS a disk's name fits beside its eject symbol")
     # Förfining 3: Inställningar's side panel as wide as Program's and Utforskaren's.
     wait(lambda: settings.sidebar.get_allocated_width() == design.SIDEBAR, "Inställningar's side panel width")
     settings.select("Skrivbord")

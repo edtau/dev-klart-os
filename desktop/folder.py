@@ -277,12 +277,14 @@ class Folder(Gtk.Box):
             if root == "/":
                 continue
             name = volume.get_name() or "Disk"
-            line = add(self.drives, box(space=2))
-            link = add(line, button(name, lambda v=volume: self.open_volume(v), side=True, raw=True, icon="drive"), True)
+            # One row: the disk's name gets the room, ⏏ only as wide as itself (klart.css drive-line).
+            line = mark(add(self.drives, box(space=0)), "drive-line")
+            link = add(line, mark(button(name, lambda v=volume: self.open_volume(v), side=True, raw=True, icon="drive"),
+                                  "drive"), True)
             if root:
                 self.drive_links[Path(root)] = link
             if mount and (mount.can_eject() or mount.can_unmount()):
-                add(line, button("Mata ut " + name, lambda m=mount, n=name: self.eject(m, n), glyph="⏏"))
+                add(line, mark(button("Mata ut " + name, lambda m=mount, n=name: self.eject(m, n), glyph="⏏"), "eject"))
         self.drives.show_all()
         for target, btn in self.drive_links.items():
             mark(btn, "current", self.history.path == target)
