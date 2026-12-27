@@ -2,6 +2,7 @@
 Type=Application
 Name=Amiga
 Comment=FS-UAE med AROS eller din egen Kickstart
+Comment[en]=FS-UAE with AROS or your own Kickstart
 Exec=fs-uae
 Icon=applications-games
 Terminal=false

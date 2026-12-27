@@ -752,5 +752,11 @@
  "Skärm 1 startar om med frostat glas.": "Screen 1 starts again with frosted glass.",
  "Ur KLART:s dokumentation:": "From KLART's documentation:",
  "Modellen {model} finns inte på datorn. Hämta den i AI-fönstret (Super + A).": "The model {model} is not on this computer. Download it in the AI window (Super + A).",
- "Använd: klart-spela FIL": "Usage: klart-spela FILE"
+ "Använd: klart-spela FIL": "Usage: klart-spela FILE",
+ "Sök …": "Search …",
+ "Logga ut": "Log out",
+ "Ström …": "Power …",
+ "Fyll skärmen": "Fill the screen",
+ "Alltid överst": "Always on top",
+ "program": "program"
 }

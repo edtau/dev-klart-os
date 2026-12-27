@@ -37,4 +37,8 @@ if [ "${KLART_COMPOSITOR:-}" != labwc ] && [ ! -e "$config/labwc" ] && command -
     echo "Wayfire avslutades efter start ($code); KLART startar Labwc." >>"$state/session.log"
 fi
 export XDG_CURRENT_DESKTOP=labwc
+# Labwc's menus in English: its menu.xml comes first from KLART's English folder.
+if [ "$LANGUAGE" = en_GB:en ] && [ -f /usr/share/klart/en/labwc/menu.xml ]; then
+    export XDG_CONFIG_DIRS="/usr/share/klart/en:${XDG_CONFIG_DIRS:-/etc/xdg}"
+fi
 exec labwc

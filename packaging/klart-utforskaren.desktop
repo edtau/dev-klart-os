@@ -1,7 +1,9 @@
 [Desktop Entry]
 Type=Application
 Name=Utforskaren
+Name[en]=Explorer
 Comment=Filer och mappar
+Comment[en]=Files and folders
 Exec=klart files %f
 Icon=system-file-manager
 Terminal=false

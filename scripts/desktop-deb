@@ -108,6 +108,13 @@ def build(version, out):
         import palette
         schemes = root / "usr/share/geany/colorschemes"
         schemes.mkdir(parents=True)
+        # Labwc's menus in English (klart-session puts this first in XDG_CONFIG_DIRS for English).
+        import lang
+        menu = (BASE / "etc/xdg/labwc/menu.xml").read_text(encoding="utf-8")
+        english = root / "usr/share/klart/en/labwc/menu.xml"
+        english.parent.mkdir(parents=True)
+        english.write_text(lang.translated_menu(menu), encoding="utf-8")
+        english.chmod(0o644)
         for dark, name in palette.GEANY.items():
             (schemes / name).write_text(palette.geany_scheme(dark), encoding="utf-8")
             (schemes / name).chmod(0o644)

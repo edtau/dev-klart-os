@@ -1,7 +1,9 @@
 [Desktop Entry]
 Type=Application
 Name=Spela med KLART
+Name[en]=Play with KLART
 Comment=Öppnar spelfiler i rätt emulator
+Comment[en]=Opens game files in the right emulator
 Exec=klart-spela %f
 Icon=applications-games
 Terminal=false

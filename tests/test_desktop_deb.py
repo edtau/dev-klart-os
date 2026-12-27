@@ -30,7 +30,11 @@ class DesktopPackage(TestCase):
                                  *(D["CODIUM_THEME"] + "/" + name for name in ("package.json", "themes/dag.json", "themes/natt.json")),
                                  *("usr/share/klart/godot/" + name for name in ("godot.desktop", "godot.svg", "LOGO-LICENSE.txt")),
                          *("usr/share/klart/flutter/" + name for name in ("klart-flutter", "flutter.desktop", "flutter.svg")),
-                         *("usr/share/klart/kunskap/" + Path(name).name for name in expert.DOCS)})
+                         *("usr/share/klart/kunskap/" + Path(name).name for name in expert.DOCS),
+                         "usr/share/klart/en/labwc/menu.xml"})
+            english_menu = (stage / "usr/share/klart/en/labwc/menu.xml").read_text()
+            self.assertIn('label="Close · Alt + F4"', english_menu)
+            self.assertNotRegex(english_menu.split("-->")[-1], r'label="[^"]*[åäöÅÄÖ]')
             import json
             manifest = json.loads((stage / D["CODIUM_THEME"] / "package.json").read_text())
             self.assertEqual([t["label"] for t in manifest["contributes"]["themes"]], ["KLART Dag", "KLART Natt"])

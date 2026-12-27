@@ -240,6 +240,20 @@ class Switch(unittest.TestCase):
         self.assertIn("Super + L", lines)
         self.assertNotRegex(lines, r"[åäö]")
 
+    def test_labwc_menus_and_menu_entries_in_english(self):
+        menu = (ROOT / "live/config/includes.chroot/etc/xdg/labwc/menu.xml").read_text()
+        labels = re.findall(r'label="([^"]+)"', lang.translated_menu(menu))
+        self.assertEqual([label for label in labels if re.search(r"[åäöÅÄÖ]", label)], [])
+        session = (ROOT / "live/config/includes.chroot/usr/local/bin/klart-session").read_text()
+        self.assertIn('XDG_CONFIG_DIRS="/usr/share/klart/en:', session)
+        for path in sorted((ROOT / "packaging").glob("*.desktop")):
+            entry = path.read_text()
+            name = re.search(r"^Name=(.*)$", entry, re.M).group(1)
+            if re.search(r"[åäöÅÄÖ]|^Spel|Utforskaren|Spela", name):
+                self.assertIn("\nName[en]=", entry, path.name)
+            if "\nComment=" in entry:
+                self.assertIn("\nComment[en]=", entry, path.name)
+
     def test_language_is_a_setting(self):
         import runpy
         model = runpy.run_path(str(DESKTOP / "model.py"))
