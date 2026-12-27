@@ -35,6 +35,14 @@ jobs:
           /usr/sbin/klart-program install unity | tail -5
           dpkg-query -W unityhub
           command -v unityhub
+      - name: What the package itself does to apt
+        run: |
+          grep -rl unity /etc/apt /usr/share/keyrings /etc/cron* /etc/default 2> /dev/null | tee /tmp/unityfiles
+          for f in $(grep -v gpg /tmp/unityfiles); do echo "=== $f ($(dpkg -S "$f" 2>&1))"; cat "$f"; done
+          for f in preinst postinst prerm postrm conffiles; do
+            test ! -f "/var/lib/dpkg/info/unityhub.$f" || { echo "=== $f"; cat "/var/lib/dpkg/info/unityhub.$f"; }
+          done
+          apt-get update 2>&1 | tail -5 || true
       - name: apt takes only Unity Hub from there, and has no complaints
         run: |
           ls /etc/apt/sources.list.d /etc/apt/keyrings /etc/apt/preferences.d
