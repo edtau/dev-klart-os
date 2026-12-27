@@ -23,6 +23,10 @@ lb config --mode debian --distribution trixie --architecture amd64 \
   --mirror-debian-installer https://deb.debian.org/debian/ \
   --debootstrap-options "--include=ca-certificates"
 cp -a /src/live/config/. config/
+# The live system's own parts only in the live image (live.list.chroot_live): live-build then lists
+# them in live/filesystem.packages-remove, and both installers take them away. In a chroot list
+# they stayed on every installed disk, and live-boot in its start file.
+rm -f config/package-lists/live.list.chroot
 # The desktop is owned by dpkg on both live and installed systems.
 mkdir -p config/packages.chroot
 # Each build on main is newer than the one before, so klart-update takes it: 0.5.0~alpha20+b264
