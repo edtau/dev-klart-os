@@ -173,7 +173,7 @@ class Window(Gtk.ApplicationWindow):
                 target = None
         if target is None:
             book = notes.notebooks(self.base)[0]
-            section = notes.sections(book)[0] if notes.sections(book) else notes.new_section(book, "Allmänt")
+            section = notes.sections(book)[0] if notes.sections(book) else notes.new_section(book, T("Allmänt"))
             found = notes.pages(section)
             target = found[0] if found else notes.new_page(section)
         self.open(Path(target))
@@ -204,7 +204,7 @@ class Window(Gtk.ApplicationWindow):
         self.loading = False
         self.restyle()
         self.heading.set_text(notes.title(page))
-        self.set_title(f"{notes.title(page)}  ·  Anteckningar")
+        self.set_title(f"{notes.title(page)}  ·  {T('Anteckningar')}")
         self.update_meta("Sparad")
         self.remember()
         self.view.grab_focus()
@@ -223,7 +223,7 @@ class Window(Gtk.ApplicationWindow):
         self.books.remove_all()
         for book in notes.notebooks(self.base):
             self.books.append(str(book), book.name)
-        self.books.append("ny", "Ny anteckningsbok …")
+        self.books.append("ny", T("Ny anteckningsbok …"))
         self.books.set_active_id(str(self.notebook))
         self.books.handler_unblock(self.books_signal)
         for old in self.tabs.get_children():
@@ -281,7 +281,7 @@ class Window(Gtk.ApplicationWindow):
             if name:
                 try:
                     book = notes.new_notebook(self.base, name)
-                    self.open(notes.new_page(book / "Allmänt"))
+                    self.open(notes.new_page(book / T("Allmänt")))
                     return
                 except (OSError, ValueError) as err:
                     message(self, str(err))
@@ -347,7 +347,7 @@ class Window(Gtk.ApplicationWindow):
             return False
         self.page = new
         self.heading.set_text(new.stem)
-        self.set_title(f"{new.stem}  ·  Anteckningar")
+        self.set_title(f"{new.stem}  ·  {T('Anteckningar')}")
         self.remember()
         self.fill_pages()
         return False
@@ -401,7 +401,7 @@ class Window(Gtk.ApplicationWindow):
             self.open(found[0] if found else notes.new_page(self.section))
         elif path == self.section:
             self.page = self.section = None
-            sections = notes.sections(self.notebook) or [notes.new_section(self.notebook, "Allmänt")]
+            sections = notes.sections(self.notebook) or [notes.new_section(self.notebook, T("Allmänt"))]
             self.open_section(sections[0])
         else:
             self.refresh_lists()

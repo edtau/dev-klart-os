@@ -57,6 +57,18 @@ def T(text, **fields):
     return out
 
 
+def follow_gettext(code):
+    """GTK's own words in the language KLART speaks: LANGUAGE for this program, read again now.
+    Called when a KLART window program starts and when the language changes while it runs."""
+    import locale
+    import os
+    os.environ.update(session_environment(code))
+    try:
+        locale.setlocale(locale.LC_MESSAGES, "")  # Makes gettext read LANGUAGE again.
+    except locale.Error:
+        pass
+
+
 def session_environment(code):
     """Language variables for programs KLART starts: gettext programs follow LANGUAGE, and dates
     and numbers keep the Swedish format of the installed locale."""

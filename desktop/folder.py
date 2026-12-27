@@ -119,7 +119,7 @@ class Folder(Gtk.Box):
         self.needle = ""
         self.store.set_visible_func(self.matches)
         tree = self.tree = Gtk.TreeView(model=self.store, enable_search=False)
-        name = Gtk.TreeViewColumn("Namn")
+        name = Gtk.TreeViewColumn(T("Namn"))
         renderer = Gtk.CellRendererText(ellipsize=Pango.EllipsizeMode.MIDDLE)
         name.pack_start(renderer, True)
         name.add_attribute(renderer, "text", 0)
@@ -127,9 +127,9 @@ class Folder(Gtk.Box):
         name.set_expand(True)
         name.set_min_width(90)
         tree.append_column(name)
-        self.sizecol = Gtk.TreeViewColumn("Typ / storlek", Gtk.CellRendererText(xalign=1), text=2)
+        self.sizecol = Gtk.TreeViewColumn(T("Typ / storlek"), Gtk.CellRendererText(xalign=1), text=2)
         tree.append_column(self.sizecol)
-        self.datecol = Gtk.TreeViewColumn("Ändrad", Gtk.CellRendererText(), text=3)
+        self.datecol = Gtk.TreeViewColumn(T("Ändrad"), Gtk.CellRendererText(), text=3)
         tree.append_column(self.datecol)
         self.order = (0, False)
         for col, field in zip(tree.get_columns(), (0, 2, 3)):

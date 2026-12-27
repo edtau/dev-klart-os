@@ -13,9 +13,31 @@ import lang  # noqa: E402
 
 EN = json.loads((DESKTOP / "en.json").read_text(encoding="utf-8"))
 CALLS = {"T", "label", "button", "message", "row", "toggle", "choice", "section", "item", "say", "app"}
+# KLART's helpers that translate one of their arguments, and which: wrapped("…") is label("…").
+HELPERS = {"wrapped": 0, "note": 1, "link_row": 0, "app_row": 0, "status_line": 1, "confirm": 3,
+           "helper_text": 0}
+# GTK setters that show text as given: a fixed Swedish text there is never translated.
+SETTERS = {"set_name", "set_tooltip_text", "set_title", "set_placeholder_text", "set_label",
+           "TreeViewColumn", "add_button", "append", "append_text", "set_subtitle"}
+SWEDISH = re.compile(r"[åäöÅÄÖ]|\b(och|eller|inte|att|med|som|till|från|av|ett|det|du|din|alla|inga|"
+                     r"ingen|inget|finns|ska|nu|välj|öppna|stäng|spara|sök|hämta|visa|dölj|ny|nytt|"
+                     r"ändra|fel|mapp|mappar|filer|bild|bilder|namn|storlek|bara|avbryt|klar|lägg)\b")
 # The windows a person meets first. Their texts must all be in en.json.
 COVERED = tuple(sorted(p.name for p in (Path(__file__).resolve().parents[1] / "desktop").glob("*.py")))  # Every module.
 NOT_TEXT = re.compile(r"^$|^[a-z_]+$|^KLART OS$|^[\d.]+ · Alfa \d+$|^Alt \+ Tab$|^Super \+ ")
+
+
+def constants(node):
+    """The fixed texts an argument can be: "a", or either side of "a" if x else "b"."""
+    if isinstance(node, ast.Constant) and isinstance(node.value, str):
+        return [node.value]
+    if isinstance(node, ast.IfExp):
+        return constants(node.body) + constants(node.orelse)
+    return []
+
+
+def name_of(node):
+    return node.func.id if isinstance(node.func, ast.Name) else getattr(node.func, "attr", None)
 
 
 def texts(path):
@@ -24,12 +46,13 @@ def texts(path):
     for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
         if not isinstance(node, ast.Call):
             continue
-        func = node.func.id if isinstance(node.func, ast.Name) else getattr(node.func, "attr", None)
+        func = name_of(node)
+        if func in HELPERS and len(node.args) > HELPERS[func]:
+            found.update(constants(node.args[HELPERS[func]]))
         if func not in CALLS:
             continue
-        if node.args and isinstance(node.args[0], ast.Constant) and isinstance(node.args[0].value, str):
-            if not any(k.arg == "raw" for k in node.keywords):
-                found.add(node.args[0].value)
+        if node.args and not any(k.arg == "raw" for k in node.keywords):
+            found.update(constants(node.args[0]))
         if func == "choice" and len(node.args) > 2 and isinstance(node.args[2], ast.Tuple):
             for pair in node.args[2].elts:
                 if isinstance(pair, ast.Tuple) and isinstance(pair.elts[1], ast.Constant):
@@ -41,6 +64,20 @@ class Catalog(unittest.TestCase):
     def test_every_text_in_the_main_windows_is_translated(self):
         missing = {name: sorted(texts(DESKTOP / name) - EN.keys()) for name in COVERED}
         self.assertEqual({k: v for k, v in missing.items() if v}, {})
+
+    def test_gtk_never_gets_untranslated_swedish(self):
+        # Found by tests/lang_probe.py in English: a screen-reader name, a list's column titles
+        # and a button label given straight to GTK, so they stayed Swedish.
+        found = []
+        for path in sorted(DESKTOP.glob("*.py")):
+            for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
+                if isinstance(node, ast.Call) and name_of(node) in SETTERS:
+                    # append(id, text) on a drop-down; list.append(x) has one argument.
+                    shown = node.args[1:2] if name_of(node) == "append" else node.args
+                    for arg in shown:
+                        found += [f"{path.name}:{node.lineno} {text}" for text in constants(arg)
+                                  if SWEDISH.search(text) and text != "Språk · Language"]
+        self.assertEqual(found, [])
 
     def test_fields_match_in_both_languages(self):
         for sv, en in EN.items():
@@ -117,6 +154,37 @@ class Switch(unittest.TestCase):
         session = (ROOT / "live/config/includes.chroot/usr/local/bin/klart-session").read_text()
         self.assertIn('"language": "en"', session)
         self.assertIn("export LANGUAGE=en_GB:en", session)
+
+    def test_the_first_notebook_is_named_in_the_language(self):
+        import tempfile
+        import notes
+        with tempfile.TemporaryDirectory() as tmp:
+            lang.use("en")
+            page = notes.first_run(Path(tmp))
+            self.assertEqual(page.relative_to(tmp).parts, ("My notebook", "General", "Welcome.md"))
+            self.assertIn("Everything is saved as you type", page.read_text(encoding="utf-8"))
+            self.assertEqual(len(notes.WELCOME_EN.splitlines()), len(notes.WELCOME.splitlines()))
+
+    def test_dialog_buttons_are_klarts_own(self):
+        # GTK's Stäng and Avbryt follow the language the program started in, KLART's the setting.
+        source = (DESKTOP / "widgets.py").read_text()
+        self.assertNotIn("Gtk.ButtonsType.CLOSE", source)
+        self.assertNotIn("Gtk.ButtonsType.OK_CANCEL", source)
+        self.assertIn("lang.follow_gettext(P[\"language\"])", (DESKTOP / "ui.py").read_text())
+
+    def test_gettext_follows_the_setting(self):
+        import os
+        before = os.environ.get("LANGUAGE")
+        try:
+            lang.follow_gettext("en")
+            self.assertEqual(os.environ["LANGUAGE"], "en_GB:en")
+            lang.follow_gettext("sv")
+            self.assertEqual(os.environ["LANGUAGE"], "sv_SE:sv")
+        finally:
+            if before is None:
+                os.environ.pop("LANGUAGE", None)
+            else:
+                os.environ["LANGUAGE"] = before
 
     def test_language_is_a_setting(self):
         import runpy

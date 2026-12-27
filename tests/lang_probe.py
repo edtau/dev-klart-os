@@ -45,16 +45,19 @@ skrivbord skrivbordet inställningar papperskorg papperskorgen anteckningar ante
 spel hem avbryt tillbaka framåt starta avsluta hjälp namn storlek ändrad minne sekunder minuter
 timmar dagar idag igår sedan utan över efter före mer mindre mycket lite bara också även någon något
 några vilken vilket varför hur vad när är på så tangentbord tangenter tryck klicka sökning sidan
-mappar program programmet installera avinstallera uppdatera uppdatering lås stäng ladda kopiera
-klistra flytta byt ta bort tom tomt""".split())
+mappar programmet installera avinstallera uppdatera uppdatering lås stäng ladda kopiera
+klistra flytta byt tom tomt""".split())
 ENGLISH = set("""the and or not with from your you this that these open close save delete settings
 search files folder folders show hide new cancel error loading install uninstall download update
 back next home trash window windows desktop sound network display keyboard shortcuts games notes
 copy paste move rename empty choose select remove add none all nothing found ask explain
 write code picture computer today yesterday ago minutes seconds hours days""".split())
 # Text that is the same in both languages, or deliberately in both.
-BOTH = {"Svenska", "English", "Språk · Language", "KLART", "KLART OS", "AI", "Internet", "System",
-        "OK", "Wi-Fi", "Bluetooth", "VPN", "Terminal", "Program"}
+BOTH = {"Svenska", "English", "Språk · Language", "Language · Språk", "KLART", "KLART OS", "AI",
+        "Internet", "System", "OK", "Wi-Fi", "Bluetooth", "VPN", "Terminal", "Program"}
+# Keys as the keyboard writes them: Delete is Delete on a Swedish keyboard too.
+KEYS = re.compile(r"^(Super|Ctrl|Alt|Shift|Tab|Esc|Enter|Delete|Backspace|F\d+|PrtSc|Home|End|[A-Z0-9]|[←→↑↓]|"
+                  r"[\s+/·,]|PgUp|PgDn)+$")
 WORD = re.compile(r"[A-Za-zÅÄÖåäöÉéü]+")
 
 
@@ -81,31 +84,33 @@ def walk(widget):
 
 
 def shown(widget):
-    """The texts one widget shows or gives a screen reader."""
+    """(where, text) for the texts one widget shows or gives a screen reader."""
     out = []
     if isinstance(widget, Gtk.Window):
-        out.append(widget.get_title())
+        out.append(("title", widget.get_title()))
     if isinstance(widget, Gtk.Label):
-        out.append(widget.get_text())
+        out.append(("text", widget.get_text()))
     elif isinstance(widget, Gtk.Button):
-        out.append(widget.get_label())
+        out.append(("text", widget.get_label()))
     if isinstance(widget, Gtk.Entry):
-        out.append(widget.get_placeholder_text())
+        out.append(("placeholder", widget.get_placeholder_text()))
     if isinstance(widget, Gtk.ComboBoxText):
         model = widget.get_model()
-        out += [row[0] for row in model] if model is not None else []
+        out += [("choice", row[0]) for row in model] if model is not None else []
     if isinstance(widget, Gtk.MenuItem):
-        out.append(widget.get_label())
-    out.append(widget.get_tooltip_text())
+        out.append(("menu", widget.get_label()))
+    if isinstance(widget, Gtk.TreeView):
+        out += [("column", column.get_title()) for column in widget.get_columns()]
+    out.append(("tooltip", widget.get_tooltip_text()))
     accessible = widget.get_accessible()
     if accessible is not None:
-        out.append(accessible.get_name())
-    return [t.strip() for t in out if isinstance(t, str) and t.strip()]
+        out.append(("screen reader", accessible.get_name()))
+    return [(where, t.strip()) for where, t in out if isinstance(t, str) and t.strip()]
 
 
 def wrong(text, mine):
     """Why a text is in the other language, or None."""
-    if text in BOTH or text in mine:
+    if text in BOTH or text in mine or KEYS.match(text) or text.startswith(("/", "~")):
         return None
     words = [w.lower() for w in WORD.findall(text)]
     if CODE == "en":
@@ -144,10 +149,10 @@ def read(where):
         if not window.get_visible() and not isinstance(window, (Gtk.Menu, Gtk.Popover)):
             continue
         for widget in walk(window):
-            for text in shown(widget):
+            for kind, text in shown(widget):
                 why = wrong(text, mine)
                 if why:
-                    found.setdefault(text, (where, type(widget).__name__, why))
+                    found.setdefault(text, (where, f"{type(widget).__name__} {kind}", why))
 
 
 def attempt(where, step):
@@ -163,6 +168,16 @@ import settingspage  # noqa: E402
 
 win = app.window("files", ui.HOME)
 read("Hem")
+
+
+def folder_menu():
+    page = win.current()
+    page.menu()
+
+
+attempt("Hem/meny", folder_menu)
+for menu in [w for w in Gtk.Window.list_toplevels() if w.get_visible() and w.get_type_hint() != 0]:
+    menu.hide()  # The menu is read; the windows after it are read without it.
 for kind in ("trash", "keys"):
     attempt(kind, lambda kind=kind: win.page(kind))
 programs = win.page("apps")

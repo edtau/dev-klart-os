@@ -184,6 +184,7 @@ class Session(Gtk.Application):
         if "language" in updates or "theme" in updates:
             if "language" in updates:
                 lang.use(P["language"])
+                lang.follow_gettext(P["language"])
             GLib.idle_add(self.rebuild_windows)
         if updates.keys() & {"dark", "app_theme", "tint", "wallpaper", "flat", "glass", "theme"}:
             self.theme_programs()

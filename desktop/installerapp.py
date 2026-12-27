@@ -237,7 +237,7 @@ class Window(Gtk.ApplicationWindow):
         self.back.set_visible(0 < index <= questions)
         self.next.set_visible(index <= questions)
         mark(self.next, "destructive-action", name == "bekrafta")
-        self.next.set_label("Radera disken och installera" if name == "bekrafta" else "Nästa")
+        self.next.set_label(T("Radera disken och installera" if name == "bekrafta" else "Nästa"))
         ok = True
         if name == "start":
             ok = not installer.secure_boot()

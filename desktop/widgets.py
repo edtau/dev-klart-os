@@ -27,6 +27,7 @@ POOL = ThreadPoolExecutor(max_workers=4, thread_name_prefix="klart")
 PREFS = Preferences(xdg.preferences())
 P = PREFS.values
 lang.use(P["language"])
+lang.follow_gettext(P["language"])  # GTK's own words (file dialogs, menus) in the same language.
 CSS = Gtk.CssProvider()
 
 
@@ -362,7 +363,7 @@ class HeaderSearch(Gtk.Box):
 
     def __init__(self, placeholder, name, width=16):
         super().__init__(orientation=Gtk.Orientation.HORIZONTAL, spacing=2)
-        self.symbol = add(self, button(placeholder + " · Ctrl + F", self.open, icon="search"))
+        self.symbol = add(self, button(T(placeholder) + " · Ctrl + F", self.open, icon="search", raw=True))
         self.entry = add(self, Gtk.SearchEntry(placeholder_text=T(placeholder), width_chars=width))
         self.entry.set_no_show_all(True)
         self.entry.get_accessible().set_name(T(name))
@@ -409,9 +410,17 @@ def run_async(work, done, failed):
 
 
 def message(owner, text, ask=False):
+    # KLART's own buttons, not GTK's: GTK words follow the language the program started with,
+    # and the language can change while the desktop runs.
     dialog = Gtk.MessageDialog(transient_for=owner, modal=True, destroy_with_parent=True,
         message_type=Gtk.MessageType.QUESTION if ask else Gtk.MessageType.ERROR,
-        buttons=Gtk.ButtonsType.OK_CANCEL if ask else Gtk.ButtonsType.CLOSE, text=T(text))
+        buttons=Gtk.ButtonsType.NONE, text=T(text))
+    if ask:
+        dialog.add_button(T("Avbryt"), Gtk.ResponseType.CANCEL)
+        dialog.add_button("OK", Gtk.ResponseType.OK)
+        dialog.set_default_response(Gtk.ResponseType.OK)
+    else:
+        dialog.add_button(T("Stäng"), Gtk.ResponseType.CLOSE)
     ok = dialog.run() == Gtk.ResponseType.OK
     dialog.destroy()
     return ok

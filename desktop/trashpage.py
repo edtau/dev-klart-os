@@ -39,7 +39,7 @@ class TrashPage(Gtk.Box):
         tree = self.tree = Gtk.TreeView(model=self.listing, enable_search=True, search_column=0)
         for n, (title, expand) in enumerate((("Namn", True), ("Låg i", True), ("Borttagen", False))):
             cell = Gtk.CellRendererText(ellipsize=Pango.EllipsizeMode.MIDDLE if expand else Pango.EllipsizeMode.NONE)
-            col = Gtk.TreeViewColumn(title, cell, text=n)
+            col = Gtk.TreeViewColumn(T(title), cell, text=n)
             col.set_expand(expand)
             col.set_resizable(True)
             tree.append_column(col)

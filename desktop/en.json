@@ -679,5 +679,14 @@
  "Skriva, Kod, Bild, Datorn": "Write, Code, Picture, Computer",
  "Datorn": "Computer",
  "Frågor om KLART, Debian och den här datorn: uppdatera, installera, nätverk, fel.": "Questions about KLART, Debian and this computer: updating, installing, networks, errors.",
- "frågor om datorn": "questions about the computer"
+ "frågor om datorn": "questions about the computer",
+ "Aldrig bild: {app}": "No picture: {app}",
+ "Borttagen": "Deleted",
+ "Startar …": "Starting …",
+ "Fler mappar": "More folders",
+ "Bara vissa mappar": "Only some folders",
+ "Min anteckningsbok": "My notebook",
+ "Välkommen": "Welcome",
+ "? fråga": "? question",
+ "Secure Boot är på. KLART:s installation startar inte med det. Stäng av Secure Boot i datorns inställningar eller använd Avancerad installation.": "Secure Boot is on. KLART's installation does not start with it. Turn off Secure Boot in the computer's settings or use Advanced installation."
 }
