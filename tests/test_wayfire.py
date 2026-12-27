@@ -49,10 +49,21 @@ class Config(unittest.TestCase):
     def test_title_bars_in_klart_colours_and_monochrome_buttons(self):
         for dark in (False, True):
             ini = parsed(wayfire.config(dark=dark, tint="#e8794a"))["decoration"]
-            self.assertEqual(ini["active_color"], palette.tinted(dark, "#e8794a")["tabs"] + "b0")
+            tabs = palette.tinted(dark, "#e8794a")["tabs"]
+            numbers = [float(n) for n in ini["active_color"].split()]
+            self.assertEqual(len(numbers), 4)
+            for got, want in zip(numbers, (int(tabs[i:i + 2], 16) / 255 for i in (1, 3, 5))):
+                self.assertAlmostEqual(got, want, places=3)
+            self.assertAlmostEqual(numbers[3], 0xb0 / 255, places=3)
             self.assertEqual(ini["button_order"], "minimize maximize close")
             self.assertEqual(ini["font"], "Inter")
-        self.assertTrue(parsed(wayfire.config(glass=False))["decoration"]["active_color"].endswith("ff"))
+        self.assertTrue(parsed(wayfire.config(glass=False))["decoration"]["active_color"].endswith("1.0000"))
+
+    def test_no_value_holds_a_hash_that_wayfire_would_read_as_a_comment(self):
+        for dark in (False, True):
+            for line in wayfire.config(dark=dark, tint="#e8794a").splitlines():
+                if line and not line.startswith("#") and "=" in line:
+                    self.assertNotIn("#", line.split("=", 1)[1], line)
 
     def test_xwayland_starts_when_an_x11_program_needs_it(self):
         # Wayfire 0.9's core.xml: true, false or lazy ("Start when client connects").
