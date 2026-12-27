@@ -41,6 +41,12 @@
     <keybind key="W-8"><action name="Execute" command="busctl --user call se.klart.Workspace /se/klart/Workspace org.gtk.Actions Activate sava{sv} window 1 i 8 0"/></keybind>
     <keybind key="W-9"><action name="Execute" command="busctl --user call se.klart.Workspace /se/klart/Workspace org.gtk.Actions Activate sava{sv} window 1 i 9 0"/></keybind>
     <keybind key="A-F4"><action name="Close"/></keybind>
+    <keybind key="XF86AudioRaiseVolume"><action name="Execute" command="wpctl set-volume -l 1.0 @DEFAULT_AUDIO_SINK@ 5%+"/></keybind>
+    <keybind key="XF86AudioLowerVolume"><action name="Execute" command="wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%-"/></keybind>
+    <keybind key="XF86AudioMute"><action name="Execute" command="wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle"/></keybind>
+    <keybind key="XF86AudioMicMute"><action name="Execute" command="wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle"/></keybind>
+    <keybind key="XF86MonBrightnessUp"><action name="Execute" command="brightnessctl set 5%+"/></keybind>
+    <keybind key="XF86MonBrightnessDown"><action name="Execute" command="brightnessctl -n set 5%-"/></keybind>
     <keybind key="W-Escape"><action name="ShowMenu" menu="root-menu"/></keybind>
   </keyboard>
   <mouse><default/></mouse>

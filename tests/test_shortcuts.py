@@ -33,6 +33,18 @@ class Shortcuts(unittest.TestCase):
         self.assertEqual(labwc, wayland)
         self.assertIn('<keybind key="W-F1"><action name="Execute" command="klart shortcuts"/>', RC)
 
+    def test_the_laptops_volume_and_light_keys_work_in_both(self):
+        labwc = set(re.findall(r'<keybind key="XF86[A-Za-z]+"><action name="Execute" command="([^"]+)"/>', RC))
+        self.assertEqual(labwc, {command for _n, _k, command in wayfire.MEDIA})
+        self.assertEqual(len(labwc), 6)
+        config = wayfire.config(False, None, True)
+        for name, key, command in wayfire.MEDIA:
+            self.assertTrue(command.split()[0] in ("wpctl", "brightnessctl"), command)
+            self.assertIn(f"repeatable_binding_{name} = {key}", config)
+        self.assertIn("brightnessctl", (ROOT / "live/config/package-lists/klart.list.chroot").read_text().split())
+        lang.use("sv")
+        self.assertIn(("Ljud- och ljustangenterna", "Volym, ljud av, mikrofon av och ljusstyrka"), shortcuts.sections()[0][1])
+
     def test_keys_are_written_as_people_say_them(self):
         lang.use("sv")
         self.assertEqual(shortcuts.key_text("<super> KEY_SPACE"), "Super + Mellanslag")

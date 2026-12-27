@@ -1,0 +1,115 @@
+# Testlista för KLART OS 0.5 · Alfa 20
+
+Det här är provet på riktig hårdvara: det som inte går att prova i en virtuell maskin.
+Bocka av med `[x]`, skriv vad som hände efter `→` och lägg till det som stör under
+**Fynd** längst ned. Filen sparas i Dokument och finns kvar efter installationen om du
+kopierar den till USB-minnet eller en molnmapp innan du startar om.
+
+Skicka gärna hela filen till Claude efteråt, så blir fynden nästa steg.
+
+## Datorn
+
+- Dator och modell:
+- Processor:
+- Grafik:
+- Minne:
+- Skärm (storlek, upplösning):
+- Wi-Fi-kort:
+- Datum:
+- ISO (tagg och SHA-256 från Releases):
+
+## 1. Hämta och starta
+
+- [ ] SHA-256 för ISO:n stämmer med `SHA256SUMS` (`sha256sum klart-os-trixie-amd64.iso`) →
+- [ ] USB-minnet startar (Secure Boot avstängt) →
+- [ ] Skrivbordet syns. Tid från startmenyn till skrivbord: →
+- [ ] Wayfire, inte Labwc: `echo $XDG_CURRENT_DESKTOP` i terminalen (Super + T) säger `wayfire` →
+- [ ] Välkomstbladet visas en gång, med fem tangenter →
+
+## 2. Skärm, ljud och nät
+
+- [ ] Texten är skarp och lagom stor utan att ändra något →
+- [ ] Skalning i Inställningar → Bildskärm ändrar storleken direkt →
+- [ ] Wi-Fi ansluter i Inställningar → Nätverk →
+- [ ] Ljud spelas, och volymtangenterna fungerar →
+- [ ] Ljusstyrkan går att ändra med tangenterna (bärbar dator) →
+
+## 3. Frostat glas (kan inte provas i CI)
+
+- [ ] Fönstren är en aning genomskinliga, med suddig bakgrund bakom →
+- [ ] Texten är lika lätt att läsa som utan glas →
+- [ ] Inställningar → Skrivbord → Frostat glas av och på byter direkt →
+- [ ] Det känns lika snabbt med glas som utan →
+
+## 4. Fönster och tangenter
+
+- [ ] Rubriken: dra flyttar fönstret, dubbelklick fyller skärmen, högerklick visar fönstermenyn →
+- [ ] Minimera, Maximera och Stäng till höger i rubriken →
+- [ ] Alt + Tab visar fönstren som bilder, Alt + Shift + Tab baklänges →
+- [ ] Super + 1 … 9 hoppar till fönster 1–9 →
+- [ ] Super + ↑ ↓ ← → och Super + M →
+- [ ] Super + F ger helskärm, och Ctrl + L skriver en sökväg även där →
+- [ ] Super + F1 visar alla kortkommandon →
+- [ ] Super + Mellanslag söker program, filer och inställningar →
+
+## 5. Utforskaren (Super + E)
+
+- [ ] Hem öppnas snabbt, och mapparna ser lika ut →
+- [ ] Skriv i en mapp för att söka, Ctrl + F och Ctrl + L →
+- [ ] Mellanslag visar en bild eller PDF, ← → bläddrar →
+- [ ] Flikar: Ctrl + T, Ctrl + W, raden syns bara med två flikar →
+- [ ] Sidopanelerna är lika breda i Utforskaren, Inställningar och Program →
+- [ ] Papperskorgen: Återställ och Radera för alltid står isär, och Radera frågar först →
+- [ ] Ett USB-minne syns i sidopanelen och går att mata ut →
+
+## 6. Inställningar (Super + I)
+
+- [ ] Skriv för att söka bland inställningarna →
+- [ ] Färgtema: listan till vänster och förhandsbilden till höger. Prova några teman →
+- [ ] Ljust och mörkt efter klockan, och mörkt läge direkt →
+- [ ] Genomskinlig terminal på och av →
+- [ ] Språk · Language: English och tillbaka →
+- [ ] Datorns hälsa under System visar rimliga värden →
+
+## 7. Program och terminal
+
+- [ ] Program öppnas med sökningen dold. Att skriva söker direkt →
+- [ ] Installera ett program (till exempel Zathura) och ta bort det igen →
+- [ ] Terminalen (Super + T): flikar, Ctrl + Shift + F och genomskinlig bakgrund →
+- [ ] VSCodium öppnar en mapp, i KLART:s färger →
+
+## 8. Anteckningar, AI och spel
+
+- [ ] Anteckningar (Super + N): ny sida, bockrutor med Ctrl + L, rubriker med Ctrl + 1/2/3 →
+- [ ] AI (Super + A): modellen hämtas, och ett svar kommer. Svarstid: →
+- [ ] AI: Skriva, Kod och Bild i rubriken (Ctrl + 1/2/3), bifoga ett dokument →
+- [ ] Inställningar → AI → Mät: processor eller grafik? →
+- [ ] Spel: ett retrospel startar från Spel-mappen →
+
+## 9. Flutter och Android
+
+- [ ] Program → Programmera → Flutter installeras →
+- [ ] Flutter startar `klart-flutter installera` i terminalen, och licenserna visas →
+- [ ] `flutter doctor` utan röda kryss för Flutter, Android och Linux →
+- [ ] `klart-flutter ny min_app` skapar appen och öppnar VSCodium →
+- [ ] `flutter run -d linux` visar appen på datorn →
+- [ ] Telefonen via USB syns i `flutter devices` (USB-felsökning på) →
+- [ ] `flutter run` startar appen på telefonen →
+- [ ] `klart-flutter nyckel`, sedan `klart-flutter släpp --höj` ger en .aab och en .apk →
+- [ ] .apk-filen installeras på telefonen →
+
+## 10. Installera på disk
+
+- [ ] Sök "Installera KLART OS" och installera på en disk som får raderas →
+- [ ] Datorn startar från disken utan USB-minnet →
+- [ ] Lösenord vid inloggning och Super + L låser →
+- [ ] Viloläge: locket stängs och öppnas, eller Stäng av … → Vila →
+- [ ] Batteriet visas och laddar (bärbar dator) →
+- [ ] Stäng av och Starta om fungerar →
+- [ ] Minne efter start (`free -h` i terminalen): →
+
+## Fynd
+
+Det som var fel, störde eller saknades. En rad per fynd: var, vad hände, vad du väntade dig.
+
+-

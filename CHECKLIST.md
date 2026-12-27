@@ -356,3 +356,14 @@ Provet på en HP Pavilion med 13-tums skärm visade för liten text, en kolumn s
 - [x] Första start: blad med fem tangenter och Hämta AI-modell nu; GIMP (config-version, show-welcome-dialog) och OBS (FirstRun) utan välkomstfönster. `tests/test_shortcuts.py`, `tests/test_storethemes.py`, `tests/store_tour.sh`.
 - [ ] Prova Mät på riktig hårdvara: Intel-grafik på HP:n, AMD eller NVIDIA (nouveau) på FX 8350, och en dator med NPU.
 
+## 31. 0.5 Alfa 20 · KLART LUFT 2.0, färgteman efter hur du mår, Flutter
+
+- [x] KLART LUFT 2.0: gemensamma mått (`desktop/design.py`), samlad rubrik i KLART:s fönster (`CombinedHeader`), sök och adress dolda tills de behövs, skriv för att söka i Program och Inställningar. `tests/test_design.py`, `tests/gui_probe.py`.
+- [x] Färre linjer och knappar (KLART LUGNT): inga avdelare, kantlösa knappar, verktygsrader borta. `tests/test_design.py`, skärmbildsturen.
+- [x] Förfining 3: sidopaneler exakt 184 px, fem textstorlekar (`design.TYPE`), subtilare glas, AI utan kort, Papperskorgen med skild radering och fråga. `tests/test_design.py`, `tests/gui_probe.py`.
+- [x] Färgteman efter hur du mår, med forskningsunderlag, och temaväljare i två kolumner. `tests/test_palette.py`, `.github/workflows/themes.yml`.
+- [x] Genomskinlig terminal som val. `tests/test_design.py` (Refinement3), skärmbildsturen.
+- [x] Flutter och Dart: paket i Program, `klart-flutter` hämtar Flutter och Androids verktyg mot Googles kontrollsummor, ny app, signerat släpp, iOS via GitHub. `tests/test_flutter.py`, `.github/workflows/flutter.yml`.
+- [x] Volym-, mikrofon- och ljusstyrketangenter i Wayfire och Labwc. `tests/test_shortcuts.py`, `tests/test_wayfire.py`.
+- [x] Testlista för hårdvaruprovet i `~/Dokument/KLART-testlista.md`. `tests/test_live.py`.
+- [ ] Prova på riktig hårdvara med testlistan: frostat glas i Wayfire, rubriken i helskärm, Flutter mot en telefon via USB, volym och ljusstyrka.

@@ -15,7 +15,7 @@ function verify(read) {
     assertions++;
   }
   expect(packages.length === new Set(packages).size, 'Duplicate packages');
-  const providers = {'nm-connection-editor':'network-manager-gnome', nmtui:'network-manager', top:'procps', busctl:'systemd-sysv'};
+  const providers = {'nm-connection-editor':'network-manager-gnome', nmtui:'network-manager', top:'procps', busctl:'systemd-sysv', wpctl:'wireplumber'};
   for (const match of (xml + menu).matchAll(/command="([^"]+)"/g)) {
     const [name, arg] = match[1].split(' ');
     if (name === 'klart') {

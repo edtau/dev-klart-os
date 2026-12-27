@@ -41,6 +41,7 @@ wpasupplicant
 pipewire-audio
 wireplumber
 pavucontrol
+brightnessctl
 polkitd
 lxpolkit
 pkexec

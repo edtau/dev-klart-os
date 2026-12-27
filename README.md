@@ -2,13 +2,23 @@
 
 Ett lokalt Linuxskrivbord för koncentrerat arbete. **Debian 13 (trixie) · amd64 · Wayland · Wayfire (Labwc som reserv)**.
 
-[Whitepaper](docs/WHITEPAPER.md) · [PDF, 12 sidor](docs/KLART_OS_Whitepaper.pdf) · [Checklista](CHECKLIST.md) · [Provprotokoll](docs/TESTPROTOKOLL.md) · [Byggloggar](https://github.com/edtau/dev-klart-os/actions/workflows/live.yml)
+[Whitepaper](docs/WHITEPAPER.md) · [PDF, 12 sidor](docs/KLART_OS_Whitepaper.pdf) · [Checklista](CHECKLIST.md) · [Provprotokoll](docs/TESTPROTOKOLL.md) · [Testlista för hårdvara](live/config/includes.chroot/etc/skel/Dokument/KLART-testlista.md) · [Byggloggar](https://github.com/edtau/dev-klart-os/actions/workflows/live.yml)
 
-## KLART OS 0.5 · Alfa 19
+## KLART OS 0.5 · Alfa 20
 
 **[Hämta ISO från GitHub Releases](https://github.com/edtau/dev-klart-os/releases)** · [Installationstester](https://github.com/edtau/dev-klart-os/actions/workflows/smoke.yml) · [Paketinventering](https://github.com/edtau/dev-klart-os/actions/workflows/inventory.yml) · [Återställning](https://github.com/edtau/dev-klart-os/actions/workflows/recovery-vm.yml)
 
 Logga in på GitHub och öppna körningen för den senaste ändringen på `main`. När den är grön finns förhandsversionen under **Releases**. Hämta ISO-filen och `SHA256SUMS` (är ISO:n större än 2 GiB kommer den i två delar). Sammanfattningen visar nedladdningslänk, Git-revision och ISO-filens SHA-256. Om bygget pågår, vänta på samma revision. [Bygge 16](docs/prov/16/README.md) är en separat, verifierad referens för 0.5.
+
+**Nytt i Alfa 20: en lugnare yta överallt, teman efter hur du mår, och Flutter för mobilappar.**
+
+- **KLART LUFT 2.0**: en samlad rubrik på 44 px i stället för namnlist och verktygsrad, i Utforskaren, Inställningar, Program, Papperskorgen, Anteckningar, AI och Terminal. Sök och adressfält väntar bakom sina symboler tills de behövs, och att skriva söker direkt. Gemensamma mått i `desktop/design.py`.
+- **Färre linjer och knappar**: sidopaneler som är exakt lika breda med samma rader, fem textstorlekar i hela KLART, subtilare frostat glas, och AI utan kort som upprepar lägena.
+- **Färgteman efter hur du mår**: Lugn, Dämpat, Ljusning, Pigg, Fokus, Ögonvila och Kvällsvila, byggda på forskning om färg och känslor ([Färgteman](docs/FARGTEMAN.md)), bredvid KLART, Nordljus, C64 och Amiga. En lista och en stor förhandsbild i Inställningar.
+- **Flutter och Dart** i Program: bygg och släpp appar för Android och Linux, med signerade släpp för Google Play och iOS-bygge på en Mac hos GitHub ([Flutter](docs/FLUTTER.md)).
+- **Genomskinlig terminal** som val, och **Papperskorgen** där Radera för alltid står isär från Återställ och frågar med ord.
+- **Ljud- och ljustangenterna** på bärbara datorer: volym, ljud av, mikrofon av och ljusstyrka.
+- **Testlista** för provet på riktig hårdvara i `~/Dokument/KLART-testlista.md`, att bocka av och skriva i.
 
 **Nytt i Alfa 19: grafikkort och NPU, svenska namn, snabbvisning och en lugnare första start.**
 

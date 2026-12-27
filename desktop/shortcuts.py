@@ -117,6 +117,7 @@ def sections():
     """[(title, [(keys, what), …]), …] in the interface language."""
     import wayfire
     desktop = [(key_text(key), T(DESKTOP[name])) for name, key, _command in wayfire.COMMANDS if name in DESKTOP]
+    desktop.append((T("Ljud- och ljustangenterna"), T("Volym, ljud av, mikrofon av och ljusstyrka")))
     out = []
     for title, rows in SECTIONS:
         rows = desktop if rows is None else [(T(keys) if keys in WORDS else keys, T(what)) for keys, what in rows]

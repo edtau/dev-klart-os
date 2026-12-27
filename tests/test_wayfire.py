@@ -35,7 +35,7 @@ class Config(unittest.TestCase):
 
     def test_every_binding_has_its_command(self):
         ini = parsed(wayfire.config())["command"]
-        bindings = {k[len("binding_"):] for k in ini if k.startswith("binding_")}
+        bindings = {k.split("binding_", 1)[1] for k in ini if k.startswith(("binding_", "repeatable_binding_"))}
         commands = {k[len("command_"):] for k in ini if k.startswith("command_")}
         self.assertEqual(bindings, commands)
 

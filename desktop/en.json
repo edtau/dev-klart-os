@@ -671,5 +671,7 @@
  "Sök program · Ctrl + F": "Search programs · Ctrl + F",
  "Återställ · Enter": "Restore · Enter",
  "Radera för alltid · Delete": "Delete forever · Delete",
- "Genomskinlig terminal": "See-through terminal"
+ "Genomskinlig terminal": "See-through terminal",
+ "Ljud- och ljustangenterna": "Sound and light keys",
+ "Volym, ljud av, mikrofon av och ljusstyrka": "Volume, mute, microphone mute and brightness"
 }

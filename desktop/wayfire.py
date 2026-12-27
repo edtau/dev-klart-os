@@ -28,6 +28,17 @@ COMMANDS = [
     ("switch", "<alt> KEY_TAB", f"{BUS} switch 1 i 1 0"),
     ("switch_back", "<alt> <shift> KEY_TAB", f"{BUS} switch 1 i 0 0"),
 ] + [(f"window{n}", f"<super> KEY_{n}", f"{BUS} window 1 i {n} 0") for n in range(1, 10)]
+# The laptop's own keys: volume through PipeWire (wpctl, never above 100 %), the microphone, and
+# the screen's brightness through brightnessctl, which logind lets the person at the computer set
+# (never all the way to black). Labwc binds the same (rc.xml, tests/test_shortcuts.py).
+MEDIA = [
+    ("volume_up", "KEY_VOLUMEUP", "wpctl set-volume -l 1.0 @DEFAULT_AUDIO_SINK@ 5%+"),
+    ("volume_down", "KEY_VOLUMEDOWN", "wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%-"),
+    ("mute", "KEY_MUTE", "wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle"),
+    ("mic_mute", "KEY_MICMUTE", "wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle"),
+    ("brightness_up", "KEY_BRIGHTNESSUP", "brightnessctl set 5%+"),
+    ("brightness_down", "KEY_BRIGHTNESSDOWN", "brightnessctl -n set 5%-"),
+]
 
 PLUGINS = ("autostart blur command decoration foreign-toplevel grid gtk-shell move place resize "
            "session-lock shortcuts-inhibit window-rules wm-actions xdg-activation")
@@ -90,6 +101,8 @@ def config(dark=False, tint=None, glass=True, layout="se"):
     ]
     for name, key, command in COMMANDS:
         lines += [f"binding_{name} = {key}", f"command_{name} = {command}"]
+    for name, key, command in MEDIA:  # Held down, the volume and the light keep changing.
+        lines += [f"repeatable_binding_{name} = {key}", f"command_{name} = {command}"]
     lines += [
         "",
         "[wm-actions]",

@@ -271,3 +271,21 @@ class Slim(TestCase):
         self.assertIn("apt's indices are in the image", check)
         self.assertIn("usr/share/doc/base-files/copyright", check)
         self.assertIn("usr/share/locale/sv/LC_MESSAGES/gtk30.mo", check)
+
+
+class TestList(TestCase):
+    """The checklist for trying KLART on a real computer, in Dokument from the first start."""
+
+    def test_the_list_is_in_dokument_for_this_version(self):
+        path = INC / "etc/skel/Dokument/KLART-testlista.md"
+        text = path.read_text()
+        version = (ROOT / "packaging/VERSION").read_text().strip()  # 0.5.0~alpha20
+        major, minor = version.split("~")[0].split(".")[:2]
+        alfa = version.split("~alpha")[1]
+        self.assertIn(f"KLART OS {major}.{minor} · Alfa {alfa}", text.splitlines()[0])
+        self.assertIn("- [ ] ", text)
+        self.assertIn("## Fynd", text)
+        # What CI cannot try: glass, a phone over USB, the laptop's keys, sleep.
+        for part in ("Frostat glas", "flutter devices", "Ljusstyrkan", "Viloläge", "sha256sum"):
+            self.assertIn(part, text)
+        self.assertIn("etc/skel/Dokument/KLART-testlista.md", (ROOT / "scripts/check-iso").read_text())
