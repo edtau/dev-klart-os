@@ -37,8 +37,9 @@ SIZES = {
 # The AI window's first page: what each mode does, in one line.
 GUIDE = {"skriva": "Skriv, förbättra, översätt eller sammanfatta text.",
          "kod": "Förklara kod, få ett exempel eller hitta felet i ett felmeddelande.",
-         "bild": "Bifoga en bild: AI beskriver den, läser av text och svarar på frågor."}
-WHAT = {"skriva": "skriva", "kod": "kod", "bild": "bilder"}
+         "bild": "Bifoga en bild: AI beskriver den, läser av text och svarar på frågor.",
+         "datorn": "Frågor om KLART, Debian och den här datorn: uppdatera, installera, nätverk, fel."}
+WHAT = {"skriva": "skriva", "kod": "kod", "bild": "bilder", "datorn": "frågor om datorn"}
 
 
 def model_status(mode, name, has):
@@ -69,6 +70,9 @@ MODES = {
             "språket angivet och förklara bara det som behövs. En bifogad fil står mellan <<< och >>>."),
     "bild": ("Bild", "Du tittar på bilder som användaren bifogar i KLART OS. Beskriv vad som syns, "
              "läs av text och svara på frågor om bilden. Svara på samma språk som frågan."),
+    # KLART-hjälpen (expert.py): the text model, given KLART's and Debian's documentation and facts
+    # about this computer with every question. Its system text is expert.SYSTEM.
+    "datorn": ("Datorn", "Du är KLART-hjälpen."),
 }
 
 
@@ -219,7 +223,8 @@ class Ollama:
     def delete(self, name):
         self.request("/api/delete", {"model": name}, method="DELETE").close()
 
-    def chat(self, model, messages, token=lambda text: None, cancelled=lambda: False, gpu=True, limit=None):
+    def chat(self, model, messages, token=lambda text: None, cancelled=lambda: False, gpu=True, limit=None,
+             temperature=None):
         """Stream an answer. think=False keeps thinking models from writing their reasoning.
         self.speed is the answer's speed in tokens a second, from Ollama's own count. gpu=False
         keeps the model off the graphics card (num_gpu 0); limit caps the answer's tokens."""
@@ -233,6 +238,8 @@ class Ollama:
             options["num_gpu"] = 0
         if limit:
             options["num_predict"] = limit
+        if temperature is not None:  # KLART-hjälpen: facts, not ideas.
+            options["temperature"] = temperature
         if options:
             body["options"] = options
         for item in self.stream("/api/chat", body, timeout=900):

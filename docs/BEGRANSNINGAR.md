@@ -19,7 +19,7 @@ Gäller KLART OS 0.5 Alfa 20. Uppdateras med varje utgåva. Det som provas autom
 
 ## Uppdateringar
 
-- **Automatiska uppdateringar kräver signeringsnyckeln**, som inte är inlagd än. Se [uppdateringsguiden](UPPDATERING.md).
+- **Automatiska uppdateringar av KLART slås på en gång per dator** med `sudo klart-update github …`, se [uppdateringsguiden](UPPDATERING.md). De gäller KLART:s eget paket; Debians program uppdateras av Debians säkerhetsuppdateringar.
 - En ny ISO uppdaterar inte en installerad dator.
 - VICE (Commodore 64) får inga säkerhetsuppdateringar på en installerad dator, eftersom Debians contrib saknas i dess paketkällor.
 

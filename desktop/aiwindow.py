@@ -166,7 +166,7 @@ class Window(Gtk.ApplicationWindow):
         inner.set_valign(Gtk.Align.CENTER)
         inner.set_size_request(600, -1)
         # One calm question and one line on what the chosen mode does. The modes themselves are the
-        # words in the header (Ctrl + 1, 2, 3): no cards repeating them in the middle.
+        # words in the header (Ctrl + 1, 2, 3, 4): no cards repeating them in the middle.
         question = add(inner, label("Hur kan jag stötta dig idag?", "ai-question"))
         question.set_halign(Gtk.Align.CENTER)
         self.guide_line = add(inner, label("", "ai-subline", raw=True))
@@ -229,9 +229,9 @@ class Window(Gtk.ApplicationWindow):
         self.mode = mode
         self.tabs[mode].set_active(True)
         self.attach.set_visible(mode == "bild")
-        self.attach_document.set_visible(mode != "bild")
+        self.attach_document.set_visible(mode not in ("bild", "datorn"))
         self.set_picture(self.picture if mode == "bild" else None)
-        self.set_document(self.document if mode != "bild" else None)
+        self.set_document(self.document if mode not in ("bild", "datorn") else None)
         self.show_place()
         self.render()
         if self.ready:
@@ -394,6 +394,18 @@ class Window(Gtk.ApplicationWindow):
         self.send_button.get_accessible().set_name(T("Stoppa"))
         self.status.set_text(T("{name} svarar …", name=name))
         history = ai.conversation(mode, list(self.turns[mode]))
+        if mode == "datorn":
+            # KLART-hjälpen: the documentation and this computer's facts go with the latest question.
+            # Read in the worker, so the window never waits for systemctl or dpkg.
+            import expert
+            turns = list(self.turns[mode])
+
+            def ask():
+                return self.client.chat(name, expert.conversation(turns), piece, self.stop.is_set,
+                                        gpu=P["ai_gpu"] != "off", temperature=0.2)
+        else:
+            def ask():
+                return self.client.chat(name, history, piece, self.stop.is_set, gpu=P["ai_gpu"] != "off")
 
         def piece(text):
             GLib.idle_add(self.stream, mode, text)
@@ -404,8 +416,7 @@ class Window(Gtk.ApplicationWindow):
         def failed(err):
             self.finish(mode, start, "")
             self.status.set_text(str(err))
-        run_async(lambda: self.client.chat(name, history, piece, self.stop.is_set, gpu=P["ai_gpu"] != "off"),
-                  done, failed)
+        run_async(ask, done, failed)
         GLib.idle_add(self.scroll_down)
 
     def stream(self, mode, text):
@@ -614,7 +625,7 @@ class Window(Gtk.ApplicationWindow):
             self.clear()
         elif state == Gdk.ModifierType.CONTROL_MASK and key == Gdk.KEY_o:
             (self.choose_picture if self.mode == "bild" else self.choose_document)()
-        elif state == Gdk.ModifierType.CONTROL_MASK and key in (Gdk.KEY_1, Gdk.KEY_2, Gdk.KEY_3):
+        elif state == Gdk.ModifierType.CONTROL_MASK and key in (Gdk.KEY_1, Gdk.KEY_2, Gdk.KEY_3, Gdk.KEY_4):
             self.switch(list(ai.MODES)[key - Gdk.KEY_1])
         elif state == Gdk.ModifierType.CONTROL_MASK | Gdk.ModifierType.SHIFT_MASK and key == Gdk.KEY_c \
                 and self.last_answer():

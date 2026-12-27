@@ -69,11 +69,12 @@ lägger sitt eget skrivbord ovanpå: paketet `klart-desktop`.
 - AMD och Intel fungerar med den öppna drivrutinen direkt (amdgpu, i915). Ibland behövs `firmware-amd-graphics` eller `firmware-misc-nonfree`.
 - NVIDIA körs med den öppna drivrutinen nouveau. NVIDIA:s egen drivrutin finns i paketet `nvidia-driver` (kräver non-free och `linux-headers-amd64`). Den passar inte alla kort: äldre kort behöver en äldre serie, och Wayfire med NVIDIA:s egen drivrutin kan bete sig annorlunda. Prova med en säkerhetskopia av viktiga filer.
 - KLART:s skrivbord är Wayfire med frostat glas. Kan Wayfire inte rita (ingen fungerande grafikdrivrutin) startar KLART Labwc i stället, utan glas. Vilket som körs: `echo $XDG_CURRENT_DESKTOP`.
+- Frostat glas av eller på: Inställningar → Skrivbord → Frostat glas. Genomskinlig terminal finns bredvid.
 - Glas helt utan grafikdrivrutin, ritat av processorn (långsamt): `klart glas`. Av igen: `klart glas av`.
 
 ## Diskar och filer
 
-- Diskar och partitioner: `lsblk -f`. Ledigt utrymme: `df -h`. Vad som tar plats: `du -sh ~/* | sort -h`.
+- Diskar och partitioner: `lsblk -f`. Ledigt diskutrymme (hur mycket plats som finns kvar): `df -h`. Vad som tar plats: `du -sh ~/* | sort -h`.
 - USB-minnen monteras av sig själva och syns i Utforskaren. Mata ut: knappen i Utforskarens sidopanel, eller `udisksctl unmount -b /dev/sdX1`.
 - Permanent montering: en rad i `/etc/fstab` med diskens UUID (från `lsblk -f`). Pröva med `sudo mount -a` innan omstart.
 - Kontrollera ett filsystem: bara omonterat, med `sudo fsck /dev/sdX1`.

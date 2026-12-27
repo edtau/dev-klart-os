@@ -5,7 +5,7 @@ KLART OS har lokal AI för att skriva, programmera och fråga om bilder. Allt k�
 ## Kom igång
 
 1. Tryck **Super + A** eller sök efter **AI** med Super + Mellanslag.
-2. Välj **Skriva**, **Kod** eller **Bild** (Ctrl + 1, 2, 3).
+2. Välj **Skriva**, **Kod**, **Bild** eller **Datorn** (Ctrl + 1, 2, 3, 4).
 3. Första gången visas vilken modell som behövs och hur stor den är. Klicka **Hämta**.
 4. Skriv en fråga och tryck Enter. Skift + Enter ger ny rad, Esc stoppar svaret och Ctrl + N börjar om.
 
