@@ -245,6 +245,16 @@ class SearchHidesWhatProgramHides(unittest.TestCase):
         self.assertTrue(catalog.system_tool(launcher["SETTINGS"]["Diagnostik" + sep + "systemverktyg"]))
 
 
+class EnglishNames(unittest.TestCase):
+    def test_a_swedish_word_as_a_name_has_its_english(self):
+        """Diskar is a word, not a product name: in English the store says Disks, and either finds it."""
+        rows = {r.key: r for r in catalog.entries([], lambda c: False, "en") if not r.installed}
+        self.assertEqual(rows["disks"].name, "Disks")
+        self.assertIn("diskar", rows["disks"].search)
+        sv = {r.key: r for r in catalog.entries([], lambda c: False, "sv") if not r.installed}
+        self.assertEqual(sv["disks"].name, "Diskar")
+
+
 if __name__ == "__main__":
     unittest.main()
 
