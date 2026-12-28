@@ -45,6 +45,7 @@ DERIVED = {
     "glyph_wide": TARGET - 2 * 6 - 2 * BORDER,     # 18
     "header_inner": HEADER - 2 * 6,                # 32: the header less its padding.
     "risk_gap": 3 * SPACE,                         # 48: what cannot be undone stands this far apart.
+    "fade": ROW // 2,                              # 18: the fade at a scrolling side panel's edge.
 }
 
 # The folder symbol is drawn on a 48 px square with the folder 34 px wide, so it is rendered a
