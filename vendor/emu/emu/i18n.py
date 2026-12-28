@@ -12,6 +12,8 @@ EN = {
     "Spelbibliotek": "Game library",
     "Sök i biblioteket …": "Search the library …",
     "Sök spel …": "Search games …",
+    "Sök spel": "Search games",
+    "Hämta spel": "Download games",
     "Inga spel": "No games",
     "Lägg spel i ~/Games/roms/<system>/ eller hämta från fliken Hämta.":
         "Put games in ~/Games/roms/<system>/ or download them under Download.",
