@@ -765,12 +765,22 @@ def check():
     print("PASS game message with its own command row and Installera")
     # The desktop: KLART draws the background, and a right-click on it opens the desktop's menu.
     ran = []
+
+    def rss(pid="self"):
+        for line in Path(f"/proc/{pid}/status").read_text().splitlines():
+            if line.startswith("VmRSS:"):
+                return int(line.split()[1]) // 1024
+        return 0
+    before = rss()
     desktop = ui.Backdrop(ran.append)
     assert desktop.screens, "no background surface"
     surface = next(iter(desktop.screens.values()))
     until = time.monotonic() + 0.3
     wait(lambda: time.monotonic() > until and surface.get_mapped(), "the background was not shown")
     assert not desktop.click(surface, Mock(button=Gdk.BUTTON_PRIMARY)), "a left click on the desktop opened something"
+    found = subprocess.run(["pgrep", "-x", "swaybg"], capture_output=True, text=True).stdout.split()
+    print(f"METRIC background: KLART {rss() - before} MiB more in the desktop, swaybg {rss(found[0]) if found else 0} MiB",
+          flush=True)
     menu = desktop.menu()
     labels = [item.get_label() for item in menu.get_children() if isinstance(item, Gtk.MenuItem) and item.get_label()]
     import backdrop
