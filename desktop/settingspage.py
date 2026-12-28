@@ -184,11 +184,16 @@ class Settings(Gtk.Box):
         # the choice of light or dark (Utseende, above) can be seen apart.
         shown = box(True, 6)
         shown.set_valign(Gtk.Align.START)
-        pair = add(shown, box(space=design.SPACE))
-        self.theme_preview, self.theme_preview_dark = add(pair, box(True, 4)), add(pair, box(True, 4))
+        # Side by side, or one under the other in a narrow window: never sideways scrolling.
+        pair = add(shown, Gtk.FlowBox(selection_mode=Gtk.SelectionMode.NONE, homogeneous=True,
+                                      min_children_per_line=1, max_children_per_line=2,
+                                      column_spacing=design.SPACE, row_spacing=design.VSPACE))
+        self.theme_preview, self.theme_preview_dark = box(True, 4), box(True, 4)
         for part, side in ((self.theme_preview, "Ljust"), (self.theme_preview_dark, "Mörkt")):
             part.image = add(part, Gtk.Image())
             part.caption = add(part, label(side, "small"))
+            pair.add(part)
+            part.get_parent().set_can_focus(False)
         self.theme_name = add(shown, label("", "theme-name", raw=True))
         self.theme_mood = add(shown, label("", "small", raw=True))
         for child in (listing, shown):
@@ -205,7 +210,9 @@ class Settings(Gtk.Box):
             picture = icons.render_svg(palette.preview_large_svg(key, dark, *PREVIEW), PREVIEW)
             if picture is not None:
                 part.image.set_from_pixbuf(picture)
-            part.set_visible(dark or not always)
+            for widget in (part, part.get_parent()):  # The picture and its place in the row.
+                widget.set_no_show_all(True)
+                widget.set_visible(dark or not always)
             part.caption.set_text(T("Alltid mörkt") if always else T("Mörkt" if dark else "Ljust"))
         self.theme_name.set_text(T(theme.get("name", "KLART")) + ("  ✓" if key == P["theme"] else ""))
         self.theme_mood.set_text(self.theme_tag(key))
@@ -221,6 +228,9 @@ class Settings(Gtk.Box):
         """Förslag efter hur du mår: a feeling picks one of the palettes in the list above, openly;
         it is the same choice as clicking it, and the list shows it chosen."""
         widget = Gtk.ComboBoxText()
+        for cell in widget.get_cells():  # Narrow windows must not scroll sideways.
+            cell.set_property("ellipsize", Pango.EllipsizeMode.END)
+            cell.set_property("width-chars", 16)
         widget.get_accessible().set_name(T("Efter hur du mår"))
         widget.append("", T("Välj en känsla …"))
         for key in palette.MOODS:
