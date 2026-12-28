@@ -44,6 +44,7 @@ Skicka gärna hela filen till Claude efteråt, så blir fynden nästa steg.
 ## 4. Fönster och tangenter
 
 - [ ] Rubriken: dra flyttar fönstret, dubbelklick fyller skärmen, högerklick visar fönstermenyn →
+- [ ] Högerklick på skrivbordet visar menyn med Sök, Program och Inställningar. Byt bakgrund öppnar rätt ställe i Inställningar →
 - [ ] Minimera, Maximera och Stäng till höger i rubriken →
 - [ ] Alt + Tab visar fönstren som bilder, Alt + Shift + Tab baklänges →
 - [ ] Super + 1 … 9 hoppar till fönster 1–9 →

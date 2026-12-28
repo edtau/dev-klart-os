@@ -90,6 +90,27 @@ class DesktopPackage(TestCase):
             self.assertIn('@import url("chrome.css")', (ROOT / "applications" / theme).read_text())
         self.assertIn("applications:/src/applications:ro", (ROOT / "Makefile").read_text())
 
+    def test_every_module_the_package_imports_is_in_the_package(self):
+        # backdrop.py was imported by ui.py but missing here: the desktop stopped at start on an
+        # installed computer, while CI, which runs from the source tree, never saw it.
+        import ast
+        import runpy
+        assets = set(runpy.run_path(str(ROOT / "scripts/desktop-deb"), run_name="desktop_deb_test")["ASSETS"])
+        own = {path.stem for path in (ROOT / "desktop").glob("*.py")}
+        missing = set()
+        sources = [ROOT / "desktop" / a for a in sorted(assets) if a.endswith(".py")]
+        sources += [ROOT / "live/config/includes.chroot/usr/local/bin/klart"]
+        sources += [ROOT / "packaging" / n for n in ("klart-ai", "klart-matning", "klart-spela", "klart-update")]
+        for path in sources:
+            name = path.name
+            tree = ast.parse(path.read_text(encoding="utf-8"))
+            for node in ast.walk(tree):
+                names = [alias.name for alias in node.names] if isinstance(node, ast.Import) else \
+                    [node.module] if isinstance(node, ast.ImportFrom) and node.module else []
+                missing |= {f"{name} imports {module}" for module in names
+                            if module in own and module + ".py" not in assets}
+        self.assertEqual(sorted(missing), [])
+
     def test_the_iso_build_sees_every_file_the_package_copies(self):
         # The ISO is built in a container that only sees what the Makefile mounts under /src.
         # Without docs/ and README.md there, KLART-hjälpen's knowledge stopped the build.
