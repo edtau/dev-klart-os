@@ -715,6 +715,15 @@ def check():
     wait(lambda: ui.P["flat"] is False, "Återställ")
     wait(lambda: not any(getattr(c, "changed", None) == "flat" for c in settings.content.get_children()), "the dot goes")
     print("PASS Inställningar: Sök in every section, changed values marked with Återställ")
+    # The language is the computer's: first in System, not among the desktop's looks.
+    def language_choices():
+        return [w for w in walk(settings.content) if isinstance(w, Gtk.ComboBoxText)
+                and w.get_accessible().get_name() == "Språk · Language"]
+    settings.select("Skrivbord")
+    assert not language_choices(), "the language is still under Skrivbord"
+    settings.select("System")
+    assert len(language_choices()) == 1, "no language under System"
+    print("PASS Språk · Language under System")
     assert app.change(language="en")
     wait(lambda: any(w.get_title() and "Explorer" in w.get_title() for w in app.get_windows()), "English windows")
     english = next(w for w in app.get_windows() if isinstance(w, explorer.Explorer))
