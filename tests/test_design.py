@@ -86,7 +86,11 @@ class Header(unittest.TestCase):
             code = (ROOT / "desktop" / name).read_text()
             self.assertIn("CombinedHeader(self", code, name)
             self.assertNotIn('bar = add(page, box(space=6, cls="bar"))', code, name)
-        self.assertIn("set_show_tabs(self.tabs.get_n_pages() > 1)", explorer)  # Tabs only with two.
+        self.assertIn("tabs = self.tabs.get_n_pages() > 1\n        self.tabs.set_show_tabs(tabs)", explorer)  # Tabs only with two.
+        self.assertIn("name.set_visible(not tabs)", explorer)  # And then the header drops the program's name.
+        # Anteckningar shows the page's name large and in its side panel: not a third time above.
+        self.assertIn("place=False))", (ROOT / "desktop/notesapp.py").read_text())
+        self.assertIn("if not self.show_place:", (ROOT / "desktop/widgets.py").read_text())
         folder = (ROOT / "desktop/folder.py").read_text()
         self.assertNotIn('cls="bar"', folder)
         self.assertIn("self.header = (start, self.place, end)", folder)

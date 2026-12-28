@@ -1,0 +1,39 @@
+#!/usr/bin/env python3
+"""The screenshot tour's photos, checked: every view at 1280 × 720, the views the review names
+are there in light and in dark, and a dark photo is darker than its light one. Usage:
+check-photos <folder>. Exits 1 with what is wrong."""
+import sys
+from pathlib import Path
+
+from PIL import Image, ImageStat
+
+SIZE = (1280, 720)
+# Light, then the same part of KLART in dark (tests/tour.sh names them).
+PAIRS = (("20-installningar-skrivbord", "40-morkt-installningar"), ("10-utforskaren", "41-morkt-utforskaren"),
+         ("47-terminal", "47-terminal-morkt"), ("50-spel", "51-spel-morkt"))
+MUST = ("24-installningar-ai", "37-terminal-ovanpa", "38-tre-fonster", "45-papperskorg", "45-papperskorg-radera",
+        "41-anteckningar", "46-ai")
+
+
+def brightness(path):
+    """Mean light of the left 900 × 620, where KLART's windows open."""
+    with Image.open(path) as image:
+        return ImageStat.Stat(image.convert("L").crop((0, 0, 900, 620))).mean[0]
+
+
+def problems(folder):
+    found = {path.stem: path for path in folder.glob("*.png")}
+    wrong = [f"{name}: {Image.open(path).size}" for name, path in sorted(found.items())
+             if Image.open(path).size != SIZE]
+    wrong += [f"{name} saknas" for pair in PAIRS for name in pair if name not in found]
+    wrong += [f"{name} saknas" for name in MUST if name not in found]
+    for light, dark in PAIRS:
+        if light in found and dark in found and brightness(found[dark]) >= brightness(found[light]):
+            wrong.append(f"{dark} är inte mörkare än {light}")
+    return wrong
+
+
+if __name__ == "__main__":
+    wrong = problems(Path(sys.argv[1]))
+    print("\n".join(wrong) or "PASS photos: 1280 × 720, light and dark")
+    sys.exit(1 if wrong else 0)

@@ -236,6 +236,77 @@ def mix(base, other, amount):
     return "#" + "".join(f"{round(x + (y - x) * amount):02x}" for x, y in zip(a, b))
 
 
+def luminance(color):
+    """WCAG relative luminance of #rrggbb."""
+    def channel(v):
+        v /= 255
+        return v / 12.92 if v <= 0.03928 else ((v + 0.055) / 1.055) ** 2.4
+    r, g, b = (channel(v) for v in _rgb(color))
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b
+
+
+def contrast(a, b):
+    """WCAG contrast ratio of two colours, 1 to 21."""
+    high, low = sorted((luminance(a), luminance(b)), reverse=True)
+    return (high + 0.05) / (low + 0.05)
+
+
+# The darkest and the lightest a backdrop can be: what the contrast guard assumes when it does not
+# know the picture behind (search, the game library, a wallpaper that cannot be read).
+EXTREMES = ("#000000", "#ffffff")
+
+
+def guarded_alpha(colours, surface, alpha, backdrops=EXTREMES, need=4.5):
+    """The contrast guard for see-through surfaces: the least opacity, from alpha up, at which
+    every colour keeps need:1 on surface laid over each backdrop, or as much as it has on the
+    surface itself where that is less (the guard cannot add contrast a colour never had). A
+    light, busy wallpaper behind dark glass costs see-through, never legibility."""
+    def enough(a):
+        for backdrop in backdrops:
+            seen = mix(backdrop, surface, a)
+            for colour in colours:
+                if contrast(colour, seen) < min(need, contrast(colour, surface)) - 1e-6:
+                    return False
+        return True
+    if enough(alpha):
+        return alpha
+    for step in range(int(alpha * 100) + 1, 101):
+        if enough(step / 100):
+            return step / 100
+    return 1.0
+
+
+def glass_layers(dark, backdrops=EXTREMES):
+    """GLASS for light or dark, each layer made more opaque where the theme's text would read
+    worse than WCAG AA over these backdrops (the window and panel layers carry text; the reading
+    layer carries the most)."""
+    c, layers = colors(dark), dict(GLASS[dark])
+    text = [c[name] for name in ("ink", "muted", "dim", "accent")]
+    for layer, surface in (("window", "paper"), ("panel", "panel"), ("reading", "paper"),
+                           ("control", "paper"), ("title", "tabs")):
+        layers[layer] = guarded_alpha(text, c[surface], layers[layer], backdrops)
+    return layers
+
+
+def terminal_alpha(dark, alpha, backdrops=EXTREMES):
+    """The see-through terminal's opacity: its text and its 16 colours (but the two greys that are
+    the background's own) keep WCAG AA over what lies behind, or what they have when opaque."""
+    t = terminal(dark)
+    names = ["foreground"] + [f"{kind}{n}" for kind in ("regular", "bright") for n in range(1, 8)]
+    return guarded_alpha(["#" + t[name] for name in names], "#" + t["background"], alpha, backdrops)
+
+
+def extremes(pixels, channels):
+    """The darkest and the lightest colour of a small picture of the wallpaper (raw RGB(A) bytes),
+    one in fifty pixels in from each end, so a single bright speck does not count."""
+    found = sorted(("#" + "".join(f"{v:02x}" for v in pixels[i:i + 3]) for i in range(0, len(pixels) - 2, channels)),
+                   key=luminance)
+    if not found:
+        return EXTREMES
+    edge = len(found) // 50
+    return found[edge], found[-1 - edge]
+
+
 def calm(tint, dark):
     """The wallpaper's average colour, softened: less saturated, and at the surface's lightness,
     so a red sunset gives a warm hint and never a red window."""
@@ -457,8 +528,9 @@ def emu_css(dark, tint=None, glass=False):
     panel of plain text, no counts, square like every KLART window. With glass, the window is
     frosted like KLART's own (Wayfire blurs behind app_id se.edtau.Emu)."""
     c = tinted(dark, tint)
-    window = _rgba(c["paper"], GLASS[dark]["window"]) if glass else c["paper"]
-    panel = _rgba(c["panel"], GLASS[dark]["panel"]) if glass else c["panel"]
+    layers = glass_layers(dark)  # The guard: emu does not know the picture behind it.
+    window = _rgba(c["paper"], layers["window"]) if glass else c["paper"]
+    panel = _rgba(c["panel"], layers["panel"]) if glass else c["panel"]
     return "\n".join([
         f"window.emu, window.emu .background {{ background-color: {window}; }}",
         "window.emu headerbar { background: transparent; box-shadow: none; border: none; }",

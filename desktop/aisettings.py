@@ -24,17 +24,8 @@ def fill(page):
     note(page, "Allt körs på den här datorn. Ingenting skickas till internet, utom när du hämtar en modell.")
     page.link_row("Öppna AI · Super + A", lambda: launch(page.win, "klart", "ai"))
 
-    add(page.content, label("Den här datorn", "section"))
-    page.row("Arbetsminne", label(f"{lang.decimal(hw.ram_gb)} GB", raw=True))
-    page.row("Processor", label(T("{n} kärnor", n=hw.cores) + ("" if hw.avx2 else " · " + T("utan AVX2")), raw=True))
-    page.row("Ledigt utrymme", label(ai.size_text(hw.free_gb)))
-    page.row("Nivå", label(advice.tier))
-    for text in advice.notes:
-        note(page, text)
-    if ai.live_session():
-        note(page, "Livesystem: modeller hamnar i arbetsminnet och försvinner vid omstart.")
-    graphics(page, client, advice)
-
+    # The choice first, so it is seen without scrolling in a window on a 1280 × 720 screen; what
+    # the computer has, and what the AI can use, below it.
     add(page.content, label("Modeller", "section"))
     states = {}
     for mode, key, title in (("skriva", "ai_text", "Skriva och bilder"), ("kod", "ai_code", "Kod")):
@@ -63,6 +54,17 @@ def fill(page):
         state.action.hide()
         state.bar = add(state, Gtk.ProgressBar(valign=Gtk.Align.CENTER))
         state.bar.set_size_request(120, -1)
+
+    add(page.content, label("Den här datorn", "section"))
+    page.row("Arbetsminne", label(f"{lang.decimal(hw.ram_gb)} GB", raw=True))
+    page.row("Processor", label(T("{n} kärnor", n=hw.cores) + ("" if hw.avx2 else " · " + T("utan AVX2")), raw=True))
+    page.row("Ledigt utrymme", label(ai.size_text(hw.free_gb)))
+    page.row("Nivå", label(advice.tier))
+    for text in advice.notes:
+        note(page, text)
+    if ai.live_session():
+        note(page, "Livesystem: modeller hamnar i arbetsminnet och försvinner vid omstart.")
+    graphics(page, client, advice)
 
     add(page.content, label("Hämtade modeller", "section"))
     page.downloaded = add(page.content, box(True, space=4))
