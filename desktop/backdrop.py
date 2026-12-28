@@ -20,7 +20,7 @@ MENU = (
     None,
     ("Lås", ("klart", "lock")),
     ("Logga ut", None),
-    ("Ström …", ("klart", "power")),
+    ("Stäng av …", ("klart", "power")),
 )
 
 
