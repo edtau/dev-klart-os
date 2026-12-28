@@ -828,9 +828,11 @@ def check():
     with patch.object(gamemessage, "installable", return_value=True):
         note = gamemessage.GameMessage(retro.Missing("VICE spelar spelen.", "Commodore 64 behöver VICE",
                                                      "sudo apt install vice", "vice"))
-    # One sentence and one action when KLART can install it (KLART LUFT, next level).
+    # What it is in one sentence, Installera, and a quiet Inte nu beside it (KLART LUFT, next level).
     assert note.install_button is not None and note.install_button.get_label() == "Installera"
-    assert note.code_hint is None and not note.close_button.get_visible()
+    assert note.code_hint is None and note.close_button.get_visible() and note.close_button.get_label() == "Inte nu"
+    assert note.lead.get_text().startswith("VICE spelar spelen.")
+    assert note.install_button.has_focus() or note.install_button.has_default()
     note.destroy()
     with patch.object(gamemessage, "installable", return_value=False):
         note = gamemessage.GameMessage(retro.Missing("VICE spelar spelen.", "Commodore 64 behöver VICE",

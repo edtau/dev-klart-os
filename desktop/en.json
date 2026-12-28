@@ -830,5 +830,7 @@
  "Visa logg": "Show log",
  "Startar lokal AI …": "Starting local AI …",
  "Systemverktyg": "System tool",
- "systemverktyg": "system tool"
+ "systemverktyg": "system tool",
+ "Inte nu": "Not now",
+ "Den hämtas från Debian, omkring {mb} MB.": "It comes from Debian, about {mb} MB."
 }

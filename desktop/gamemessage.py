@@ -26,6 +26,13 @@ def installable(package, which=shutil.which):
             and os.path.exists(catalog.HELPER))
 
 
+def first_sentence(text):
+    """The first sentence: what the missing program is. The rest (the command) is for when KLART
+    cannot install it itself."""
+    head, dot, _rest = text.partition(". ")
+    return head + "." if dot else text
+
+
 def wrapped(text, cls=None):
     item = label(text, cls, raw=True)
     item.set_line_wrap(True)
@@ -39,7 +46,8 @@ class GameMessage(Gtk.Window):
     def __init__(self, err, start=None):
         """err: retro.Missing. start: called after a successful install to try the game again."""
         super().__init__(title=T("Spel"))
-        self.err, self.start, self.done = err, start, False
+        self.err, self.start, self.done, self.alive = err, start, False, True
+        self.connect("destroy", lambda *_: setattr(self, "alive", False))
         glass(self)
         mark(self, "game-message")
         self.set_resizable(False)
@@ -50,9 +58,13 @@ class GameMessage(Gtk.Window):
         self.add(page)
         add(page, wrapped(err.title or T("Spelet kunde inte starta"), "message-title"))
         # KLART LUFT, next level: one sentence and one action. When KLART can install what is
-        # missing, the heading and Installera are enough; otherwise the explanation and the
-        # command or folder say what to do.
+        # missing: what the program is and how much it fetches, then Installera, with a quiet
+        # Inte nu beside it. Otherwise the explanation and the command or folder say what to do.
         can_install = installable(err.package)
+        self.lead = None
+        if err.text and can_install:
+            self.lead = add(page, wrapped(first_sentence(err.text)))
+            threading.Thread(target=self.measure, daemon=True).start()
         if err.text and not can_install:
             add(page, wrapped(err.text))
         if err.code and not can_install:
@@ -63,8 +75,9 @@ class GameMessage(Gtk.Window):
         self.status.set_no_show_all(True)
         buttons = add(page, box(space=8))
         add(buttons, box(), True)
-        self.close_button = add(buttons, self.make_button(T("Stäng"), self.destroy))
-        self.close_button.set_no_show_all(can_install)  # Esc and the title bar close it then.
+        # Inte nu says plainly that nothing happens without Installera; Esc closes too.
+        self.close_button = add(buttons, self.make_button(T("Inte nu") if can_install else T("Stäng"), self.destroy,
+                                                          "quiet-action" if can_install else None))
         self.install_button = None
         if can_install:
             self.install_button = add(buttons, self.make_button(T("Installera"), self.install, "primary"))
@@ -73,6 +86,20 @@ class GameMessage(Gtk.Window):
         self.show_all()
         (self.install_button or self.close_button).grab_focus()
         self.code_hint = getattr(self, "code_hint", None)
+
+    def measure(self):
+        """How much the install fetches, from apt, without a password: added to the sentence when
+        apt can say, left out when it cannot."""
+        offer = catalog.BY_KEY.get(self.err.package)
+        mb = catalog.download_mb(offer.packages) if offer and offer.packages else None
+        if mb:
+            GLib.idle_add(self.show_size, first_sentence(self.err.text) + " " +
+                          T("Den hämtas från Debian, omkring {mb} MB.", mb=mb))
+
+    def show_size(self, text):
+        if self.alive:  # apt can answer after the window was closed.
+            self.lead.set_text(text)
+        return False
 
     def make_button(self, title, action, cls=None):
         b = Gtk.Button(label=title)
