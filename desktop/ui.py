@@ -109,7 +109,7 @@ class Backdrop:
         return False
 
     def menu(self):
-        menu = Gtk.Menu()
+        menu = Gtk.Menu(reserve_toggle_size=False)  # No empty column for ticks: there are none.
         mark(menu, "desktop-menu")
         for entry in backdrop.entries(self.labwc):
             if entry is None:
