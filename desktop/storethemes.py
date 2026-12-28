@@ -162,8 +162,11 @@ def qt_palette(dark, tint=None):
     # Shadow, Highlight, HighlightedText, Link, LinkVisited, AlternateBase, NoRole, ToolTipBase,
     # ToolTipText, PlaceholderText.
     def roles(text, sel_text):
-        return [text, tabs, paper, panel, line, mid, text, paper if dark else "#ffffff", text, paper, panel,
-                "#000000", c["sel"], sel_text, c["accent"], c["mark"], panel, panel, paper, ink, c["muted"]]
+        # No pure black or white anywhere (KLART's contrast discipline): BrightText is the paper,
+        # the 3D shadow a deep shade of the ink.
+        return [text, tabs, paper, panel, line, mid, text, paper, text, paper, panel,
+                palette.mix(ink, "#000000", 0.5), c["sel"], sel_text, c["accent"], c["mark"], panel, panel, paper,
+                ink, c["muted"]]
     groups = {"active_colors": roles(ink, ink), "inactive_colors": roles(ink, ink),
               "disabled_colors": roles(faint, faint)}
     lines = [f"{QT_MARK} written by KLART, again at each light and dark switch.", "[ColorScheme]"]
@@ -171,9 +174,48 @@ def qt_palette(dark, tint=None):
     return "\n".join(lines) + "\n"
 
 
-def qtct(existing, colors, qt6=False):
-    """qt5ct.conf or qt6ct.conf: KLART's palette, Fusion, Inter, GTK's dialogs. Written only while
-    the file is KLART's or missing; once someone saves their own in qt5ct, it stays theirs."""
+def qt_style(dark, tint=None):
+    """A thin KLART shell for Qt programs over Fusion (qt5ct/qt6ct's style sheet): the same tokens
+    as KLART's own windows, design.py's measures and palette.py's colours. Calm fields and buttons
+    with one line, the selection and focus in KLART's tones, the current tab marked from below as
+    in KLART, thin scroll bars. Only looks: nothing that changes how a program works."""
+    import design
+    c = palette.tinted(dark, tint)
+    radius, border, pad = 3, design.BORDER, design.DERIVED["button_inner"] // 4
+    return f"""/* {QT_MARK[2:]} written by KLART from desktop/palette.py and design.py, again at each light and dark switch. */
+QWidget {{ selection-background-color: {c['sel']}; selection-color: {c['ink']}; }}
+QToolTip {{ color: {c['ink']}; background: {c['paper']}; border: {border}px solid {c['line']}; padding: 4px 6px; }}
+QPushButton, QToolButton {{ background: {c['panel']}; color: {c['ink']}; border: {border}px solid {c['line']};
+  border-radius: {radius}px; padding: {pad}px {design.VSPACE}px; min-height: {design.DERIVED['button_inner']}px; }}
+QToolButton {{ background: transparent; border-color: transparent; padding: {pad}px; }}
+QPushButton:hover, QToolButton:hover {{ background: {c['sel']}; }}
+QPushButton:default, QPushButton:focus, QToolButton:focus {{ border-color: {c['accent']}; }}
+QPushButton:disabled, QToolButton:disabled {{ color: {c['muted']}; }}
+QLineEdit, QComboBox, QSpinBox, QDoubleSpinBox, QTextEdit, QPlainTextEdit {{ background: {c['paper']}; color: {c['ink']};
+  border: {border}px solid {c['line']}; border-radius: {radius}px; padding: 2px 6px; }}
+QLineEdit:focus, QComboBox:focus, QSpinBox:focus, QDoubleSpinBox:focus, QTextEdit:focus, QPlainTextEdit:focus {{
+  border-color: {c['accent']}; }}
+QMenu {{ background: {c['paper']}; color: {c['ink']}; border: {border}px solid {c['line']}; padding: 4px; }}
+QMenu::item {{ padding: 5px {design.VSPACE + 8}px; }}
+QMenu::item:selected, QMenuBar::item:selected {{ background: {c['sel']}; color: {c['ink']}; }}
+QMenu::separator {{ height: {design.VSPACE // 2}px; background: transparent; }}
+QMenuBar {{ background: {c['tabs']}; color: {c['ink']}; }}
+QTabBar::tab {{ background: transparent; color: {c['muted']}; padding: 6px {design.VSPACE}px; border: none; }}
+QTabBar::tab:selected {{ color: {c['ink']}; border-bottom: 2px solid {c['mark']}; }}
+QHeaderView::section {{ background: {c['panel']}; color: {c['muted']}; border: none;
+  border-bottom: {border}px solid {c['line']}; padding: 4px 6px; }}
+QScrollBar:vertical {{ width: 8px; background: transparent; }}
+QScrollBar:horizontal {{ height: 8px; background: transparent; }}
+QScrollBar::handle {{ background: {c['line']}; border-radius: 4px; min-height: 24px; min-width: 24px; }}
+QScrollBar::handle:hover {{ background: {c['muted']}; }}
+QScrollBar::add-line, QScrollBar::sub-line {{ width: 0; height: 0; }}
+"""
+
+
+def qtct(existing, colors, qt6=False, style=None):
+    """qt5ct.conf or qt6ct.conf: KLART's palette, Fusion, Inter, GTK's dialogs and KLART's thin
+    style sheet (qt_style). Written only while the file is KLART's or missing; once someone saves
+    their own in qt5ct, it stays theirs."""
     if existing.strip() and not existing.startswith(QT_MARK):
         return existing
     font = "Inter,10,-1,5,400,0,0,0,0,0,0,0,0,0,0,1" if qt6 else "Inter,10,-1,5,50,0,0,0,0,0"
@@ -192,7 +234,8 @@ def qtct(existing, colors, qt6=False):
             "buttonbox_layout=3\n"
             "dialog_buttons_have_icons=0\n"
             "menus_have_icons=false\n"
-            "toolbutton_style=4\n"
+            + (f"stylesheets={style}\n" if style else "")
+            + "toolbutton_style=4\n"
             "underline_shortcut=1\n")
 
 
@@ -649,9 +692,10 @@ def files(prefs, tint, config, data, which, blender_versions=(), mozilla=None, t
         out.append((config / "mypaint/settings.json", lambda old: mypaint(old, dark)))
     for kind in ("qt5ct", "qt6ct"):
         if which(kind):
-            colors = config / kind / "colors/KLART.conf"
+            colors, sheet = config / kind / "colors/KLART.conf", config / kind / "qss/KLART.qss"
             out += [(colors, lambda _old: qt_palette(dark, tint)),
-                    (config / kind / f"{kind}.conf", lambda old, c=colors, k=kind: qtct(old, c, k == "qt6ct"))]
+                    (sheet, lambda _old: qt_style(dark, tint)),
+                    (config / kind / f"{kind}.conf", lambda old, c=colors, k=kind, q=sheet: qtct(old, c, k == "qt6ct", q))]
     if which("godot"):
         version = catalog.GODOT.version
         out.append((config / "godot" / f"editor_settings-{version}.tres", lambda old: godot(old, dark, tint)))

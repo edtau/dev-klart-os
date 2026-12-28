@@ -10,11 +10,11 @@ SEP = "  ·  "  # Same as findex.SEP: name first, then what it is.
 # KLART Terminal, or foot where it is missing (both take the same options).
 TERM = "klart-terminal" if os.path.exists("/usr/bin/klart-terminal") else "foot"
 SETTINGS = {
-    "Nätverk" + SEP + "inställning": ("nm-connection-editor",),
+    "Nätverk" + SEP + "systemverktyg": ("nm-connection-editor",),
     "Wi-Fi" + SEP + "inställning": (TERM, "nmtui"),
-    "Ljud" + SEP + "inställning": ("pavucontrol",),
+    "Ljud" + SEP + "systemverktyg": ("pavucontrol",),
     "Bluetooth" + SEP + "inställning": ("blueman-manager",),
-    "Skrivare" + SEP + "inställning": ("system-config-printer",),
+    "Skrivare" + SEP + "systemverktyg": ("system-config-printer",),
     "Hårdvara" + SEP + "inställning": (TERM, "--hold", "klart-hardware"),
     "Diagnostik" + SEP + "inställning": (TERM, "top"),
     "Mörkt läge" + SEP + "utseende": ("klart", "appearance", "dark"),

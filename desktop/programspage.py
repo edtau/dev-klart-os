@@ -102,6 +102,8 @@ class Programs(Gtk.Box):
             words = add(line, box(True, space=2), True)
             name = add(words, label(entry.name, "program-name", limit=40, raw=True))
             name.set_ellipsize(Pango.EllipsizeMode.END)
+            if entry.tool:  # Debian's own tool, with its own look: said quietly before what it does.
+                add(words, label(T("Systemverktyg"), "small", raw=True))
             if entry.text:
                 # At most two lines, broken between words, the rest as "…": rows stay even.
                 text = add(words, label(entry.text, "small", raw=True))
