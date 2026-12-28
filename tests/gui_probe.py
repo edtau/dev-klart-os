@@ -706,6 +706,11 @@ def check():
         assert part.image.get_pixbuf().get_width() == settingspage.PREVIEW[0] and part.get_parent().get_visible()
     rows = [w for w in walk(settings.content) if isinstance(w, Gtk.Button) and w.get_style_context().has_class("theme-row")]
     assert len(rows) == len(palette.PALETTES) == len(palette.THEMES) + 1, len(rows)
+    # In a window this wide the pictures stand beside the long list, not under it.
+    wait(lambda: settings.theme_preview.get_allocated_width() > 1, "previews drawn")
+    beside = settings.theme_preview.translate_coordinates(rows[0], 0, 0)
+    assert beside and beside[0] >= rows[0].get_allocated_width() and beside[1] < 2 * rows[0].get_allocated_height(), \
+        (beside, win.get_size())
     assert not [w for w in walk(settings.content) if isinstance(w, Gtk.Label) and w.get_text() == "Utseende och retro"]
     # A palette that is always dark says so, on its row and under its one picture.
     settings.show_theme("kvallsvila")
