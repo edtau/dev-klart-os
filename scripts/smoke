@@ -118,8 +118,9 @@ def probe(channel, target, timeout, workspace=False, *, live=True):
             if ready(difference(reference, result)):
                 return result
         # What the screen showed instead: a test machine with nothing private on it.
-        print("VIEW stopped-at-" + name, flush=True)
-        print_preview(target / (name + ".ppm"))
+        if (target / (name + ".ppm")).is_file():
+            print("VIEW stopped-at-" + name, flush=True)
+            print_preview(target / (name + ".ppm"))
         raise TimeoutError(f"No expected screen change for {name}")
 
     if live:
