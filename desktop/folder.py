@@ -729,56 +729,66 @@ class Folder(Gtk.Box):
                     self.tree.set_cursor(hit[0])
             else:
                 self.unselect_all()
-        self.menu(event)
+        self.menu(event, self.selection() if hit else [])
         return True
 
-    def menu(self, event=None):
-        targets = self.selection()
-        target = targets[0] if len(targets) == 1 else None
+    def menu(self, event=None, targets=None):
+        """A right-click on files or folders: only what can be done with them. On empty space, from
+        Mer or with the Menu key and nothing marked: what can be done in this folder."""
+        targets = [] if targets is None else targets
         menu = Gtk.Menu()
         menu.attach_to_widget(self.view(), None)
-        def item(title, action):
+        for title, action in (self.item_actions(targets) if targets else self.folder_actions()):
             entry = Gtk.MenuItem(label=T(title))
-            entry.connect("activate", lambda *_: action())
+            entry.connect("activate", lambda _e, run=action: run())
             menu.append(entry)
-        if target:
-            item("Öppna", lambda: self.open_path(target.name))
-            if target.is_dir():
-                item("Öppna i ny flik", lambda: self.win.page("files", target))
-            item("Byt namn   F2", lambda: self.rename(target))
-            if wallpapers.usable(target):
-                item("Använd som bakgrund", lambda: self.win.app.use_wallpaper(target, self.win))
-            if target.is_file() and target.suffix.lower() in AI_DOCUMENTS:
-                # The local AI reads it: a summary saved beside it, or a question of your own.
-                item("Sammanfatta med AI", lambda: launch(self.win, "klart", "ai", "sammanfatta:" + str(target)))
-                item("Fråga AI om filen", lambda: launch(self.win, "klart", "ai", str(target)))
-        if targets:
-            item("Kopiera   Ctrl + C", lambda: self.copy(targets))
-            item("Klipp ut   Ctrl + X", lambda: self.copy(targets, move=True))
-            item("Flytta till papperskorgen", lambda: self.trash(targets))
-        item("Markera alla   Ctrl + A", self.select_all)
-        if self.win.app.copied:
-            item("Klistra in   Ctrl + V", self.paste)
-        item("Ny flik   Ctrl + T", self.win.duplicate)
-        item("Ny mapp   Ctrl + Shift + N", self.mkdir)
-        item("Uppdatera   F5", self.reload)
-        if not self.search.get_visible():
-            item("Sök här   Ctrl + F", self.find)
-        if not self.sidebar.get_visible():
-            for title, folder in places():
-                item(title, lambda p=folder: self.load(p))
-            item("Program", lambda: self.win.page("apps"))
-            item("Papperskorg", lambda: self.win.page("trash"))
-        item("Visa som lista" if P["view"] == "grid" else "Visa som rutnät",
-             lambda: self.win.app.change(view="list" if P["view"] == "grid" else "grid"))
-        item("Dölj dolda filer" if P["hidden"] else "Visa dolda filer", lambda: self.win.app.change(hidden=not P["hidden"]))
-        item("Öppna terminal här   Ctrl + Alt + T", self.terminal_here)
-        item("Inställningar", self.win.settings)
         menu.show_all()
         if event:
             menu.popup_at_pointer(event)
         else:
             menu.popup_at_widget(self.view(), Gdk.Gravity.NORTH_EAST, Gdk.Gravity.NORTH_EAST, None)
+
+    def item_actions(self, targets):
+        """(title, action) for marked files and folders."""
+        target = targets[0] if len(targets) == 1 else None
+        out = []
+        if target:
+            out.append(("Öppna", lambda: self.open_path(target.name)))
+            if target.is_dir():
+                out.append(("Öppna i ny flik", lambda: self.win.page("files", target)))
+            out.append(("Byt namn   F2", lambda: self.rename(target)))
+            if wallpapers.usable(target):
+                out.append(("Använd som bakgrund", lambda: self.win.app.use_wallpaper(target, self.win)))
+            if target.is_file() and target.suffix.lower() in AI_DOCUMENTS:
+                # The local AI reads it: a summary saved beside it, or a question of your own.
+                out.append(("Sammanfatta med AI", lambda: launch(self.win, "klart", "ai", "sammanfatta:" + str(target))))
+                out.append(("Fråga AI om filen", lambda: launch(self.win, "klart", "ai", str(target))))
+        out += [("Kopiera   Ctrl + C", lambda: self.copy(targets)),
+                ("Klipp ut   Ctrl + X", lambda: self.copy(targets, move=True)),
+                ("Flytta till papperskorgen   Delete", lambda: self.trash(targets))]
+        return out
+
+    def folder_actions(self):
+        """(title, action) for the folder that is open."""
+        out = []
+        if self.win.app.copied:
+            out.append(("Klistra in   Ctrl + V", self.paste))
+        out += [("Ny mapp   Ctrl + Shift + N", self.mkdir),
+                ("Markera alla   Ctrl + A", self.select_all)]
+        if not self.search.get_visible():
+            out.append(("Sök här   Ctrl + F", self.find))
+        out += [("Öppna terminal här   Ctrl + Alt + T", self.terminal_here),
+                ("Ny flik   Ctrl + T", self.win.duplicate),
+                ("Uppdatera   F5", self.reload)]
+        if not self.sidebar.get_visible():
+            out += [(title, lambda p=folder: self.load(p)) for title, folder in places()]
+            out += [("Program", lambda: self.win.page("apps")), ("Papperskorg", lambda: self.win.page("trash"))]
+        out += [("Visa som lista" if P["view"] == "grid" else "Visa som rutnät",
+                 lambda: self.win.app.change(view="list" if P["view"] == "grid" else "grid")),
+                ("Dölj dolda filer" if P["hidden"] else "Visa dolda filer",
+                 lambda: self.win.app.change(hidden=not P["hidden"])),
+                ("Inställningar", self.win.settings)]
+        return out
 
     def prompt(self, title, initial):
         dialog = Gtk.Dialog(title=title, transient_for=self.win, modal=True, destroy_with_parent=True)

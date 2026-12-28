@@ -111,6 +111,18 @@ class Catalog(unittest.TestCase):
                     found.append(f"{path.name}:{node.lineno} {text[:60]}")
         self.assertEqual(found, [])
 
+    def test_explorers_menus_in_english(self):
+        # The right-click menus are tables of (title, action): every title has its English line.
+        tree = ast.parse((DESKTOP / "folder.py").read_text(encoding="utf-8"))
+        titles = set()
+        for node in ast.walk(tree):
+            if isinstance(node, ast.FunctionDef) and node.name in ("item_actions", "folder_actions"):
+                for tup in ast.walk(node):
+                    if isinstance(tup, ast.Tuple) and tup.elts:
+                        titles.update(constants(tup.elts[0]))
+        self.assertGreater(len(titles), 15)
+        self.assertEqual(sorted(t for t in titles if t not in EN), [])
+
     def test_fields_match_in_both_languages(self):
         for sv, en in EN.items():
             self.assertEqual(sorted(re.findall(r"\{(\w+)\}", sv)), sorted(re.findall(r"\{(\w+)\}", en)), sv)

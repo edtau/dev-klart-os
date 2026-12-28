@@ -53,6 +53,7 @@ SECTIONS = [
         ("Ctrl + C / X / V", "Kopiera, klipp ut, klistra in"),
         ("Ctrl + A", "Markera allt"),
         ("F2", "Byt namn"),
+        ("Shift + F10", "Menyn för det markerade, eller för mappen"),
         ("Delete", "Lägg i papperskorgen"),
         ("Ctrl + Shift + N", "Ny mapp"),
         ("Ctrl + H", "Visa dolda filer"),

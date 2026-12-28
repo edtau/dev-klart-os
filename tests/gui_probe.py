@@ -144,9 +144,17 @@ def check():
     # KLART LUFT 2.0: ← and → live in the combined header, monochrome symbols with their names.
     assert "Bakåt" in home.back.get_accessible().get_name() and home.back.get_parent() is home.header[0]
     assert home.links[HOME].get_accessible().get_name() == "Hem"
-    # Snabbvisning: Space shows the selected file, ← → step, a picture fits the window.
+    # A right-click on a file offers what is done with the file; on empty space, with the folder.
     home.unselect_all()
     home.select_path(Gtk.TreePath.new_from_indices([home.names().index("Läs mig.txt")]))
+    on_file = [title for title, _a in home.item_actions(home.selection())]
+    in_folder = [title for title, _a in home.folder_actions()]
+    assert on_file[:2] == ["Öppna", "Byt namn   F2"] and "Ny mapp   Ctrl + Shift + N" not in on_file, on_file
+    assert not any(t.startswith(("Kopiera", "Byt namn", "Öppna  ")) for t in in_folder), in_folder
+    assert "Inställningar" not in on_file and "Ny mapp   Ctrl + Shift + N" in in_folder, (on_file, in_folder)
+    assert len(on_file) <= 8 and len(in_folder) <= 12, (len(on_file), len(in_folder))
+    print("PASS right-click: a file's own menu, and the folder's on empty space", flush=True)
+    # Snabbvisning: Space shows the selected file, ← → step, a picture fits the window.
     assert home.quick_look()
     look = home.look
     wait(lambda: look.get_mapped(), "Snabbvisning")
