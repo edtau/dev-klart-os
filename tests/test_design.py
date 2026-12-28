@@ -186,6 +186,16 @@ class SideRows(unittest.TestCase):
         css = (ROOT / "desktop/klart.css").read_text()
         self.assertIn(".side .drive-line button.glyph.eject { margin: 0;", css)
         self.assertIn("scrolledwindow.side-rows undershoot.bottom", css)
+        # GTK draws undershoot over the whole scrolled area: the fade is held to a band at each edge,
+        # or it greys the lowest rows (Hämta fler in Program) as if they were switched off.
+        import re
+        import design
+        for edge in ("bottom", "top"):
+            rule = re.search(r"scrolledwindow\.side-rows undershoot\.%s \{[^}]*\}" % edge, css).group(0)
+            self.assertIn("background-size: 100% $fade; background-repeat: no-repeat;", rule)
+            self.assertIn(f"background-position: {edge};", rule)
+        self.assertEqual(design.DERIVED["fade"], design.ROW // 2)
+        self.assertIn("background-size: 100% 18px;", design.css(css))
         self.assertIn('"drive-line"', (ROOT / "desktop/folder.py").read_text())
         self.assertIn('"side-rows"', (ROOT / "desktop/widgets.py").read_text())
 
