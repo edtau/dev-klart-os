@@ -89,6 +89,8 @@ scrollbar slider:hover { background: alpha(@ink, 0.38); }
 menu { background: @paper; border: 1px solid @line; color: @ink; }
 menuitem { padding: 7px 12px; color: @ink; }
 menuitem:hover { background: @sel; }
+/* A little air between the desktop menu's groups, never a line (docs/DESIGN.md). */
+menu separator.space { background: transparent; min-height: 0; margin: 4px 0; }
 .switcher { background-color: transparent; }
 .switcher .frame { background: @panel; padding: 18px; }
 .switcher button.tile { background: transparent; border: 2px solid transparent; padding: 8px; }

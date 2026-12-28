@@ -172,7 +172,7 @@ Super är vanligtvis tangenten med en Windows-symbol.
 | Genväg | Funktion i koden |
 |---|---|
 | Super + Space | Sök i program, lokala filer och inställningar |
-| Super + Escape | Systemmeny, även via högerklick på skrivbordet |
+| Högerklick på skrivbordet | Skrivbordets meny: Sök, Utforskaren, Program, Inställningar, Byt bakgrund, Lås och Ström. I Labwc även Super + Escape |
 | Super + E / T / N | KLART Utforskaren / Foot / KLART Anteckningar |
 | Super + S | Snabbanteckning. Escape sparar och stänger. |
 | Super + A | Lokal AI: skriva, kod och bilder |

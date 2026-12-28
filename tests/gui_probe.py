@@ -763,6 +763,29 @@ def check():
     assert note.install_button is None and note.code_hint.get_text() == "Öppna mappen"
     note.destroy()
     print("PASS game message with its own command row and Installera")
+    # The desktop: KLART draws the background, and a right-click on it opens the desktop's menu.
+    ran = []
+    desktop = ui.Backdrop(ran.append)
+    assert desktop.screens, "no background surface"
+    surface = next(iter(desktop.screens.values()))
+    until = time.monotonic() + 0.3
+    wait(lambda: time.monotonic() > until and surface.get_mapped(), "the background was not shown")
+    assert not desktop.click(surface, Mock(button=Gdk.BUTTON_PRIMARY)), "a left click on the desktop opened something"
+    menu = desktop.menu()
+    labels = [item.get_label() for item in menu.get_children() if isinstance(item, Gtk.MenuItem) and item.get_label()]
+    import backdrop
+    assert labels == [title for title, _c in (e for e in backdrop.entries(False) if e)], labels
+    menu.attach_to_widget(surface, None)
+    menu.popup_at_widget(surface, Gdk.Gravity.CENTER, Gdk.Gravity.NORTH_WEST, None)
+    frame("skrivbordsmeny")
+    assert menu.get_visible(), "the desktop's menu did not open"
+    settings_item = next(item for item in menu.get_children() if item.get_label() == "Inställningar")
+    settings_item.activate()
+    assert ran == [("klart", "settings")], ran
+    menu.destroy()
+    for surface in desktop.screens.values():
+        surface.destroy()
+    print("PASS right-click on the desktop: Sök, Program, Inställningar and the rest, and nothing on a left click")
     for window in list(app.get_windows()):
         window.destroy()
     assert not errors, errors

@@ -780,5 +780,6 @@
  "Flytta {what} ”{name}” till papperskorgen?": "Move {what} “{name}” to the trash?",
  "sidan": "the page",
  "avsnittet": "the section",
- "Automatisk": "Automatic"
+ "Automatisk": "Automatic",
+ "Byt bakgrund …": "Change background …"
 }

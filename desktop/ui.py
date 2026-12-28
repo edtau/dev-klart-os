@@ -11,6 +11,7 @@ import faulthandler
 faulthandler.enable()  # A crash in GTK leaves its Python stack in the session log (klart logg).
 import widgets  # noqa: F401  Sets GTK_CSD and the GTK version before anything else loads Gtk.
 from gi.repository import Gtk, Gdk, Gio, GLib, GdkPixbuf
+import backdrop
 import findex
 import wallpapers
 import daylight
@@ -26,10 +27,114 @@ from model import codium_settings, geany_settings, retire_desktop, seed, write_g
 from widgets import HERE, HOME, P, T, PREFS, glass_active, mark, message, run_async, style, wallpaper, wallpaper_tint, use_style
 
 
+class Backdrop:
+    """The background on every screen, drawn by KLART, and the menu a right-click on it opens.
+    One layer-shell surface per screen, under every window. swaybg drew it before, but takes no
+    clicks; it is still used where layer-shell is missing (ui.Session.set_background)."""
+
+    def __init__(self, run):
+        import gi
+        gi.require_version("GtkLayerShell", "0.1")
+        from gi.repository import GtkLayerShell as Layer
+        if not Layer.is_supported():
+            raise OSError("no layer-shell")
+        self.layer, self.run = Layer, run
+        self.screens, self.scaled = {}, {}
+        self.labwc = os.environ.get("XDG_CURRENT_DESKTOP", "").lower() == "labwc"
+        display_ = Gdk.Display.get_default()
+        display_.connect("monitor-added", lambda *_a: self.place())
+        display_.connect("monitor-removed", lambda *_a: self.place())
+        self.place()
+
+    def place(self):
+        """A surface for each screen there is now, none for one that has gone."""
+        display_ = Gdk.Display.get_default()
+        monitors = [display_.get_monitor(n) for n in range(display_.get_n_monitors())]
+        for monitor in [m for m in self.screens if m not in monitors]:
+            self.screens.pop(monitor).destroy()
+        Layer = self.layer
+        for monitor in [m for m in monitors if m not in self.screens]:
+            win = Gtk.Window()
+            Layer.init_for_window(win)
+            Layer.set_namespace(win, "klart-bakgrund")  # Not se.klart: Wayfire blurs nothing here.
+            Layer.set_layer(win, Layer.Layer.BACKGROUND)
+            Layer.set_monitor(win, monitor)
+            for edge in (Layer.Edge.TOP, Layer.Edge.BOTTOM, Layer.Edge.LEFT, Layer.Edge.RIGHT):
+                Layer.set_anchor(win, edge, True)
+            Layer.set_exclusive_zone(win, -1)
+            Layer.set_keyboard_mode(win, Layer.KeyboardMode.NONE)
+            area = Gtk.DrawingArea()
+            area.connect("draw", self.draw)
+            win.add(area)
+            win.add_events(Gdk.EventMask.BUTTON_PRESS_MASK)
+            win.connect("button-press-event", self.click)
+            win.show_all()
+            self.screens[monitor] = win
+        return False
+
+    def load(self):
+        """The picture again after a change in Inställningar: drawn anew at each screen's size."""
+        self.scaled.clear()
+        for win in self.screens.values():
+            win.queue_draw()
+
+    def picture(self, width, height):
+        """The wallpaper scaled once to fill width × height pixels; None for the plain colour."""
+        if P["flat"]:
+            return None
+        if (width, height) not in self.scaled:
+            path = str(wallpaper())
+            try:
+                _format, w, h = GdkPixbuf.Pixbuf.get_file_info(path)
+                wide, tall, x, y = backdrop.cover(w, h, width, height)
+                self.scaled[(width, height)] = (GdkPixbuf.Pixbuf.new_from_file_at_scale(path, wide, tall, False), x, y)
+            except (GLib.Error, TypeError):
+                self.scaled[(width, height)] = None  # An unreadable picture: the plain colour.
+        return self.scaled[(width, height)]
+
+    def draw(self, area, cr):
+        scale = area.get_scale_factor()
+        width, height = area.get_allocated_width(), area.get_allocated_height()
+        found = self.picture(width * scale, height * scale)
+        if found is None:
+            colour = Gdk.RGBA()
+            colour.parse(palette.FLAT)
+            Gdk.cairo_set_source_rgba(cr, colour)
+            cr.paint()
+            return False
+        pixbuf, x, y = found
+        cr.scale(1 / scale, 1 / scale)  # Sharp on a screen with 2 × scaling.
+        Gdk.cairo_set_source_pixbuf(cr, pixbuf, x, y)
+        cr.paint()
+        return False
+
+    def menu(self):
+        menu = Gtk.Menu()
+        mark(menu, "desktop-menu")
+        for entry in backdrop.entries(self.labwc):
+            if entry is None:
+                menu.append(mark(Gtk.SeparatorMenuItem(), "space"))
+                continue
+            title, command = entry
+            item = Gtk.MenuItem(label=T(title))
+            item.connect("activate", lambda _i, c=command: self.run(c))
+            menu.append(item)
+        menu.show_all()
+        return menu
+
+    def click(self, win, event):
+        if event.button != Gdk.BUTTON_SECONDARY:
+            return False
+        menu = self.menu()
+        menu.attach_to_widget(win, None)
+        menu.popup_at_pointer(event)
+        return True
+
+
 class Session(Gtk.Application):
     def __init__(self):
         super().__init__(application_id="se.klart.Workspace", flags=Gio.ApplicationFlags.HANDLES_COMMAND_LINE)
-        self.last = self.copied = self.desktop = self.bg = self.indexer = self.sunset = None
+        self.last = self.copied = self.desktop = self.bg = self.indexer = self.sunset = self.backdrop = None
         self.transferring = False
         self.health, self.health_facts, self.health_found = [], None, []  # The round button on Hem.
 
@@ -61,6 +166,16 @@ class Session(Gtk.Application):
             self.add_action(item)
 
     def set_background(self):
+        if self.backdrop is None:
+            try:
+                self.backdrop = Backdrop(self.desktop_command)
+                return
+            except (ImportError, ValueError, OSError) as err:  # No layer-shell: swaybg, without the menu.
+                print("KLART: the background is drawn by swaybg:", err, file=sys.stderr, flush=True)
+                self.backdrop = False
+        elif self.backdrop:
+            self.backdrop.load()
+            return
         args = ["-c", palette.FLAT] if P["flat"] else ["-i", str(wallpaper()), "-m", "fill"]
         previous = self.bg
         self.bg = subprocess.Popen(["swaybg", *args])
@@ -371,6 +486,16 @@ class Session(Gtk.Application):
             welcome.show(self, xdg.config())
             return 0
         return self.open_view(args or ["files"])
+
+    def desktop_command(self, command):
+        """An entry in the desktop's menu. Utforskaren and its pages open here, in this process;
+        Logga ut is Labwc's own; the rest go through klart, as Labwc's menu does."""
+        if command is None:
+            subprocess.Popen(["labwc", "--exit"])
+        elif command[1] in ("files", "settings", "apps"):
+            self.open_view(list(command[1:]))
+        else:
+            subprocess.Popen(list(command), start_new_session=True)
 
     def open_view(self, args):
         """Utforskaren, or one of its pages: files [FOLDER], settings [NAME], apps, trash, keys."""
