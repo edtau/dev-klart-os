@@ -367,3 +367,18 @@ Provet på en HP Pavilion med 13-tums skärm visade för liten text, en kolumn s
 - [x] Volym-, mikrofon- och ljusstyrketangenter i Wayfire och Labwc. `tests/test_shortcuts.py`, `tests/test_wayfire.py`.
 - [x] Testlista för hårdvaruprovet i `~/Dokument/KLART-testlista.md`. `tests/test_live.py`.
 - [ ] Prova på riktig hårdvara med testlistan: frostat glas i Wayfire, rubriken i helskärm, Flutter mot en telefon via USB, volym och ljusstyrka.
+
+## 32. 0.5 Alfa 20 · Moderna teman och UX-rundan
+
+- [x] Fyra moderna, ögonvänliga teman: Grafit, Pastell, Skymning och Skog, aldrig rent vitt eller svart, kontrast 7–15. `tests/test_palette.py`, `docs/FARGTEMAN.md`.
+- [x] Språkraden följer språket och hittas på båda orden; Sök med kortare platshållare och ? på AI-raden; test mot felstavningen Datoms. `tests/test_lang.py`, `tests/test_shortcuts.py`, `tests/lang_probe.py`.
+- [x] Skrivbord i Inställningar: Utseende först, en palettlista med ljus och mörk bild, Efter hur du mår som öppet förslag, Bakgrund och Fönstrens yta med förklaring; alltid mörka teman säger det. `tests/test_design.py`, `tests/gui_probe.py`.
+- [x] Modellvalet först i Inställningar → AI, inom fönstret vid 1280 × 720. `tests/gui_probe.py`.
+- [x] Rubriken upprepar inte fliken eller sidans namn (Utforskaren med flikar, Anteckningar). `tests/test_design.py`, `tests/gui_probe.py`.
+- [x] Tydligare aktivt fönster: djupare skugga, inaktiva fönsters rubrik i panelens ton (GTK och Labwc). `tests/test_palette.py`.
+- [x] Kontrastvakt: frostat glas och genomskinlig terminal blir bara så genomskinliga som bakgrundsbilden tillåter för WCAG AA. `tests/test_palette.py`.
+- [x] AI-fel med Försök igen, Öppna AI-inställningar och Visa logg; Hämta finns kvar för en saknad modell. `tests/test_design.py`.
+- [x] Radera för alltid: stillsamt Avbryt till vänster, röd knapp ensam till höger, Enter betyder Avbryt. `tests/test_design.py`, skärmbilden 45-papperskorg-radera.
+- [x] Tunt KLART-skal för Qt (QSS ur `palette.py` och `design.py`); Debians råa systemverktyg sist i System och märkta; Qt-färger dolt. `tests/test_storethemes.py`, `tests/test_catalog.py`.
+- [x] Skärmbildsprovet kontrollerar 1280 × 720 och att mörka vyer är mörka. `scripts/check-photos`, `tests/test_check_photos.py`.
+- [ ] Prova på riktig hårdvara: kontrastvakten med frostat glas i Wayfire, det aktiva fönstret, Super + Escape och spelbibliotekets knappar.
