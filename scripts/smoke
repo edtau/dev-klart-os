@@ -77,7 +77,7 @@ def arguments(iso, mode, monitor):
     return args
 
 
-def print_preview(path):
+def print_preview(path, size=(780, 520)):
     # Only for a blank, network-free guest. No user home or host input attached.
     import base64
     import io
@@ -86,7 +86,7 @@ def print_preview(path):
     except ImportError:
         return
     with Image.open(path) as image:
-        image.thumbnail((780, 520))
+        image.thumbnail(size)
         output = io.BytesIO()
         image.save(output, "PNG", optimize=True)
         data = base64.b64encode(output.getvalue()).decode("ascii")

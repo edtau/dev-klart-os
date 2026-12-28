@@ -276,7 +276,18 @@ def desktop_login(work, password):
             type_line(channel, password)
             time.sleep(32)
             # Keep all intermediate frames private. Publish only verified desktop views.
-            SMOKE["probe"](channel, work, 90, workspace=True, live=False)
+            try:
+                SMOKE["probe"](channel, work, 90, workspace=True, live=False)
+            except TimeoutError:
+                # Why: the desktop's own log, read in a terminal on the test machine (klart logg).
+                SMOKE["qmp"](channel, "human-monitor-command", **{"command-line": "sendkey meta_l-t"})
+                time.sleep(8)
+                type_line(channel, "klart logg")
+                time.sleep(8)
+                SMOKE["qmp"](channel, "screendump", filename=str(work / "logg.ppm"))
+                print("VIEW logg", flush=True)
+                SMOKE["print_preview"](work / "logg.ppm", (1600, 1200))
+                raise
             target = Path("evidence/installed")
             target.mkdir(parents=True, exist_ok=True)
             for view in ("workspace", "focus", "workspace-restored"):
