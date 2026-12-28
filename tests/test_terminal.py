@@ -136,7 +136,9 @@ class Everywhere(unittest.TestCase):
         self.assertIn('GLib.set_prgname("se.klart.Terminal")', code)  # Wayfire's glass: "se.klart".
         self.assertIn("glass(self)", code)
         self.assertIn("follow(", code)  # Light and dark with the desktop.
-        self.assertIn("set_show_tabs(self.tabs.get_n_pages() > 1)", code)  # Tabs only when there are two.
+        self.assertIn("tabs = self.tabs.get_n_pages() > 1\n        self.tabs.set_show_tabs(tabs)", code)  # Tabs with two.
+        self.assertIn("name.set_visible(not tabs)", code)  # Then the tab row names the folder, as in Utforskaren.
+        self.assertEqual(code.count("self.tabbed()"), 2)  # On every new and closed tab.
 
 
 

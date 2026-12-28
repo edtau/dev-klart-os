@@ -51,11 +51,13 @@ print("PASS shell in the folder asked for, title", win.get_title())
 second = win.tab(page.folder())
 wait(lambda: second.pid is not None, "the second shell")
 assert win.tabs.get_show_tabs() is True, "two tabs: the tab bar shows"
+assert not win.header.app.get_visible(), "with tabs the header does not say Terminal again"
 type_line(second, "cd ~")
 wait(lambda: win.get_title() == "Hem · Terminal", "Hem in the title: " + win.get_title())
 win.close_tab(second)
 wait(lambda: win.tabs.get_n_pages() == 1 and not win.tabs.get_show_tabs(), "back to one tab")
-print("PASS tabs only once there are two")
+assert win.header.app.get_visible() and win.header.app.get_text().endswith("Terminal")
+print("PASS tabs only once there are two, and then the header drops the program's name")
 
 win.restyle()  # What follow() runs when the desktop turns light or dark.
 print("PASS restyle")
