@@ -80,7 +80,7 @@ class Shortcuts(unittest.TestCase):
 
 
 class FirstStart(unittest.TestCase):
-    def test_the_sheet_comes_once_with_the_five_keys(self):
+    def test_the_sheet_comes_once_with_the_keys_and_the_menu(self):
         import welcome
         with tempfile.TemporaryDirectory() as config:
             self.assertTrue(welcome.due(config, {}))
@@ -89,8 +89,19 @@ class FirstStart(unittest.TestCase):
             self.assertFalse(welcome.due(config, {}))
         lang.use("sv")
         self.assertEqual([keys for keys, _what in welcome.rows()],
-                         ["Super + Mellanslag", "Super + E", "Super + T", "Super + A", "Super + F1"])
+                         ["Super + Mellanslag", "Super + E", "Super + T", "Super + A", "Super + F1", "Super + Esc"])
         self.assertIn("? för att fråga AI", welcome.rows()[0][1])
+        # Without a panel the desktop's menu is where the mouse begins: the same words as
+        # Kortkommandon, and that a right-click shows it too.
+        import shortcuts
+        self.assertTrue(welcome.rows()[-1][1].startswith(shortcuts.DESKTOP["menu"]))
+        self.assertIn("Högerklick på skrivbordet", welcome.rows()[-1][1])
+        lang.use("en")
+        try:
+            self.assertEqual(welcome.rows()[-1][1], "The desktop's menu: Search, Programs, Settings and more. "
+                                                     "A right-click on the desktop shows it too.")
+        finally:
+            lang.use("sv")
         ui = (ROOT / "desktop/ui.py").read_text()
         self.assertIn("if welcome.due(xdg.config(), os.environ):", ui)
         for script in ("tests/gui.sh", "tests/tour.sh", "tests/store_tour.sh"):

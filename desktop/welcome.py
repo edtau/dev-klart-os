@@ -1,10 +1,12 @@
-"""KLART's first start: one quiet sheet, once per person, with the five keys that open everything
-and Hämta AI-modell nu. Esc, Börja or closing it is enough; it does not come back. The keys come
+"""KLART's first start: one quiet sheet, once per person, with the keys that open everything, the
+desktop's own menu (a right-click on it, or Super + Esc) for whoever reaches for the mouse, and
+Hämta AI-modell nu. Esc, Börja or closing it is enough; it does not come back. The keys come
 from shortcuts.py, so the sheet and Kortkommandon never disagree."""
 from pathlib import Path
 
 SEEN = "valkommen"  # In ~/.config/klart: the sheet has been shown.
-KEYS = ("search", "files", "terminal", "ai", "shortcuts")  # wayfire.COMMANDS names, in this order.
+# wayfire.COMMANDS names, in this order. The menu last: without a panel it is where the mouse begins.
+KEYS = ("search", "files", "terminal", "ai", "shortcuts", "menu")
 
 
 def due(config, environ):
@@ -22,12 +24,15 @@ def seen(config):
 
 
 def rows():
-    """[(keys, what)] for the five keys, in the interface language."""
+    """[(keys, what)] for the keys, in the interface language: the same words as Kortkommandon.
+    The menu says it opens with a right-click on the desktop too."""
     import shortcuts
     import wayfire
     from lang import T
     bindings = {name: key for name, key, _command in wayfire.COMMANDS}
-    return [(shortcuts.key_text(bindings[name]), T(shortcuts.DESKTOP[name])) for name in KEYS]
+    return [(shortcuts.key_text(bindings[name]),
+             T(shortcuts.DESKTOP[name]) + (". " + T("Högerklick på skrivbordet visar den också.") if name == "menu" else ""))
+            for name in KEYS]
 
 
 def show(app, config):
@@ -37,14 +42,15 @@ def show(app, config):
     win = Gtk.Window(title=T("Välkommen till KLART"), application=app)
     glass(win)
     win.set_default_size(560, -1)
-    win.set_resizable(False)  # As tall as the five keys, no empty glass under the buttons.
+    win.set_resizable(False)  # As tall as the keys, no empty glass under the buttons.
     win.set_position(Gtk.WindowPosition.CENTER)
     column = box(True, space=12, cls="welcome")
     column.set_border_width(28)
     win.add(column)
     add(column, label("Välkommen till KLART", "title"))
-    intro = add(column, label("Det finns ingen panel. Allt nås med tangentbordet, och de här fem räcker "
-                              "för att börja. Super är tangenten med Windows-symbolen.", "small"))
+    intro = add(column, label("Det finns ingen panel. Allt nås med tangentbordet eller med högerklick på "
+                              "skrivbordet, och det här räcker för att börja. Super är tangenten med "
+                              "Windows-symbolen.", "small"))
     intro.set_line_wrap(True)
     intro.set_max_width_chars(56)
     intro.set_xalign(0)

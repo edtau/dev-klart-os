@@ -24,7 +24,7 @@ Skicka gärna hela filen till Claude efteråt, så blir fynden nästa steg.
 - [ ] USB-minnet startar (Secure Boot avstängt) →
 - [ ] Skrivbordet syns. Tid från startmenyn till skrivbord: →
 - [ ] Wayfire, inte Labwc: `echo $XDG_CURRENT_DESKTOP` i terminalen (Super + T) säger `wayfire` →
-- [ ] Välkomstbladet visas en gång, med fem tangenter →
+- [ ] Välkomstbladet visas en gång, med tangenterna och skrivbordets meny →
 
 ## 2. Skärm, ljud och nät
 

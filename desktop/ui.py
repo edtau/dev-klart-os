@@ -477,7 +477,7 @@ class Session(Gtk.Application):
                 self.watch_firefox()
                 GLib.timeout_add_seconds(12 * 3600, lambda: self.check_health() or True)
                 import welcome
-                if welcome.due(xdg.config(), os.environ):  # Once per person: five keys.
+                if welcome.due(xdg.config(), os.environ):  # Once per person: the keys and the menu.
                     GLib.timeout_add_seconds(2, lambda: welcome.show(self, xdg.config()) and False)
                 self.hold()
             return 0
