@@ -209,9 +209,13 @@ class Offer:
     packages: tuple
     download: Download = None
     kit: bool = False
+    en_name: str = ""  # A name that is a Swedish word (Diskar) has its English one here.
 
     def text(self, lang):
         return self.en if lang == "en" else self.sv
+
+    def title(self, lang):
+        return self.en_name if lang == "en" and self.en_name else self.name
 
 
 # Godot 4: Debian 13 has only Godot 3.6. The official Linux build is one self-contained file.
@@ -262,7 +266,7 @@ STORE = (
     Offer("xarchiver", "Xarchiver", "system", "Packa upp och skapa zip och andra arkiv.",
           "Unpack and create zip and other archives.", "xarchiver", ("xarchiver", "unzip", "zip")),
     Offer("disks", "Diskar", "system", "Se och formatera diskar och USB-minnen.",
-          "View and format disks and USB sticks.", "gnome-disks", ("gnome-disk-utility",)),
+          "View and format disks and USB sticks.", "gnome-disks", ("gnome-disk-utility",), en_name="Disks"),
 )
 # The emulators klart-spela needs. They come with KLART, so they are not listed in the store, but
 # when one has been removed the game's message installs it again through the same helper.
@@ -379,8 +383,8 @@ def entries(apps, have, lang="sv"):
     for offer in STORE:
         if offer.command in commands or have(offer.command):
             continue
-        rows.append(Entry(offer.name, offer.text(lang), offer.category, False, offer.key,
-                          " ".join((offer.name, offer.sv, offer.en, title(offer.category, "sv"),
+        rows.append(Entry(offer.title(lang), offer.text(lang), offer.category, False, offer.key,
+                          " ".join((offer.name, offer.en_name, offer.sv, offer.en, title(offer.category, "sv"),
                                     title(offer.category, "en"), *offer.packages)).casefold()))
     rows.sort(key=lambda e: (KEYS.index(e.category), e.tool, not e.installed, e.name.casefold()))
     return rows

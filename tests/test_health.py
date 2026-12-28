@@ -96,6 +96,7 @@ class Collect(unittest.TestCase):
         self.assertEqual(f["klart"], "0.5.0~alpha20")
         self.assertEqual(f["boot_s"], 72.7)
         self.assertEqual(f["failed"], ["cups.service"])
+        self.assertEqual(f["failed_user"], [])
         self.assertEqual(f["temp_c"], 91)
         self.assertEqual(f["battery_pct"], 50)
         self.assertAlmostEqual(f["available_gb"], 0.3, places=1)
@@ -200,6 +201,30 @@ class Findings(unittest.TestCase):
         for key in ("memory", "failed", "boot", "heat", "battery", "updates"):
             self.assertIn(key, keys)
         self.assertNotIn("updates", self.keys(updates_days=12, live=True))  # The live system does not update.
+
+    def test_a_service_that_did_not_start_says_what_it_does(self):
+        """cups.service is Utskrifter (cups): the work it does, with its unit name for whoever
+        searches. An unknown one stays as it is. Visa logg shows systemctl's word on it."""
+        self.assertEqual(health.service_name("cups.service"), "Utskrifter (cups)")
+        self.assertEqual(health.service_name("my-own.service"), "my-own.service")
+        found = health.findings(self.facts(failed=["cups.service", "x-own.service"], failed_user=["x-own.service"]))
+        failed = next(f for f in found if f.key == "failed")
+        self.assertEqual(failed.text, "Det här startade inte: Utskrifter (cups), x-own.service")
+        self.assertEqual((failed.action, failed.units), ("service_log", (["cups.service"], ["x-own.service"])))
+        self.assertEqual(health.status_command(failed.units, "klart-terminal"),
+                         ["klart-terminal", "--hold", "systemctl", "status", "--no-pager", "--full", "--lines", "40",
+                          "cups.service"])
+        self.assertEqual(health.status_command(([], ["x-own.service"]), "klart-terminal")[:5],
+                         ["klart-terminal", "--hold", "systemctl", "--user", "status"])
+        lang.use("en")
+        try:
+            self.assertEqual(health.service_name("cups.service"), "Printing (cups)")
+            english = next(f for f in health.findings(self.facts(failed=["bluetooth.service"])) if f.key == "failed")
+            self.assertEqual(english.text, "This did not start: Bluetooth (bluetooth)")
+        finally:
+            lang.use("sv")
+        settings = (ROOT / "desktop/healthsettings.py").read_text()
+        self.assertIn("launch(win, *health.status_command(item.units, termopts.terminal()))", settings)
 
     def test_a_pending_restart_comes_before_old_updates(self):
         found = health.findings(self.facts(reboot_needed=True, updates_days=30))
