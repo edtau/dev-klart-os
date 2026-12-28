@@ -776,8 +776,9 @@ def check():
     assert bin_page.sidebar.get_visible() and not bin_page.home_button.get_visible()
     pictures = next(w for w in rows if w.get_accessible().get_name() == "Bilder")
     pictures.clicked()
-    shown = swedish.current()
-    assert shown.kind == "files" and shown.history.path.name == "Bilder", (shown.kind, getattr(shown, "history", None))
+    import widgets
+    target = dict(widgets.places())["Bilder"]  # The folder on disk, whatever it is called there.
+    wait(lambda: swedish.current().kind == "files" and swedish.current().history.path == target, "Bilder from the trash")
     print("PASS Papperskorg with the folders' side panel, and a place opens in the folder tab")
     # The desktop: KLART draws the background, and a right-click on it opens the desktop's menu.
     ran = []
