@@ -124,7 +124,9 @@ class Requests(unittest.TestCase):
         class Picked:
             returncode, stdout = 0, "Firefox\n"
         self.assertEqual(klart["choose"](["Firefox"], "Sök", run=lambda *a, **k: Picked(), typed=typed.append), "Firefox")
-        self.assertIn("? frågar AI", klart["PLACEHOLDER"]["search"])
+        # Short enough to read at a glance; the ? stands on the AI line under the field instead.
+        self.assertEqual(klart["PLACEHOLDER"]["search"], "Program, filer och inställningar")
+        self.assertIn("AI" + klart["SEP"] + "skriva, kod och bilder · ? frågar", klart["CORE"])
 
 
 class Actions(unittest.TestCase):

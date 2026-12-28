@@ -31,7 +31,7 @@ CORE = {
     "Terminal": ("klart", "terminal"),
     "Anteckningar": ("klart", "notes"),
     "Snabbanteckning": ("klart", "scratch"),
-    "AI" + SEP + "skriva, kod och bilder": ("klart", "ai"),
+    "AI" + SEP + "skriva, kod och bilder · ? frågar": ("klart", "ai"),
     "Writer" + SEP + "dokument": ("klart", "writer"),
     "Calc" + SEP + "kalkylblad": ("klart", "calc"),
     "Impress" + SEP + "presentation": ("klart", "impress"),
@@ -40,7 +40,9 @@ CORE = {
     "Inställningar": ("klart", "settings"),
     "Kortkommandon": ("klart", "shortcuts"),
 }
-PLACEHOLDER = {"search": "Program, filer och inställningar · ? frågar AI", "settings": "Välj inställning", "power": ""}
+# Short, to be read at a glance. That ? asks the AI stands on the AI line below the field, and in
+# Kortkommandon (Super + F1).
+PLACEHOLDER = {"search": "Program, filer och inställningar", "settings": "Välj inställning", "power": ""}
 POWER = {"Vänteläge": ("systemctl", "suspend"), "Starta om": ("systemctl", "reboot"),
          "Stäng av": ("systemctl", "poweroff")}
 
