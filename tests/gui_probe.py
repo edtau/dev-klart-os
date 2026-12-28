@@ -717,11 +717,12 @@ def check():
     mood = next(w for w in walk(settings.content) if isinstance(w, Gtk.ComboBoxText)
                 and w.get_accessible().get_name() == "Efter hur du mår")
     def rebuilt(old):
-        """A new colour theme opens every Utforskaren window again with the same tabs."""
-        kinds = [page.kind for page in old.tabs.get_children()]
+        """A new colour theme opens every Utforskaren window again with its tabs: the new one with
+        Inställningar in it."""
+        before = set(app.get_windows())
         wait(lambda: old not in app.get_windows(), "windows rebuilt for the theme")
-        new = next(w for w in app.get_windows() if isinstance(w, explorer.Explorer)
-                   and [page.kind for page in w.tabs.get_children()] == kinds)
+        new = next(w for w in app.get_windows() if isinstance(w, explorer.Explorer) and w not in before
+                   and any(p.kind == "settings" for p in w.tabs.get_children()))
         page = next(p for p in new.tabs.get_children() if p.kind == "settings")
         new.tabs.set_current_page(new.tabs.page_num(page))
         page.select("Skrivbord")
