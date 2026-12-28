@@ -82,3 +82,42 @@ class Session(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class Keyboard(unittest.TestCase):
+    """Super + Escape: the same menu from the keyboard, in Wayfire as in Labwc."""
+
+    def launcher(self):
+        import runpy
+        return runpy.run_path(str(ROOT / "live/config/includes.chroot/usr/local/bin/klart"))
+
+    def test_super_escape_opens_the_desktops_menu_in_both(self):
+        import wayfire
+        rc = (ROOT / "live/config/includes.chroot/etc/xdg/labwc/rc.xml").read_text()
+        self.assertIn('<keybind key="W-Escape"><action name="Execute" command="klart meny"/>', rc)
+        self.assertIn(("menu", "<super> KEY_ESC", "klart meny"), wayfire.COMMANDS)
+
+    def test_the_chosen_entry_runs(self):
+        launcher = self.launcher()
+        shown, ran = [], []
+
+        def choose(entries, title, **_kw):
+            shown.append((list(entries), title))
+            return "Inställningar"
+        launcher["desktop_menu"].__globals__["choose"] = choose
+        self.assertIsNone(launcher["desktop_menu"](run=ran.append, env={"XDG_CURRENT_DESKTOP": "wayfire"}))
+        self.assertEqual(ran, [["klart", "settings"]])
+        entries, title = shown[0]
+        self.assertEqual(title, "Meny")
+        self.assertEqual(entries[:3], ["Sök …", "Utforskaren", "Program"])
+        self.assertNotIn("Logga ut", entries)  # Wayfire has no such command.
+
+    def test_logga_ut_in_labwc_and_nothing_when_closed(self):
+        launcher = self.launcher()
+        ran = []
+        launcher["desktop_menu"].__globals__["choose"] = lambda entries, title, **_kw: "Logga ut"
+        launcher["desktop_menu"](run=ran.append, env={"XDG_CURRENT_DESKTOP": "labwc"})
+        self.assertEqual(ran, [["labwc", "--exit"]])
+        launcher["desktop_menu"].__globals__["choose"] = lambda entries, title, **_kw: None
+        self.assertEqual(launcher["desktop_menu"](run=ran.append, env={}), 0)
+        self.assertEqual(len(ran), 1)
