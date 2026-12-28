@@ -39,7 +39,7 @@ class Desktop(TestCase):
     def test_switching_goes_to_klart_and_windows_keep_their_size(self):
         rc = ET.parse(LAB / "rc.xml")
         self.assertEqual(rc.findall("regions/region"), [])
-        self.assertEqual(rc.findtext("placement/policy"), "automatic")
+        self.assertEqual(rc.findtext("placement/policy"), "center")  # New windows in the middle, as Wayfire.
         keys = {k.get("key"): [a.get("command") or a.get("name") for a in k.findall("action")]
                 for k in rc.findall("keyboard/keybind")}
         bus = "busctl --user call se.klart.Workspace /se/klart/Workspace org.gtk.Actions Activate sava{sv} "

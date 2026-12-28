@@ -131,8 +131,10 @@ def config(dark=False, tint=None, glass=True, layout="se"):
         "[resize]",
         "activate = <super> BTN_RIGHT",
         "",
+        # A new window opens in the middle of the screen, as a sheet on a calm desk: the welcome,
+        # a game's message and Snabbvisning no longer start in a corner. Labwc does the same.
         "[place]",
-        "mode = cascade",
+        "mode = center",
         "",
     ]
     return "\n".join(lines)

@@ -32,6 +32,9 @@ class Config(unittest.TestCase):
         self.assertEqual(ini["wm-actions"]["toggle_fullscreen"], "<super> KEY_F")
         self.assertEqual(ini["grid"]["slot_l"], "<super> KEY_LEFT")
         self.assertEqual(ini["input"]["xkb_layout"], "se")
+        # New windows in the middle of the screen, in both: no sheet or message in a corner.
+        self.assertEqual(ini["place"]["mode"], "center")
+        self.assertEqual(rc.findtext("placement/policy"), "center")
 
     def test_every_binding_has_its_command(self):
         ini = parsed(wayfire.config())["command"]
