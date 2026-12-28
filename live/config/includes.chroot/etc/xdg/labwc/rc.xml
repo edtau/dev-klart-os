@@ -10,7 +10,8 @@
     <font place="OnScreenDisplay" name="Inter" size="10"/>
   </theme>
   <!-- Windows open at their own size where they cover the least, never over the whole screen. -->
-  <placement><policy>automatic</policy></placement>
+  <!-- A new window opens in the middle of the screen, as in Wayfire (wayfire.py, [place]). -->
+  <placement><policy>center</policy></placement>
   <keyboard>
     <keybind key="W-space"><action name="Execute" command="klart search"/></keybind>
     <keybind key="W-t"><action name="Execute" command="klart terminal"/></keybind>
