@@ -105,6 +105,10 @@ def act_on(win, item, after):
     elif item.action == "restart":
         launch(win, "klart", "power")
         return
+    elif item.action == "service_log":
+        import termopts
+        launch(win, *health.status_command(item.units, termopts.terminal()))
+        return
     elif item.action == "clear_thumbnails":
         run_async(health.clear_thumbnails, lambda freed: after(), lambda err: message(win, str(err)))
         return

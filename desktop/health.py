@@ -30,7 +30,35 @@ RUNNERS = {"llama-server": "AI-modellen", "ollama": "Ollama"}  # The model leave
 
 # The safe actions KLART does itself, by the name on their button in Datorns hälsa.
 ACTIONS = {"empty_trash": "Töm papperskorgen …", "clear_thumbnails": "Rensa", "glass_off": "Stäng av glaset",
-           "ai_recommended": "Använd rekommenderad", "restart": "Starta om …"}
+           "ai_recommended": "Använd rekommenderad", "restart": "Starta om …", "service_log": "Visa logg"}
+
+# What a service that did not start does, in words: "Utskrifter (cups)" instead of cups.service.
+# The unit's own name stays in brackets, for a search or a question to someone who knows. An unknown
+# service is shown by its unit name.
+SERVICES = {"cups": "Utskrifter", "cups-browsed": "Skrivare i nätverket", "bluetooth": "Bluetooth",
+            "NetworkManager": "Nätverk", "NetworkManager-wait-online": "Nätverket vid start",
+            "wpa_supplicant": "Wi-Fi", "ModemManager": "Mobilt bredband", "avahi-daemon": "Enheter i nätverket",
+            "pipewire": "Ljud", "pipewire-pulse": "Ljud", "wireplumber": "Ljud", "systemd-timesyncd": "Klockan",
+            "ollama": "Lokal AI", "unattended-upgrades": "Säkerhetsuppdateringar",
+            "apt-daily-upgrade": "Säkerhetsuppdateringar", "apt-daily": "Paketlistor", "fwupd": "Fast programvara",
+            "power-profiles-daemon": "Strömläge", "upower": "Batteri", "udisks2": "Diskar och USB-minnen",
+            "accounts-daemon": "Användarkonton", "colord": "Färgprofiler", "rtkit-daemon": "Ljudets prioritet"}
+
+
+def service_name(unit):
+    """cups.service as Utskrifter (cups), in the interface language; others as they are."""
+    base = unit[:-len(".service")] if unit.endswith(".service") else unit
+    return f"{T(SERVICES[base])} ({base})" if base in SERVICES else unit
+
+
+def status_command(units, terminal):
+    """Visa logg: what systemctl says about the services that did not start, in a terminal that
+    stays open. systemctl status needs no group to read, which a journal of the system may."""
+    system, user = units
+    tail = ["status", "--no-pager", "--full", "--lines", "40"]
+    if system:
+        return [terminal, "--hold", "systemctl", *tail, *system]
+    return [terminal, "--hold", "systemctl", "--user", *tail, *user]
 
 GB = 1000 ** 3
 MB = 1000 ** 2
@@ -56,6 +84,7 @@ class Finding:
     text: str
     action: str = ""  # A safe action KLART can do itself, or "" when it is only advice.
     details: list = field(default_factory=list)
+    units: tuple = ()  # For Visa logg: (the system's services, the person's own) that did not start.
 
 
 def _meminfo(proc):
@@ -192,9 +221,11 @@ def collect(proc=Path("/proc"), sysfs=Path("/sys"), home=None, run=subprocess.ru
     facts["slowest"] = [_plain(" ".join(line.split())) for line in blame[:5] if line.strip()]
     facts["delay"] = _chain(_run(run, ["systemd-analyze", "critical-chain", "--no-pager"]))
     facts["installed"] = None if facts["live"] else _installed(Path(logs))
-    failed = _run(run, ["systemctl", "--failed", "--no-legend", "--plain"]).splitlines()
-    failed += _run(run, ["systemctl", "--user", "--failed", "--no-legend", "--plain"]).splitlines()
-    facts["failed"] = sorted({_plain(line.split()[0]) for line in failed if line.strip()})
+    system = _run(run, ["systemctl", "--failed", "--no-legend", "--plain"]).splitlines()
+    user = _run(run, ["systemctl", "--user", "--failed", "--no-legend", "--plain"]).splitlines()
+    names = lambda lines: sorted({_plain(line.split()[0]) for line in lines if line.strip()})
+    facts["failed_user"] = names(user)
+    facts["failed"] = sorted(set(names(system)) | set(facts["failed_user"]))
     top = []
     for line in _run(run, ["ps", "-eo", "rss=,comm=,args=", "--sort=-rss"]).splitlines()[:6]:
         parts = line.split(None, 2)
@@ -264,7 +295,11 @@ def findings(f):
         out.append(Finding("memory", True, T("Arbetsminnet är nästan fullt. Det som tar mest just nu:"),
                            details=f.get("top_memory", [])[:4]))
     if f.get("failed"):
-        out.append(Finding("failed", True, T("Tjänster som inte startade: {names}", names=", ".join(f["failed"]))))
+        user = [unit for unit in f["failed"] if unit in f.get("failed_user", [])]
+        system = [unit for unit in f["failed"] if unit not in user]
+        out.append(Finding("failed", True, T("Det här startade inte: {names}",
+                                             names=", ".join(service_name(unit) for unit in f["failed"])),
+                           "service_log", units=(system, user)))
     if f.get("boot_s") and f["boot_s"] > 60:
         out.append(Finding("boot", False, T("Uppstarten tar {s} sekunder. Långsammast:", s=round(f["boot_s"])),
                            details=f.get("slowest", [])[:3]))
@@ -314,6 +349,8 @@ def report(f, found):
                  (" · " + T("senaste Mät: {result}", result=f["ai_measure"]) if f.get("ai_measure") else ""))
     if f.get("top_memory"):
         lines.append(T("Mest minne: {list}", list=", ".join(f["top_memory"][:5])))
+    if f.get("failed"):  # The units by name, for the AI or someone who knows systemd.
+        lines.append(T("Tjänster som inte startade: {names}", names=", ".join(f["failed"])))
     lines += ["", T("Förslag:") if found else T("Inget att anmärka.")]
     for item in found:
         button = (" [" + T("knapp: {name}", name=T(ACTIONS[item.action]).rstrip(" …")) + "]") if item.action else ""
