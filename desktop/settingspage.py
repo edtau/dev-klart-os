@@ -190,9 +190,11 @@ class Settings(Gtk.Box):
                                       min_children_per_line=1, max_children_per_line=1,
                                       row_spacing=design.VSPACE // 2))
         self.theme_preview, self.theme_preview_dark = box(True, 4), box(True, 4)
+        pair.set_halign(Gtk.Align.START)
         for part, side in ((self.theme_preview, "Ljust"), (self.theme_preview_dark, "Mörkt")):
-            part.image = add(part, Gtk.Image())
-            part.caption = add(part, label(side, "small"))
+            part.image = add(part, Gtk.Image(halign=Gtk.Align.START))
+            part.caption = add(part, label(side, "small"))  # Under the picture's left edge.
+            part.set_halign(Gtk.Align.START)
             pair.add(part)
             part.get_parent().set_can_focus(False)
         self.theme_name = add(shown, label("", "theme-name", raw=True))
