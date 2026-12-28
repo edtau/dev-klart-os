@@ -173,7 +173,7 @@ class Type(unittest.TestCase):
 
 
 class ThemePicker(unittest.TestCase):
-    def test_a_list_in_two_groups_and_one_large_preview(self):
+    def test_one_list_and_the_palette_in_light_and_dark(self):
         self.assertEqual(palette.MOODS, ("lugn", "dampat", "ljusning", "pigg", "fokus", "ogonvila", "kvallsvila"))
         self.assertEqual(palette.LOOKS, ("", "grafit", "pastell", "skymning", "skog", "nordljus", "c64", "amiga"))
         self.assertEqual(set(palette.MOODS + palette.LOOKS), {"", *palette.THEMES})
@@ -184,11 +184,26 @@ class ThemePicker(unittest.TestCase):
                 c, flat = palette.theme_colours(key, dark)
                 for colour in (c["paper"], c["panel"], c["accent"], c["ink"], flat):
                     self.assertIn(colour, svg)
+        # One list with every palette once, so the feelings and the looks do not overlap.
+        self.assertEqual(sorted(palette.PALETTES), sorted({"", *palette.THEMES}))
+        self.assertEqual(len(palette.PALETTES), len(set(palette.PALETTES)))
+        self.assertEqual(palette.PALETTES[0], "")
         settings = (ROOT / "desktop/settingspage.py").read_text()
         self.assertIn("def theme_picker(self):", settings)
-        self.assertIn('("Utseende och retro", palette.LOOKS)', settings)
+        self.assertIn("for key in palette.PALETTES:", settings)
+        self.assertNotIn('("Utseende och retro", palette.LOOKS)', settings)
+        # Light or dark comes first, then the palette, then the picture and what the windows take.
+        skrivbord = settings[settings.index('if title == "Skrivbord":'):settings.index('section("Läsläge")')]
+        order = [skrivbord.index(f'section("{name}")') for name in ("Utseende", "Färgtema", "Bakgrund", "Fönstrens yta")]
+        self.assertEqual(order, sorted(order))
+        self.assertIn("tint.set_sensitive(not P[\"flat\"])", skrivbord)
+        for key in ("c64", "amiga", "kvallsvila"):
+            self.assertTrue(palette.dark_only(key))
+        self.assertFalse(palette.dark_only("grafit"))
         self.assertIn("max_children_per_line=2", settings)
-        self.assertIn("palette.preview_large_svg(key, P[\"dark\"], 300, 188)", settings)
+        # Both sides of the palette, whatever the desktop shows now.
+        self.assertIn("palette.preview_large_svg(key, dark, *PREVIEW)", settings)
+        self.assertIn("for part, dark in ((self.theme_preview, False), (self.theme_preview_dark, True)):", settings)
 
 
 if __name__ == "__main__":

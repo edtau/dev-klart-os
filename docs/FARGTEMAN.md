@@ -1,8 +1,9 @@
 # Färgteman efter hur man mår
 
-Inställningar → Skrivbord → Färgtema har två grupper. **Efter hur du mår** är teman gjorda för att
-motverka en jobbig känsla eller ett tillstånd. **Utseende och retro** är KLART, de moderna Grafit,
-Pastell, Skymning och Skog, Nordljus, C64 och Amiga.
+Inställningar → Skrivbord → Färgtema är en lista med alla paletter: KLART, de moderna Grafit,
+Pastell, Skymning och Skog, Nordljus, temana efter hur man mår, och C64 och Amiga. Temana efter hur
+man mår är gjorda för att motverka en jobbig känsla eller ett tillstånd. Raden **Efter hur du mår**
+under listan föreslår ett av dem utifrån en känsla och väljer det öppet i listan.
 Färgerna finns i `desktop/palette.py` (`THEMES`, `MOODS`), och `tests/test_palette.py` kontrollerar
 både WCAG AA och att temana håller sig till det som står här.
 

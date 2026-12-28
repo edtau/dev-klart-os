@@ -19,6 +19,8 @@ import findex
 import wallpapers
 from model import DEFAULTS, FOLDERS, SCALES, memory_snapshot, security_status
 
+# The two previews in Färgtema, light and dark side by side.
+PREVIEW = (176, 110)
 SECTIONS = ("Skrivbord", "Fönster", "Filer", "Program", "AI", "Bildskärm", "Ljud", "Nätverk", "System")
 SEARCH = "Sök"  # Not a section: every section's rows that match what is typed.
 
@@ -135,6 +137,7 @@ class Settings(Gtk.Box):
         shown = widget.get_text() if isinstance(widget, Gtk.Label) else ""
         row.words = " ".join((T(title), shown, T(self.subsection) if self.subsection else "",
                               T(self.building))).casefold()
+        return row
 
     def reset(self, key):
         if self.win.app.change(**{key: DEFAULTS[key]}):
@@ -165,24 +168,27 @@ class Settings(Gtk.Box):
         self.link_row(name, lambda: launch(self.win, command, *args))
 
     def theme_picker(self):
-        """KLART LUFT 2.0: the themes as a simple list in two groups to the left and one large,
-        true preview to the right. The preview follows the row under the pointer or the keyboard,
-        so a theme can be looked at before it is chosen; a click or Enter chooses it. In a narrow
-        window the preview goes under the list."""
+        """KLART LUFT 2.0: the palettes as one simple list to the left, and the one under the pointer
+        or the keyboard to the right as it looks in light and in dark, so a palette can be looked at
+        before it is chosen; a click or Enter chooses it. In a narrow window the previews go under
+        the list."""
         picker = add(self.content, mark(Gtk.FlowBox(selection_mode=Gtk.SelectionMode.NONE, homogeneous=False,
                                                      min_children_per_line=1, max_children_per_line=2,
                                                      column_spacing=2 * design.SPACE, row_spacing=design.VSPACE),
                                         "theme-picker"))
+        # One list, every palette once (palette.PALETTES): no groups that overlap.
         listing = box(True)
-        for heading, keys in (("Efter hur du mår", palette.MOODS), ("Utseende och retro", palette.LOOKS)):
-            title = add(listing, label(heading, "small"))
-            title.set_margin_top(design.VSPACE if len(listing.get_children()) > 1 else 0)
-            title.set_margin_bottom(4)
-            for key in keys:
-                add(listing, self.theme_button(key))
+        for key in palette.PALETTES:
+            add(listing, self.theme_button(key))
+        # The palette as it looks in light and in dark, side by side, so the choice of palette and
+        # the choice of light or dark (Utseende, above) can be seen apart.
         shown = box(True, 6)
         shown.set_valign(Gtk.Align.START)
-        self.theme_preview = add(shown, Gtk.Image())
+        pair = add(shown, box(space=design.SPACE))
+        self.theme_preview, self.theme_preview_dark = add(pair, box(True, 4)), add(pair, box(True, 4))
+        for part, side in ((self.theme_preview, "Ljust"), (self.theme_preview_dark, "Mörkt")):
+            part.image = add(part, Gtk.Image())
+            part.caption = add(part, label(side, "small"))
         self.theme_name = add(shown, label("", "theme-name", raw=True))
         self.theme_mood = add(shown, label("", "small", raw=True))
         for child in (listing, shown):
@@ -191,26 +197,52 @@ class Settings(Gtk.Box):
         self.show_theme(P["theme"])
 
     def show_theme(self, key):
-        """The large preview, the name and what the theme is for."""
+        """The previews in light and dark, the name and what the theme is for. A theme that is
+        always dark shows one picture and says so."""
         theme = palette.THEMES.get(key, {})
-        picture = icons.render_svg(palette.preview_large_svg(key, P["dark"], 300, 188), (300, 188))
-        if picture is not None:
-            self.theme_preview.set_from_pixbuf(picture)
+        always = palette.dark_only(key)
+        for part, dark in ((self.theme_preview, False), (self.theme_preview_dark, True)):
+            picture = icons.render_svg(palette.preview_large_svg(key, dark, *PREVIEW), PREVIEW)
+            if picture is not None:
+                part.image.set_from_pixbuf(picture)
+            part.set_visible(dark or not always)
+            part.caption.set_text(T("Alltid mörkt") if always else T("Mörkt" if dark else "Ljust"))
         self.theme_name.set_text(T(theme.get("name", "KLART")) + ("  ✓" if key == P["theme"] else ""))
-        self.theme_mood.set_text(T(theme.get("mood", "")) or T("Utseende och retro"))
+        self.theme_mood.set_text(self.theme_tag(key))
         return False
+
+    def theme_tag(self, key):
+        """What a palette is for, and Alltid mörkt where light and dark is not the person's choice."""
+        theme = palette.THEMES.get(key, {})
+        return "  ·  ".join(filter(None, (T(theme.get("mood", "")) if theme.get("mood") else "",
+                                           T("alltid mörkt") if palette.dark_only(key) else "")))
+
+    def mood_choice(self):
+        """Förslag efter hur du mår: a feeling picks one of the palettes in the list above, openly;
+        it is the same choice as clicking it, and the list shows it chosen."""
+        widget = Gtk.ComboBoxText()
+        widget.get_accessible().set_name(T("Efter hur du mår"))
+        widget.append("", T("Välj en känsla …"))
+        for key in palette.MOODS:
+            widget.append(key, T(palette.THEMES[key]["mood"]) + "  →  " + T(palette.THEMES[key]["name"]))
+        widget.set_active_id(P["theme"] if P["theme"] in palette.MOODS else "")
+        widget.connect("changed", lambda w: w.get_active_id() and w.get_active_id() != P["theme"]
+                       and self.win.app.change(theme=w.get_active_id()))
+        self.row("Efter hur du mår", widget).words += " " + " ".join(
+            T(palette.THEMES[k]["mood"]) for k in palette.MOODS).casefold()
+        return widget
 
     def theme_button(self, key):
         """One theme in the list: its name, and what it is for in quieter type for the themes made
         for a feeling. The current one is tinted with a thin accent line, as in the side panels."""
         theme = palette.THEMES.get(key, {})
-        name, mood = theme.get("name", "KLART"), theme.get("mood", "")
+        name, mood = theme.get("name", "KLART"), self.theme_tag(key)
         pick = mark(Gtk.Button(), "theme-row")
-        pick.get_accessible().set_name(" ".join(filter(None, (T("Färgtema"), T(name), T(mood)))))
+        pick.get_accessible().set_name(" ".join(filter(None, (T("Färgtema"), T(name), mood))))
         inner = box(space=10)
         add(inner, label(T(name) + ("  ✓" if key == P["theme"] else ""), raw=True))
         if mood:
-            add(inner, label(T(mood), "small", raw=True))
+            add(inner, label(mood, "small", raw=True))
         pick.add(inner)
         if key == P["theme"]:
             mark(pick, "current")
@@ -221,11 +253,23 @@ class Settings(Gtk.Box):
         pick.connect("clicked", lambda _b, k=key: k != P["theme"] and self.win.app.change(theme=k))
         return pick
 
-    def toggle(self, text, key):
+    def toggle(self, text, key, note=None):
+        """A switch for one setting, with what it does in a quiet line under it."""
         widget = Gtk.Switch(active=P[key])
         widget.get_accessible().set_name(T(text))
         widget.connect("state-set", lambda s, value: not self.win.app.change(**{key:value}))
-        self.row(text, widget, key)
+        row = self.row(text, widget, key)
+        if note:
+            row.words += " " + T(note).casefold()
+            self.note(note, 60).set_margin_top(-4)
+        return widget
+
+    def note(self, text, width=52, **fields):
+        """A quiet line of explanation under a row or a heading."""
+        shown = add(self.content, label(T(text, **fields), "small", raw=True))
+        shown.set_line_wrap(True)
+        shown.set_max_width_chars(width)
+        return shown
 
     def choice(self, text, key, options):
         """A drop-down for one setting. options: (value, label) pairs."""
@@ -337,7 +381,27 @@ class Settings(Gtk.Box):
         """One section's rows. Sök builds them all, in order, to find among them."""
         section, app = self.section, self.app_row
         if title == "Skrivbord":
-            # The pictures themselves are the choice: no second preview of the one in use above them.
+            # Three choices kept apart (KLART LUFT): light or dark first, then the palette, shown in
+            # both, then the picture behind the windows and what the windows take from it.
+            section("Utseende")
+            self.choice("Ljust och mörkt", "appearance",
+                        (("auto", "Efter klockan"), ("light", "Alltid ljust"), ("dark", "Alltid mörkt")))
+            if palette.dark_only(P["theme"]):
+                # Said where the choice is, never overridden in silence.
+                self.note("{name} är alltid mörkt. Valet här gäller när du byter färgtema.",
+                          name=T(palette.THEMES[P["theme"]]["name"]))
+            clock = [(f"{h:02d}:{m:02d}", f"{h:02d}.{m:02d}") for h in range(24) for m in (0, 30)]
+            if P["appearance"] == "auto":
+                self.choice("Ljust från", "light_from", clock)
+                self.choice("Mörkt från", "dark_from", clock)
+                when = add(self.content, label(daylight.describe(P, datetime.now()), "small"))
+                when.set_line_wrap(True)
+            section("Färgtema")
+            self.theme_picker()
+            self.mood_choice()
+            self.note("Förslagen bygger på forskning om färg och känslor. Effekterna är små och kommer mest av "
+                      "ljushet och färgstyrka, så välj det som känns bra. Systemets egna fönster byter tema "
+                      "direkt, andra program när de startas om.")
             section("Bakgrund")
             # Five across: the four pictures and Egen bild on one line when the window is wide enough.
             gallery = add(self.content, mark(Gtk.FlowBox(selection_mode=Gtk.SelectionMode.NONE, homogeneous=True,
@@ -377,27 +441,18 @@ class Settings(Gtk.Box):
                 mark(pick, "current")
             pick.connect("clicked", lambda _b: self.choose())
             gallery.add(pick)
-            self.toggle("Enfärgad bakgrund", "flat")
-            self.toggle("Låt bakgrunden färga fönstren", "tint")
-            self.toggle("Frostat glas", "glass")
-            self.toggle("Genomskinlig terminal", "terminal_glass")
-            section("Färgtema")
-            self.theme_picker()
-            note = add(self.content, label("Temana bygger på forskning om färg och känslor. Effekterna är små och kommer "
-                                           "mest av ljushet och färgstyrka, inte av själva färgen, så välj det som "
-                                           "känns bra. C64, Amiga och Kvällsvila är alltid mörka. Systemets egna "
-                                           "fönster byter tema direkt, andra program när de startas om.", "small"))
-            note.set_line_wrap(True)
-            note.set_max_width_chars(52)
-            section("Utseende")
-            self.choice("Ljust och mörkt", "appearance",
-                        (("auto", "Efter klockan"), ("light", "Alltid ljust"), ("dark", "Alltid mörkt")))
-            clock = [(f"{h:02d}:{m:02d}", f"{h:02d}.{m:02d}") for h in range(24) for m in (0, 30)]
-            if P["appearance"] == "auto":
-                self.choice("Ljust från", "light_from", clock)
-                self.choice("Mörkt från", "dark_from", clock)
-                when = add(self.content, label(daylight.describe(P, datetime.now()), "small"))
-                when.set_line_wrap(True)
+            self.toggle("Enfärgad bakgrund", "flat", "En lugn färg ur färgtemat i stället för en bild.")
+            # What the windows take from the picture: only from a picture, and the glass only where
+            # Wayfire can blur behind the window.
+            section("Fönstrens yta")
+            tint = self.toggle("Låt bakgrunden färga fönstren", "tint",
+                               "Fönstren får en svag ton av bildens färger. Texten behåller sin kontrast."
+                               if not P["flat"] else "Gäller bara med en bild som bakgrund.")
+            tint.set_sensitive(not P["flat"])
+            self.toggle("Frostat glas", "glass", "Bilden syns suddigt bakom fönstren. Bara i Wayfire, och det "
+                        "kostar lite mer grafik. Texten ligger alltid på en yta som håller kontrasten.")
+            self.toggle("Genomskinlig terminal", "terminal_glass",
+                        "Terminalen släpper igenom en aning av det som ligger bakom.")
             section("Läsläge")
             self.choice("Varmare färger", "warm", (("auto", "När det är mörkt"), ("on", "Alltid"), ("off", "Av")))
             if P["warm"] != "off":

@@ -14,7 +14,7 @@ Logga in på GitHub och öppna körningen för den senaste ändringen på `main`
 
 - **KLART LUFT 2.0**: en samlad rubrik på 44 px i stället för namnlist och verktygsrad, i Utforskaren, Inställningar, Program, Papperskorgen, Anteckningar, AI och Terminal. Sök och adressfält väntar bakom sina symboler tills de behövs, och att skriva söker direkt. Gemensamma mått i `desktop/design.py`.
 - **Färre linjer och knappar**: sidopaneler som är exakt lika breda med samma rader, fem textstorlekar i hela KLART, subtilare frostat glas, och AI utan kort som upprepar lägena.
-- **Färgteman efter hur du mår**: Lugn, Dämpat, Ljusning, Pigg, Fokus, Ögonvila och Kvällsvila, byggda på forskning om färg och känslor ([Färgteman](docs/FARGTEMAN.md)), bredvid KLART, de moderna Grafit, Pastell, Skymning och Skog, Nordljus, C64 och Amiga. En lista och en stor förhandsbild i Inställningar.
+- **Färgteman efter hur du mår**: Lugn, Dämpat, Ljusning, Pigg, Fokus, Ögonvila och Kvällsvila, byggda på forskning om färg och känslor ([Färgteman](docs/FARGTEMAN.md)), bredvid KLART, de moderna Grafit, Pastell, Skymning och Skog, Nordljus, C64 och Amiga. En lista med paletten i ljust och mörkt, och ett förslag efter hur du mår, i Inställningar.
 - **Flutter och Dart** i Program: bygg och släpp appar för Android och Linux, med signerade släpp för Google Play och iOS-bygge på en Mac hos GitHub ([Flutter](docs/FLUTTER.md)).
 - **Genomskinlig terminal** som val, och **Papperskorgen** där Radera för alltid står isär från Återställ och frågar med ord.
 - **Ljud- och ljustangenterna** på bärbara datorer: volym, ljud av, mikrofon av och ljusstyrka.

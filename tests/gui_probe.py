@@ -664,7 +664,8 @@ def check():
         assert not app.use_wallpaper(broken)
     assert "kunde inte läsas" in told.call_args[0][1] and Path(ui.P["wallpaper"]) == copy
     settings.select("Skrivbord")
-    picks = [w for w in settings.content.get_children() if isinstance(w, Gtk.FlowBox)][0]
+    picks = next(w for w in settings.content.get_children() if isinstance(w, Gtk.FlowBox)
+                 and w.get_style_context().has_class("cards"))
     buttons = [child.get_child() for child in picks.get_children()]
     # The own picture is the last card (KLART LUGNT: no Välj bild and Återställ rows), chosen now.
     assert [b.get_accessible().get_name() for b in buttons] == ["Bakgrund Gryning", "Bakgrund Kväll", "Bakgrund Natt",
@@ -673,7 +674,8 @@ def check():
     buttons[2].clicked()
     wait(lambda: ui.P["wallpaper"].endswith("/natt.jpg"), "built-in wallpaper")
     assert not copy.exists(), "old copy tidied"
-    picks = [w for w in settings.content.get_children() if isinstance(w, Gtk.FlowBox)][0]
+    picks = next(w for w in settings.content.get_children() if isinstance(w, Gtk.FlowBox)
+                 and w.get_style_context().has_class("cards"))
     assert picks.get_children()[2].get_child().get_style_context().has_class("current")
     frame("wallpapers")
     assert app.use_wallpaper("")
@@ -695,15 +697,37 @@ def check():
         settings.content.get_children()[-1].get_text() == "Ingen inställning heter så."
     settings.searched("")
     assert settings.current == "System"
-    # Sök's Färgtema line: Inställningar opens at the heading, in Skrivbord, where the themes are a
-    # list beside one large preview that follows the row under the pointer (KLART LUFT 2.0).
+    # Sök's Färgtema line: Inställningar opens at the heading, in Skrivbord, where the palettes are
+    # one list beside the palette in light and in dark, following the row under the pointer.
     assert settings.open_named("färgtema") and settings.current == "Skrivbord"
-    assert settings.theme_preview.get_pixbuf().get_width() == 300
+    order = [c.inner for c in settings.content.get_children() if getattr(c, "inner", None)]
+    assert order[:4] == ["Utseende", "Färgtema", "Bakgrund", "Fönstrens yta"], order
+    for part in (settings.theme_preview, settings.theme_preview_dark):
+        assert part.image.get_pixbuf().get_width() == settingspage.PREVIEW[0] and part.get_visible()
     rows = [w for w in walk(settings.content) if isinstance(w, Gtk.Button) and w.get_style_context().has_class("theme-row")]
-    assert len(rows) == len(palette.MOODS + palette.LOOKS), len(rows)
+    assert len(rows) == len(palette.PALETTES) == len(palette.THEMES) + 1, len(rows)
+    assert not [w for w in walk(settings.content) if isinstance(w, Gtk.Label) and w.get_text() == "Utseende och retro"]
+    # A palette that is always dark says so, on its row and under its one picture.
     settings.show_theme("kvallsvila")
     assert settings.theme_name.get_text().startswith("Kvällsvila")
+    assert not settings.theme_preview.get_visible() and settings.theme_preview_dark.caption.get_text() == "Alltid mörkt"
+    assert "alltid mörkt" in settings.theme_mood.get_text()
     settings.show_theme(ui.P["theme"])
+    # Förslag efter hur du mår chooses one of the palettes in the list, openly.
+    mood = next(w for w in walk(settings.content) if isinstance(w, Gtk.ComboBoxText)
+                and w.get_accessible().get_name() == "Efter hur du mår")
+    mood.set_active_id("lugn")
+    wait(lambda: ui.P["theme"] == "lugn", "a feeling picks a palette")
+    settings.select("Skrivbord")
+    current = [w for w in walk(settings.content) if isinstance(w, Gtk.Button)
+               and w.get_style_context().has_class("theme-row") and w.get_style_context().has_class("current")]
+    assert len(current) == 1 and "Lugn" in current[0].get_accessible().get_name()
+    assert app.change(theme="kvallsvila")
+    settings.select("Skrivbord")
+    assert any(w.get_text().startswith("Kvällsvila är alltid mörkt") for w in walk(settings.content) if isinstance(w, Gtk.Label))
+    assert app.change(theme="")
+    settings.select("Skrivbord")
+    print("PASS Färgtema: light and dark first, one list with both previews, a feeling picks openly")
     assert not settings.open_named("finns inte") and settings.current == "Skrivbord"
     settings.select("System")
     # Changed from the standard: a quiet dot and Återställ on the same line.

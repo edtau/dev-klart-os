@@ -790,5 +790,17 @@
  "Flytta till papperskorgen   Delete": "Move to the trash   Delete",
  "Menyn för det markerade, eller för mappen": "The menu for what is marked, or for the folder",
  "Meny": "Menu",
- "Samma meny, på skrivbordet": "The same menu, on the desktop"
+ "Samma meny, på skrivbordet": "The same menu, on the desktop",
+ "Ljust": "Light",
+ "Mörkt": "Dark",
+ "alltid mörkt": "always dark",
+ "Välj en känsla …": "Choose a feeling …",
+ "{name} är alltid mörkt. Valet här gäller när du byter färgtema.": "{name} is always dark. The choice here applies when you change colour theme.",
+ "Förslagen bygger på forskning om färg och känslor. Effekterna är små och kommer mest av ljushet och färgstyrka, så välj det som känns bra. Systemets egna fönster byter tema direkt, andra program när de startas om.": "The suggestions build on research on colour and feelings. The effects are small and come mostly from brightness and colour strength, so choose what feels good. The system's own windows change theme at once, other programs when they are restarted.",
+ "En lugn färg ur färgtemat i stället för en bild.": "A calm colour from the colour theme instead of a picture.",
+ "Fönstrens yta": "The windows' surface",
+ "Fönstren får en svag ton av bildens färger. Texten behåller sin kontrast.": "The windows take a faint tone of the picture's colours. The text keeps its contrast.",
+ "Gäller bara med en bild som bakgrund.": "Only with a picture as the background.",
+ "Bilden syns suddigt bakom fönstren. Bara i Wayfire, och det kostar lite mer grafik. Texten ligger alltid på en yta som håller kontrasten.": "The picture shows blurred behind the windows. Only in Wayfire, and it costs a little more graphics. Text always sits on a surface that keeps its contrast.",
+ "Terminalen släpper igenom en aning av det som ligger bakom.": "The terminal lets a hint of what lies behind it show through."
 }
