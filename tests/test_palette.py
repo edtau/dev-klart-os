@@ -78,21 +78,13 @@ class NoMacButtons(unittest.TestCase):
     """KLART LUFT: monochrome controls on the right, never red/yellow/green traffic lights."""
 
     def test_gtk4_programs_get_klarts_three_buttons(self):
-        """The game library had only Stäng, in a grey square: GTK 4 has no portal to ask and
-        read no settings of KLART's. Now its own file says where the buttons go, and the
-        style sheet draws them like KLART's, with nothing behind the glyphs."""
-        import model
+        """The game library showed Stäng alone, in a grey square. GTK 4 on Wayland without a
+        portal reads where the buttons go from GSettings, so the photos need KLART's override
+        installed as the ISO has it; the style sheet draws the glyphs with nothing behind them."""
         import palette
-        self.assertEqual(model.gtk4_settings(), "[Settings]\ngtk-decoration-layout=:minimize,maximize,close\n")
-        own = "[Settings]\ngtk-font-name=Inter 11\ngtk-decoration-layout=close:\n"
-        text = model.gtk4_settings(own)
-        self.assertIn("gtk-font-name=Inter 11", text)
-        self.assertEqual(text.count("gtk-decoration-layout"), 1)
-        self.assertIn("gtk-decoration-layout=:minimize,maximize,close", text)
-        self.assertNotIn("gtk-theme-name", text)  # libadwaita warns about it; colours come from gtk.css.
-        self.assertEqual(model.gtk4_settings(text), text)
-        ui = (ROOT / "desktop/ui.py").read_text()
-        self.assertIn('write_ini(config / "gtk-4.0/settings.ini", gtk4_settings)', ui)
+        tour = (ROOT / ".github/workflows/screenshots.yml").read_text()
+        self.assertIn("20_klart.gschema.override /usr/share/glib-2.0/schemas/", tour)
+        self.assertIn("glib-compile-schemas /usr/share/glib-2.0/schemas", tour)
         for dark in (False, True):
             css = palette.gtk4_css(dark)
             self.assertIn("windowcontrols > button > image { background: none;", css.replace(

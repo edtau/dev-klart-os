@@ -198,15 +198,6 @@ def gtk_settings(prefs, existing=""):
     return "\n".join(lines).rstrip("\n") + "\n"
 
 
-def gtk4_settings(existing=""):
-    """~/.config/gtk-4.0/settings.ini: only where the title-bar buttons go, so GTK 4 and
-    libadwaita programs get minimise, maximise and close on the right like the rest of KLART.
-    There is no settings portal to ask, so GTK 4 reads this file. Nothing else is set: libadwaita
-    takes its colours from gtk.css, and every other line the user wrote stays."""
-    key, value = DECORATION.split("=", 1)
-    return ini_keys(existing, "Settings", {key: value})
-
-
 def ini_keys(existing, group, values, keep=()):
     """Set keys in one [group] of an ini file and keep every other line.
 

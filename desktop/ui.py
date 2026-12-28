@@ -23,7 +23,7 @@ import storethemes
 import xdg
 import switcher  # noqa: F401  Tests read switcher constants through ui.switcher.
 from switcher import Switcher
-from model import codium_settings, geany_settings, gtk4_settings, retire_desktop, seed, write_gtk_settings, write_ini
+from model import codium_settings, geany_settings, retire_desktop, seed, write_gtk_settings, write_ini
 from widgets import HERE, HOME, P, T, PREFS, glass_active, mark, message, run_async, style, wallpaper, wallpaper_tint, use_style
 
 
@@ -330,7 +330,6 @@ class Session(Gtk.Application):
         try:
             config = xdg.config()
             write_gtk_settings(P, config / "gtk-3.0/settings.ini")
-            write_ini(config / "gtk-4.0/settings.ini", gtk4_settings)
             write_ini(config / "geany/geany.conf", lambda text: geany_settings(P, text))
             # VSCodium follows light and dark; a settings file KLART cannot read stays as it is.
             write_ini(config / "VSCodium/User/settings.json", lambda text: codium_settings(P, text) or text)
