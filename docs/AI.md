@@ -11,7 +11,7 @@ KLART OS har lokal AI för att skriva, programmera och fråga om bilder. Allt k�
 
 I **Bild** bifogar du en bild med knappen, med Ctrl + O, genom att dra in den eller genom att klistra in en skärmbild med Ctrl + V. Modellen beskriver bilden, läser av text och svarar på frågor om den.
 
-I **Datorn** svarar KLART-hjälpen på frågor om KLART och Debian 13. Den läser KLART:s dokumentation och vad datorn har just nu (version, paketkällor, tjänster som misslyckats), men kör aldrig något själv. Under svaret visar KLART de rader ur dokumentationen som frågan gäller, ordagrant, så att rätt kommando finns där även när en liten modell svarar fel. Samma sak i en terminal: `klart fråga hur uppdaterar jag?`. `klart fråga --prov` ställer tio provfrågor och räknar rätt svar.
+I **Datorn** svarar KLART-hjälpen på frågor om KLART och Debian 13. Den läser KLART:s dokumentation och vad datorn har just nu (version, paketkällor, tjänster som misslyckats), men kör aldrig något själv. Direkt under frågan, innan modellen har börjat svara, visar KLART de rader ur dokumentationen som frågan gäller, ordagrant. Rätt kommando syns alltså på en sekund, även när modellen tar en minut på en äldre processor eller svarar fel. Samma sak i en terminal: `klart fråga hur uppdaterar jag?`. `klart fråga --prov` ställer tio provfrågor och räknar rätt svar.
 
 ## Vilka modeller KLART väljer
 

@@ -108,6 +108,13 @@ try:
     time.sleep(1)
     send("Hur låser jag skärmen?")
     send("-k", "Return")
+    # KLART's own lines come at once, long before the model's answer.
+    klart = Path(str(transcript) + "-klart")
+    wait(lambda: klart.exists() and klart.read_text().strip(), "KLART's own lines", tries=50)
+    assert len(answers()) == 6, "the lines came only with the answer"
+    assert "Super + L" in klart.read_text(), klart.read_text()
+    sp.run(["grim", str(out / "ai-datorn-direkt.png")], check=True)
+    print("PASS Datorn shows KLART's lines before the model answers:", klart.read_text().strip()[:160], flush=True)
     wait(lambda: len(answers()) >= 7, "an answer about this computer", tries=1200)
     time.sleep(.5)
     sp.run(["grim", str(out / "ai-datorn.png")], check=True)

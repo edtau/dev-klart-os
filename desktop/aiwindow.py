@@ -236,7 +236,14 @@ class Window(Gtk.ApplicationWindow):
         self.render()
         if self.ready:
             self.check_model()
+        if mode == "datorn":  # Read the knowledge once the tab is drawn, so the first question is quick.
+            GLib.idle_add(self.read_knowledge)
         self.entry.grab_focus()
+
+    def read_knowledge(self):
+        import expert
+        expert.index()
+        return False
 
     def check_model(self):
         name = self.model()
@@ -323,8 +330,23 @@ class Window(Gtk.ApplicationWindow):
         self.pages.set_visible_child_name("chat")
         for turn in self.turns[self.mode]:
             self.show_turn(turn["role"], turn.get("shown", turn["content"]), bool(turn.get("images")))
-            if turn.get("klart"):  # Datorn: the documentation's own lines, written by KLART, not the model.
+            if turn.get("klart"):  # Datorn: the documentation's own lines, under the question they answer.
                 self.text.insert_with_tags_by_name(self.text.get_end_iter(), "\n" + turn["klart"] + "\n", "note")
+
+    def show_klart(self, turn):
+        """Datorn: KLART's own lines for the question, at once and word for word, before the model
+        has read a word. On an old processor its answer takes a minute; the right command does not.
+        Read here, not in the worker: the knowledge is read in Swedish, and a worker doing that would
+        switch the language under this window."""
+        import expert
+        lines = expert.shown(turn.get("question", ""))
+        if not lines:
+            return
+        turn["klart"] = lines
+        self.text.insert_with_tags_by_name(self.text.get_end_iter(), "\n" + lines + "\n", "note")
+        if TRANSCRIPT:
+            with open(TRANSCRIPT + "-klart", "a", encoding="utf-8") as out:
+                out.write(f"{lines!r}\n")
 
     def show_turn(self, role, content, picture=False):
         end = self.text.get_end_iter()
@@ -383,6 +405,8 @@ class Window(Gtk.ApplicationWindow):
         self.fresh_next = None
         self.turns[mode].append(turn)
         self.show_turn("user", turn.get("shown", turn["content"]), "images" in turn)
+        if mode == "datorn":
+            self.show_klart(turn)
         self.entry.get_buffer().set_text("")
         self.set_picture(None)
         self.set_document(None)
@@ -403,7 +427,6 @@ class Window(Gtk.ApplicationWindow):
             turns = list(self.turns[mode])
 
             def ask():
-                self.klart_next = expert.shown(turns[-1].get("question", ""))
                 return self.client.chat(name, expert.conversation(turns), piece, self.stop.is_set,
                                         gpu=P["ai_gpu"] != "off", temperature=0.2)
         else:
@@ -435,8 +458,6 @@ class Window(Gtk.ApplicationWindow):
         self.send_button.get_accessible().set_name(T("Skicka"))
         if answer:
             self.turns[mode].append({"role": "assistant", "content": answer})
-            if mode == "datorn" and getattr(self, "klart_next", None):
-                self.turns[mode][-1]["klart"] = self.klart_next
             self.status.set_text("")
             name = ai.model_for(mode, P, self.advice)
             if getattr(self.client, "speed", None):
@@ -450,8 +471,9 @@ class Window(Gtk.ApplicationWindow):
             if TRANSCRIPT:
                 with open(TRANSCRIPT, "a", encoding="utf-8") as out:
                     out.write(f"{mode}\t{answer!r}\n")
-        elif self.turns[mode] and self.turns[mode][-1]["role"] == "user":
+        elif self.turns[mode] and self.turns[mode][-1]["role"] == "user" and not self.turns[mode][-1].get("klart"):
             self.turns[mode].pop()  # Nothing came back: let the question be asked again.
+        # A Datorn question keeps KLART's lines even without an answer: they are the answer then.
         if mode == self.mode:
             self.render()
             GLib.idle_add(self.scroll_down)
