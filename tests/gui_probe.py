@@ -365,6 +365,20 @@ def check():
     assert settings == win.current() and win.tabs.get_n_pages() == 3
     for name in settings.links:
         settings.select(name)
+    # Inställningar → AI: the model choice comes first, seen without scrolling at the window's size.
+    settings.select("AI")
+    chooser = next(w for w in walk(settings.content) if isinstance(w, Gtk.ComboBoxText)
+                   and w.get_accessible().get_name() == "Modell för Skriva och bilder")
+    wait(lambda: chooser.get_allocated_height() > 1, "AI page drawn")
+    place = chooser.translate_coordinates(settings.sw, 0, 0)
+    assert place and 0 <= place[1] and place[1] + chooser.get_allocated_height() <= settings.sw.get_allocated_height(), \
+        (place, settings.sw.get_allocated_height())
+    assert place[0] + chooser.get_allocated_width() <= settings.sw.get_allocated_width(), place
+    print("PASS Inställningar → AI: the model choice first, inside the window", win.get_size())
+    # With tabs the tab row names each place: the header drops the program's name.
+    names = [w for stack in win.header_parts for w in walk(stack)
+             if isinstance(w, Gtk.Label) and w.get_style_context().has_class("app-name")]
+    assert names and not any(w.get_visible() for w in names), [w.get_text() for w in names if w.get_visible()]
     settings.select("System")
     # The desktop's memory is read when System opens: no Mät to press.
     shown = [w.get_text() for w in walk(settings.content) if isinstance(w, Gtk.Label)]

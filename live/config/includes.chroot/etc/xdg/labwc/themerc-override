@@ -8,7 +8,7 @@ window.titlebar.padding.height: 7
 window.active.border.color: #bec6ca
 window.inactive.border.color: #dce1e3
 window.active.title.bg.color: #edf0f1
-window.inactive.title.bg.color: #edf0f1
+window.inactive.title.bg.color: #f6f8f8
 window.active.label.text.color: #202a30
 window.inactive.label.text.color: #56656d
 window.active.button.unpressed.image.color: #202a30

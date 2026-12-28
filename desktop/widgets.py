@@ -76,6 +76,32 @@ def wallpaper_tint():
     return _TINT[key]
 
 
+_EXTREMES = {}
+
+
+def wallpaper_extremes():
+    """The darkest and lightest colour of what lies behind the windows, for the contrast guard
+    (palette.guarded_alpha): the plain colour, the picture's, or black and white when the picture
+    cannot be read. Read once per picture, whether or not the windows take its colour."""
+    if P["flat"]:
+        return (palette.FLAT,)
+    path = wallpaper()
+    try:
+        key = (str(path), path.stat().st_mtime_ns)
+    except OSError:
+        return palette.EXTREMES
+    if key not in _EXTREMES:
+        _EXTREMES.clear()
+        try:
+            small = GdkPixbuf.Pixbuf.new_from_file_at_scale(str(path), 32, 18, False)
+            n, stride, raw = small.get_n_channels(), small.get_rowstride(), small.get_pixels()
+            rows = b"".join(raw[y * stride:y * stride + small.get_width() * n] for y in range(small.get_height()))
+            _EXTREMES[key] = palette.extremes(rows, n)
+        except GLib.Error:
+            _EXTREMES[key] = palette.EXTREMES
+    return _EXTREMES[key]
+
+
 def colors():
     """The palette in use: light or dark, coloured a little by the wallpaper (KLART LUFT)."""
     return palette.tinted(P["dark"], wallpaper_tint())
@@ -163,7 +189,8 @@ def style():
     data = "".join(f"@define-color {key} {value};\n" for key, value in colors().items())
     # Frosted: the blurred desktop shows faintly through the window; text, lists and buttons
     # lie on layers opaque enough for WCAG AA contrast whatever is behind (palette.GLASS).
-    glassy = GLASS_CSS % palette.GLASS[P["dark"]]
+    # The contrast guard raises a layer where the theme's text would read worse over this picture.
+    glassy = GLASS_CSS % palette.glass_layers(P["dark"], wallpaper_extremes())
     # A theme with its own type (palette.THEMES, C64 in JetBrains Mono) after klart.css, so it wins.
     font = "" if palette.SANS == "Inter" else f'* {{ font-family: "{palette.SANS}", monospace; }}\n'
     CSS.load_from_data((data + f"@define-color nav {palette.NAV};\n" + design.css((HERE / "klart.css").read_text())
@@ -298,9 +325,9 @@ class CombinedHeader(Gtk.EventBox):
     right-click it for the window menu. A window without its own middle part shows its title,
     "Välkommen · Anteckningar", with the program's name quieter."""
 
-    def __init__(self, window, start=(), end=(), title=None):
+    def __init__(self, window, start=(), end=(), title=None, place=True):
         super().__init__()
-        self.window, self.press = window, None
+        self.window, self.press, self.show_place = window, None, place
         self.bar = mark(Gtk.HeaderBar(show_close_button=True), "combined")
         self.add(self.bar)
         for part in start:
@@ -330,6 +357,10 @@ class CombinedHeader(Gtk.EventBox):
         place, _sep, app = text.rpartition("·")
         if not place:
             place, app = app, ""
+        if not self.show_place:
+            # The window shows its place itself, large, as Anteckningar its page: the header says
+            # only which program it is (KLART LUFT: each thing once).
+            place, app = app or place, ""
         self.place.set_text(place.strip())
         self.app.set_text(("·  " + app.strip()) if app.strip() else "")
 
