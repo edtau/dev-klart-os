@@ -703,14 +703,14 @@ def check():
     order = [c.inner for c in settings.content.get_children() if getattr(c, "inner", None)]
     assert order[:4] == ["Utseende", "Färgtema", "Bakgrund", "Fönstrens yta"], order
     for part in (settings.theme_preview, settings.theme_preview_dark):
-        assert part.image.get_pixbuf().get_width() == settingspage.PREVIEW[0] and part.get_visible()
+        assert part.image.get_pixbuf().get_width() == settingspage.PREVIEW[0] and part.get_parent().get_visible()
     rows = [w for w in walk(settings.content) if isinstance(w, Gtk.Button) and w.get_style_context().has_class("theme-row")]
     assert len(rows) == len(palette.PALETTES) == len(palette.THEMES) + 1, len(rows)
     assert not [w for w in walk(settings.content) if isinstance(w, Gtk.Label) and w.get_text() == "Utseende och retro"]
     # A palette that is always dark says so, on its row and under its one picture.
     settings.show_theme("kvallsvila")
     assert settings.theme_name.get_text().startswith("Kvällsvila")
-    assert not settings.theme_preview.get_visible() and settings.theme_preview_dark.caption.get_text() == "Alltid mörkt"
+    assert not settings.theme_preview.get_parent().get_visible() and settings.theme_preview_dark.caption.get_text() == "Alltid mörkt"
     assert "alltid mörkt" in settings.theme_mood.get_text()
     settings.show_theme(ui.P["theme"])
     # Förslag efter hur du mår chooses one of the palettes in the list, openly.

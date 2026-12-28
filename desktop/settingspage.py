@@ -210,9 +210,10 @@ class Settings(Gtk.Box):
             picture = icons.render_svg(palette.preview_large_svg(key, dark, *PREVIEW), PREVIEW)
             if picture is not None:
                 part.image.set_from_pixbuf(picture)
-            for widget in (part, part.get_parent()):  # The picture and its place in the row.
-                widget.set_no_show_all(True)
-                widget.set_visible(dark or not always)
+            # The picture's place in the row, shown or not; show_all() on the page leaves it be.
+            part.show_all()
+            part.get_parent().set_no_show_all(True)
+            part.get_parent().set_visible(dark or not always)
             part.caption.set_text(T("Alltid mörkt") if always else T("Mörkt" if dark else "Ljust"))
         self.theme_name.set_text(T(theme.get("name", "KLART")) + ("  ✓" if key == P["theme"] else ""))
         self.theme_mood.set_text(self.theme_tag(key))
