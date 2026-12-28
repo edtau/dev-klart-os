@@ -429,7 +429,9 @@ def message(owner, text, ask=False):
 def confirm(owner, heading, text, action):
     """A question before something that cannot be undone. The heading says what will happen, the
     button says it again in words (Radera för alltid, never OK) in the warning colour, and Avbryt
-    has the focus, so Enter or Esc never erases anything by mistake."""
+    has the focus, so Enter or Esc never erases anything by mistake. The two never sit together:
+    Avbryt is a quiet outlined button to the left, the warning button alone to the right, with the
+    window's width between them (design.DERIVED["risk_gap"] at the least)."""
     dialog = Gtk.Dialog(transient_for=owner, modal=True, destroy_with_parent=True, title=T(action))
     mark(dialog, "confirm")
     dialog.set_resizable(False)
@@ -440,11 +442,12 @@ def confirm(owner, heading, text, action):
             line = add(page, label(words, cls, raw=True))
             line.set_line_wrap(True)
             line.set_max_width_chars(46)
-    buttons = add(page, box(space=8))
+    buttons = add(page, box(space=design.DERIVED["risk_gap"]))
     buttons.set_margin_top(design.VSPACE)
+    cancel = add(buttons, mark(Gtk.Button(label=T("Avbryt")), "secondary"))
     add(buttons, box(), True)
-    cancel = add(buttons, Gtk.Button(label=T("Avbryt")))
     erase = add(buttons, mark(Gtk.Button(label=T(action)), "destructive-action"))
+    erase.get_accessible().set_name(T(action) + ". " + T("Det går inte att ångra."))
     cancel.connect("clicked", lambda *_: dialog.response(Gtk.ResponseType.CANCEL))
     erase.connect("clicked", lambda *_: dialog.response(Gtk.ResponseType.OK))
     area = dialog.get_content_area()
@@ -452,6 +455,7 @@ def confirm(owner, heading, text, action):
     area.add(page)
     page.show_all()
     cancel.grab_focus()
+    dialog.set_default_response(Gtk.ResponseType.CANCEL)  # Enter anywhere in the dialog: Avbryt.
     dialog.set_focus_visible(False)  # Avbryt has the focus; its outline only once the keyboard is used.
     ok = dialog.run() == Gtk.ResponseType.OK
     dialog.destroy()
