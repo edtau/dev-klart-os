@@ -8,6 +8,7 @@ import subprocess
 from widgets import T, HERE, HOME, P, HeaderSearch, add, box, button, label, launch, mark, message, scroll, side_panel, wallpaper
 from gi.repository import Gtk, GLib, GdkPixbuf, Pango
 import aisettings
+import catalog
 import healthsettings
 import icons
 import palette
@@ -162,7 +163,16 @@ class Settings(Gtk.Box):
         return item
 
     def app_row(self, name, command, *args):
-        self.link_row(name, lambda: launch(self.win, command, *args))
+        """A row that opens a program. One of Debian's raw system tools says so quietly, before the
+        ›, so it is no surprise that it looks and speaks differently (catalog.SYSTEM_TOOLS)."""
+        item = self.link_row(name, lambda: launch(self.win, command, *args))
+        if catalog.system_tool((command, *args)):
+            inner = item.get_child()
+            tag = label(T("Systemverktyg"), "small", raw=True)
+            inner.pack_start(tag, False, False, 0)
+            inner.reorder_child(tag, len(inner.get_children()) - 2)
+            item.words += " " + T("Systemverktyg").casefold()
+        return item
 
     def theme_picker(self):
         """KLART LUFT 2.0: the themes as a simple list in two groups to the left and one large,
