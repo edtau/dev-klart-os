@@ -135,6 +135,7 @@ class Settings(Gtk.Box):
         shown = widget.get_text() if isinstance(widget, Gtk.Label) else ""
         row.words = " ".join((T(title), shown, T(self.subsection) if self.subsection else "",
                               T(self.building))).casefold()
+        return row
 
     def reset(self, key):
         if self.win.app.change(**{key: DEFAULTS[key]}):
@@ -499,16 +500,18 @@ class Settings(Gtk.Box):
             app("Bluetooth-enheter", "blueman-manager")
             app("Skrivare", "system-config-printer")
         else:
-            # The language is the computer's, not the desktop's look: first in System. In both
-            # languages, so whoever reads either finds it.
+            # The language is the computer's, not the desktop's look: first in System. The row is in
+            # the language in use, like everything else; the names in the list are each in its own
+            # language (Svenska, English), and Sök finds the row by either word, so whoever cannot
+            # read the language in use still finds the way back.
             language = Gtk.ComboBoxText()
-            language.get_accessible().set_name("Språk · Language")
+            language.get_accessible().set_name(T("Språk"))
             for code, name in lang.LANGUAGES:
                 language.append(code, name)
             language.set_active_id(P["language"])
             language.connect("changed", lambda w: w.get_active_id() != P["language"]
                              and self.win.app.change(language=w.get_active_id()))
-            self.row("Språk · Language", language)
+            self.row("Språk", language).words += " språk language"
             healthsettings.fill(self)
             add(self.content, label("Om datorn", "section"))
             self.row("KLART OS", label(version(), raw=True))

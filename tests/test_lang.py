@@ -76,8 +76,20 @@ class Catalog(unittest.TestCase):
                     shown = node.args[1:2] if name_of(node) == "append" else node.args
                     for arg in shown:
                         found += [f"{path.name}:{node.lineno} {text}" for text in constants(arg)
-                                  if SWEDISH.search(text) and text != "Språk · Language"]
+                                  if SWEDISH.search(text)]
         self.assertEqual(found, [])
+
+    def test_the_language_row_and_the_words_people_misread(self):
+        """Språk is in the language in use, like the rest of the window (Language in English), and
+        Sök finds it by either word. Datorns hälsa is never written Datoms, as a small print of a
+        screenshot can make it look."""
+        self.assertEqual(EN["Språk"], "Language")
+        settings = (DESKTOP / "settingspage.py").read_text(encoding="utf-8")
+        self.assertIn('self.row("Språk", language).words += " språk language"', settings)
+        self.assertNotIn("Språk · Language", settings + "".join(EN))
+        shipped = [*DESKTOP.glob("*.py"), DESKTOP / "en.json", ROOT / "live/config/includes.chroot/usr/local/bin/klart"]
+        self.assertEqual([p.name for p in shipped if "Datoms" in p.read_text(encoding="utf-8")], [])
+        self.assertIn("Datorns hälsa", EN)
 
     def test_commands_in_a_terminal_are_translated_too(self):
         commands = [ROOT / "packaging" / name for name in ("klart-update", "klart-ai", "klart-matning", "klart-spela")]
