@@ -161,15 +161,19 @@ class Explorer(Gtk.ApplicationWindow):
         self.page("settings")
 
     def home(self):
-        """Back to Hem from any tab, as the side panels offer: the folder tab goes to Hem, or a new
-        one opens there."""
+        """Back to Hem from any tab, as the side panels offer."""
+        return self.folder(HOME)
+
+    def folder(self, path):
+        """A folder from a tab that is not one, as the side panels offer: the folder tab goes
+        there, or a new one opens there."""
         for page in self.tabs.get_children():
             if isinstance(page, Folder):
                 self.tabs.set_current_page(self.tabs.page_num(page))
-                if page.history.path != HOME:
-                    page.load(HOME)
+                if page.history.path != path:
+                    page.load(path)
                 return page
-        return self.page("files")
+        return self.page("files", path)
 
     def files(self):
         for page in self.tabs.get_children():

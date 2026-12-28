@@ -1,6 +1,6 @@
 """Papperskorg: a tab in Utforskaren. Restore, delete for good or empty, with nothing hidden."""
 # widgets first: it selects GTK 3 before gi loads it.
-from widgets import T, HOME, add, box, button, confirm, label, mark, message, run_async, scroll
+from widgets import T, HOME, add, box, button, confirm, label, mark, message, places, run_async, scroll, side_panel
 from gi.repository import Gtk, Gio, GLib, Pango
 import trash
 
@@ -28,7 +28,9 @@ class TrashPage(Gtk.Box):
         # warning colour under the pointer and both asking first in words.
         start, end = box(), box(space=2)
         self.header = (start, None, end)
-        add(start, button("Hem", win.home, icon="home"))
+        # Hem in the header only when the window is too narrow for the side panel, as in Inställningar.
+        self.home_button = add(start, button("Hem", win.home, icon="home"))
+        self.home_button.set_no_show_all(True)
         self.restore_button = add(end, button("Återställ · Enter", self.restore, icon="restore"))
         forever = add(end, mark(box(space=2), "erase-group"))
         self.delete_button = add(forever, mark(button("Radera för alltid · Delete", self.delete, icon="erase"), "erase"))
@@ -46,6 +48,20 @@ class TrashPage(Gtk.Box):
         tree.get_selection().set_mode(Gtk.SelectionMode.MULTIPLE)
         tree.get_selection().connect("changed", lambda *_: self.update())
         tree.connect("row-activated", lambda *_: self.restore())
+        # The same side panel as in a folder, with Papperskorg marked: the trash is one of the places.
+        body = add(self, box(), True)
+        side = box(True, cls="side")
+        self.sidebar = add(body, side_panel(side, win=win))
+        download = GLib.get_user_special_dir(GLib.UserDirectory.DIRECTORY_DOWNLOAD)
+        for title, folder in places():
+            icon = "home" if folder == HOME else "download" if download and str(folder) == download else "folder"
+            add(side, button(title, lambda p=folder: win.folder(p), side=True, icon=icon))
+        add(side, Gtk.Separator())
+        add(side, button("Program", lambda: win.page("apps"), side=True, icon="programs"))
+        add(side, mark(button("Papperskorg", self.focus, side=True, icon="trash"), "current"))
+        add(side, button("Inställningar", win.settings, side=True, icon="settings"))
+        content = add(body, box(True), True)
+        self.connect("size-allocate", self.layout_controls)
 
         self.empty_label = label("Papperskorgen är tom", "small")
         stack = self.stack = Gtk.Stack()
@@ -56,8 +72,8 @@ class TrashPage(Gtk.Box):
         self.empty_label.set_hexpand(True)
         add(holder, self.empty_label, True)
         stack.add_named(holder, "empty")
-        add(self, stack, True)
-        status = add(self, box(space=12, cls="status"))
+        add(content, stack, True)
+        status = add(content, box(space=12, cls="status"))
         self.count = add(status, label("", limit=60), True)
         add(status, label("Enter  Återställ   ·   Delete  Radera för alltid", "small"))
         home = trash.home_trash()
@@ -69,6 +85,13 @@ class TrashPage(Gtk.Box):
         except (OSError, GLib.Error):
             pass
         self.load()
+
+    def layout_controls(self, _, area):
+        narrow = area.width < 540
+        if self.sidebar.get_visible() == narrow or self.home_button.get_visible() != narrow:
+            self.sidebar.set_visible(not narrow)
+            self.home_button.set_visible(narrow)
+            GLib.idle_add(self.queue_resize)
 
     def dispose_page(self, *_):
         self.alive = False
