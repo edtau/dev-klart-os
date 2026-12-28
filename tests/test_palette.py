@@ -326,6 +326,29 @@ class Themes(unittest.TestCase):
         self.assertIn("efter hur du mår: stress, oro, trött, nedstämd, fokus, sömn", en)
         self.assertIn("def scroll_to(self, child, tries):", settings)
 
+    def test_the_modern_looks_are_easy_on_the_eyes(self):
+        """docs/FARGTEMAN.md, Moderna teman: never pure white or black, so light text does not
+        bleed (halation) and dark text is not as hard as print under a lamp; text at least AAA
+        (7:1) on the page and at most about KLART's own; a dark page no darker than Material's
+        #121212; and a name in English."""
+        import json
+        en = json.loads((ROOT / "desktop/en.json").read_text())
+        ratio = GlassContrast.ratio
+        for key in ("grafit", "pastell", "skymning", "skog"):
+            self.assertIn(key, palette.LOOKS)
+            self.assertIn(palette.THEMES[key]["name"], en)
+            self.assertNotIn("mood", palette.THEMES[key])
+            palette.use(key)
+            for dark in (False, True):
+                c = palette.colors(dark)
+                with self.subTest(theme=key, dark=dark):
+                    self.assertNotIn(c["paper"], ("#ffffff", "#000000"))
+                    self.assertNotIn(c["ink"], ("#ffffff", "#000000"))
+                    self.assertTrue(7 <= ratio(GlassContrast, c["ink"], c["paper"]) <= 15)
+                    if dark:
+                        self.assertGreaterEqual(GlassContrast.luminance(c["paper"]),
+                                                GlassContrast.luminance("#121212"))
+
     def test_other_gtk3_programs_follow_a_theme(self):
         """A GTK theme per colour theme, never a user gtk.css: that would sit above KLART's own CSS
         in its windows and stay there in every running program after the theme changed."""

@@ -20,6 +20,7 @@ import folder
 import settingspage
 import programspage
 import model
+import palette
 
 
 def walk(widget):
@@ -699,7 +700,7 @@ def check():
     assert settings.open_named("färgtema") and settings.current == "Skrivbord"
     assert settings.theme_preview.get_pixbuf().get_width() == 300
     rows = [w for w in walk(settings.content) if isinstance(w, Gtk.Button) and w.get_style_context().has_class("theme-row")]
-    assert len(rows) == 11, len(rows)
+    assert len(rows) == len(palette.MOODS + palette.LOOKS), len(rows)
     settings.show_theme("kvallsvila")
     assert settings.theme_name.get_text().startswith("Kvällsvila")
     settings.show_theme(ui.P["theme"])

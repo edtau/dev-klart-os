@@ -138,6 +138,34 @@ THEMES = {
                              "#dca456", "#a58e6c", "#d08f3c", "#d49a4c", "#cf7b5a"),
                    "ansi": ("1f1912", "d98a6a", "b5b46a", "dcb256", "c49a6c", "c98f7a", "a8a878", "d2b07c",
                             "6a5a44", "e6a184", "cccb86", "ecc878", "d8b48a", "deab98", "c2c298", "eedcbc")},
+    # Grafit: modern and neutral: cool graphite grey and one indigo, crisp but never pure black on white.
+    # After Radix Colors' slate and indigo scales (WorkOS, MIT), made to KLART's twelve roles.
+    "grafit": {"name": "Grafit", "nav": "#2b3350", "frame": "#b9bbc6", "flat": "#3b4256",
+               "light": ("#fcfcfd", "#272b31", "#e0e1e6", "#5d6169", "#f6f6f8", "#efeff2", "#e1e9ff",
+                         "#3a5bc7", "#60646c", "#3e63dd", "#ab6400", "#ce2c31"),
+               "dark": ("#18191b", "#e4e6ea", "#2e3135", "#b0b4ba", "#1e1f22", "#131416", "#1d2e62",
+                        "#9eb1ff", "#9a9ea6", "#7b93f4", "#ffc53d", "#ec5d5e")},
+    # Pastell: soft pastels on lavender grey: gentle contrast in daylight, a warm dark mauve at night.
+    # After Catppuccin Latte and Mocha (MIT), with text darkened in daylight for WCAG AA everywhere.
+    "pastell": {"name": "Pastell", "nav": "#6c3fc4", "frame": "#bcc0cc", "flat": "#8c8fa1",
+               "light": ("#eff1f5", "#3e4159", "#ccd0da", "#55586f", "#e6e9ef", "#dce0e8", "#d5d6f2",
+                         "#7232cc", "#585b72", "#8839ef", "#c35a12", "#c20e35"),
+               "dark": ("#1e1e2e", "#cdd6f4", "#313244", "#bac2de", "#242436", "#181825", "#3d3b5e",
+                        "#cba6f7", "#a6adc8", "#cba6f7", "#fab387", "#f38ba8")},
+    # Skymning: dusk: warm rose paper and pine blue by day, a muted violet evening at night.
+    # After Rosé Pine Dawn and Moon (MIT), with text darkened in daylight for WCAG AA everywhere.
+    "skymning": {"name": "Skymning", "nav": "#286983", "frame": "#cecacd", "flat": "#8f7fa6",
+               "light": ("#faf4ed", "#4a4570", "#dfdad9", "#5f5a7d", "#f4ece5", "#ede3da", "#eadbd8",
+                         "#286983", "#625d7f", "#b4637a", "#c2801e", "#a24d65"),
+               "dark": ("#232136", "#e0def4", "#393552", "#a8a4c2", "#2a273f", "#1d1b2d", "#44415a",
+                        "#c4a7e7", "#9995b4", "#ea9a97", "#f6c177", "#eb6f92")},
+    # Skog: forest: cream paper with moss and fir green, a soft grey-green night, low saturation.
+    # After Everforest (MIT), with ink and accents deepened so text keeps WCAG AA.
+    "skog": {"name": "Skog", "nav": "#3b5a45", "frame": "#bdc3af", "flat": "#6f8270",
+               "light": ("#fdf6e3", "#3f4a50", "#e0dcc7", "#56636a", "#f4f0d9", "#ece8d0", "#e2e6c8",
+                         "#2a7055", "#5a666c", "#6f8c00", "#b8860b", "#c03a38"),
+               "dark": ("#2d353b", "#d8cdb2", "#475258", "#a8b3aa", "#343f44", "#262d32", "#425047",
+                        "#a7c080", "#a0aba3", "#83c092", "#dbbc7f", "#e67e80")},
     # Nordljus: something new, a winter night with aurora green and violet.
     "nordljus": {"name": "Nordljus", "nav": "#2a2160", "frame": "#3a4470", "flat": "#1b2550",
                  "light": ("#f5f7ff", "#1b2240", "#dfe4f5", "#4c5677", "#eef1fb", "#e6eaf7", "#dfe6fb",
@@ -148,7 +176,7 @@ THEMES = {
 # Inställningar shows these first, in this order, under "Efter hur du mår"; then the looks, under
 # "Utseende och retro", with KLART's own ("") first.
 MOODS = ("lugn", "dampat", "ljusning", "pigg", "fokus", "ogonvila", "kvallsvila")
-LOOKS = ("", "nordljus", "c64", "amiga")
+LOOKS = ("", "grafit", "pastell", "skymning", "skog", "nordljus", "c64", "amiga")
 _STANDARD = {}
 THEME = ""  # The theme in use, a key in THEMES, or "" for KLART's own.
 
