@@ -73,6 +73,12 @@ class Session(unittest.TestCase):
         self.assertIn('subprocess.Popen(["swaybg", *args])', source)  # Without layer-shell.
         self.assertNotIn("se.klart", "klart-bakgrund")  # Wayfire blurs views whose app_id has se.klart.
 
+    def test_cairo_for_python_comes_with_klart_and_with_ci(self):
+        # The background is drawn with cairo: without python3-gi-cairo every frame failed in CI.
+        self.assertIn("python3-gi-cairo", (ROOT / "scripts/desktop-deb").read_text())
+        for name in ("gui", "screenshots", "store", "open", "themes", "apps"):
+            self.assertIn("python3-gi-cairo", (ROOT / ".github/workflows" / f"{name}.yml").read_text(), name)
+
 
 if __name__ == "__main__":
     unittest.main()
