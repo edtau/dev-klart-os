@@ -161,6 +161,13 @@ class Gtk4(unittest.TestCase):
         self.assertIn("window.emu list.games menubutton.more, window.emu list.games button.play", css)
         self.assertIn("{ opacity: 0; transition", css)
         self.assertIn("row:hover menubutton.more", css)
+        # The title and the search sit in the header, as in KLART's own windows (emu 2fed8e6).
+        self.assertIn("window.emu headerbar .title { font-size:", css)
+        self.assertIn("window.emu searchbar > revealer > box { background: transparent;", css)
+        self.assertNotIn("page-title", css)
+        emu = (ROOT / "vendor/emu/emu/ui/gtk.py").read_text()
+        self.assertIn('Adw.WindowTitle(title=_("Spelbibliotek")', emu)
+        self.assertIn("Gtk.SearchBar(child=self.library.search, key_capture_widget=self", emu)
         opaque = palette.emu_css(False, glass=False)
         frosted = palette.emu_css(False, glass=True)
         self.assertIn(f"background-color: {palette.colors(False)['paper']};", opaque)

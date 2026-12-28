@@ -13,7 +13,7 @@ import gi
 
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
-from gi.repository import Adw, GLib, Gtk  # noqa: E402
+from gi.repository import Adw, GLib, GObject, Gtk  # noqa: E402
 
 from ..app import EmuService  # noqa: E402
 from ..core.models import Game  # noqa: E402
@@ -58,11 +58,11 @@ class LibraryPage(Gtk.Box):
 
         right = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10, hexpand=True,
                         margin_top=6, margin_bottom=6, margin_start=18, margin_end=18)
-        right.append(Gtk.Label(label=_("Spelbibliotek"), xalign=0, css_classes=["title-2", "page-title"]))
-        self.search = Gtk.SearchEntry(placeholder_text=_("Sök spel …"))
+        # The search lives in the window's header, behind its symbol (EmuWindow): the list starts
+        # at the top of the page, and typing anywhere opens the search.
+        self.search = Gtk.SearchEntry(placeholder_text=_("Sök spel …"), hexpand=True)
         self.search.connect("search-changed", self._on_search)
         self.search.connect("activate", lambda *_: self._launch(self._selected()))
-        right.append(self.search)
 
         self.games = Gtk.ListBox(css_classes=["boxed-list", "games"],
                                  selection_mode=Gtk.SelectionMode.SINGLE)
@@ -268,8 +268,10 @@ class EmuWindow(Adw.ApplicationWindow):
                                    "input-gaming-symbolic")
         stack.add_titled_with_icon(self.online, "online", _("Hämta"), "folder-download-symbolic")
 
-        # A quiet header: the library is the window; fetching games and rescanning are in a menu.
-        header = Adw.HeaderBar(title_widget=Gtk.Label(label=""))
+        # The header says what the window shows and holds the search behind its symbol, as a
+        # desktop's own windows do; fetching games and rescanning are in the menu.
+        self.title = Adw.WindowTitle(title=_("Spelbibliotek"), subtitle="")
+        header = Adw.HeaderBar(title_widget=self.title, css_classes=["emu-header"])
         menu = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
         popover = Gtk.Popover(child=menu)
         for text, action in ((_("Bibliotek"), lambda: stack.set_visible_child_name("library")),
@@ -281,9 +283,20 @@ class EmuWindow(Adw.ApplicationWindow):
         more = Gtk.MenuButton(icon_name="open-menu-symbolic", popover=popover,
                               tooltip_text=_("Meny"), css_classes=["flat", "main-menu"])
         header.pack_end(more)
+        self.find = Gtk.ToggleButton(icon_name="system-search-symbolic", tooltip_text=_("Sök spel"),
+                                     css_classes=["flat", "find"])
+        header.pack_end(self.find)
+        # Typing anywhere in the window opens the search (key_capture_widget); Esc closes it.
+        self.searchbar = Gtk.SearchBar(child=self.library.search, key_capture_widget=self,
+                                       show_close_button=False, css_classes=["emu-search"])
+        self.searchbar.connect_entry(self.library.search)
+        self.find.bind_property("active", self.searchbar, "search-mode-enabled",
+                                GObject.BindingFlags.BIDIRECTIONAL | GObject.BindingFlags.SYNC_CREATE)
+        stack.connect("notify::visible-child-name", lambda *_: self._page_changed())
 
         view = Adw.ToolbarView(content=stack)
         view.add_top_bar(header)
+        view.add_top_bar(self.searchbar)
         self.toasts.set_child(view)
         self.set_content(self.toasts)
 
@@ -291,6 +304,15 @@ class EmuWindow(Adw.ApplicationWindow):
         keys.connect("key-pressed", self._on_key)
         self.add_controller(keys)
         in_background(service.installed_emulators, lambda _r: None)
+
+    def _page_changed(self) -> None:
+        """The title follows the page; the search belongs to the library only."""
+        library = self.stack.get_visible_child_name() == "library"
+        self.title.set_title(_("Spelbibliotek") if library else _("Hämta spel"))
+        self.find.set_visible(library)
+        if not library:
+            self.searchbar.set_search_mode(False)
+        self.searchbar.set_key_capture_widget(self if library else None)
 
     def _on_key(self, _ctl, keyval, _code, _state) -> bool:
         from gi.repository import Gdk

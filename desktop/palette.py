@@ -541,7 +541,12 @@ def emu_css(dark, tint=None, glass=False):
         # KLART LUGNT: the side panel ends where its tone ends, with no line beside it.
         "window.emu separator, window.emu paned > separator { background: transparent; box-shadow: none; }",
         "window.emu .navigation-sidebar, window.emu .sidebar-pane { border: none; box-shadow: none; }",
-        f"window.emu label.page-title {{ font-size: {TEXT['title']}px; font-weight: 500; margin: 2px 0 4px 2px; }}",
+        # The title and the search in the header, as in KLART's own windows: the title as theirs,
+        # the search bar under it without a line or a box of its own.
+        f"window.emu headerbar .title {{ font-size: {TEXT['caption']}px; font-weight: 600; color: {c['ink']}; }}",
+        f"window.emu:backdrop headerbar .title {{ color: {c['dim']}; }}",
+        "window.emu searchbar > revealer > box { background: transparent; border: none; box-shadow: none; "
+        "padding: 0 18px 8px; }",
         f"window.emu searchentry {{ min-height: 36px; padding: 0 12px; font-size: {TEXT['body']}px; }}",
         "window.emu list.games { background: transparent; box-shadow: none; border: none; }",
         "window.emu list.games > row { background: transparent; border: none; box-shadow: none; "
