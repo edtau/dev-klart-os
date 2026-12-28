@@ -716,17 +716,27 @@ def check():
     # Förslag efter hur du mår chooses one of the palettes in the list, openly.
     mood = next(w for w in walk(settings.content) if isinstance(w, Gtk.ComboBoxText)
                 and w.get_accessible().get_name() == "Efter hur du mår")
+    def rebuilt(old):
+        """A new colour theme opens every Utforskaren window again with the same tabs."""
+        kinds = [page.kind for page in old.tabs.get_children()]
+        wait(lambda: old not in app.get_windows(), "windows rebuilt for the theme")
+        new = next(w for w in app.get_windows() if isinstance(w, explorer.Explorer)
+                   and [page.kind for page in w.tabs.get_children()] == kinds)
+        page = next(p for p in new.tabs.get_children() if p.kind == "settings")
+        new.tabs.set_current_page(new.tabs.page_num(page))
+        page.select("Skrivbord")
+        return new, page
     mood.set_active_id("lugn")
     wait(lambda: ui.P["theme"] == "lugn", "a feeling picks a palette")
-    settings.select("Skrivbord")
+    win, settings = rebuilt(win)
     current = [w for w in walk(settings.content) if isinstance(w, Gtk.Button)
                and w.get_style_context().has_class("theme-row") and w.get_style_context().has_class("current")]
     assert len(current) == 1 and "Lugn" in current[0].get_accessible().get_name()
     assert app.change(theme="kvallsvila")
-    settings.select("Skrivbord")
+    win, settings = rebuilt(win)
     assert any(w.get_text().startswith("Kvällsvila är alltid mörkt") for w in walk(settings.content) if isinstance(w, Gtk.Label))
     assert app.change(theme="")
-    settings.select("Skrivbord")
+    win, settings = rebuilt(win)
     print("PASS Färgtema: light and dark first, one list with both previews, a feeling picks openly")
     assert not settings.open_named("finns inte") and settings.current == "Skrivbord"
     settings.select("System")
