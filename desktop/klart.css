@@ -112,7 +112,10 @@ textview.note text { font-size: $text_reading; }
 label.warning { background: alpha(@warn, 0.16); border-radius: 0; padding: 12px 14px; color: @ink; }
 button.destructive-action { background: @danger; color: @paper; border-color: @danger; }
 /* Förfining 3: what cannot be undone stands apart from Återställ and warns under the pointer. */
-.erase-group { margin-left: $space; }
+.erase-group { margin-left: $risk_gap; }
+/* Avbryt beside a warning button: quiet and outlined, so the two can never be taken for each other. */
+dialog.confirm button.secondary { background: transparent; border: $border solid @line; color: @ink; }
+dialog.confirm button.secondary:hover { background: @sel; }
 headerbar.combined button.erase-word { color: @muted; }
 headerbar.combined button.erase:hover, headerbar.combined button.erase-word:hover { background: alpha(@danger, 0.12); color: @danger; }
 dialog.confirm, dialog.confirm .paper { background: @paper; }

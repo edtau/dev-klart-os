@@ -42,6 +42,15 @@ GUIDE = {"skriva": "Skriv, förbättra, översätt eller sammanfatta text.",
 WHAT = {"skriva": "skriva", "kod": "kod", "bild": "bilder", "datorn": "frågor om datorn"}
 
 
+def help_actions(terminal):
+    """What the AI window offers when the local AI cannot start or a model cannot be fetched: the
+    way forward as buttons, not only a sentence. (label, command); None is the window's own retry.
+    The log is Ollama's own, from this boot, in a terminal that stays open."""
+    return (("Försök igen", None),
+            ("Öppna AI-inställningar", ("klart", "settings", "AI")),
+            ("Visa logg", (terminal, "--hold", "journalctl", "--user", "-u", "ollama", "-b", "-n", "80", "--no-pager")))
+
+
 def model_status(mode, name, has):
     """One line about the mode's model: not checked yet (None), here (True) or missing (False)."""
     size = SIZES.get(name)

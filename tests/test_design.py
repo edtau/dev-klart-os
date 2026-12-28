@@ -144,11 +144,41 @@ class Trash(unittest.TestCase):
         import icons
         self.assertIn("erase", icons.GLYPHS)
         css = (ROOT / "desktop/klart.css").read_text()
-        self.assertIn(".erase-group { margin-left: $space; }", css)
+        # What cannot be undone stands three spaces apart, in the header and in the question.
+        self.assertIn(".erase-group { margin-left: $risk_gap; }", css)
+        import design
+        self.assertEqual(design.DERIVED["risk_gap"], 3 * design.SPACE)
         self.assertIn("headerbar.combined button.erase:hover", css)
         widgets = (ROOT / "desktop/widgets.py").read_text()
-        self.assertIn('mark(Gtk.Button(label=T(action)), "destructive-action")', widgets)
-        self.assertIn("cancel.grab_focus()", widgets)
+        question = widgets[widgets.index("def confirm("):widgets.index("def launch(")]
+        self.assertIn('mark(Gtk.Button(label=T(action)), "destructive-action")', question)
+        # Avbryt quiet to the left, the warning alone to the right, the window's width between.
+        self.assertLess(question.index('"secondary"'), question.index("add(buttons, box(), True)"))
+        self.assertLess(question.index("add(buttons, box(), True)"), question.index('"destructive-action"'))
+        self.assertIn("box(space=design.DERIVED[\"risk_gap\"])", question)
+        self.assertIn("dialog.confirm button.secondary { background: transparent; border: $border solid @line;", css)
+        # Avbryt has the focus and Enter means Avbryt; Esc closes without erasing.
+        self.assertIn("cancel.grab_focus()", question)
+        self.assertIn("dialog.set_default_response(Gtk.ResponseType.CANCEL)", question)
+        self.assertIn("ok = dialog.run() == Gtk.ResponseType.OK", question)
+
+    def test_the_ai_says_what_to_do_when_it_cannot_start(self):
+        """A failed start or download shows the way forward as buttons, not only a sentence."""
+        import ai
+        actions = ai.help_actions("klart-terminal")
+        self.assertEqual([text for text, _c in actions], ["Försök igen", "Öppna AI-inställningar", "Visa logg"])
+        self.assertIsNone(actions[0][1])
+        self.assertEqual(actions[1][1], ("klart", "settings", "AI"))
+        self.assertEqual(actions[2][1][:4], ("klart-terminal", "--hold", "journalctl", "--user"))
+        import json
+        en = json.loads((ROOT / "desktop/en.json").read_text())
+        for text, _command in actions:
+            self.assertIn(text, en)
+        window = (ROOT / "desktop/aiwindow.py").read_text()
+        failed = window[window.index("    def failed(self, err):"):window.index("    def switch(self, mode):")]
+        self.assertIn("self.trouble(True)", failed)
+        self.assertIn("self.trouble(True)  # Hämta stays", window)
+        self.assertIn("self.trouble(False)", window[window.index("    def started("):window.index("    def failed(self, err):")])
 
 
 class SideRows(unittest.TestCase):

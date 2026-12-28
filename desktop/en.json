@@ -801,5 +801,8 @@
  "Fönstren får en svag ton av bildens färger. Texten behåller sin kontrast.": "The windows take a faint tone of the picture's colours. The text keeps its contrast.",
  "Gäller bara med en bild som bakgrund.": "Only with a picture as the background.",
  "Bilden syns suddigt bakom fönstren. Bara i Wayfire, och det kostar lite mer grafik. Texten ligger alltid på en yta som håller kontrasten.": "The picture shows blurred behind the windows. Only in Wayfire, and it costs a little more graphics. Text always sits on a surface that keeps its contrast.",
- "Terminalen släpper igenom en aning av det som ligger bakom.": "The terminal lets a hint of what lies behind it show through."
+ "Terminalen släpper igenom en aning av det som ligger bakom.": "The terminal lets a hint of what lies behind it show through.",
+ "Öppna AI-inställningar": "Open AI settings",
+ "Visa logg": "Show log",
+ "Startar lokal AI …": "Starting local AI …"
 }
