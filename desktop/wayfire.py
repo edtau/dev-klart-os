@@ -25,6 +25,7 @@ COMMANDS = [
     ("settings", "<super> KEY_I", "klart settings"),
     ("lock", "<super> KEY_L", "klart lock"),
     ("shortcuts", "<super> KEY_F1", "klart shortcuts"),
+    ("menu", "<super> KEY_ESC", "klart meny"),
     ("switch", "<alt> KEY_TAB", f"{BUS} switch 1 i 1 0"),
     ("switch_back", "<alt> <shift> KEY_TAB", f"{BUS} switch 1 i 0 0"),
 ] + [(f"window{n}", f"<super> KEY_{n}", f"{BUS} window 1 i {n} 0") for n in range(1, 10)]

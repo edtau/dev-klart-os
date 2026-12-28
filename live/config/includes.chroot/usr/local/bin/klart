@@ -355,9 +355,25 @@ def hand_over(command):
     os.execv(command[0], command)
 
 
+def desktop_menu(run=subprocess.call, env=os.environ):
+    """klart meny (Super + Escape): the desktop's menu from the keyboard, the same entries as a
+    right-click on the desktop (desktop/backdrop.py), chosen like Sök."""
+    sys.path.insert(0, "/usr/share/klart")
+    import backdrop
+    labwc = env.get("XDG_CURRENT_DESKTOP", "").lower() == "labwc"
+    entries = {T(title): command for title, command in (e for e in backdrop.entries(labwc) if e)}
+    label = choose(entries, T("Meny"))
+    if not label:
+        return 0
+    command = entries[label]
+    return run(["labwc", "--exit"] if command is None else list(command))
+
+
 def main(action, *rest):
     if action == "shortcuts":
         action = "keys"  # Utforskaren's tab Kortkommandon.
+    if action in ("meny", "menu"):
+        return desktop_menu()
     if action in ("desktop", "files", "settings", "apps", "trash", "keys", "welcome"):
         extra = list(rest[:1]) if action in ("files", "settings") else []
         if action == "files" and extra:

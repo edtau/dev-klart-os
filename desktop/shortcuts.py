@@ -20,6 +20,7 @@ DESKTOP = {
     "scratch": "Snabbanteckning",
     "settings": "Inställningar",
     "shortcuts": "Kortkommandon",
+    "menu": "Skrivbordets meny: Sök, Program, Inställningar och mer",
     "lock": "Lås datorn",
     "switch": "Byt fönster. Håll Alt nere för att välja",
     "switch_back": "Byt fönster baklänges",
@@ -119,7 +120,7 @@ def sections():
     import wayfire
     desktop = [(key_text(key), T(DESKTOP[name])) for name, key, _command in wayfire.COMMANDS if name in DESKTOP]
     desktop.append((T("Ljud- och ljustangenterna"), T("Volym, ljud av, mikrofon av och ljusstyrka")))
-    desktop.append((T("Högerklick"), T("Skrivbordets meny: Sök, Program, Inställningar och mer")))
+    desktop.append((T("Högerklick"), T("Samma meny, på skrivbordet")))
     out = []
     for title, rows in SECTIONS:
         rows = desktop if rows is None else [(T(keys) if keys in WORDS else keys, T(what)) for keys, what in rows]
