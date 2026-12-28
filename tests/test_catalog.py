@@ -204,6 +204,47 @@ class SystemTools(unittest.TestCase):
         self.assertIn('label(T("Systemverktyg"), "small", raw=True)', (ROOT / "desktop/programspage.py").read_text())
 
 
+class SearchHidesWhatProgramHides(unittest.TestCase):
+    def test_qt_colours_are_not_in_search_and_system_tools_say_so(self):
+        """Sök lists the same programs as Program: what catalog.HIDDEN hides (qt5ct and qt6ct, which
+        only undo KLART's look) is not offered, and Debian's raw tools are system tools there too."""
+        import runpy
+        import types
+
+        class App:
+            def __init__(self, app_id, name):
+                self.app_id, self.name = app_id, name
+
+            def get_id(self):
+                return self.app_id
+
+            def get_display_name(self):
+                return self.name
+
+            def should_show(self):
+                return True
+        gio = types.SimpleNamespace(AppInfo=types.SimpleNamespace(get_all=lambda: [
+            App("qt5ct.desktop", "Qt5 Settings"), App("qt6ct.desktop", "Qt6 Settings"),
+            App("firefox-esr.desktop", "Firefox ESR")]))
+        repository = types.ModuleType("gi.repository")
+        repository.Gio = gio
+        launcher = runpy.run_path(str(ROOT / "live/config/includes.chroot/usr/local/bin/klart"))
+        search = launcher["search_entries"]
+        search.__globals__["preferences"] = lambda: {"language": "sv", "index_files": False}
+        search.__globals__["file_choices"] = lambda home, prefs: {}
+        with patch.dict(sys.modules, {"gi.repository": repository}):
+            _entries, apps = search()
+        names = " ".join(apps)
+        self.assertNotIn("Qt", names)
+        self.assertIn("Firefox", names)
+        sep = launcher["SEP"]
+        for name in ("Hårdvara", "Diagnostik"):
+            self.assertIn(name + sep + "systemverktyg", launcher["SETTINGS"])
+            self.assertNotIn(name + sep + "inställning", launcher["SETTINGS"])
+        self.assertTrue(catalog.system_tool(launcher["SETTINGS"]["Hårdvara" + sep + "systemverktyg"]))
+        self.assertTrue(catalog.system_tool(launcher["SETTINGS"]["Diagnostik" + sep + "systemverktyg"]))
+
+
 if __name__ == "__main__":
     unittest.main()
 

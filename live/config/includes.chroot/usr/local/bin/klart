@@ -15,8 +15,9 @@ SETTINGS = {
     "Ljud" + SEP + "systemverktyg": ("pavucontrol",),
     "Bluetooth" + SEP + "inställning": ("blueman-manager",),
     "Skrivare" + SEP + "systemverktyg": ("system-config-printer",),
-    "Hårdvara" + SEP + "inställning": (TERM, "--hold", "klart-hardware"),
-    "Diagnostik" + SEP + "inställning": (TERM, "top"),
+    # Debian's raw tools say so, as in Program and Inställningar (catalog.SYSTEM_TOOLS).
+    "Hårdvara" + SEP + "systemverktyg": (TERM, "--hold", "klart-hardware"),
+    "Diagnostik" + SEP + "systemverktyg": (TERM, "top"),
     "Mörkt läge" + SEP + "utseende": ("klart", "appearance", "dark"),
     "Ljust läge" + SEP + "utseende": ("klart", "appearance", "light"),
     "Ljust och mörkt efter klockan" + SEP + "utseende": ("klart", "appearance", "auto"),
@@ -279,11 +280,13 @@ def search_entries():
         language = preferences()["language"]
         named = lambda app: catalog.search_title(app.get_id() or "", app.get_display_name(), language, SEP)
         own = catalog.NAMES
+        # What Program hides (foot's helpers, qt5ct and qt6ct) is not in Sök either.
+        hidden = HIDDEN | catalog.HIDDEN
     except (ImportError, OSError, KeyError, ValueError):
-        named, own = (lambda app: app.get_display_name()), {}
+        named, own, hidden = (lambda app: app.get_display_name()), {}, HIDDEN
     for app in Gio.AppInfo.get_all():
         title = named(app)
-        if app.should_show() and title.isprintable() and app.get_id() not in HIDDEN:
+        if app.should_show() and title.isprintable() and app.get_id() not in hidden:
             if title in entries or title in settings:
                 if app.get_id() in own:
                     continue  # KLART's own line is this program: Ljud  ·  inställning is pavucontrol.
