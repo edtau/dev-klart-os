@@ -77,6 +77,30 @@ if __name__ == "__main__":
 class NoMacButtons(unittest.TestCase):
     """KLART LUFT: monochrome controls on the right, never red/yellow/green traffic lights."""
 
+    def test_gtk4_programs_get_klarts_three_buttons(self):
+        """The game library had only Stäng, in a grey square: GTK 4 has no portal to ask and
+        read no settings of KLART's. Now its own file says where the buttons go, and the
+        style sheet draws them like KLART's, with nothing behind the glyphs."""
+        import model
+        import palette
+        self.assertEqual(model.gtk4_settings(), "[Settings]\ngtk-decoration-layout=:minimize,maximize,close\n")
+        own = "[Settings]\ngtk-font-name=Inter 11\ngtk-decoration-layout=close:\n"
+        text = model.gtk4_settings(own)
+        self.assertIn("gtk-font-name=Inter 11", text)
+        self.assertEqual(text.count("gtk-decoration-layout"), 1)
+        self.assertIn("gtk-decoration-layout=:minimize,maximize,close", text)
+        self.assertNotIn("gtk-theme-name", text)  # libadwaita warns about it; colours come from gtk.css.
+        self.assertEqual(model.gtk4_settings(text), text)
+        ui = (ROOT / "desktop/ui.py").read_text()
+        self.assertIn('write_ini(config / "gtk-4.0/settings.ini", gtk4_settings)', ui)
+        for dark in (False, True):
+            css = palette.gtk4_css(dark)
+            self.assertIn("windowcontrols > button > image { background: none;", css.replace(
+                "windowcontrols > button, windowcontrols > button > image", "windowcontrols > button > image"))
+            c = palette.tinted(dark)
+            self.assertIn(f"windowcontrols > button:hover {{ background-color: {c['sel']};", css)
+            self.assertIn("windowcontrols > button.close:hover", css)
+
     def test_window_controls_are_monochrome_and_on_the_right(self):
         import daylight
         import model

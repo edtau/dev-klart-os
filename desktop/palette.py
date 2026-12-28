@@ -3,7 +3,7 @@
 The workspace, the GTK theme for programs, Labwc's title bars, search, the lock screen and
 the terminal all take their colours from here, so the desktop looks like one thing.
 """
-from design import TYPE as TEXT  # The five text sizes, shared with klart.css (design.TYPE).
+from design import DERIVED, TYPE as TEXT  # The five text sizes, shared with klart.css (design.TYPE).
 
 # warn and danger are for warnings that must be read and for buttons that erase.
 NAMES = ("paper", "ink", "line", "muted", "panel", "tabs", "sel", "accent", "dim", "mark", "warn", "danger")
@@ -380,6 +380,20 @@ def _gtk4_names(c, dark):
     }
 
 
+def window_controls(c, glyph):
+    """GTK 4's own title-bar buttons (the game library, Ljud) like KLART's GTK 3 ones: three
+    glyphs with no circle or square behind them, a quiet tone on hover and red only for Stäng.
+    libadwaita draws its circle on the image, so the image is cleared too."""
+    return "\n".join([
+        "windowcontrols > button, windowcontrols > button > image { background: none; border: none; "
+        "box-shadow: none; border-radius: 0; }",
+        f"windowcontrols > button {{ min-width: {glyph}px; min-height: {glyph}px; padding: 0; margin: 0 1px; "
+        f"color: {c['dim']}; }}",
+        f"windowcontrols > button:hover {{ background-color: {c['sel']}; color: {c['ink']}; }}",
+        f"windowcontrols > button.close:hover {{ background-color: {_rgba(c['danger'], 0.16)}; color: {c['ink']}; }}",
+    ])
+
+
 def gtk4_plain(c, dark):
     """GTK 4 programs without libadwaita (Ljud, pavucontrol) use GTK's own theme: its named colours
     in KLART's values, KLART's tab line and square corners."""
@@ -457,6 +471,7 @@ def gtk4_css(dark, tint=None, glass=False):
         "row:selected:hover { background-color: var(--klart-sel); }",
         "* { font-family: Inter, sans-serif; }",
         gtk4_plain(tinted(dark, tint), dark),
+        window_controls(tinted(dark, tint), DERIVED["glyph_inner"]),
         emu_css(dark, tint, glass),
         "",
     ])
