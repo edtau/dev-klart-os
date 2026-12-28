@@ -173,18 +173,23 @@ THEMES = {
                  "dark": ("#121829", "#e6ebff", "#273152", "#a9b3d6", "#161d33", "#0f1424", "#243058",
                           "#6ee7b7", "#97a2c8", "#b79cff", "#f2c46d", "#ff7a8a")},
 }
-# Inställningar shows these first, in this order, under "Efter hur du mår"; then the looks, under
-# "Utseende och retro", with KLART's own ("") first.
+# The themes made for a feeling, in the order Förslag efter hur du mår offers them; then the looks,
+# with KLART's own ("") first.
 MOODS = ("lugn", "dampat", "ljusning", "pigg", "fokus", "ogonvila", "kvallsvila")
 LOOKS = ("", "grafit", "pastell", "skymning", "skog", "nordljus", "c64", "amiga")
+# Inställningar → Färgtema lists every palette once, in one list and this order: KLART's own and
+# the modern looks, the themes made for a feeling, then retro. Förslag efter hur du mår picks one
+# of the same palettes, openly in that list; nothing chooses a palette or a mode behind the scenes.
+PALETTES = ("", "grafit", "pastell", "skymning", "skog", "nordljus", *MOODS, "c64", "amiga")
 _STANDARD = {}
 THEME = ""  # The theme in use, a key in THEMES, or "" for KLART's own.
 
 
-def dark_only():
-    """C64 and Amiga have no light version: the desktop treats them as dark day and night, so
-    every part that differs between light and dark (folder cards, symbols) takes its dark side."""
-    return bool(THEMES.get(THEME, {}).get("dark_only"))
+def dark_only(key=None):
+    """C64, Amiga and Kvällsvila have no light version: the desktop treats them as dark day and
+    night, so every part that differs between light and dark (folder cards, symbols) takes its
+    dark side. key: that theme instead of the one in use."""
+    return bool(THEMES.get(THEME if key is None else key, {}).get("dark_only"))
 
 
 def use(name):
