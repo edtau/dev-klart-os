@@ -77,6 +77,22 @@ if __name__ == "__main__":
 class NoMacButtons(unittest.TestCase):
     """KLART LUFT: monochrome controls on the right, never red/yellow/green traffic lights."""
 
+    def test_gtk4_programs_get_klarts_three_buttons(self):
+        """The game library showed Stäng alone, in a grey square. GTK 4 on Wayland without a
+        portal reads where the buttons go from GSettings, so the photos need KLART's override
+        installed as the ISO has it; the style sheet draws the glyphs with nothing behind them."""
+        import palette
+        tour = (ROOT / ".github/workflows/screenshots.yml").read_text()
+        self.assertIn("20_klart.gschema.override /usr/share/glib-2.0/schemas/", tour)
+        self.assertIn("glib-compile-schemas /usr/share/glib-2.0/schemas", tour)
+        for dark in (False, True):
+            css = palette.gtk4_css(dark)
+            self.assertIn("windowcontrols > button > image { background: none;", css.replace(
+                "windowcontrols > button, windowcontrols > button > image", "windowcontrols > button > image"))
+            c = palette.tinted(dark)
+            self.assertIn(f"windowcontrols > button:hover {{ background-color: {c['sel']};", css)
+            self.assertIn("windowcontrols > button.close:hover", css)
+
     def test_window_controls_are_monochrome_and_on_the_right(self):
         import daylight
         import model

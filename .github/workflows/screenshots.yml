@@ -45,6 +45,11 @@ jobs:
           install -m644 applications/*.css /usr/share/themes/KLART/gtk-3.0/
           cp live/config/includes.chroot/etc/xdg/labwc/* /tmp/labtest/
           cp live/config/includes.chroot/etc/fonts/conf.d/60-klart.conf /etc/fonts/conf.d/ && fc-cache -f >/dev/null  # Inter, as on the ISO.
+          # Where GTK 4 puts its title-bar buttons, as on the ISO: with no portal it asks GSettings.
+          install -m644 live/config/includes.chroot/usr/share/glib-2.0/schemas/20_klart.gschema.override /usr/share/glib-2.0/schemas/
+          command -v glib-compile-schemas >/dev/null || apt-get install -y -qq --no-install-recommends libglib2.0-bin >/dev/null
+          glib-compile-schemas /usr/share/glib-2.0/schemas
+          gsettings get org.gnome.desktop.wm.preferences button-layout | sed 's/^/BUTTONS /' || true
           : > /tmp/labtest/autostart
       - name: Install VSCodium as the ISO has it, with KLART's themes
         run: |
