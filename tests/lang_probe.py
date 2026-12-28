@@ -57,7 +57,7 @@ _english_words = {w.lower() for v in EN.values() for w in re.findall(r"[A-Za-zÅ
 SWEDISH |= {w.lower() for k in EN for w in re.findall(r"[A-Za-zÅÄÖåäöÉéü]+", k)
             if len(w) > 3 and w.lower() not in _english_words}
 # Text that is the same in both languages, or deliberately in both.
-BOTH = {"Svenska", "English", "Språk · Language", "Language · Språk", "KLART", "KLART OS", "AI",
+BOTH = {"Svenska", "English", "KLART", "KLART OS", "AI",
         "Internet", "System", "OK", "Wi-Fi", "Bluetooth", "VPN", "Terminal", "Program"}
 # Keys as the keyboard writes them: Delete is Delete on a Swedish keyboard too.
 KEYS = re.compile(r"^(Super|Ctrl|Alt|Shift|Tab|Esc|Enter|Delete|Backspace|F\d+|PrtSc|Home|End|[A-Z0-9]|[←→↑↓]|"

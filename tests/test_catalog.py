@@ -151,10 +151,10 @@ class Rows(unittest.TestCase):
         self.assertEqual(catalog.search_title("firefox-esr.desktop", "Firefox ESR"), "Firefox  ·  webbläsare")
         self.assertEqual(catalog.search_title("firefox-esr.desktop", "Firefox ESR", "en"), "Firefox  ·  web browser")
         self.assertEqual(catalog.search_title("okänd.desktop", "Okänd"), "Okänd")
-        # Ljud  ·  inställning is KLART's own search line for pavucontrol: the same words, so once.
+        # Ljud  ·  systemverktyg is KLART's own search line for pavucontrol: the same words, so once.
         klart = (ROOT / "live/config/includes.chroot/usr/local/bin/klart").read_text()
-        self.assertIn('"Ljud" + SEP + "inställning": ("pavucontrol",)', klart)
-        self.assertEqual(catalog.search_title("org.pulseaudio.pavucontrol.desktop", "Volymkontroll"), "Ljud  ·  inställning")
+        self.assertIn('"Ljud" + SEP + "systemverktyg": ("pavucontrol",)', klart)
+        self.assertEqual(catalog.search_title("org.pulseaudio.pavucontrol.desktop", "Volymkontroll"), "Ljud  ·  systemverktyg")
         self.assertIn("continue  # KLART's own line is this program", klart)
 
     def test_an_offer_found_on_the_computer_is_not_offered(self):
@@ -175,6 +175,33 @@ class Rows(unittest.TestCase):
         installed, present, offers = catalog.counts(rows, "zzz")
         self.assertEqual((sum(installed.values()), present, offers), (0, set(), 0))
         self.assertEqual([r.name for r in rows if catalog.matches(r, "", store=True, category="games")], ["SuperTuxKart"])
+
+
+class SystemTools(unittest.TestCase):
+    def test_raw_system_tools_are_last_in_system_and_marked(self):
+        """pavucontrol, wdisplays, Skrivare and the others keep Debian's own look and words: Program
+        lists them last in System, says they are system tools, and Sök says so too. qt5ct, which only
+        undoes KLART's look, is not listed at all."""
+        apps = [("org.pulseaudio.pavucontrol.desktop", "Volume Control", "", "AudioVideo;Audio;Mixer;", "/usr/bin/pavucontrol"),
+                ("network.cycles.wdisplays.desktop", "wdisplays", "", "Settings;HardwareSettings;", "/usr/bin/wdisplays"),
+                ("blueman-manager.desktop", "Bluetooth Manager", "", "Settings;HardwareSettings;", "/usr/bin/blueman-manager"),
+                ("qt5ct.desktop", "Qt5 Settings", "", "Settings;DesktopSettings;Qt;", "/usr/bin/qt5ct"),
+                ("firefox-esr.desktop", "Firefox", "", "Network;WebBrowser;", "/usr/bin/firefox-esr")]
+        rows = [r for r in catalog.entries(apps, lambda c: False) if r.installed]
+        names = [r.name for r in rows]
+        self.assertNotIn("Qt-färger", names)
+        system = [r for r in rows if r.category == "system"]
+        self.assertEqual([r.name for r in system], ["Bluetooth", "Ljud", "Skärmar"])
+        self.assertEqual([r.tool for r in system], [False, True, True])
+        self.assertIn("systemverktyg", system[1].search)
+        self.assertEqual(catalog.search_title("network.cycles.wdisplays.desktop", "x"), "Skärmar  ·  systemverktyg")
+        self.assertEqual(catalog.search_title("network.cycles.wdisplays.desktop", "x", "en"), "Displays  ·  system tool")
+        self.assertTrue(catalog.system_tool(("klart-terminal", "--hold", "klart-hardware")))
+        self.assertTrue(catalog.system_tool("/usr/bin/pavucontrol"))
+        self.assertFalse(catalog.system_tool(("klart", "settings")))
+        settings = (ROOT / "desktop/settingspage.py").read_text()
+        self.assertIn("if catalog.system_tool((command, *args)):", settings)
+        self.assertIn('label(T("Systemverktyg"), "small", raw=True)', (ROOT / "desktop/programspage.py").read_text())
 
 
 if __name__ == "__main__":

@@ -73,18 +73,18 @@ NAMES = {
     "org.pencil2d.Pencil2D.desktop": ("Pencil2D", "animation", "Rita animationer bild för bild.",
                                       "Pencil2D", "animation", "Draw animations frame by frame."),
     "org.pitivi.Pitivi.desktop": ("Pitivi", "film", "Klipp och redigera film.", "Pitivi", "video", "Cut and edit films."),
-    "org.pulseaudio.pavucontrol.desktop": ("Ljud", "inställning", "Volym, högtalare och mikrofon för varje program.",
-                                           "Sound", "setting", "Volume, speakers and microphone for each program."),
-    "nm-connection-editor.desktop": ("Nätverk", "inställning", "Wi-Fi, VPN och fasta adresser i detalj.",
-                                     "Network", "setting", "Wi-Fi, VPN and fixed addresses in detail."),
+    "org.pulseaudio.pavucontrol.desktop": ("Ljud", "systemverktyg", "Volym, högtalare och mikrofon för varje program.",
+                                           "Sound", "system tool", "Volume, speakers and microphone for each program."),
+    "nm-connection-editor.desktop": ("Nätverk", "systemverktyg", "Wi-Fi, VPN och fasta adresser i detalj.",
+                                     "Network", "system tool", "Wi-Fi, VPN and fixed addresses in detail."),
     "blueman-manager.desktop": ("Bluetooth", "inställning", "Para ihop hörlurar, möss och tangentbord.",
                                 "Bluetooth", "setting", "Pair headphones, mice and keyboards."),
-    "blueman-adapters.desktop": ("Bluetooth-adaptrar", "inställning", "Datorns Bluetooth-delar.",
-                                 "Bluetooth adapters", "setting", "The computer's Bluetooth parts."),
-    "system-config-printer.desktop": ("Skrivare", "inställning", "Lägg till och välj skrivare.",
-                                      "Printers", "setting", "Add and choose printers."),
-    "network.cycles.wdisplays.desktop": ("Skärmar", "inställning", "Upplösning, placering och skala för skärmarna.",
-                                         "Displays", "setting", "Resolution, position and scale of the screens."),
+    "blueman-adapters.desktop": ("Bluetooth-adaptrar", "systemverktyg", "Datorns Bluetooth-delar.",
+                                 "Bluetooth adapters", "system tool", "The computer's Bluetooth parts."),
+    "system-config-printer.desktop": ("Skrivare", "systemverktyg", "Lägg till och välj skrivare.",
+                                      "Printers", "system tool", "Add and choose printers."),
+    "network.cycles.wdisplays.desktop": ("Skärmar", "systemverktyg", "Upplösning, placering och skala för skärmarna.",
+                                         "Displays", "system tool", "Resolution, position and scale of the screens."),
     "qt5ct.desktop": ("Qt-färger", "inställning", "Färger och typsnitt för Qt-program. KLART sköter dem själv.",
                       "Qt colours", "setting", "Colours and fonts for Qt programs. KLART sets them itself."),
     "se.klart.Terminal.desktop": ("Terminal", "kommandon", "Kommandon i en terminal.",
@@ -138,9 +138,20 @@ SWEDISH = {
 
 
 # Helpers that come with a program but are not something a person opens: one Terminal is enough,
-# and that is KLART's own. foot stays installed as a reserve, out of sight.
+# and that is KLART's own. foot stays installed as a reserve, out of sight. qt5ct and qt6ct are
+# what KLART writes Qt's colours into itself: a tool to undo KLART's look, not to open.
 HIDDEN = {"org.codeberg.dnkl.footclient.desktop", "org.codeberg.dnkl.foot-server.desktop",
-          "footclient.desktop", "foot-server.desktop", "org.codeberg.dnkl.foot.desktop", "foot.desktop"}
+          "footclient.desktop", "foot-server.desktop", "org.codeberg.dnkl.foot.desktop", "foot.desktop",
+          "qt5ct.desktop", "qt6ct.desktop"}
+# The raw system tools from Debian, each with its own look and words: Program lists them last in
+# System, marked as such, and Inställningar says so where a row opens one. By command.
+SYSTEM_TOOLS = {"pavucontrol", "wdisplays", "system-config-printer", "nm-connection-editor", "blueman-adapters",
+                "qt5ct", "qt6ct", "top", "htop", "klart-hardware"}
+
+
+def system_tool(command):
+    """Whether a command (or a terminal line ending in one) is one of Debian's raw system tools."""
+    return any(part.rsplit("/", 1)[-1] in SYSTEM_TOOLS for part in (command if isinstance(command, (list, tuple)) else [command]))
 
 
 def hidden(app_id, have=None):
@@ -340,6 +351,7 @@ class Entry:
     key: str  # The .desktop id for installed programs, the offer key for the store.
     search: str
     offer: str = ""  # For a program the store installed: its offer key, so it can be removed again.
+    tool: bool = False  # One of Debian's raw system tools (SYSTEM_TOOLS): last in System, marked.
 
 
 def entries(apps, have, lang="sv"):
@@ -358,17 +370,19 @@ def entries(apps, have, lang="sv"):
             text = SWEDISH[command]
         own, words = name, text or ""
         name, text = named(app_id, name, text, lang)
-        rows.append(Entry(name, text or "", cat, True, app_id,
+        tool = system_tool(command)
+        rows.append(Entry(name, text or "", "system" if tool else cat, True, app_id,
                           " ".join((name, text or "", own, words, *NAMES.get(app_id, ()), title(cat, "sv"),
-                                    title(cat, "en"), executable or "")).casefold(),
-                          by_command.get(command, "")))
+                                    title(cat, "en"), executable or "", "systemverktyg system tool" if tool else "")
+                                   ).casefold(),
+                          by_command.get(command, ""), tool))
     for offer in STORE:
         if offer.command in commands or have(offer.command):
             continue
         rows.append(Entry(offer.name, offer.text(lang), offer.category, False, offer.key,
                           " ".join((offer.name, offer.sv, offer.en, title(offer.category, "sv"),
                                     title(offer.category, "en"), *offer.packages)).casefold()))
-    rows.sort(key=lambda e: (KEYS.index(e.category), not e.installed, e.name.casefold()))
+    rows.sort(key=lambda e: (KEYS.index(e.category), e.tool, not e.installed, e.name.casefold()))
     return rows
 
 

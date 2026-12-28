@@ -83,7 +83,7 @@ window.titlebar.padding.height: 7
 window.active.border.color: {frame}
 window.inactive.border.color: {c['line']}
 window.active.title.bg.color: {c['tabs']}
-window.inactive.title.bg.color: {c['tabs']}
+window.inactive.title.bg.color: {c['panel']}
 window.active.label.text.color: {c['ink']}
 window.inactive.label.text.color: {c['dim']}
 window.active.button.unpressed.image.color: {c['ink']}

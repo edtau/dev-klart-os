@@ -62,10 +62,29 @@ class Explorer(Gtk.ApplicationWindow):
         self.tabs.connect("switch-page", self.switched)
         # One tab needs no tab bar (KLART LUFT): it appears with the second, Ctrl+T or "Öppna i ny flik".
         for signal in ("page-added", "page-removed"):
-            self.tabs.connect(signal, lambda *_: self.tabs.set_show_tabs(self.tabs.get_n_pages() > 1))
+            self.tabs.connect(signal, lambda *_: self.tabbed())
         self.connect("key-press-event", self.key)
         self.connect("focus-in-event", lambda *_: app.remember(self))
         mark(self, "compact", P["compact"])
+
+    def tabbed(self):
+        """With two tabs or more the tab row names each place, so the header says the program's
+        name no more (KLART LUFT: each thing once, fewer words in two rows that sit together)."""
+        tabs = self.tabs.get_n_pages() > 1
+        self.tabs.set_show_tabs(tabs)
+        mark(self, "tabbed", tabs)
+        found = []
+
+        def collect(widget):
+            if isinstance(widget, Gtk.Label) and widget.get_style_context().has_class("app-name"):
+                found.append(widget)
+            elif isinstance(widget, Gtk.Container):
+                widget.forall(collect)
+        for stack in self.header_parts:
+            collect(stack)
+        for name in found:
+            name.set_no_show_all(True)
+            name.set_visible(not tabs)
 
     def switched(self, _, page, index):
         self.set_title(page.title + "  ·  " + T("Utforskaren"))

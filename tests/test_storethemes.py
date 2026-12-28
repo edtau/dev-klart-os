@@ -74,6 +74,28 @@ class Qt(unittest.TestCase):
             self.assertEqual("#" + active[10], c["panel"])  # Window.
             self.assertGreaterEqual(ratio("#" + active[0], "#" + active[10]), 7)
 
+    def test_a_thin_klart_shell_for_qt_from_the_same_tokens(self):
+        """qt_style: KLART's colours and measures as a Qt style sheet, referenced from qt5ct.conf."""
+        import design
+        import re
+        for dark in (False, True):
+            sheet, c = st.qt_style(dark), palette.colors(dark)
+            self.assertIn(f"selection-background-color: {c['sel']}", sheet)
+            self.assertIn(f"QTabBar::tab:selected {{ color: {c['ink']}; border-bottom: 2px solid {c['mark']}; }}", sheet)
+            self.assertIn(f"min-height: {design.DERIVED['button_inner']}px", sheet)
+            colours = set(re.findall(r"#[0-9a-f]{6}", sheet.lower()))
+            self.assertLessEqual(colours, {v.lower() for v in c.values()})  # Only KLART's own colours.
+            self.assertEqual(sheet.count("{"), sheet.count("}"))
+            # No pure black or white of the shell's own: only where the palette itself has it (KLART's
+            # own light page is white; the newer palettes never are).
+            own = {v.lower().lstrip("#") for v in c.values()}
+            values = {v.strip()[3:].lower() for row in st.qt_palette(dark).splitlines() if "=" in row
+                      for v in row.split("=", 1)[1].split(",")}
+            self.assertFalse(values & ({"000000", "ffffff"} - own))
+        made = st.qtct("", "/c/qt5ct/colors/KLART.conf", style="/c/qt5ct/qss/KLART.qss")
+        self.assertIn("stylesheets=/c/qt5ct/qss/KLART.qss\n", made)
+        self.assertNotIn("stylesheets=", st.qtct("", "/x"))
+
     def test_qtct_is_written_only_while_it_is_klarts(self):
         made = st.qtct("", "/c/qt5ct/colors/KLART.conf")
         self.assertTrue(made.startswith(st.QT_MARK))
@@ -89,7 +111,7 @@ class Qt(unittest.TestCase):
     def test_qt_files_only_when_qt5ct_or_qt6ct_is_there(self):
         config, data = Path("/c"), Path("/d")
         paths = {str(p) for p, _m in st.files({"dark": True}, None, config, data, lambda c: c == "qt5ct")}
-        self.assertEqual(paths, {"/c/qt5ct/colors/KLART.conf", "/c/qt5ct/qt5ct.conf"})
+        self.assertEqual(paths, {"/c/qt5ct/colors/KLART.conf", "/c/qt5ct/qss/KLART.qss", "/c/qt5ct/qt5ct.conf"})
         self.assertIn("qt6ct", catalog.BY_KEY["obs"].packages)
 
 

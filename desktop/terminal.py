@@ -17,7 +17,7 @@ from urllib.parse import unquote, urlparse
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 # widgets first: it selects GTK 3 before gi loads it.
-from widgets import T, P, CombinedHeader, add, box, button, follow, glass, label, mark, message, use_style
+from widgets import T, P, CombinedHeader, add, box, button, follow, glass, label, mark, message, use_style, wallpaper_extremes
 import gi
 gi.require_version("Vte", "2.91")
 from gi.repository import Gtk, Gdk, Gio, GLib, Pango, Vte
@@ -128,9 +128,12 @@ class Tab(Gtk.Box):
 
     def colours(self):
         c = palette.terminal(P["dark"])
-        alpha = palette.GLASS[P["dark"]]["reading"] if getattr(self.win, "klart_glass", False) and P["glass"] else 1.0
+        behind = wallpaper_extremes()
+        glass = getattr(self.win, "klart_glass", False) and P["glass"]
+        alpha = palette.glass_layers(P["dark"], behind)["reading"] if glass else 1.0
         if P["terminal_glass"]:
-            alpha = min(alpha, palette.TERMINAL_SEE_THROUGH[P["dark"]])
+            # The contrast guard: as see-through as the picture behind allows for AA text.
+            alpha = palette.terminal_alpha(P["dark"], min(alpha, palette.TERMINAL_SEE_THROUGH[P["dark"]]), behind)
         ansi = [rgba(c[f"regular{n}"]) for n in range(8)] + [rgba(c[f"bright{n}"]) for n in range(8)]
         self.term.set_colors(rgba(c["foreground"]), rgba(c["background"], alpha), ansi)
         self.term.set_color_cursor(rgba(c["cursor"]))

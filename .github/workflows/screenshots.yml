@@ -78,6 +78,8 @@ jobs:
             KLART_SOURCE="$PWD" EVIDENCE="$PWD/evidence" \
             dbus-run-session -- timeout 480 labwc -C /tmp/labtest -s "bash $PWD/tests/tour.sh"
           test -f evidence/done || { cat evidence/*.log; exit 1; }
+      - name: Check the photos at 1280 × 720, light and dark
+        run: python3 scripts/check-photos evidence
       - name: Print the photos
         if: always()
         run: |

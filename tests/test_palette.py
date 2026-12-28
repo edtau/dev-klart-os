@@ -202,6 +202,69 @@ class GlassContrast(unittest.TestCase):
                 with self.subTest(dark=dark, backdrop=backdrop, symbol="icons"):
                     self.assertGreaterEqual(self.ratio(icons.tint(dark)["line"], surface), 3)
 
+    def test_the_contrast_guard_keeps_text_readable_over_any_picture(self):
+        """palette.guarded_alpha: frosted glass and the see-through terminal become only as
+        see-through as the picture behind allows. Over black or white (the worst a picture can be),
+        every theme's text and terminal colours keep AA on every layer, or what they have opaque."""
+        self.assertEqual(palette.guarded_alpha(["#202a30"], "#ffffff", 0.5, ("#ffffff",)), 0.5)
+        raised = palette.guarded_alpha(["#202a30"], "#ffffff", 0.2, ("#000000",))
+        self.assertGreater(raised, 0.2)
+        self.assertGreaterEqual(palette.contrast("#202a30", palette.mix("#000000", "#ffffff", raised)), 4.5)
+        self.assertEqual(palette.extremes(bytes([0, 0, 0] * 60 + [255, 255, 255] * 60), 3), ("#000000", "#ffffff"))
+        self.assertEqual(palette.extremes(b"", 3), palette.EXTREMES)
+        try:
+            for key in ("", *palette.THEMES):
+                palette.use(key)
+                for dark in (False, True):
+                    c, layers = palette.colors(dark), palette.glass_layers(dark)
+                    for layer, surface in (("window", "paper"), ("panel", "panel"), ("reading", "paper")):
+                        self.assertGreaterEqual(layers[layer], palette.GLASS[dark][layer])
+                        for backdrop in palette.EXTREMES:
+                            seen = palette.mix(backdrop, c[surface], layers[layer])
+                            for name in ("ink", "muted", "dim", "accent"):
+                                with self.subTest(theme=key, dark=dark, layer=layer, backdrop=backdrop, text=name):
+                                    self.assertGreaterEqual(palette.contrast(c[name], seen),
+                                                            min(4.5, palette.contrast(c[name], c[surface])) - 1e-6)
+                    t = palette.terminal(dark)
+                    alpha = palette.terminal_alpha(dark, palette.TERMINAL_SEE_THROUGH[dark])
+                    for backdrop in palette.EXTREMES:
+                        seen = palette.mix(backdrop, "#" + t["background"], alpha)
+                        for name in ["foreground"] + [f"regular{n}" for n in range(1, 8)]:
+                            with self.subTest(theme=key, dark=dark, terminal=name, backdrop=backdrop):
+                                own = palette.contrast("#" + t[name], "#" + t["background"])
+                                self.assertGreaterEqual(palette.contrast("#" + t[name], seen), min(4.5, own) - 1e-6)
+        finally:
+            palette.use("")
+        # Used where the layers are drawn: KLART's own CSS and the terminal, with the real picture.
+        widgets = (ROOT / "desktop/widgets.py").read_text()
+        self.assertIn('GLASS_CSS % palette.glass_layers(P["dark"], wallpaper_extremes())', widgets)
+        terminal = (ROOT / "desktop/terminal.py").read_text()
+        self.assertIn("palette.terminal_alpha(P[\"dark\"]", terminal)
+        self.assertNotIn("GLASS[dark][\"window\"]", (ROOT / "desktop/palette.py").read_text())
+
+    def test_the_window_in_use_stands_out_from_those_behind(self):
+        """Where windows overlap, the active one has the deeper shadow and the firmer edge; the
+        ones behind take the panel's quieter tone in their title, with text still readable."""
+        import re
+        import daylight
+        css = (ROOT / "desktop/klart.css").read_text()
+        active = re.search(r"window\.csd > decoration \{[^}]*\}", css).group(0)
+        behind = re.search(r"window\.csd > decoration:backdrop \{[^}]*\}", css).group(0)
+        strength = lambda rule: [float(x) for x in re.findall(r"alpha\(black, ([0-9.]+)\)", rule)]
+        self.assertGreater(max(strength(active)), 2 * max(strength(behind)))
+        self.assertIn("headerbar:backdrop, .titlebar:backdrop { background: @panel; }", css)
+        try:
+            for key in ("", *palette.THEMES):
+                palette.use(key)
+                for dark in (False, True):
+                    theme = dict(line.split(": ", 1) for line in daylight.labwc_theme(dark).splitlines() if ": " in line)
+                    with self.subTest(theme=key, dark=dark):
+                        self.assertNotEqual(theme["window.active.title.bg.color"], theme["window.inactive.title.bg.color"])
+                        self.assertGreaterEqual(palette.contrast(theme["window.inactive.label.text.color"],
+                                                                 theme["window.inactive.title.bg.color"]), 4.5)
+        finally:
+            palette.use("")
+
     def test_reading_and_controls_are_more_opaque_than_the_window(self):
         for glass in palette.GLASS.values():
             self.assertGreater(glass["reading"], glass["window"])
@@ -315,7 +378,8 @@ class Themes(unittest.TestCase):
         palette.use("ljusning")
         self.assertGreater(GlassContrast.luminance(palette.colors(False)["paper"]), .95)
         settings = (ROOT / "desktop/settingspage.py").read_text()
-        self.assertIn('("Efter hur du mår", palette.MOODS)', settings)
+        self.assertIn("def mood_choice(self):", settings)
+        self.assertIn("for key in palette.MOODS:", settings)
         self.assertIn("def theme_button(self, key):", settings)
         # Sök finds them by feeling ("stress", "sömn") and opens Inställningar at Färgtema.
         klart = (ROOT / "live/config/includes.chroot/usr/local/bin/klart").read_text()

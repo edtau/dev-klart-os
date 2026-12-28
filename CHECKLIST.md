@@ -313,7 +313,7 @@ Provet på en HP Pavilion med 13-tums skärm visade för liten text, en kolumn s
 - [x] Program i Utforskaren: kategorier efter .desktop-filernas Categories, rubrik per kategori, sökning på svenska och engelska, Foot-hjälparna dolda. `tests/test_catalog.py`.
 - [x] Butik i samma lista: 13 program från Debian 13 main, ett per uppgift. apt körs i Foot med `--no-remove` och frågar själv innan. Namnen går som argument, aldrig in i skriptet. `tests/test_catalog.py`.
 - [x] VSCodium ersätter Geany: officiella paketet med fast SHA-256 i `packaging/VSCODIUM`, temat KLART Dag/Natt som inbyggt tillägg, inställningar som följer ljust och mörkt utan att röra egna val. Geany får inte finnas i ISO:n. `tests/test_programs.py`.
-- [x] Engelska: `desktop/lang.py` och `desktop/en.json`, valet Språk · Language under Skrivbord, fönstren byggs om med samma flikar. Alla fasta texter i Utforskaren, Program, Papperskorg och Inställningar har engelsk text. `tests/test_lang.py`, `tests/gui_probe.py`.
+- [x] Engelska: `desktop/lang.py` och `desktop/en.json`, valet Språk under System (Language på engelska), fönstren byggs om med samma flikar. Alla fasta texter i Utforskaren, Program, Papperskorg och Inställningar har engelsk text. `tests/test_lang.py`, `tests/gui_probe.py`.
 - [x] Finputs: AI-fönstret säger ett startfel en gång, Inställningar → Program listar inte programmen en gång till, ingen dubbel förhandsvisning av bakgrunden.
 - [x] Mockups för Spel, AI och Utforskaren: emu får namngivna CSS-klasser (edtau/emu `klart-luft`), KLART:s GTK 4-stil ger listan utan kort och siffror och emulatormenyn bara på raden som används, frostat glas bakom spelbiblioteket. AI: centrerade flikar, stora kort med glyfer, fältet ”Vad vill du göra?”. Utforskaren: tunna glyfer i sidopanelen, namnen under korten. `tests/test_palette.py`, `tests/test_icons.py`.
 - [x] Förfinade mockups: brödsmulor (Hem › Dokument) i stället för sökvägen, flikraden bara med två flikar, rubriken Utforskaren i sidopanelen, lugna neutrala kort; AI med kort i rad och skicka-pil; spelbiblioteket med rubrik, meny och tunna linjer; luftigare sök. Inga rundade hörn, och KLART står bara där namnet behövs. `tests/test_crumbs.py`, `tests/test_icons.py`, `tests/test_palette.py`.
@@ -367,3 +367,18 @@ Provet på en HP Pavilion med 13-tums skärm visade för liten text, en kolumn s
 - [x] Volym-, mikrofon- och ljusstyrketangenter i Wayfire och Labwc. `tests/test_shortcuts.py`, `tests/test_wayfire.py`.
 - [x] Testlista för hårdvaruprovet i `~/Dokument/KLART-testlista.md`. `tests/test_live.py`.
 - [ ] Prova på riktig hårdvara med testlistan: frostat glas i Wayfire, rubriken i helskärm, Flutter mot en telefon via USB, volym och ljusstyrka.
+
+## 32. 0.5 Alfa 20 · Moderna teman och UX-rundan
+
+- [x] Fyra moderna, ögonvänliga teman: Grafit, Pastell, Skymning och Skog, aldrig rent vitt eller svart, kontrast 7–15. `tests/test_palette.py`, `docs/FARGTEMAN.md`.
+- [x] Språkraden följer språket och hittas på båda orden; Sök med kortare platshållare och ? på AI-raden; test mot felstavningen Datoms. `tests/test_lang.py`, `tests/test_shortcuts.py`, `tests/lang_probe.py`.
+- [x] Skrivbord i Inställningar: Utseende först, en palettlista med ljus och mörk bild, Efter hur du mår som öppet förslag, Bakgrund och Fönstrens yta med förklaring; alltid mörka teman säger det. `tests/test_design.py`, `tests/gui_probe.py`.
+- [x] Modellvalet först i Inställningar → AI, inom fönstret vid 1280 × 720. `tests/gui_probe.py`.
+- [x] Rubriken upprepar inte fliken eller sidans namn (Utforskaren med flikar, Anteckningar). `tests/test_design.py`, `tests/gui_probe.py`.
+- [x] Tydligare aktivt fönster: djupare skugga, inaktiva fönsters rubrik i panelens ton (GTK och Labwc). `tests/test_palette.py`.
+- [x] Kontrastvakt: frostat glas och genomskinlig terminal blir bara så genomskinliga som bakgrundsbilden tillåter för WCAG AA. `tests/test_palette.py`.
+- [x] AI-fel med Försök igen, Öppna AI-inställningar och Visa logg; Hämta finns kvar för en saknad modell. `tests/test_design.py`.
+- [x] Radera för alltid: stillsamt Avbryt till vänster, röd knapp ensam till höger, Enter betyder Avbryt. `tests/test_design.py`, skärmbilden 45-papperskorg-radera.
+- [x] Tunt KLART-skal för Qt (QSS ur `palette.py` och `design.py`); Debians råa systemverktyg sist i System och märkta; Qt-färger dolt. `tests/test_storethemes.py`, `tests/test_catalog.py`.
+- [x] Skärmbildsprovet kontrollerar 1280 × 720 och att mörka vyer är mörka. `scripts/check-photos`, `tests/test_check_photos.py`.
+- [ ] Prova på riktig hårdvara: kontrastvakten med frostat glas i Wayfire, det aktiva fönstret, Super + Escape och spelbibliotekets knappar.

@@ -365,6 +365,20 @@ def check():
     assert settings == win.current() and win.tabs.get_n_pages() == 3
     for name in settings.links:
         settings.select(name)
+    # Inställningar → AI: the model choice comes first, seen without scrolling at the window's size.
+    settings.select("AI")
+    chooser = next(w for w in walk(settings.content) if isinstance(w, Gtk.ComboBoxText)
+                   and w.get_accessible().get_name() == "Modell för Skriva och bilder")
+    wait(lambda: chooser.get_allocated_height() > 1, "AI page drawn")
+    place = chooser.translate_coordinates(settings.sw, 0, 0)
+    assert place and 0 <= place[1] and place[1] + chooser.get_allocated_height() <= settings.sw.get_allocated_height(), \
+        (place, settings.sw.get_allocated_height())
+    assert place[0] + chooser.get_allocated_width() <= settings.sw.get_allocated_width(), place
+    print("PASS Inställningar → AI: the model choice first, inside the window", win.get_size())
+    # With tabs the tab row names each place: the header drops the program's name.
+    names = [w for stack in win.header_parts for w in walk(stack)
+             if isinstance(w, Gtk.Label) and w.get_style_context().has_class("app-name")]
+    assert names and not any(w.get_visible() for w in names), [w.get_text() for w in names if w.get_visible()]
     settings.select("System")
     # The desktop's memory is read when System opens: no Mät to press.
     shown = [w.get_text() for w in walk(settings.content) if isinstance(w, Gtk.Label)]
@@ -664,7 +678,8 @@ def check():
         assert not app.use_wallpaper(broken)
     assert "kunde inte läsas" in told.call_args[0][1] and Path(ui.P["wallpaper"]) == copy
     settings.select("Skrivbord")
-    picks = [w for w in settings.content.get_children() if isinstance(w, Gtk.FlowBox)][0]
+    picks = next(w for w in settings.content.get_children() if isinstance(w, Gtk.FlowBox)
+                 and w.get_style_context().has_class("cards"))
     buttons = [child.get_child() for child in picks.get_children()]
     # The own picture is the last card (KLART LUGNT: no Välj bild and Återställ rows), chosen now.
     assert [b.get_accessible().get_name() for b in buttons] == ["Bakgrund Gryning", "Bakgrund Kväll", "Bakgrund Natt",
@@ -673,7 +688,8 @@ def check():
     buttons[2].clicked()
     wait(lambda: ui.P["wallpaper"].endswith("/natt.jpg"), "built-in wallpaper")
     assert not copy.exists(), "old copy tidied"
-    picks = [w for w in settings.content.get_children() if isinstance(w, Gtk.FlowBox)][0]
+    picks = next(w for w in settings.content.get_children() if isinstance(w, Gtk.FlowBox)
+                 and w.get_style_context().has_class("cards"))
     assert picks.get_children()[2].get_child().get_style_context().has_class("current")
     frame("wallpapers")
     assert app.use_wallpaper("")
@@ -695,15 +711,52 @@ def check():
         settings.content.get_children()[-1].get_text() == "Ingen inställning heter så."
     settings.searched("")
     assert settings.current == "System"
-    # Sök's Färgtema line: Inställningar opens at the heading, in Skrivbord, where the themes are a
-    # list beside one large preview that follows the row under the pointer (KLART LUFT 2.0).
+    # Sök's Färgtema line: Inställningar opens at the heading, in Skrivbord, where the palettes are
+    # one list beside the palette in light and in dark, following the row under the pointer.
     assert settings.open_named("färgtema") and settings.current == "Skrivbord"
-    assert settings.theme_preview.get_pixbuf().get_width() == 300
+    order = [c.inner for c in settings.content.get_children() if getattr(c, "inner", None)]
+    assert order[:4] == ["Utseende", "Färgtema", "Bakgrund", "Fönstrens yta"], order
+    for part in (settings.theme_preview, settings.theme_preview_dark):
+        assert part.image.get_pixbuf().get_width() == settingspage.PREVIEW[0] and part.get_parent().get_visible()
     rows = [w for w in walk(settings.content) if isinstance(w, Gtk.Button) and w.get_style_context().has_class("theme-row")]
-    assert len(rows) == len(palette.MOODS + palette.LOOKS), len(rows)
+    assert len(rows) == len(palette.PALETTES) == len(palette.THEMES) + 1, len(rows)
+    # In a window this wide the pictures stand beside the long list, not under it.
+    wait(lambda: settings.theme_preview.get_allocated_width() > 1, "previews drawn")
+    beside = settings.theme_preview.translate_coordinates(rows[0], 0, 0)
+    assert beside and beside[0] >= rows[0].get_allocated_width() and beside[1] < 2 * rows[0].get_allocated_height(), \
+        (beside, win.get_size())
+    assert not [w for w in walk(settings.content) if isinstance(w, Gtk.Label) and w.get_text() == "Utseende och retro"]
+    # A palette that is always dark says so, on its row and under its one picture.
     settings.show_theme("kvallsvila")
     assert settings.theme_name.get_text().startswith("Kvällsvila")
+    assert not settings.theme_preview.get_parent().get_visible() and settings.theme_preview_dark.caption.get_text() == "Alltid mörkt"
+    assert "alltid mörkt" in settings.theme_mood.get_text()
     settings.show_theme(ui.P["theme"])
+    # Förslag efter hur du mår chooses one of the palettes in the list, openly.
+    mood = next(w for w in walk(settings.content) if isinstance(w, Gtk.ComboBoxText)
+                and w.get_accessible().get_name() == "Efter hur du mår")
+    def rebuilt(old):
+        """A new colour theme opens every Utforskaren window again with its tabs: the new one with
+        Inställningar in it."""
+        wait(lambda: old not in app.get_windows(), "windows rebuilt for the theme")
+        new = next(w for w in app.get_windows() if isinstance(w, explorer.Explorer)
+                   and any(p.kind == "settings" for p in w.tabs.get_children()))
+        page = next(p for p in new.tabs.get_children() if p.kind == "settings")
+        new.tabs.set_current_page(new.tabs.page_num(page))
+        page.select("Skrivbord")
+        return new, page
+    mood.set_active_id("lugn")
+    wait(lambda: ui.P["theme"] == "lugn", "a feeling picks a palette")
+    win, settings = rebuilt(win)
+    current = [w for w in walk(settings.content) if isinstance(w, Gtk.Button)
+               and w.get_style_context().has_class("theme-row") and w.get_style_context().has_class("current")]
+    assert len(current) == 1 and "Lugn" in current[0].get_accessible().get_name()
+    assert app.change(theme="kvallsvila")
+    win, settings = rebuilt(win)
+    assert any(w.get_text().startswith("Kvällsvila är alltid mörkt") for w in walk(settings.content) if isinstance(w, Gtk.Label))
+    assert app.change(theme="")
+    win, settings = rebuilt(win)
+    print("PASS Färgtema: light and dark first, one list with both previews, a feeling picks openly")
     assert not settings.open_named("finns inte") and settings.current == "Skrivbord"
     settings.select("System")
     # Changed from the standard: a quiet dot and Återställ on the same line.
@@ -719,12 +772,12 @@ def check():
     # The language is the computer's: first in System, not among the desktop's looks.
     def language_choices():
         return [w for w in walk(settings.content) if isinstance(w, Gtk.ComboBoxText)
-                and w.get_accessible().get_name() == "Språk · Language"]
+                and w.get_accessible().get_name() == "Språk"]
     settings.select("Skrivbord")
     assert not language_choices(), "the language is still under Skrivbord"
     settings.select("System")
     assert len(language_choices()) == 1, "no language under System"
-    print("PASS Språk · Language under System")
+    print("PASS Språk under System")
     assert app.change(language="en")
     wait(lambda: any(w.get_title() and "Explorer" in w.get_title() for w in app.get_windows()), "English windows")
     english = next(w for w in app.get_windows() if isinstance(w, explorer.Explorer))

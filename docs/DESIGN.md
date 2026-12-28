@@ -249,6 +249,12 @@ Sidopanelen har ingen rubrik; den aktiva raden har en svag accentton, en tunn ac
 fetare text. Systemmappar och egna mappar ritas med samma tunna, monokroma mapp, 40 px, med namnet
 centrerat under. Inga färgade kort.
 
-**Färgtema** är en lista i två grupper till vänster (Efter hur du mår, Utseende och retro) och en stor
-förhandsbild till höger. Förhandsbilden följer raden under pekaren eller tangentbordet; ett klick väljer.
-I ett smalt fönster hamnar förhandsbilden under listan.
+**Skrivbord** i Inställningar håller isär tre val: **Utseende** (ljust, mörkt eller efter klockan)
+först, sedan **Färgtema** och sist **Bakgrund** med **Fönstrens yta** (färgning, frostat glas,
+genomskinlig terminal), där en tyst rad under varje val säger vad det gör och när det gäller.
+
+**Färgtema** är en enda lista med varje palett en gång till vänster, och paletten i ljust och mörkt
+under varandra till höger, så att bilderna syns bredvid den långa listan i ett fönster som är 900 brett. Bilderna följer raden under pekaren eller tangentbordet; ett klick väljer.
+En palett som alltid är mörk säger det på raden, under bilden och vid Ljust och mörkt, så att inget val
+skrivs över i det tysta. **Efter hur du mår** under listan är ett förslag: en känsla väljer en av
+paletterna i listan, öppet. I ett smalt fönster hamnar bilderna under listan.

@@ -16,6 +16,7 @@ from gi.repository import Gtk, Gdk, Gio, GLib, Pango
 import ai
 import aiactions
 import palette
+import termopts
 
 GLib.set_prgname("se.klart.AI")
 TRANSCRIPT = os.environ.get("KLART_AI_TRANSCRIPT")  # Tests read finished answers here.
@@ -86,6 +87,7 @@ class Window(Gtk.ApplicationWindow):
         self.progress = add(self.offer, Gtk.ProgressBar(valign=Gtk.Align.CENTER))
         self.progress.set_size_request(150, -1)
         self.fetch = add(self.offer, button("Hämta", self.download))
+        self.offer_help = add(self.offer, self.help_row())
 
         # What KLART can do with the latest answer: fixed actions, run on a click. The model only writes.
         self.answer_bar = add(page, box(space=8, cls="bar"))
@@ -182,7 +184,31 @@ class Window(Gtk.ApplicationWindow):
         self.guide_fetch = add(line, mark(button("Hämta", self.download), "suggested-action"))
         self.guide_progress.set_no_show_all(True)
         self.guide_fetch.set_no_show_all(True)
+        self.guide_help = add(inner, self.help_row())
+        self.guide_help.set_halign(Gtk.Align.CENTER)
         return outer
+
+    def help_row(self):
+        """When the local AI cannot start or a model cannot be fetched: what to do next, as buttons
+        (ai.help_actions). Hidden until something went wrong."""
+        row = box(space=8)
+        for text, command in ai.help_actions(termopts.terminal()):
+            action = self.retry if command is None else (lambda c=command: launch(self, *c))
+            add(row, button(text, action))
+        row.set_no_show_all(True)
+        for child in row.get_children():
+            child.show_all()
+        return row
+
+    def trouble(self, shown):
+        for row in (self.offer_help, self.guide_help):
+            row.set_visible(shown)
+
+    def retry(self):
+        """Försök igen: start the local AI again, and look for the model once it answers."""
+        self.trouble(False)
+        self.status.set_text(T("Startar lokal AI …"))
+        run_async(lambda: ai.start(self.client), self.started, self.failed)
 
     def update_guide(self, error=None):
         name = self.model()
@@ -210,6 +236,7 @@ class Window(Gtk.ApplicationWindow):
     def started(self, version):
         self.ready = True
         self.status.set_text("")
+        self.trouble(False)
         self.check_model()
 
     def failed(self, err):
@@ -219,6 +246,7 @@ class Window(Gtk.ApplicationWindow):
         self.update_guide(text)
         self.fetch.hide()
         self.progress.hide()
+        self.trouble(True)
         if self.pages.get_visible_child_name() == "guide":
             self.offer.hide()
         else:
@@ -297,6 +325,7 @@ class Window(Gtk.ApplicationWindow):
             self.status.set_text(str(err))
             for fetch in (self.fetch, self.guide_fetch):
                 fetch.set_sensitive(True)
+            self.trouble(True)  # Hämta stays for another try; the settings and the log beside it.
         run_async(lambda: self.client.pull(name, progress, self.closed.is_set), fetched, failed)
 
     # ------------------------------------------------------------------ conversation

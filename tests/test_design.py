@@ -86,7 +86,11 @@ class Header(unittest.TestCase):
             code = (ROOT / "desktop" / name).read_text()
             self.assertIn("CombinedHeader(self", code, name)
             self.assertNotIn('bar = add(page, box(space=6, cls="bar"))', code, name)
-        self.assertIn("set_show_tabs(self.tabs.get_n_pages() > 1)", explorer)  # Tabs only with two.
+        self.assertIn("tabs = self.tabs.get_n_pages() > 1\n        self.tabs.set_show_tabs(tabs)", explorer)  # Tabs only with two.
+        self.assertIn("name.set_visible(not tabs)", explorer)  # And then the header drops the program's name.
+        # Anteckningar shows the page's name large and in its side panel: not a third time above.
+        self.assertIn("place=False))", (ROOT / "desktop/notesapp.py").read_text())
+        self.assertIn("if not self.show_place:", (ROOT / "desktop/widgets.py").read_text())
         folder = (ROOT / "desktop/folder.py").read_text()
         self.assertNotIn('cls="bar"', folder)
         self.assertIn("self.header = (start, self.place, end)", folder)
@@ -140,11 +144,41 @@ class Trash(unittest.TestCase):
         import icons
         self.assertIn("erase", icons.GLYPHS)
         css = (ROOT / "desktop/klart.css").read_text()
-        self.assertIn(".erase-group { margin-left: $space; }", css)
+        # What cannot be undone stands three spaces apart, in the header and in the question.
+        self.assertIn(".erase-group { margin-left: $risk_gap; }", css)
+        import design
+        self.assertEqual(design.DERIVED["risk_gap"], 3 * design.SPACE)
         self.assertIn("headerbar.combined button.erase:hover", css)
         widgets = (ROOT / "desktop/widgets.py").read_text()
-        self.assertIn('mark(Gtk.Button(label=T(action)), "destructive-action")', widgets)
-        self.assertIn("cancel.grab_focus()", widgets)
+        question = widgets[widgets.index("def confirm("):widgets.index("def launch(")]
+        self.assertIn('mark(Gtk.Button(label=T(action)), "destructive-action")', question)
+        # Avbryt quiet to the left, the warning alone to the right, the window's width between.
+        self.assertLess(question.index('"secondary"'), question.index("add(buttons, box(), True)"))
+        self.assertLess(question.index("add(buttons, box(), True)"), question.index('"destructive-action"'))
+        self.assertIn("box(space=design.DERIVED[\"risk_gap\"])", question)
+        self.assertIn("dialog.confirm button.secondary { background: transparent; border: $border solid @line;", css)
+        # Avbryt has the focus and Enter means Avbryt; Esc closes without erasing.
+        self.assertIn("cancel.grab_focus()", question)
+        self.assertIn("dialog.set_default_response(Gtk.ResponseType.CANCEL)", question)
+        self.assertIn("ok = dialog.run() == Gtk.ResponseType.OK", question)
+
+    def test_the_ai_says_what_to_do_when_it_cannot_start(self):
+        """A failed start or download shows the way forward as buttons, not only a sentence."""
+        import ai
+        actions = ai.help_actions("klart-terminal")
+        self.assertEqual([text for text, _c in actions], ["Försök igen", "Öppna AI-inställningar", "Visa logg"])
+        self.assertIsNone(actions[0][1])
+        self.assertEqual(actions[1][1], ("klart", "settings", "AI"))
+        self.assertEqual(actions[2][1][:4], ("klart-terminal", "--hold", "journalctl", "--user"))
+        import json
+        en = json.loads((ROOT / "desktop/en.json").read_text())
+        for text, _command in actions:
+            self.assertIn(text, en)
+        window = (ROOT / "desktop/aiwindow.py").read_text()
+        failed = window[window.index("    def failed(self, err):"):window.index("    def switch(self, mode):")]
+        self.assertIn("self.trouble(True)", failed)
+        self.assertIn("self.trouble(True)  # Hämta stays", window)
+        self.assertIn("self.trouble(False)", window[window.index("    def started("):window.index("    def failed(self, err):")])
 
 
 class SideRows(unittest.TestCase):
@@ -173,7 +207,7 @@ class Type(unittest.TestCase):
 
 
 class ThemePicker(unittest.TestCase):
-    def test_a_list_in_two_groups_and_one_large_preview(self):
+    def test_one_list_and_the_palette_in_light_and_dark(self):
         self.assertEqual(palette.MOODS, ("lugn", "dampat", "ljusning", "pigg", "fokus", "ogonvila", "kvallsvila"))
         self.assertEqual(palette.LOOKS, ("", "grafit", "pastell", "skymning", "skog", "nordljus", "c64", "amiga"))
         self.assertEqual(set(palette.MOODS + palette.LOOKS), {"", *palette.THEMES})
@@ -184,11 +218,26 @@ class ThemePicker(unittest.TestCase):
                 c, flat = palette.theme_colours(key, dark)
                 for colour in (c["paper"], c["panel"], c["accent"], c["ink"], flat):
                     self.assertIn(colour, svg)
+        # One list with every palette once, so the feelings and the looks do not overlap.
+        self.assertEqual(sorted(palette.PALETTES), sorted({"", *palette.THEMES}))
+        self.assertEqual(len(palette.PALETTES), len(set(palette.PALETTES)))
+        self.assertEqual(palette.PALETTES[0], "")
         settings = (ROOT / "desktop/settingspage.py").read_text()
         self.assertIn("def theme_picker(self):", settings)
-        self.assertIn('("Utseende och retro", palette.LOOKS)', settings)
+        self.assertIn("for key in palette.PALETTES:", settings)
+        self.assertNotIn('("Utseende och retro", palette.LOOKS)', settings)
+        # Light or dark comes first, then the palette, then the picture and what the windows take.
+        skrivbord = settings[settings.index('if title == "Skrivbord":'):settings.index('section("Läsläge")')]
+        order = [skrivbord.index(f'section("{name}")') for name in ("Utseende", "Färgtema", "Bakgrund", "Fönstrens yta")]
+        self.assertEqual(order, sorted(order))
+        self.assertIn("tint.set_sensitive(not P[\"flat\"])", skrivbord)
+        for key in ("c64", "amiga", "kvallsvila"):
+            self.assertTrue(palette.dark_only(key))
+        self.assertFalse(palette.dark_only("grafit"))
         self.assertIn("max_children_per_line=2", settings)
-        self.assertIn("palette.preview_large_svg(key, P[\"dark\"], 300, 188)", settings)
+        # Both sides of the palette, whatever the desktop shows now.
+        self.assertIn("palette.preview_large_svg(key, dark, *PREVIEW)", settings)
+        self.assertIn("for part, dark in ((self.theme_preview, False), (self.theme_preview_dark, True)):", settings)
 
 
 if __name__ == "__main__":

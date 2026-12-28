@@ -104,7 +104,7 @@ lägger sitt eget skrivbord ovanpå: paketet `klart-desktop`.
 ## Tid, språk och tangentbord
 
 - Tid och tidszon: `timedatectl`. Byt tidszon: `sudo timedatectl set-timezone Europe/Stockholm`.
-- Språk: KLART:s eget språk byts i Inställningar → System → Språk · Language. Systemets språk: `localectl` och `sudo dpkg-reconfigure locales`.
+- Språk: KLART:s eget språk byts i Inställningar → System → Språk (Language på engelska). Systemets språk: `localectl` och `sudo dpkg-reconfigure locales`.
 - Tangentbordslayout: `localectl status`. KLART använder svensk layout (se) från början.
 
 ## Processer och prestanda

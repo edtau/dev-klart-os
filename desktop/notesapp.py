@@ -48,7 +48,8 @@ class Window(Gtk.ApplicationWindow):
         self.search.connect("activate", self.open_first_hit)
         self.search.connect("stop-search", lambda *_: (self.search.set_text(""), self.finder.close(),
                                                        self.view.grab_focus()))
-        add(page, CombinedHeader(self, start=[self.books, tabs_scroll, plus], end=[self.finder]))
+        # The page's name is the large heading and the row in the side panel: not a third time above.
+        add(page, CombinedHeader(self, start=[self.books, tabs_scroll, plus], end=[self.finder], place=False))
 
         body = add(page, box(), True)
         side = self.side = add(body, SidePanel("side"))

@@ -112,7 +112,10 @@ textview.note text { font-size: $text_reading; }
 label.warning { background: alpha(@warn, 0.16); border-radius: 0; padding: 12px 14px; color: @ink; }
 button.destructive-action { background: @danger; color: @paper; border-color: @danger; }
 /* Förfining 3: what cannot be undone stands apart from Återställ and warns under the pointer. */
-.erase-group { margin-left: $space; }
+.erase-group { margin-left: $risk_gap; }
+/* Avbryt beside a warning button: quiet and outlined, so the two can never be taken for each other. */
+dialog.confirm button.secondary { background: transparent; border: $border solid @line; color: @ink; }
+dialog.confirm button.secondary:hover { background: @sel; }
 headerbar.combined button.erase-word { color: @muted; }
 headerbar.combined button.erase:hover, headerbar.combined button.erase-word:hover { background: alpha(@danger, 0.12); color: @danger; }
 dialog.confirm, dialog.confirm .paper { background: @paper; }
@@ -149,11 +152,14 @@ headerbar.combined button, headerbar.combined entry, headerbar.combined stack > 
 headerbar.combined button:disabled { opacity: 0.35; }
 headerbar.combined button:hover { background: @sel; }
 headerbar.combined label.app-name { color: @muted; font-weight: 400; }
-/* The window in use stands out by a slightly deeper shadow. Others step back. */
+/* The window in use stands out where windows overlap: a deeper shadow and a firmer edge. Others step
+   back: a faint shadow, and their header in the panel's quieter tone with dimmer text and controls. */
 window.csd > decoration { border-radius: $radius;
-  box-shadow: 0 0 0 $border alpha(black, 0.12), 0 6px 18px alpha(black, 0.18), 0 1px 4px alpha(black, 0.10); }
+  box-shadow: 0 0 0 $border alpha(black, 0.16), 0 10px 30px alpha(black, 0.26), 0 2px 6px alpha(black, 0.12); }
 window.csd > decoration:backdrop {
-  box-shadow: 0 0 0 $border alpha(black, 0.10), 0 2px 8px alpha(black, 0.10); }
+  box-shadow: 0 0 0 $border alpha(black, 0.08), 0 2px 6px alpha(black, 0.08); }
+headerbar:backdrop, .titlebar:backdrop { background: @panel; }
+headerbar.combined:backdrop button { color: @dim; }
 window.csd.background { border-radius: 0 0 $radius $radius; }
 /* Utforskaren: the combined header is part of the content, under an empty title bar. */
 .titlebar.no-titlebar { min-height: 0; padding: 0; background: transparent; }
