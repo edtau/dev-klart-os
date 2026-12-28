@@ -239,7 +239,7 @@ def check():
     assert home.address.get_text() == str(HOME)
     home.address.set_text("~klart-nonexistent-account-0987654/test")
     home.address.emit("activate")
-    assert "Hemkatalogen" in home.count.get_text()
+    assert "Hemmappen" in home.count.get_text()
     home.reset_address()
     home.find()
     home.search.set_text("projekt")

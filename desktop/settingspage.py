@@ -506,7 +506,7 @@ class Settings(Gtk.Box):
                                           "i den ordning fönstren öppnades.", "small"))
             note.set_line_wrap(True)
             note.set_max_width_chars(46)
-            section("Snabbkommandon")
+            section("Kortkommandon")
             for name, keys in (("Byt fönster", "Alt + Tab"), ("Bakåt", "Alt + Shift + Tab"),
                                ("Fönster 1–9", "Super + 1–9"), ("Minimera", "Super + M"),
                                ("Helskärm", "Super + F"), ("Fyll skärmen / återställ", "Super + ↑ / ↓"),
@@ -515,7 +515,7 @@ class Settings(Gtk.Box):
         elif title == "Filer":
             self.toggle("Visa dolda filer", "hidden")
             self.toggle("Kompakta rader", "compact")
-            self.row("Hemkatalog", label(str(HOME), "small", 22))
+            self.row("Hemmapp", label(str(HOME), "small", 22))
             self.link_row("Papperskorg", lambda: self.win.page("trash"))
             section("Sök med Super + Mellanslag")
             self.toggle("Sök efter filnamn", "index_files")
@@ -525,7 +525,7 @@ class Settings(Gtk.Box):
                 drop.get_accessible().set_name(T("Ta bort") + " " + folder)
                 self.row(folder, drop)
             if not folders:
-                self.row("Hela hemkatalogen", label("Standard", "small"))
+                self.row("Söker i", label("Hela hemmappen", "small"))
             self.row("Fler mappar" if folders else "Bara vissa mappar",
                      button("Lägg till …" if folders else "Välj …", self.add_folder))
             # The index follows the folders by itself while the desktop runs: a status, no button.
@@ -594,7 +594,7 @@ class Settings(Gtk.Box):
             add(self.content, label("Om datorn", "section"))
             self.row("KLART OS", label(version(), raw=True))
             self.row("Grundsystem", label(GLib.get_os_info("PRETTY_NAME") or "Linux"))
-            self.row("Ledigt i hemkatalogen", label(lang.gigabytes(shutil.disk_usage(HOME).free / 1e9), raw=True))
+            self.row("Ledigt i hemmappen", label(lang.gigabytes(shutil.disk_usage(HOME).free / 1e9), raw=True))
             # Read when the page opens: a look in /proc, nothing to press.
             self.row("Skrivbordets minne", label(self.measure(), raw=True))
             app("Diagnostik på begäran", termopts.terminal(), "top")

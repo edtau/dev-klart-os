@@ -79,6 +79,17 @@ class Catalog(unittest.TestCase):
                                   if SWEDISH.search(text)]
         self.assertEqual(found, [])
 
+    def test_one_word_for_each_thing(self):
+        """KLART says mapp, never katalog (Hem, Mappar, Systemmappar), and Kortkommandon, never
+        Snabbkommandon (the page, Super + F1, the side panels). Every text KLART shows is a key in
+        en.json, so the keys are where an odd word would show."""
+        import re
+        odd = re.compile(r"katalog|snabbkommando", re.IGNORECASE)
+        self.assertEqual([key for key in EN if odd.search(key)], [])
+        settings = (DESKTOP / "settingspage.py").read_text(encoding="utf-8")
+        self.assertIn('self.row("Söker i", label("Hela hemmappen", "small"))', settings)
+        self.assertIn('section("Kortkommandon")', settings)
+
     def test_the_language_row_and_the_words_people_misread(self):
         """Språk is in the language in use, like the rest of the window (Language in English), and
         Sök finds it by either word. Datorns hälsa is never written Datoms, as a small print of a
