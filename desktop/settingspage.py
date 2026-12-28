@@ -12,6 +12,7 @@ import catalog
 import healthsettings
 import icons
 import palette
+import sound
 import termopts
 import daylight
 import design
@@ -164,6 +165,46 @@ class Settings(Gtk.Box):
         item.words = " ".join((T(title), T(self.subsection) if self.subsection else "",
                                T(self.building))).casefold()
         return item
+
+    def sound_levels(self):
+        """Volume and microphone right here, the commonest change, so the system tool is only for
+        the details. Read once when the page opens; a slider sets the level a moment after it
+        stops moving, so a drag is a few wpctl calls, not one per pixel. No PipeWire, no sliders."""
+        found = False
+        for device, name, off in ((sound.SINK, "Volym", "Ljud av"), (sound.SOURCE, "Mikrofon", "Mikrofon av")):
+            now = sound.read(device)
+            if now is None:
+                continue
+            found = True
+            level = Gtk.Scale.new_with_range(Gtk.Orientation.HORIZONTAL, 0, 100, sound.STEP)
+            level.set_value(now[0])
+            level.set_draw_value(False)
+            level.set_size_request(220, -1)
+            level.get_accessible().set_name(T(name))
+            level.connect("value-changed", lambda w, d=device: self.later_level(d, w.get_value()))
+            self.row(name, level)
+            muted = Gtk.Switch(active=now[1])
+            muted.get_accessible().set_name(T(off))
+            muted.connect("state-set", lambda _s, value, d=device: self.mute(d, value))
+            self.row(off, muted)
+        if not found:
+            self.note("Ljudet kunde inte läsas här. Volymen ställs in i systemverktyget nedan.")
+
+    def mute(self, device, value):
+        sound.set_mute(device, value)
+        return False  # The switch shows the new state either way; the next read tells the truth.
+
+    def later_level(self, device, value):
+        pending = getattr(self, "_levels", None)
+        if pending is None:
+            pending = self._levels = {}
+        if device not in pending:
+            GLib.timeout_add(120, self.apply_level, device)
+        pending[device] = value
+
+    def apply_level(self, device):
+        sound.set_volume(device, round(self._levels.pop(device)))
+        return False
 
     def app_row(self, name, command, *args):
         """A row that opens a program. One of Debian's raw system tools says so quietly, before the
@@ -570,7 +611,8 @@ class Settings(Gtk.Box):
         elif title == "AI":
             aisettings.fill(self)
         elif title == "Ljud":
-            app("Volym, in- och utgångar", "pavucontrol")
+            self.sound_levels()
+            app("In- och utgångar per program", "pavucontrol")
             app("Bluetooth-enheter", "blueman-manager")
         elif title == "Nätverk":
             app("Wi-Fi och anslutningar", termopts.terminal(), "nmtui")

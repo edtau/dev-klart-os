@@ -375,6 +375,17 @@ def check():
         (place, settings.sw.get_allocated_height())
     assert place[0] + chooser.get_allocated_width() <= settings.sw.get_allocated_width(), place
     print("PASS Inställningar → AI: the model choice first, inside the window", win.get_size())
+    # Ljud: volume and microphone here where PipeWire answers, otherwise a line pointing on.
+    import sound
+    settings.select("Ljud")
+    sliders = [w for w in walk(settings.content) if isinstance(w, Gtk.Scale)]
+    if sound.read(sound.SINK) is None and sound.read(sound.SOURCE) is None:
+        assert not sliders and any(w.get_text().startswith("Ljudet kunde inte läsas")
+                                   for w in walk(settings.content) if isinstance(w, Gtk.Label))
+        print("PASS Ljud without PipeWire: no sliders, a line to the system tool")
+    else:
+        assert sliders and sliders[0].get_accessible().get_name() in ("Volym", "Mikrofon")
+        print("PASS Ljud: volume and microphone sliders", len(sliders))
     # With tabs the tab row names each place: the header drops the program's name.
     names = [w for stack in win.header_parts for w in walk(stack)
              if isinstance(w, Gtk.Label) and w.get_style_context().has_class("app-name")]
