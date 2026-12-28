@@ -175,7 +175,7 @@ class Type(unittest.TestCase):
 class ThemePicker(unittest.TestCase):
     def test_a_list_in_two_groups_and_one_large_preview(self):
         self.assertEqual(palette.MOODS, ("lugn", "dampat", "ljusning", "pigg", "fokus", "ogonvila", "kvallsvila"))
-        self.assertEqual(palette.LOOKS, ("", "nordljus", "c64", "amiga"))
+        self.assertEqual(palette.LOOKS, ("", "grafit", "pastell", "skymning", "skog", "nordljus", "c64", "amiga"))
         self.assertEqual(set(palette.MOODS + palette.LOOKS), {"", *palette.THEMES})
         for key in palette.MOODS + palette.LOOKS:
             for dark in (False, True):

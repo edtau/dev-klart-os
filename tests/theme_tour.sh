@@ -19,7 +19,7 @@ printf '# Veckan\n\n- [x] Handla\n- [ ] Ring mamma\n- [ ] Skriva kapitel 3\n\nLu
 # the desktop asks Labwc to read it again whenever it writes it.
 mkdir -p "$HOME/.config/labwc"
 ln -sf "$HOME/.config/labwc/themerc-override" /tmp/labtest/themerc-override 2> /dev/null || true
-for theme in ${THEMES:-klart lugn dampat ljusning pigg fokus ogonvila kvallsvila nordljus c64 amiga}; do
+for theme in ${THEMES:-klart lugn dampat ljusning pigg fokus ogonvila kvallsvila grafit pastell skymning skog nordljus c64 amiga}; do
   # Chosen as in Inställningar: the theme in the preferences every program reads.
   key=$theme; [ "$key" = klart ] && key=""
   echo "{\"appearance\": \"light\", \"flat\": true, \"tint\": false, \"theme\": \"$key\"}" > "$HOME/.config/klart/preferences.json"

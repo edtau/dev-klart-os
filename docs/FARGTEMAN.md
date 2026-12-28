@@ -1,7 +1,8 @@
 # Färgteman efter hur man mår
 
 Inställningar → Skrivbord → Färgtema har två grupper. **Efter hur du mår** är teman gjorda för att
-motverka en jobbig känsla eller ett tillstånd. **Utseende och retro** är KLART, Nordljus, C64 och Amiga.
+motverka en jobbig känsla eller ett tillstånd. **Utseende och retro** är KLART, de moderna Grafit,
+Pastell, Skymning och Skog, Nordljus, C64 och Amiga.
 Färgerna finns i `desktop/palette.py` (`THEMES`, `MOODS`), och `tests/test_palette.py` kontrollerar
 både WCAG AA och att temana håller sig till det som står här.
 
@@ -55,6 +56,33 @@ välja det som känns bra. Temana ersätter inte vård.
 Testerna kräver bland annat att inget av temana leder med rött, att Dämpat har mellan 4,5 och 10 i
 kontrast och nästan ingen färg, att Kvällsvila inte har något blått och att Ljusning är ljust.
 
+## Moderna teman
+
+Grafit, Pastell, Skymning och Skog är gjorda för att se moderna och rena ut och vara lätta för ögonen
+hela dagen. De bygger på fyra öppna färgsystem som många använder i dag, anpassade till KLART:s tolv
+roller. Där originalets text var för ljus för WCAG AA har den gjorts mörkare.
+
+- **Aldrig rent vitt eller svart.** Ren vit text på mörkt ser ut att blöda ut i bakgrunden, och
+  Material Design rekommenderar en mörkgrå yta (#121212) i stället för svart. Ljus text på svart ger
+  ett suddigt sken (halation) för många med astigmatism.
+- **Kontrast mellan 7 och 15.** Minst 7:1 (WCAG AAA) för brödtext, men inte hårdare än KLART:s egen
+  (14,6). APCA:s arbete pekar på ett tak för kontrasten i mörkt läge.
+- **Dämpade färger i mörkt läge.** Mättade färger vibrerar mot mörk bakgrund, så accenterna är ljusa
+  och avmättade.
+- **En accentfärg.** Resten är gråskala med en ton, som i Radix Colors skalor.
+
+| Tema | Efter | Ljust | Mörkt |
+|---|---|---|---|
+| Grafit | Radix Colors (slate, indigo) | Kall grafitgrå, en indigo | Nästan svart grafit, ljus indigo |
+| Pastell | Catppuccin Latte och Mocha | Lavendelgrått, lila | Mörk mauve, pastellila |
+| Skymning | Rosé Pine Dawn och Moon | Varmt rosa papper, tallblått | Dämpad violett kväll, lavendel |
+| Skog | Everforest | Grädde, mossa och gran | Mjuk gråaktig grönska |
+
+Testerna kräver att temana håller sig till det som står här: varken rent vitt eller svart, kontrasten
+mellan 7 och 15, och en mörk yta som inte är mörkare än #121212.
+
+Färgsystemen är fria (MIT): Radix Colors (WorkOS), Catppuccin, Rosé Pine och Everforest (sainnhe).
+
 ## Källor
 
 - Valdez, P. & Mehrabian, A. (1994). Effects of color on emotions. *J Exp Psychol Gen* 123(4). https://pubmed.ncbi.nlm.nih.gov/7996122/
@@ -75,3 +103,11 @@ kontrast och nästan ingen färg, att Kvällsvila inte har något blått och att
 - Monger, L. J., Wilkins, A. J. & Allen, P. M. (2015). Pattern glare: the effects of contrast and color. *Front Psychol* 6. https://pmc.ncbi.nlm.nih.gov/articles/PMC4621622/
 - Schöllhorn, I. m.fl. (2023). Melanopic irradiance defines the impact of evening display light on sleep latency, melatonin and alertness. *Commun Biol* 6. https://pubmed.ncbi.nlm.nih.gov/36854795/
 - Nagare, R., Plitnick, B. & Figueiro, M. G. (2019). Does the iPad Night Shift mode reduce melatonin suppression? https://pmc.ncbi.nlm.nih.gov/articles/PMC6561503/
+- Material Design (2019). Dark theme. https://m2.material.io/design/color/dark-theme
+- Google (2019). Design a dark theme with Material and Figma: om ren vit text som blöder. https://codelabs.developers.google.com/codelabs/design-material-darktheme
+- Level Access. Accessibility for people with astigmatism (halation). https://www.levelaccess.com/blog/accessibility-for-people-with-astigmatism/
+- Myndex, SAPC-APCA: diskussion om högsta kontrast i mörkt läge. https://www.github.com/Myndex/SAPC-APCA/discussions/111
+- Radix Colors. https://www.radix-ui.com/colors
+- Catppuccin. https://github.com/catppuccin/catppuccin
+- Rosé Pine. https://rosepinetheme.com
+- Everforest. https://github.com/sainnhe/everforest
