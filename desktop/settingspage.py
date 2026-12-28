@@ -337,15 +337,6 @@ class Settings(Gtk.Box):
         """One section's rows. Sök builds them all, in order, to find among them."""
         section, app = self.section, self.app_row
         if title == "Skrivbord":
-            # In both languages, so whoever reads either finds it.
-            language = Gtk.ComboBoxText()
-            language.get_accessible().set_name("Språk · Language")
-            for code, name in lang.LANGUAGES:
-                language.append(code, name)
-            language.set_active_id(P["language"])
-            language.connect("changed", lambda w: w.get_active_id() != P["language"]
-                             and self.win.app.change(language=w.get_active_id()))
-            self.row("Språk · Language", language)
             # The pictures themselves are the choice: no second preview of the one in use above them.
             section("Bakgrund")
             # Five across: the four pictures and Egen bild on one line when the window is wide enough.
@@ -508,6 +499,16 @@ class Settings(Gtk.Box):
             app("Bluetooth-enheter", "blueman-manager")
             app("Skrivare", "system-config-printer")
         else:
+            # The language is the computer's, not the desktop's look: first in System. In both
+            # languages, so whoever reads either finds it.
+            language = Gtk.ComboBoxText()
+            language.get_accessible().set_name("Språk · Language")
+            for code, name in lang.LANGUAGES:
+                language.append(code, name)
+            language.set_active_id(P["language"])
+            language.connect("changed", lambda w: w.get_active_id() != P["language"]
+                             and self.win.app.change(language=w.get_active_id()))
+            self.row("Språk · Language", language)
             healthsettings.fill(self)
             add(self.content, label("Om datorn", "section"))
             self.row("KLART OS", label(version(), raw=True))
