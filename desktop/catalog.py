@@ -278,6 +278,24 @@ BY_KEY = {offer.key: offer for offer in (*STORE, *EMULATORS)}
 HELPER = "/usr/sbin/klart-program"
 
 
+def download_mb(packages, run=None):
+    """How much apt would fetch to install these packages with what they need, in whole MB, or
+    None when apt cannot say (no package lists, no apt). apt-get --print-uris asks for no
+    password and changes nothing: it lists each file it would fetch with its size."""
+    import re
+    import subprocess
+    run = run or subprocess.run
+    try:
+        done = run(["apt-get", "--print-uris", "-qq", "install", *packages], capture_output=True, text=True,
+                   timeout=10, env={"LC_ALL": "C", "PATH": "/usr/bin:/bin"})
+    except (OSError, subprocess.SubprocessError):
+        return None
+    if done.returncode != 0:
+        return None
+    sizes = [int(found.group(1)) for found in re.finditer(r"^'[^']+' \S+ (\d+) ", done.stdout, re.MULTILINE)]
+    return max(1, round(sum(sizes) / 1e6)) if sizes else (0 if not done.stdout.strip() else None)
+
+
 def helper_command(action, key):
     """Install or remove in the window: pkexec asks for the password once, the helper takes only
     a store key and reads the package names from its own root-owned copy of this file."""

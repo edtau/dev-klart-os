@@ -245,6 +245,32 @@ class SearchHidesWhatProgramHides(unittest.TestCase):
         self.assertTrue(catalog.system_tool(launcher["SETTINGS"]["Diagnostik" + sep + "systemverktyg"]))
 
 
+class DownloadSize(unittest.TestCase):
+    def test_how_much_an_install_fetches(self):
+        """The game message says how much VICE fetches: apt-get --print-uris, no password, nothing
+        changed, the sizes of the files it would fetch added up."""
+        out = ("'http://deb.debian.org/debian/pool/main/v/vice/vice_3.9.deb' vice_3.9_amd64.deb 9600000 SHA256:ab\n"
+               "'http://deb.debian.org/debian/pool/main/libx/libxa.deb' libxa_1_amd64.deb 2400000 SHA256:cd\n")
+        calls = []
+
+        def run(command, **kw):
+            calls.append((command, kw.get("env")))
+            return subprocess.CompletedProcess(command, 0, out, "")
+        self.assertEqual(catalog.download_mb(("vice",), run), 12)
+        self.assertEqual(calls[0][0], ["apt-get", "--print-uris", "-qq", "install", "vice"])
+        self.assertEqual(calls[0][1]["LC_ALL"], "C")
+        self.assertEqual(catalog.download_mb(("vice",), lambda c, **k: subprocess.CompletedProcess(c, 0, "", "")), 0)
+        self.assertIsNone(catalog.download_mb(("vice",), lambda c, **k: subprocess.CompletedProcess(c, 100, "", "E")))
+
+        def missing(command, **_kw):
+            raise FileNotFoundError(command[0])
+        self.assertIsNone(catalog.download_mb(("vice",), missing))
+        note = (ROOT / "desktop/gamemessage.py").read_text()
+        self.assertIn('T("Inte nu") if can_install else T("Stäng")', note)
+        self.assertIn("catalog.download_mb(offer.packages)", note)
+        self.assertIn('self.lead = add(page, wrapped(first_sentence(err.text)))', note)
+
+
 if __name__ == "__main__":
     unittest.main()
 
