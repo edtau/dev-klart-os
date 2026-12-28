@@ -763,6 +763,22 @@ def check():
     assert note.install_button is None and note.code_hint.get_text() == "Öppna mappen"
     note.destroy()
     print("PASS game message with its own command row and Installera")
+    # Papperskorg is one of the places: the same side panel as a folder, with Papperskorg marked.
+    swedish = next(w for w in app.get_windows() if isinstance(w, explorer.Explorer))  # Rebuilt above.
+    bin_page = swedish.page("trash")
+    until = time.monotonic() + 0.4
+    wait(lambda: time.monotonic() > until, "trash page")
+    rows = [w for w in walk(bin_page.sidebar) if isinstance(w, Gtk.Button)]
+    names = [w.get_accessible().get_name() for w in rows]
+    assert names[:2] == ["Hem", "Dokument"] and "Inställningar" in names, names
+    marked = [w.get_accessible().get_name() for w in rows if w.get_style_context().has_class("current")]
+    assert marked == ["Papperskorg"], marked
+    assert bin_page.sidebar.get_visible() and not bin_page.home_button.get_visible()
+    pictures = next(w for w in rows if w.get_accessible().get_name() == "Bilder")
+    pictures.clicked()
+    shown = swedish.current()
+    assert shown.kind == "files" and shown.history.path.name == "Bilder", (shown.kind, getattr(shown, "history", None))
+    print("PASS Papperskorg with the folders' side panel, and a place opens in the folder tab")
     # The desktop: KLART draws the background, and a right-click on it opens the desktop's menu.
     ran = []
 
