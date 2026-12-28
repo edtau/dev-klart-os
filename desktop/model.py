@@ -407,7 +407,7 @@ def address_target(current, value):
     try:
         return current / Path(value).expanduser()
     except RuntimeError as err:
-        raise ValueError("Hemkatalogen kunde inte hittas.") from err
+        raise ValueError("Hemmappen kunde inte hittas.") from err
 
 
 def rename_new(source, dest):
