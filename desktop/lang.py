@@ -57,6 +57,31 @@ def T(text, **fields):
     return out
 
 
+def translated_menu(xml):
+    """Labwc's menu.xml with every label in English: "Stäng · Alt + F4" becomes "Close · Alt + F4".
+    Keys and names stay as they are."""
+    import re
+    if not _EN:
+        load()
+
+    def one(match):
+        parts = [_EN.get(part, part) for part in match.group(1).split(" · ")]
+        return 'label="' + " · ".join(parts) + '"'
+    return re.sub(r'label="([^"]+)"', one, xml)
+
+
+def follow_gettext(code):
+    """GTK's own words in the language KLART speaks: LANGUAGE for this program, read again now.
+    Called when a KLART window program starts and when the language changes while it runs."""
+    import locale
+    import os
+    os.environ.update(session_environment(code))
+    try:
+        locale.setlocale(locale.LC_MESSAGES, "")  # Makes gettext read LANGUAGE again.
+    except locale.Error:
+        pass
+
+
 def session_environment(code):
     """Language variables for programs KLART starts: gettext programs follow LANGUAGE, and dates
     and numbers keep the Swedish format of the installed locale."""

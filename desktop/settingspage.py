@@ -223,14 +223,14 @@ class Settings(Gtk.Box):
 
     def toggle(self, text, key):
         widget = Gtk.Switch(active=P[key])
-        widget.get_accessible().set_name(text)
+        widget.get_accessible().set_name(T(text))
         widget.connect("state-set", lambda s, value: not self.win.app.change(**{key:value}))
         self.row(text, widget, key)
 
     def choice(self, text, key, options):
         """A drop-down for one setting. options: (value, label) pairs."""
         widget = Gtk.ComboBoxText()
-        widget.get_accessible().set_name(text)
+        widget.get_accessible().set_name(T(text))
         for value, title in options:
             widget.append(str(value), T(title))
         widget.set_active_id(str(P[key]))
@@ -425,7 +425,7 @@ class Settings(Gtk.Box):
             for app in private:
                 show = button("Visa bild", lambda a=app: self.private(a))
                 show.get_accessible().set_name(T("Visa bild för") + " " + app)
-                self.row("Aldrig bild: " + app, show)
+                self.row(T("Aldrig bild: {app}", app=app), show)
             note = add(self.content, label("Bilderna finns bara i arbetsminnet och raderas när sessionen låses. "
                                           "Program på listan visar bara titel.", "small"))
             note.set_line_wrap(True)
@@ -487,7 +487,7 @@ class Settings(Gtk.Box):
                 self.row(model if model and model != "Unknown" else "Skärm", label(f"{geo.width} × {geo.height}"))
             scale = Gtk.ComboBoxText()
             for percent in SCALES:
-                scale.append(str(percent), "Automatisk" if not percent else f"{percent} %")
+                scale.append(str(percent), T("Automatisk") if not percent else f"{percent} %")
             scale.set_active_id(str(P["scale"]))
             scale.connect("changed", lambda combo: self.win.app.change(scale=int(combo.get_active_id())))
             scale.get_accessible().set_name(T("Skala"))

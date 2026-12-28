@@ -14,6 +14,8 @@ import sys
 
 sys.path.insert(0, os.environ.get("KLART_SHARE", "/usr/share/klart"))
 import ai  # noqa: E402
+import lang  # noqa: E402
+from lang import T  # noqa: E402
 
 
 def preferences():
@@ -32,21 +34,26 @@ def main(argv, out=print):
     hw = ai.read_hardware()
     advice = ai.recommend(hw)
     prefs = preferences()
+    lang.use(prefs.get("language", "sv"))  # In the desktop's language, as the AI window.
     command, rest = argv[0], argv[1:]
+
+    def row(title, value):
+        out(f"{T(title):<12} {value}")
     if command == "dator":
-        out(f"Arbetsminne  {hw.ram_gb:.1f} GB")
-        out(f"Processor    {hw.cpu or 'okänd'}, {hw.cores} kärnor, AVX2 {'ja' if hw.avx2 else 'nej'}")
+        row("Arbetsminne", f"{lang.decimal(hw.ram_gb)} GB")
+        row("Processor", f"{hw.cpu or T('okänd')}, " + T("{n} kärnor", n=hw.cores)
+            + f", AVX2 {T('ja') if hw.avx2 else T('nej')}")
         import accel
         for card in accel.cards():
-            out(f"Grafik       {accel.card_text(card)}")
+            row("Grafik", accel.card_text(card))
         for npu in accel.npus():
-            out(f"NPU          {accel.npu_text(npu)}")
-        out(f"Ledigt       {hw.free_gb:.0f} GB")
-        out(f"Nivå         {advice.tier}")
-        out(f"Skriva, bild {advice.text} ({ai.size_text(ai.SIZES[advice.text])})")
-        out(f"Kod          {advice.code} ({ai.size_text(ai.SIZES[advice.code])})")
+            row("NPU", accel.npu_text(npu))
+        row("Ledigt", f"{hw.free_gb:.0f} GB")
+        row("Nivå", T(advice.tier))
+        row("Skriva, bild", f"{advice.text} ({ai.size_text(ai.SIZES[advice.text])})")
+        row("Kod", f"{advice.code} ({ai.size_text(ai.SIZES[advice.code])})")
         for note in advice.notes:
-            out(note)
+            out(T(note))
         return 0
     client = ai.Ollama()
     try:
@@ -73,7 +80,7 @@ def main(argv, out=print):
                 mode, images, rest = "bild", [rest[1]], rest[2:]
             name = ai.model_for(mode, prefs, advice)
             if not client.has(name):
-                print(f"Hämtar {name} …", file=sys.stderr)
+                print(T("Hämtar {name} …", name=name), file=sys.stderr)
                 client.pull(name)
             turns = ai.conversation(mode, [ai.message(mode, " ".join(rest), images)])
             client.chat(name, turns, lambda piece: print(piece, end="", flush=True),
@@ -84,7 +91,7 @@ def main(argv, out=print):
             import accel
             name = ai.model_for("skriva", prefs, advice)
             if not client.has(name):
-                print(f"Hämta {name} först: klart-ai hamta", file=sys.stderr)
+                print(T("Hämta {name} först: klart-ai hamta", name=name), file=sys.stderr)
                 return 1
             result = accel.measure(client, name, any(c.vulkan for c in accel.cards()))
             out(f"{name}  {accel.summary(result)}")

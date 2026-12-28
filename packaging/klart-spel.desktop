@@ -1,7 +1,9 @@
 [Desktop Entry]
 Type=Application
 Name=Spel
+Name[en]=Games
 Comment=Spelbibliotek för Amiga, Commodore 64, NES, DOS och mer
+Comment[en]=Game library for Amiga, Commodore 64, NES, DOS and more
 Keywords=emu;retro;emulator;amiga;c64;nes;snes;dos;
 Exec=emu gtk
 Icon=applications-games

@@ -42,7 +42,7 @@ def fill(page):
         for cell in choice.get_cells():  # Narrow windows must not scroll sideways.
             cell.set_property("ellipsize", Pango.EllipsizeMode.END)
             cell.set_property("width-chars", 16)
-        choice.get_accessible().set_name(T("Modell för") + " " + title)
+        choice.get_accessible().set_name(T("Modell för") + " " + T(title))
         recommended = advice.text if mode == "skriva" else advice.code
         choice.append(AUTO, T("{name} (rekommenderad)", name=recommended))
         family = "qwen2.5-coder" if mode == "kod" else "qwen3.5"

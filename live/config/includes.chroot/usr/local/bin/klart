@@ -445,14 +445,14 @@ def show_log(lines=45):
     try:
         text = SESSION_LOG.read_text(errors="replace").splitlines()[-lines:]
     except OSError:
-        text = ["Ingen logg än: " + str(SESSION_LOG)]
+        text = [T("Ingen logg än: ") + str(SESSION_LOG)]
     print("\n".join(text))
     try:  # Which window manager runs, and why Wayfire stopped if it did.
         wayfire_log = (SESSION_LOG.parent / "wayfire.log").read_text(errors="replace").splitlines()
         errors = [line[25:120] for line in wayfire_log if line.startswith("EE ")]
-        print("Wayfire: " + (" | ".join(errors[-4:]) or "inga fel"))
+        print("Wayfire: " + (" | ".join(errors[-4:]) or T("inga fel")))
     except OSError:
-        print("Wayfire: ingen logg")
+        print("Wayfire: " + T("ingen logg"))
     for command in (["journalctl", "-k", "-b", "--no-pager", "-q", "-o", "cat"],
                     ["sudo", "-n", "journalctl", "-k", "-b", "--no-pager", "-q", "-o", "cat"]):
         try:
@@ -461,7 +461,7 @@ def show_log(lines=45):
             continue
         if found.returncode == 0:
             crashes = [line for line in found.stdout.splitlines() if "segfault" in line or "trap" in line]
-            print("\n".join(crashes[-8:]) or "Inga krascher i kärnans logg.")
+            print("\n".join(crashes[-8:]) or T("Inga krascher i kärnans logg."))
             break
     return 0
 
@@ -471,12 +471,12 @@ def list_windows():
     runtime = Path(os.environ.get("XDG_RUNTIME_DIR") or f"/run/user/{os.getuid()}")
     sockets = sorted(p.name for p in runtime.glob("wayland-*") if not p.name.endswith(".lock"))
     if not sockets:
-        print("Ingen skrivbordssession.")
+        print(T("Ingen skrivbordssession."))
         return 1
     env = dict(os.environ, WAYLAND_DISPLAY=sockets[0])
     found = subprocess.run(["wlrctl", "toplevel", "list"], env=env, capture_output=True, text=True)
     print(f"{sockets[0]} · {os.environ.get('XDG_CURRENT_DESKTOP', '')}")
-    print(found.stdout.strip() or found.stderr.strip() or "Inga fönster.")
+    print(found.stdout.strip() or found.stderr.strip() or T("Inga fönster."))
     return 0
 
 
@@ -488,12 +488,12 @@ def software_glass():
     flag = xdg.config() / "klart/glas-utan-grafik"
     if sys.argv[2:3] == ["av"]:
         flag.unlink(missing_ok=True)
-        print("Glas utan grafikkort är avstängt. Gäller från nästa inloggning.")
+        print(T("Glas utan grafikkort är avstängt. Gäller från nästa inloggning."))
         return 0
     flag.parent.mkdir(parents=True, exist_ok=True)
     flag.touch()
     subprocess.run(["pkill", "-u", str(os.getuid()), "-x", "labwc"], check=False)
-    print("Skärm 1 startar om med frostat glas.")
+    print(T("Skärm 1 startar om med frostat glas."))
     return 0
 
 

@@ -14,6 +14,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from widgets import T, add, box, button, label, mark, message, use_style
 from gi.repository import Gtk, Gio, GLib
 import installer
+import lang
 
 GLib.set_prgname("se.klart.Installer")
 BACKEND = ["sudo", "-n", "/usr/sbin/klart-install", "--yes", "--plan", "-"]
@@ -136,7 +137,7 @@ class Window(Gtk.ApplicationWindow):
                                                     ("host", "Datorns namn", False))):
             grid.attach(label(title), 0, row, 1, 1)
             entry = Gtk.Entry(visibility=not secret, hexpand=True, activates_default=False)
-            entry.get_accessible().set_name(title)
+            entry.get_accessible().set_name(T(title))
             entry.connect("changed", self.typed, key)
             grid.attach(entry, 1, row, 1, 1)
             self.fields[key] = entry
@@ -172,8 +173,9 @@ class Window(Gtk.ApplicationWindow):
         for code, title in installer.LANGUAGES:
             self.language.append(code, title)
         for code, title in installer.KEYBOARDS:
-            self.keyboard.append(code, title)
-        self.language.set_active_id("sv_SE.UTF-8")
+            self.keyboard.append(code, T(title))
+        # The language KLART speaks now is the likely choice for the installed system too.
+        self.language.set_active_id("en_US.UTF-8" if lang.current() == "en" else "sv_SE.UTF-8")
         self.keyboard.set_active_id("se")
         self.zone = Gtk.ComboBoxText.new_with_entry()
         zones = installer.read_zones()
@@ -196,7 +198,7 @@ class Window(Gtk.ApplicationWindow):
         add(p, label("Bekräfta", "title"))
         self.summary = add(p, wrapped(""))
         self.warning = add(p, wrapped("", "warning"))
-        self.understood = add(p, Gtk.CheckButton(label="Jag förstår att allt på disken raderas för alltid"))
+        self.understood = add(p, Gtk.CheckButton(label=T("Jag förstår att allt på disken raderas för alltid")))
         self.understood.connect("toggled", lambda *_: self.update())
 
     def build_progress(self):
@@ -237,7 +239,7 @@ class Window(Gtk.ApplicationWindow):
         self.back.set_visible(0 < index <= questions)
         self.next.set_visible(index <= questions)
         mark(self.next, "destructive-action", name == "bekrafta")
-        self.next.set_label("Radera disken och installera" if name == "bekrafta" else "Nästa")
+        self.next.set_label(T("Radera disken och installera" if name == "bekrafta" else "Nästa"))
         ok = True
         if name == "start":
             ok = not installer.secure_boot()

@@ -403,7 +403,7 @@ class Window(Gtk.ApplicationWindow):
             turns = list(self.turns[mode])
 
             def ask():
-                self.klart_next = expert.quick(turns[-1].get("question", ""))
+                self.klart_next = expert.shown(turns[-1].get("question", ""))
                 return self.client.chat(name, expert.conversation(turns), piece, self.stop.is_set,
                                         gpu=P["ai_gpu"] != "off", temperature=0.2)
         else:

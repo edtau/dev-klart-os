@@ -37,6 +37,25 @@ API = "https://api.github.com"
 ASSETS = ("InRelease", "Packages", "Packages.gz", "klart.gpg", "klart-desktop.deb")
 NEEDED = ("InRelease", "Packages", "klart.gpg", "klart-desktop.deb")
 LIMIT = 512 * 2**20
+CATALOG = Path("/usr/share/klart/en.json")
+
+
+def english(environ=os.environ):
+    """KLART's language in a terminal: LANGUAGE, which KLART's session sets and sudo keeps."""
+    return environ.get("LANGUAGE", "").split(":")[0].startswith("en")
+
+
+ENGLISH = english()
+
+
+def T(text, **fields):
+    """The message in English when KLART speaks English. Only data is read, never code."""
+    if ENGLISH:
+        try:
+            text = json.loads(CATALOG.read_text(encoding="utf-8")).get(text, text)
+        except (OSError, ValueError):
+            pass
+    return text.format(**fields) if fields else text
 
 
 def run(*args, **kw):
@@ -57,9 +76,9 @@ def source_text(url, fingerprint):
     if not (re.fullmatch(r"[a-zA-Z0-9._:/~+-]+", url) and
             ((url.startswith("https://") and parts.hostname) or
              (url.startswith("file:///") and not parts.netloc and parts.path.startswith("/")))):
-        raise ValueError("Använd en HTTPS-adress eller en lokal file:///sökväg utan blanksteg.")
+        raise ValueError(T("Använd en HTTPS-adress eller en lokal file:///sökväg utan blanksteg."))
     if not re.fullmatch("[0-9A-F]{40}", fingerprint):
-        raise ValueError("Ange primärnyckelns fullständiga fingeravtryck.")
+        raise ValueError(T("Ange primärnyckelns fullständiga fingeravtryck."))
     return (f"Types: deb\nURIs: {url}\nSuites: ./\nArchitectures: amd64\n"
             f"Signed-By: {KEY} {fingerprint}\nCheck-Valid-Until: yes\nValid-Until-Max: 1209600\n")
 
@@ -81,29 +100,29 @@ def configure(url, public_key, fingerprint):
         run(*gpg, "--import", input=key)
         exported = sp.check_output([*gpg, "--export-options", "export-minimal", "--export", fingerprint])
         if not exported:
-            raise ValueError("Nyckeln stämmer inte med fingeravtrycket.")
+            raise ValueError(T("Nyckeln stämmer inte med fingeravtrycket."))
     write(KEY, exported)
     write(SOURCE, text.encode())
-    print("Paketkälla sparad. Tiduret aktiveras separat.")
+    print(T("Paketkälla sparad. Tiduret aktiveras separat."))
 
 
 def github_settings(repo, api=API, tag=TAG):
     if not re.fullmatch(r"[A-Za-z0-9-]{1,39}/[A-Za-z0-9._-]{1,100}", repo) or ".." in repo:
-        raise ValueError("Ange förrådet som ÄGARE/NAMN, till exempel edtau/dev-klart-os.")
+        raise ValueError(T("Ange förrådet som ÄGARE/NAMN, till exempel edtau/dev-klart-os."))
     parts = urlsplit(api)
     loopback = parts.scheme == "http" and parts.hostname == "127.0.0.1"  # Only for the hermetic CI test
     if not (re.fullmatch(r"[a-zA-Z0-9.:/-]+", api) and parts.hostname and not parts.path.strip("/")
             and (parts.scheme == "https" or loopback)):
-        raise ValueError("GitHub-API:t måste nås över HTTPS.")
+        raise ValueError(T("GitHub-API:t måste nås över HTTPS."))
     if not re.fullmatch(r"[A-Za-z0-9._-]{1,64}", tag):
-        raise ValueError("Ogiltig releasetagg.")
+        raise ValueError(T("Ogiltig releasetagg."))
     return {"repo": repo, "api": api.rstrip("/"), "tag": tag}
 
 
 def valid_token(token):
     token = token.strip()
     if not re.fullmatch(r"[A-Za-z0-9_]{20,255}", token):
-        raise ValueError("Token ser inte ut som en GitHub-token.")
+        raise ValueError(T("Token ser inte ut som en GitHub-token."))
     return token
 
 
@@ -118,16 +137,16 @@ def request(url, token, accept):
 
 def download(opener, req, dest, size, limit=LIMIT):
     if size > limit:
-        raise ValueError(f"{dest.name} är för stor.")
+        raise ValueError(T("{name} är för stor.", name=dest.name))
     with opener.open(req, timeout=120) as src, dest.open("wb") as out:
         copied = 0
         while chunk := src.read(1 << 16):
             copied += len(chunk)
             if copied > size:
-                raise ValueError(f"{dest.name} är större än GitHub angav.")
+                raise ValueError(T("{name} är större än GitHub angav.", name=dest.name))
             out.write(chunk)
     if copied != size:
-        raise ValueError(f"{dest.name} blev ofullständig.")
+        raise ValueError(T("{name} blev ofullständig.", name=dest.name))
 
 
 def fetch(settings, token, feed=FEED, opener=None):
@@ -140,7 +159,8 @@ def fetch(settings, token, feed=FEED, opener=None):
             release = json.loads(reply.read(4 << 20))
     except urllib.error.HTTPError as err:
         if err.code in (401, 403, 404):
-            raise ValueError(f"GitHub svarade {err.code}. Kontrollera token och att releasen {tag} finns.") from None
+            raise ValueError(T("GitHub svarade {code}. Kontrollera token och att releasen {tag} finns.",
+                               code=err.code, tag=tag)) from None
         raise
     prefix = f"{api}/repos/{repo}/releases/assets/"
     assets = {}
@@ -150,7 +170,7 @@ def fetch(settings, token, feed=FEED, opener=None):
             assets[name] = (url, size)
     missing = [name for name in NEEDED if name not in assets]
     if missing:
-        raise ValueError("Releasen saknar " + ", ".join(missing) + ".")
+        raise ValueError(T("Releasen saknar {files}.", files=", ".join(missing)))
     feed.parent.mkdir(mode=0o755, parents=True, exist_ok=True)
     work = Path(tempfile.mkdtemp(dir=feed.parent, prefix=".feed-"))
     try:
@@ -183,9 +203,9 @@ def token_text():
 def set_token(remove=False):
     if remove:
         TOKEN.unlink(missing_ok=True)
-        print("Token borttagen. Releasen måste nu vara publik.")
+        print(T("Token borttagen. Releasen måste nu vara publik."))
         return
-    text = getpass.getpass("GitHub-token (visas inte): ") if sys.stdin.isatty() else sys.stdin.readline()
+    text = getpass.getpass(T("GitHub-token (visas inte): ")) if sys.stdin.isatty() else sys.stdin.readline()
     token = valid_token(text)
     TOKEN.parent.mkdir(mode=0o755, parents=True, exist_ok=True)
     TOKEN.with_suffix(".tmp").unlink(missing_ok=True)
@@ -193,7 +213,7 @@ def set_token(remove=False):
     with os.fdopen(fd, "w") as out:
         out.write(token + "\n")
     TOKEN.with_suffix(".tmp").replace(TOKEN)
-    print("Token sparad. Bara root kan läsa den.")
+    print(T("Token sparad. Bara root kan läsa den."))
 
 
 def configure_github(repo, fingerprint, api=API):
@@ -202,12 +222,12 @@ def configure_github(repo, fingerprint, api=API):
     fetch(settings, token_text())
     configure(FEED.as_uri(), FEED / "klart.gpg", fingerprint)
     write(GITHUB, (json.dumps(settings, indent=1) + "\n").encode())
-    print(f"Uppdateringar hämtas från GitHub {repo}, releasen {TAG}.")
+    print(T("Uppdateringar hämtas från GitHub {repo}, releasen {tag}.", repo=repo, tag=TAG))
 
 
 def check():
     if read("dpkg-query","-W","-f=${Status}", PACKAGE).split()[-1] != "installed":
-        raise RuntimeError("Paketet är inte färdiginstallerat.")
+        raise RuntimeError(T("Paketet är inte färdiginstallerat."))
     for name in ("/usr/bin/klart", "/usr/share/klart/ui.py", "/usr/share/klart/model.py"):
         ast.parse(Path(name).read_text())
 
@@ -231,14 +251,14 @@ def snapshot():
         run("dpkg-repack", PACKAGE, cwd=folder)
         backup, = Path(folder).glob("*.deb")
         if read("dpkg-deb","-f",backup,"Version") != installed():
-            raise ValueError("Fel version i säkerhetskopian.")
+            raise ValueError(T("Fel version i säkerhetskopian."))
         backup.chmod(0o600)
         backup.replace(BACKUP)
 
 
 def restore():
     if not BACKUP.is_file() or read("dpkg-deb","-f",BACKUP,"Package") != PACKAGE:
-        raise ValueError("Ingen giltig säkerhetskopia.")
+        raise ValueError(T("Ingen giltig säkerhetskopia."))
     PAUSED.touch()
     run("dpkg","--force-confold","--install",BACKUP)
     check()
@@ -246,14 +266,14 @@ def restore():
         keep(BACKUP, INSTALLED)
     else:
         INSTALLED.unlink(missing_ok=True)
-    print("Återställd", installed(), "Automatisk uppdatering är pausad.")
+    print(T("Återställd {version}. Automatisk uppdatering är pausad.", version=installed()))
 
 
 def apply():
     if PAUSED.exists():
-        raise ValueError("Uppdateringar är pausade efter ett fel eller en återställning.")
+        raise ValueError(T("Uppdateringar är pausade efter ett fel eller en återställning."))
     if not SOURCE.is_file() or not KEY.is_file():
-        raise ValueError("Ingen signerad källa är konfigurerad.")
+        raise ValueError(T("Ingen signerad källa är konfigurerad."))
     check()
     CACHE.mkdir(mode=0o755, parents=True, exist_ok=True)
     github = load_github()
@@ -270,7 +290,7 @@ def apply():
     candidate = next(line.split(":",1)[1].strip() for line in policy.splitlines()
                      if line.strip().startswith("Candidate:"))
     if candidate == "(none)" or sp.call(["dpkg","--compare-versions",candidate,"gt",installed()]):
-        print("Ingen nyare version.")
+        print(T("Ingen nyare version."))
         return
     with tempfile.TemporaryDirectory(dir=STATE) as work:
         # Readable by apt's own user _apt, so apt opens the package in its sandbox and does not
@@ -280,7 +300,7 @@ def apply():
         deb, = Path(work).glob("*.deb")
         for field, expected in (("Package",PACKAGE),("Version",candidate),("Architecture","amd64")):
             if read("dpkg-deb","-f",deb,field) != expected:
-                raise ValueError("Felaktig paketidentitet.")
+                raise ValueError(T("Felaktig paketidentitet."))
         command = ["apt-get","--no-remove","--no-install-recommends","-o","DPkg::Lock::Timeout=120","-o",
                    "Dpkg::Options::=--force-confold","-y","install",str(deb)]
         run(*command,"--simulate")
@@ -290,13 +310,13 @@ def apply():
             run(*command)
             check()
             if installed() != candidate:
-                raise RuntimeError("Fel version efter installation.")
+                raise RuntimeError(T("Fel version efter installation."))
         except Exception:
             restore()
             raise
         keep(deb, INSTALLED)
         PAUSED.unlink()
-        print("Uppdaterad till", candidate)
+        print(T("Uppdaterad till {version}", version=candidate))
 
 
 def main():
@@ -308,19 +328,19 @@ def main():
     os.environ.update(PATH="/usr/sbin:/usr/bin:/sbin:/bin", LC_ALL="C", DEBIAN_FRONTEND="noninteractive")
     if args.action == "status":
         print("KLART OS", installed())
-        print("Signerad källa", "konfigurerad" if SOURCE.is_file() and KEY.is_file() else "saknas")
+        print(T("Signerad källa"), T("konfigurerad") if SOURCE.is_file() and KEY.is_file() else T("saknas"))
         try:
             github = load_github()
         except (OSError, ValueError, KeyError):
             github = None
         if github:
-            print("Kanal", f"GitHub {github['repo']}", "med token" if TOKEN.is_file() else "publik")
-        print("Uppdateringar pausade", "ja" if PAUSED.exists() else "nej")
-        print("Tidur", "på" if sp.call(["systemctl","is-enabled","--quiet","klart-update.timer"],
-                                     stderr=sp.DEVNULL) == 0 else "av")
+            print(T("Kanal"), f"GitHub {github['repo']}", T("med token") if TOKEN.is_file() else T("publik"))
+        print(T("Uppdateringar pausade"), T("ja") if PAUSED.exists() else T("nej"))
+        print(T("Tidur"), T("på") if sp.call(["systemctl","is-enabled","--quiet","klart-update.timer"],
+                                           stderr=sp.DEVNULL) == 0 else T("av"))
         return
     if os.geteuid() != 0 or Path("/run/live/medium").exists():
-        raise SystemExit("Kräver administratör i ett installerat system.")
+        raise SystemExit(T("Kräver administratör i ett installerat system."))
     STATE.mkdir(parents=True, mode=0o755, exist_ok=True)
     with (STATE / "lock").open("a") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
@@ -351,4 +371,4 @@ if __name__ == "__main__":
         main()
     except (OSError, ValueError, RuntimeError, sp.CalledProcessError, StopIteration, SyntaxError,
             KeyError, json.JSONDecodeError) as err:
-        raise SystemExit(f"KLART kunde inte slutföra åtgärden. {err}") from err
+        raise SystemExit(T("KLART kunde inte slutföra åtgärden. {error}", error=err)) from err

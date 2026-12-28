@@ -11,6 +11,7 @@ from datetime import datetime
 import os
 from pathlib import Path
 import re
+import lang
 from lang import T
 from model import write_atomic
 
@@ -35,6 +36,26 @@ WELCOME = """Anteckningar sparas som vanliga textfiler i mappen Anteckningar. Al
 ## Hitta
 
 Ctrl + F söker i alla anteckningar. Super + Mellanslag hittar sidor på namn.
+"""
+WELCOME_EN = """Notes are kept as plain text files in the Anteckningar folder in your home folder. Everything is saved as you type.
+
+## Order
+
+- A **notebook** is chosen at the top left.
+- **Sections** are the tabs in the top row.
+- **Pages** are listed on the left. Ctrl + N makes a new page.
+
+## Writing
+
+- [ ] Click a box to tick it off
+- [x] Lists continue when you press Enter
+- Ctrl + B **bold**, Ctrl + I *italic*, Ctrl + 1, 2 and 3 headings
+- Ctrl + L turns the line into a checkbox
+- Paste a picture with Ctrl + V
+
+## Finding
+
+Ctrl + F searches all notes. Super + Space finds pages by name.
 """
 
 
@@ -96,15 +117,16 @@ def first_run(base):
     """One notebook, one section and a welcome page, unless the user has notebooks already."""
     if notebooks(base):
         return None
-    page = base / "Min anteckningsbok" / "Allmänt" / "Välkommen.md"
+    # Named in the language KLART speaks now; once made, the names are the person's own.
+    page = base / T("Min anteckningsbok") / T("Allmänt") / (T("Välkommen") + ".md")
     page.parent.mkdir(parents=True, exist_ok=True)
-    save(page, WELCOME)
+    save(page, WELCOME_EN if lang.current() == "en" else WELCOME)
     return page
 
 
 def new_notebook(base, name):
     folder = free(base, clean(name))
-    (folder / "Allmänt").mkdir(parents=True)
+    (folder / T("Allmänt")).mkdir(parents=True)
     return folder
 
 

@@ -50,7 +50,7 @@ class Disk:
 
     @property
     def label(self):
-        kind = "USB-disk" if self.removable else "Disk"
+        kind = T("USB-disk") if self.removable else T("Disk")
         model = f" · {self.model}" if self.model else ""
         return f"{kind} {gb(self.size)}{model}  ({self.path})"
 
@@ -160,7 +160,7 @@ def plan_from(data, zones=None):
                     keyboard=data.get("keyboard", "se"), locale=data.get("locale", "sv_SE.UTF-8"),
                     password=data.get("password", ""), password_hash=data.get("password_hash", ""))
     except (KeyError, TypeError) as err:
-        raise ValueError(f"Svar saknas: {err}") from err
+        raise ValueError(T("Svar saknas: {error}", error=err)) from err
     if data.get("confirm") != plan.disk:
         raise ValueError(T("Raderingen av disken är inte bekräftad."))
     if not re.fullmatch(r"/dev/[a-z0-9]+", plan.disk):
@@ -326,6 +326,10 @@ def steps(plan, uefi, medium="/run/live/medium", target=TARGET, remove=(), boot_
             ("write", "/etc/default/grub.d/klart.cfg", MENU_FILE, 0o644),
             ("write", "/etc/apt/sources.list.d/debian.sources", SOURCES, 0o644),
             ("write", "/etc/machine-id", "", 0o444),
+            # English chosen here: KLART itself speaks English from the first login, not only
+            # the programs. The account below gets it from /etc/skel.
+            *([("write", "/etc/skel/.config/klart/preferences.json", '{"language": "en"}\n', 0o644)]
+              if lang_short == "en" else []),
             ["ln", "-sf", f"/usr/share/zoneinfo/{plan.timezone}", t + "/etc/localtime"],
             ["rm", "-f", t + "/etc/apt/sources.list"],
             ["fallocate", "-l", "2G", t + "/swapfile"],

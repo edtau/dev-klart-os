@@ -31,7 +31,8 @@ EXTRA = ("usr/sbin/klart-update", "usr/sbin/klart-install", "usr/bin/klart-hardw
          "usr/share/mime/packages/klart-retro.xml", "usr/bin/emu", "usr/share/applications/klart-spel.desktop",
          "usr/bin/klart-matning", "usr/share/applications/klart-utforskaren.desktop", "usr/bin/klart-ai",
          "usr/bin/klart-terminal", "usr/share/applications/se.klart.Terminal.desktop",
-         "usr/sbin/klart-program", "usr/share/polkit-1/actions/se.klart.program.policy")
+         "usr/sbin/klart-program", "usr/share/polkit-1/actions/se.klart.program.policy",
+         "usr/lib/systemd/system/getty@tty1.service.d/00-klart.conf")
 # KLART's programs start with python3 -B, which reads compiled files but never writes them:
 # compiled once here, the modules are not compiled again at every start of a window.
 POSTINST = """#!/bin/sh
@@ -108,6 +109,16 @@ def build(version, out):
         import palette
         schemes = root / "usr/share/geany/colorschemes"
         schemes.mkdir(parents=True)
+        # Labwc's menus in English (klart-session puts this first in XDG_CONFIG_DIRS for English).
+        import lang
+        menu = (BASE / "etc/xdg/labwc/menu.xml").read_text(encoding="utf-8")
+        english = root / "usr/share/klart/en/labwc/menu.xml"
+        english.parent.mkdir(parents=True)
+        english.write_text(lang.translated_menu(menu), encoding="utf-8")
+        english.chmod(0o644)
+        # The login on screen 1: KLART's colours and name (packaging/00-klart.conf points here).
+        (data / "issue").write_text(palette.console_issue(), encoding="utf-8")
+        (data / "issue").chmod(0o644)
         for dark, name in palette.GEANY.items():
             (schemes / name).write_text(palette.geany_scheme(dark), encoding="utf-8")
             (schemes / name).chmod(0o644)

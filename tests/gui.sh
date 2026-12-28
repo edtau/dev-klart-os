@@ -31,6 +31,13 @@ if grep -E 'Traceback|CRITICAL|Error:' evidence/probe.log; then exit 1; fi
 python3 -B tests/gui_scratch.py
 python3 -B tests/terminal_probe.py > evidence/terminal.log 2>&1 || { cat evidence/terminal.log; exit 1; }
 cat evidence/terminal.log
+# Every window in English and in Swedish: no text in the other language.
+for code in en sv; do
+    # As klart-session starts it: a Swedish system, and LANGUAGE for English.
+    language=$([ "$code" = en ] && echo en_GB:en || echo sv_SE:sv)
+    LANG=sv_SE.UTF-8 LANGUAGE="$language" python3 -B tests/lang_probe.py "$code" > "evidence/lang-$code.log" 2>&1 || { cat "evidence/lang-$code.log"; exit 1; }
+    cat "evidence/lang-$code.log"
+done
 kill "$backdrop"
 mkdir -p "$HOME"/Dokument/{Ekonomi,Manus,Resor} "$HOME"/Projekt/{Design,Källkod,Tester}
 echo 'KLART OS' > "$HOME/Projekt/Planering.txt"
