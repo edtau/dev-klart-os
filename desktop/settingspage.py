@@ -20,8 +20,8 @@ import findex
 import wallpapers
 from model import DEFAULTS, FOLDERS, SCALES, memory_snapshot, security_status
 
-# The two previews in Färgtema, light and dark side by side.
-PREVIEW = (176, 110)
+# The two previews in Färgtema, light above dark, beside the list in a window 900 wide.
+PREVIEW = (220, 138)
 SECTIONS = ("Skrivbord", "Fönster", "Filer", "Program", "AI", "Bildskärm", "Ljud", "Nätverk", "System")
 SEARCH = "Sök"  # Not a section: every section's rows that match what is typed.
 
@@ -190,14 +190,15 @@ class Settings(Gtk.Box):
         listing = box(True)
         for key in palette.PALETTES:
             add(listing, self.theme_button(key))
-        # The palette as it looks in light and in dark, side by side, so the choice of palette and
-        # the choice of light or dark (Utseende, above) can be seen apart.
+        # The palette as it looks in light and in dark, so the choice of palette and the choice of
+        # light or dark (Utseende, above) can be seen apart.
         shown = box(True, 6)
         shown.set_valign(Gtk.Align.START)
-        # Side by side, or one under the other in a narrow window: never sideways scrolling.
+        # Light above dark, in a column beside the list (under it in a narrow window): the list is
+        # long, so the pictures stay in view beside it in a window 900 wide.
         pair = add(shown, Gtk.FlowBox(selection_mode=Gtk.SelectionMode.NONE, homogeneous=True,
-                                      min_children_per_line=1, max_children_per_line=2,
-                                      column_spacing=design.SPACE, row_spacing=design.VSPACE))
+                                      min_children_per_line=1, max_children_per_line=1,
+                                      row_spacing=design.VSPACE // 2))
         self.theme_preview, self.theme_preview_dark = box(True, 4), box(True, 4)
         for part, side in ((self.theme_preview, "Ljust"), (self.theme_preview_dark, "Mörkt")):
             part.image = add(part, Gtk.Image())

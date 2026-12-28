@@ -254,7 +254,7 @@ först, sedan **Färgtema** och sist **Bakgrund** med **Fönstrens yta** (färgn
 genomskinlig terminal), där en tyst rad under varje val säger vad det gör och när det gäller.
 
 **Färgtema** är en enda lista med varje palett en gång till vänster, och paletten i ljust och mörkt
-bredvid varandra till höger. Bilderna följer raden under pekaren eller tangentbordet; ett klick väljer.
+under varandra till höger, så att bilderna syns bredvid den långa listan i ett fönster som är 900 brett. Bilderna följer raden under pekaren eller tangentbordet; ett klick väljer.
 En palett som alltid är mörk säger det på raden, under bilden och vid Ljust och mörkt, så att inget val
 skrivs över i det tysta. **Efter hur du mår** under listan är ett förslag: en känsla väljer en av
 paletterna i listan, öppet. I ett smalt fönster hamnar bilderna under listan.
