@@ -223,6 +223,8 @@ class Explorer(Gtk.ApplicationWindow):
                 return page.quick_look()
             elif state in (0, shift) and page.has_view_focus() and typed(event):
                 page.type_to_find(typed(event))
+            elif ((state == shift and k == Gdk.KEY_F10) or (not state and k == Gdk.KEY_Menu)) and page.has_view_focus():
+                page.menu(None, page.selection())  # The right-click menu, from the keyboard.
             elif state: return False
             elif k == Gdk.KEY_Escape:
                 if self.get_focus() == page.address:
