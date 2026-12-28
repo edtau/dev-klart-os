@@ -564,6 +564,11 @@ def main(argv):
     if argv[0] == "--underlag":
         print(prompt(" ".join(argv[1:])))
         return 0
+    question = " ".join(argv)
+    if argv[0] != "--prov":
+        lines = shown(question)
+        if lines:  # At once, before the AI has even started: it takes a minute on an old processor.
+            print(lines + "\n", flush=True)
     client = ai.Ollama()
     try:
         ai.start(client)
@@ -576,13 +581,9 @@ def main(argv):
         return 1
     if argv[0] == "--prov":
         return 0 if trial(client, model) == len(TRIAL) else 1
-    question = " ".join(argv)
     client.chat(model, [{"role": "system", "content": SYSTEM}, {"role": "user", "content": prompt(question)}],
                 lambda piece: print(piece, end="", flush=True), temperature=0.2)
     print()
-    lines = shown(question)
-    if lines:
-        print("\n" + lines)
     return 0
 
 

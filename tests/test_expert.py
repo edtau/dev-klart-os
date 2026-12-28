@@ -200,3 +200,35 @@ class Prompt(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class AtOnce(unittest.TestCase):
+    """On an old processor the model takes a minute; KLART's own lines must not wait for it."""
+
+    def test_klart_fraga_prints_the_lines_before_the_ai_starts(self):
+        import contextlib
+        import io
+        from unittest.mock import patch
+        import ai
+        order = []
+        out = io.StringIO()
+
+        class Client:
+            def has(self, _model):
+                return True
+
+            def chat(self, *_args, **_kwargs):
+                order.append(("svar", out.getvalue()))
+        with patch.object(ai, "Ollama", Client), \
+                patch.object(ai, "start", lambda _client: order.append(("start", out.getvalue()))), \
+                patch.object(expert, "chosen_model", lambda: "qwen3.5:4b"), contextlib.redirect_stdout(out):
+            self.assertEqual(expert.main(["Hur", "låser", "jag", "skärmen?"]), 0)
+        self.assertEqual([step for step, _ in order], ["start", "svar"])
+        self.assertIn("Super + L", order[0][1])  # Printed before Ollama was even started.
+
+    def test_the_window_shows_the_lines_before_the_answer_begins(self):
+        source = (ROOT / "desktop/aiwindow.py").read_text()
+        send = source[source.index("    def send(self):"):source.index("    def stream(self")]
+        self.assertLess(send.index("self.show_klart(turn)"), send.index('"\\nAI\\n"'))
+        self.assertNotIn("expert.shown", send)  # Read once, on the window's own thread.
+        self.assertIn("expert.shown", source[source.index("    def show_klart"):source.index("    def show_turn")])
