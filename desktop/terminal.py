@@ -295,7 +295,7 @@ class Window(Gtk.ApplicationWindow):
         # KLART LUFT 2.0: the same combined header as KLART's other windows, here with only the
         # folder and Terminal in the middle and the window's own controls.
         column = box(True)
-        add(column, CombinedHeader(self))
+        self.header = add(column, CombinedHeader(self))
         add(column, self.tabs, True)
         self.add(column)
         self.connect("delete-event", self.closing)
@@ -325,7 +325,7 @@ class Window(Gtk.ApplicationWindow):
         page.show_all()
         self.tabs.append_page(page, head)
         self.tabs.set_tab_reorderable(page, True)
-        self.tabs.set_show_tabs(self.tabs.get_n_pages() > 1)
+        self.tabbed()
         self.tabs.set_current_page(self.tabs.page_num(page))
         page.term.grab_focus()
         self.retitle()
@@ -333,6 +333,16 @@ class Window(Gtk.ApplicationWindow):
 
     def current(self):
         return self.tabs.get_nth_page(self.tabs.get_current_page())
+
+    def tabbed(self):
+        """The tab row appears with the second tab, and then names each folder itself: the header
+        says the program's name no more, as in Utforskaren (KLART LUFT: each thing once)."""
+        tabs = self.tabs.get_n_pages() > 1
+        self.tabs.set_show_tabs(tabs)
+        name = getattr(self.header, "app", None)
+        if name is not None:
+            name.set_no_show_all(True)
+            name.set_visible(not tabs)
 
     def retitle(self):
         for page in self.tabs.get_children():
@@ -351,7 +361,7 @@ class Window(Gtk.ApplicationWindow):
         if number >= 0:
             self.tabs.remove_page(number)
         page.destroy()
-        self.tabs.set_show_tabs(self.tabs.get_n_pages() > 1)
+        self.tabbed()
         self.retitle()
 
     def closing(self, *_):
