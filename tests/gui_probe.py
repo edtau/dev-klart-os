@@ -161,6 +161,10 @@ def check():
     wait(lambda: look.get_mapped(), "Snabbvisning")
     assert look.heading.get_text().startswith("Läs mig.txt"), look.heading.get_text()
     assert any(isinstance(w, Gtk.TextView) for w in walk(look.area)), "the text shows"
+    # A short text gets a small window, not one the size of the screen with a line in its corner.
+    import preview
+    assert look.size == preview.SMALL, (look.size, look.full)
+    wait(lambda: look.get_allocated_width() < look.full[0], "a small window for a short text")
     frame("snabbvisning-text")
     before = look.path
     look.key(look, Mock(keyval=Gdk.KEY_Left))
@@ -173,6 +177,7 @@ def check():
     look.show_path(picture)
     shown = [w for w in walk(look.area) if isinstance(w, Gtk.Image)]
     assert shown and shown[0].get_pixbuf().get_width() <= look.box_size[0], "the picture fits"
+    assert look.size == look.full, "a large picture grows the window to the most it takes"
     frame("snabbvisning-bild")
     look.key(look, Mock(keyval=Gdk.KEY_space))
     wait(lambda: not look.get_mapped(), "Space closes Snabbvisning")

@@ -381,4 +381,5 @@ Provet på en HP Pavilion med 13-tums skärm visade för liten text, en kolumn s
 - [x] Radera för alltid: stillsamt Avbryt till vänster, röd knapp ensam till höger, Enter betyder Avbryt. `tests/test_design.py`, skärmbilden 45-papperskorg-radera.
 - [x] Tunt KLART-skal för Qt (QSS ur `palette.py` och `design.py`); Debians råa systemverktyg sist i System och märkta; Qt-färger dolt. `tests/test_storethemes.py`, `tests/test_catalog.py`.
 - [x] Skärmbildsprovet kontrollerar 1280 × 720 och att mörka vyer är mörka. `scripts/check-photos`, `tests/test_check_photos.py`.
+- [x] Snabbvisning efter innehållet: korta texter och små bilder får ett mindre fönster, filmer, PDF:er och stora bilder som förut; ← → låter det bara växa. `tests/test_preview.py`, `tests/gui_probe.py`.
 - [ ] Prova på riktig hårdvara: kontrastvakten med frostat glas i Wayfire, det aktiva fönstret, Super + Escape och spelbibliotekets knappar.
