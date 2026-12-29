@@ -657,7 +657,9 @@ def check():
     desk.finish()
     assert app.change(thumbs=True)
     # Alt + Tab marks the next window; it comes forward when Alt is released.
-    wait(lambda: active() is not None, "a window in use")
+    # Closing the row above brought its marked window forward, a moment later (ACTIVATE_MS). Wait for
+    # it: on a slow computer it would otherwise come in the middle of the round that starts here.
+    wait(lambda: active() is first_window, "the marked window after the row")
     desk.order.front(active())
     now, previous = desk.order.used(desk.windows())
     real_held = desk.held
