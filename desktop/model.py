@@ -5,6 +5,7 @@ import os
 from pathlib import Path
 import re
 import tempfile
+import lang  # Every language with a file next to lang.py: Svenska, English, …
 from lang import T
 import palette
 
@@ -24,7 +25,7 @@ APP_ID = re.compile(r"[A-Za-z0-9._-]{1,128}")
 MODEL_NAME = re.compile(r"[A-Za-z0-9._:/-]{0,160}")
 CLOCK = re.compile(r"([01]\d|2[0-3]):[0-5]\d")
 CHOICES = {"appearance": ("auto", "light", "dark"), "warm": ("auto", "on", "off"), "view": ("grid", "list"),
-           "language": ("sv", "en"), "ai_gpu": ("auto", "off"), "theme": ("", *palette.THEMES)}
+           "language": lang.CODES, "ai_gpu": ("auto", "off"), "theme": ("", *palette.THEMES)}
 WARM = (3400, 4000, 4500, 5000)
 
 

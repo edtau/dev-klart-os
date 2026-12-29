@@ -4,14 +4,14 @@
 state="${XDG_STATE_HOME:-$HOME/.local/state}/klart"
 config="${XDG_CONFIG_HOME:-$HOME/.config}/klart"
 mkdir -p "$state" "$config"
-# Svenska eller English (Inställningar → Skrivbord): programs that use gettext follow LANGUAGE.
+# The desktop's language (Inställningar → System, lang.py): programs that use gettext follow LANGUAGE.
 # Always set: an English system (LANGUAGE=en from the installation) with KLART in Swedish
 # would otherwise give English programs on a Swedish desktop.
-if grep -q '"language": "en"' "$config/preferences.json" 2>/dev/null; then
-    export LANGUAGE=en_GB:en
-else
-    export LANGUAGE=sv_SE:sv
-fi
+read -r lang_code language <<SPRAK
+$(python3 -I -B /usr/share/klart/lang.py "$config/preferences.json" 2>/dev/null)
+SPRAK
+case "$lang_code" in [a-z][a-z]|[a-z][a-z][a-z]) ;; *) lang_code=sv language=sv_SE:sv ;; esac
+export LANGUAGE="${language:-sv_SE:sv}"
 # Qt programs (Pencil2D, KeePassXC, OBS) in KLART's colours: qt5ct reads the palette KLART writes,
 # and qt6ct answers to the same name. Without qt5ct, Qt's GTK theme (fonts and file dialogs) stays.
 for plugin in /usr/lib/*/qt5/plugins/platformthemes/libqt5ct.so; do
@@ -37,8 +37,8 @@ if [ "${KLART_COMPOSITOR:-}" != labwc ] && [ ! -e "$config/labwc" ] && command -
     echo "Wayfire avslutades efter start ($code); KLART startar Labwc." >>"$state/session.log"
 fi
 export XDG_CURRENT_DESKTOP=labwc
-# Labwc's menus in English: its menu.xml comes first from KLART's English folder.
-if [ "$LANGUAGE" = en_GB:en ] && [ -f /usr/share/klart/en/labwc/menu.xml ]; then
-    export XDG_CONFIG_DIRS="/usr/share/klart/en:${XDG_CONFIG_DIRS:-/etc/xdg}"
+# Labwc's menus in the desktop's language: its menu.xml comes first from that language's folder.
+if [ "$lang_code" != sv ] && [ -f "/usr/share/klart/$lang_code/labwc/menu.xml" ]; then
+    export XDG_CONFIG_DIRS="/usr/share/klart/$lang_code:${XDG_CONFIG_DIRS:-/etc/xdg}"
 fi
 exec labwc

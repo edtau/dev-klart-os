@@ -69,7 +69,7 @@ def _n(value):
     if value is None:
         return "?"
     text = str(value)
-    return text.replace(".", ",") if lang.current() == "sv" else text
+    return lang.point(text)
 
 
 def _mb(value):

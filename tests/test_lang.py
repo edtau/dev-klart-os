@@ -219,8 +219,18 @@ class Switch(unittest.TestCase):
         self.assertEqual(lang.session_environment("en")["LANGUAGE"], "en_GB:en")
         self.assertEqual(lang.session_environment("sv")["LANGUAGE"], "sv_SE:sv")
         session = (ROOT / "live/config/includes.chroot/usr/local/bin/klart-session").read_text()
-        self.assertIn('"language": "en"', session)
-        self.assertIn("export LANGUAGE=en_GB:en", session)
+        # klart-session asks lang.py, so every language file is a language for the session too.
+        self.assertIn('python3 -I -B /usr/share/klart/lang.py "$config/preferences.json"', session)
+        self.assertIn('export LANGUAGE="${language:-sv_SE:sv}"', session)
+        import subprocess
+        import tempfile
+        with tempfile.TemporaryDirectory() as tmp:
+            for chosen, said in (("en", "en en_GB:en"), ("xx", "sv sv_SE:sv"), ("sv", "sv sv_SE:sv")):
+                prefs = Path(tmp) / "preferences.json"
+                prefs.write_text(json.dumps({"language": chosen}))
+                out = subprocess.run([sys.executable, "-I", "-B", str(DESKTOP / "lang.py"), str(prefs)],
+                                     capture_output=True, text=True, check=True).stdout.strip()
+                self.assertEqual(out, said)
 
     def test_the_first_notebook_is_named_in_the_language(self):
         import tempfile
@@ -267,16 +277,19 @@ class Switch(unittest.TestCase):
         self.assertNotIn("/etc/skel/.config/klart/preferences.json",
                          [a[1] for _t, _s, actions in swedish for a in actions if isinstance(a, tuple) and a[0] == "write"])
         session = (ROOT / "live/config/includes.chroot/usr/local/bin/klart-session").read_text()
-        self.assertIn("export LANGUAGE=sv_SE:sv", session)
+        self.assertIn("lang_code=sv language=sv_SE:sv", session)
 
     def test_klart_update_speaks_the_sessions_language(self):
         import runpy
         update = runpy.run_path(str(ROOT / "packaging/klart-update"))
-        self.assertTrue(update["english"]({"LANGUAGE": "en_GB:en"}))
-        self.assertFalse(update["english"]({"LANGUAGE": "sv_SE:sv", "LANG": "en_US.UTF-8"}))
-        update["T"].__globals__.update(ENGLISH=True, CATALOG=DESKTOP / "en.json")
+        self.assertEqual(update["language"]({"LANGUAGE": "en_GB:en"}), "en")
+        self.assertEqual(update["language"]({"LANGUAGE": "sv_SE:sv", "LANG": "en_US.UTF-8"}), "sv")
+        self.assertEqual(update["language"]({}), "sv")
+        update["T"].__globals__.update(LANGUAGE="en", SHARE=DESKTOP)
         self.assertEqual(update["T"]("Uppdaterad till {version}", version="1+b2"), "Updated to 1+b2")
-        update["T"].__globals__["ENGLISH"] = False
+        update["T"].__globals__["LANGUAGE"] = "de"  # No German file: the English, never blank.
+        self.assertEqual(update["T"]("Uppdaterad till {version}", version="1+b2"), "Updated to 1+b2")
+        update["T"].__globals__["LANGUAGE"] = "sv"
         self.assertEqual(update["T"]("Ingen nyare version."), "Ingen nyare version.")
 
     def test_klart_ai_in_english(self):
@@ -306,7 +319,8 @@ class Switch(unittest.TestCase):
         labels = re.findall(r'label="([^"]+)"', lang.translated_menu(menu))
         self.assertEqual([label for label in labels if re.search(r"[åäöÅÄÖ]", label)], [])
         session = (ROOT / "live/config/includes.chroot/usr/local/bin/klart-session").read_text()
-        self.assertIn('XDG_CONFIG_DIRS="/usr/share/klart/en:', session)
+        self.assertIn('XDG_CONFIG_DIRS="/usr/share/klart/$lang_code:', session)
+        self.assertNotIn("code=$?", session.split("lang_code")[0])  # Wayfire's exit code is another variable.
         for path in sorted((ROOT / "packaging").glob("*.desktop")):
             entry = path.read_text()
             name = re.search(r"^Name=(.*)$", entry, re.M).group(1)

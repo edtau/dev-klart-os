@@ -16,6 +16,7 @@ import json
 from pathlib import Path
 import re
 import unicodedata
+import lang
 from lang import T
 
 MIN_GB = 16
@@ -28,7 +29,9 @@ RESERVED = {"root", "daemon", "bin", "sys", "sync", "games", "man", "lp", "mail"
             "avahi", "sshd", "user", "admin", "klart", "systemd-network", "systemd-timesync"}
 KEYBOARDS = (("se", "Svenskt"), ("no", "Norskt"), ("dk", "Danskt"), ("fi", "Finskt"),
              ("us", "Engelskt (USA)"), ("gb", "Engelskt (Storbritannien)"), ("de", "Tyskt"))
-LANGUAGES = (("sv_SE.UTF-8", "Svenska"), ("en_US.UTF-8", "English"))
+# The installed system's locale for every language KLART has (lang.py): Svenska, English, …
+LANGUAGES = tuple((lang.info(code)["#locale"], name) for code, name in lang.LANGUAGES)
+CODE_OF = {lang.info(code)["#locale"]: code for code, _name in lang.LANGUAGES}
 SECURE_BOOT = "/sys/firmware/efi/efivars/SecureBoot-8be4df61-93ca-11d2-aa0d-00e098032b8c"
 TYPES = {"bios": "21686148-6449-6E6F-744E-656564454649",
          "efi": "C12A7328-F81F-11D2-BA4B-00A0C93EC93B",
@@ -326,10 +329,11 @@ def steps(plan, uefi, medium="/run/live/medium", target=TARGET, remove=(), boot_
             ("write", "/etc/default/grub.d/klart.cfg", MENU_FILE, 0o644),
             ("write", "/etc/apt/sources.list.d/debian.sources", SOURCES, 0o644),
             ("write", "/etc/machine-id", "", 0o444),
-            # English chosen here: KLART itself speaks English from the first login, not only
-            # the programs. The account below gets it from /etc/skel.
-            *([("write", "/etc/skel/.config/klart/preferences.json", '{"language": "en"}\n', 0o644)]
-              if lang_short == "en" else []),
+            # Another language than Swedish chosen here: KLART itself speaks it from the first
+            # login, not only the programs. The account below gets it from /etc/skel.
+            *([("write", "/etc/skel/.config/klart/preferences.json",
+                json.dumps({"language": CODE_OF[plan.locale]}) + "\n", 0o644)]
+              if CODE_OF.get(plan.locale, "sv") != "sv" else []),
             ["ln", "-sf", f"/usr/share/zoneinfo/{plan.timezone}", t + "/etc/localtime"],
             ["rm", "-f", t + "/etc/apt/sources.list"],
             ["fallocate", "-l", "2G", t + "/swapfile"],

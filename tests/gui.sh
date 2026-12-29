@@ -36,9 +36,10 @@ python3 -B tests/flow_probe.py > evidence/flow.log 2>&1 || { cat evidence/flow.l
 cat evidence/flow.log
 if grep -E 'Traceback|CRITICAL|Error:' evidence/flow.log; then exit 1; fi
 # Every window in English and in Swedish: no text in the other language.
-for code in en sv; do
-    # As klart-session starts it: a Swedish system, and LANGUAGE for English.
-    language=$([ "$code" = en ] && echo en_GB:en || echo sv_SE:sv)
+# Every language file (docs/SPRAK.md) as well as Swedish.
+for code in $(python3 -B -c 'import sys; sys.path.insert(0, "desktop"); import lang; print(*lang.CODES)'); do
+    # As klart-session starts it: a Swedish system, and LANGUAGE for the language.
+    language=$(python3 -B -c "import sys; sys.path.insert(0, 'desktop'); import lang; print(lang.info('$code')['#gettext'])")
     LANG=sv_SE.UTF-8 LANGUAGE="$language" python3 -B tests/lang_probe.py "$code" > "evidence/lang-$code.log" 2>&1 || { cat "evidence/lang-$code.log"; exit 1; }
     cat "evidence/lang-$code.log"
 done

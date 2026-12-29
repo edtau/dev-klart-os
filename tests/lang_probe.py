@@ -34,7 +34,12 @@ from ui import Gtk  # noqa: E402
 import lang  # noqa: E402
 
 assert lang.current() == CODE, lang.current()
-EN = json.loads((ROOT / "desktop/en.json").read_text(encoding="utf-8"))
+# The English, for the word lists below, and the language's own file when it is not Swedish. Lines
+# about the language itself (#namn, #locale, …) are not texts.
+EN = {k: v for k, v in json.loads((ROOT / "desktop/en.json").read_text(encoding="utf-8")).items()
+      if not k.startswith("#")}
+OWN = {} if CODE == "sv" else {k: v for k, v in json.loads((ROOT / f"desktop/{CODE}.json").read_text(
+    encoding="utf-8")).items() if not k.startswith("#")}
 
 # Words that are Swedish and never English, and the other way round. Names (KLART, Firefox,
 # Wi-Fi) are in neither list.
@@ -118,9 +123,9 @@ def wrong(text, mine):
             or re.fullmatch(r"[A-Za-z_]+(/[A-Za-z0-9_+-]+)+", text)):  # A time zone: America/Fort_Nelson.
         return None
     words = [w.lower() for w in WORD.findall(text)]
-    if CODE == "en":
-        if text in EN and EN[text] != text:
-            return "Swedish text with an English line in en.json"
+    if CODE != "sv":  # English or another language: no Swedish (an English line where one is missing is fine).
+        if text in OWN and OWN[text] != text:
+            return f"Swedish text with a line in {CODE}.json"
         hits = [w for w in words if w in SWEDISH]
         if hits or re.search(r"[åäöÅÄÖ]", text):
             return "Swedish: " + ", ".join(hits or ["åäö"])
@@ -302,4 +307,4 @@ for text, (where, kind, why) in sorted(found.items(), key=lambda item: item[1]):
 print(f"{len(found)} texts in the wrong language with {CODE}", flush=True)
 if (found or skipped) and not REPORT:
     sys.exit(1)
-print(f"PASS every text in KLART's windows is in {'English' if CODE == 'en' else 'Swedish'}", flush=True)
+print(f"PASS every text in KLART's windows is in {lang.info(CODE)['#namn']}", flush=True)

@@ -113,12 +113,23 @@ NAMES = {
 }
 
 
+def both(lang, sv, en):
+    """KLART's texts kept in Swedish and English side by side: Swedish in Swedish, English in
+    English, and in another language its own line for the Swedish text, else the English."""
+    if lang == "sv":
+        return sv
+    if lang == "en":
+        return en
+    import lang as language
+    return language.texts(lang).get(sv) or en
+
+
 def named(app_id, name, text, lang="sv"):
     """KLART's name and sentence for a program on the ISO, or what its own menu entry says."""
     entry = NAMES.get(app_id)
     if not entry:
         return name, text
-    return (entry[3], entry[5]) if lang == "en" else (entry[0], entry[2])
+    return both(lang, entry[0], entry[3]), both(lang, entry[2], entry[5])
 
 
 def search_title(app_id, display, lang="sv", sep="  ·  "):
@@ -126,7 +137,7 @@ def search_title(app_id, display, lang="sv", sep="  ·  "):
     entry = NAMES.get(app_id)
     if not entry:
         return display
-    return entry[3] + sep + entry[4] if lang == "en" else entry[0] + sep + entry[1]
+    return both(lang, entry[0], entry[3]) + sep + both(lang, entry[1], entry[4])
 
 
 # Programs on the ISO whose menu entries have no Swedish description. By command.
@@ -180,7 +191,7 @@ def category_of(categories, app_id=""):
 def title(key, lang="sv"):
     for k, sv, en in CATEGORIES:
         if k == key:
-            return en if lang == "en" else sv
+            return both(lang, sv, en)
     raise KeyError(key)
 
 
@@ -220,10 +231,10 @@ class Offer:
         return self.kit and not self.packages
 
     def text(self, lang):
-        return self.en if lang == "en" else self.sv
+        return both(lang, self.sv, self.en)
 
     def title(self, lang):
-        return self.en_name if lang == "en" and self.en_name else self.name
+        return self.name if lang == "sv" else both(lang, self.name, self.en_name or self.name)
 
 
 # Godot 4: Debian 13 has only Godot 3.6. The official Linux build is one self-contained file.
@@ -364,10 +375,8 @@ SCRIPT = ('done="$1"; failed="$2"; shift 2; '
 
 def terminal_command(offer, lang="sv"):
     """The terminal running apt, then waiting for Enter so the result can be read."""
-    if lang == "en":
-        done, failed = "Done. Press Enter to close.", "That did not work. Press Enter to close."
-    else:
-        done, failed = "Klart. Tryck Enter för att stänga.", "Det gick inte. Tryck Enter för att stänga."
+    done = both(lang, "Klart. Tryck Enter för att stänga.", "Done. Press Enter to close.")
+    failed = both(lang, "Det gick inte. Tryck Enter för att stänga.", "That did not work. Press Enter to close.")
     import termopts
     script = SCRIPT.replace("sudo apt-get update && ", "") if offer.local else SCRIPT
     return [termopts.terminal(), "--title", offer.name, "bash", "-c", script, "klart-butik", done, failed,
@@ -413,14 +422,14 @@ def entries(apps, have, lang="sv"):
         cat = category_of(categories, app_id)
         command = (executable or "").rsplit("/", 1)[-1]
         commands.add(command)
-        if lang != "en" and command in SWEDISH:
-            text = SWEDISH[command]
+        if command in SWEDISH:  # The menu entry's own text is English: Swedish, or this language's own.
+            text = both(lang, SWEDISH[command], text)
         own, words = name, text or ""
         name, text = named(app_id, name, text, lang)
         tool = system_tool(command)
         rows.append(Entry(name, text or "", "system" if tool else cat, True, app_id,
                           " ".join((name, text or "", own, words, *NAMES.get(app_id, ()), title(cat, "sv"),
-                                    title(cat, "en"), executable or "", "systemverktyg system tool" if tool else "")
+                                    title(cat, "en"), title(cat, lang), executable or "", "systemverktyg system tool" if tool else "")
                                    ).casefold(),
                           by_command.get(command, ""), tool))
     for offer in STORE:
@@ -428,7 +437,8 @@ def entries(apps, have, lang="sv"):
             continue
         rows.append(Entry(offer.title(lang), offer.text(lang), offer.category, False, offer.key,
                           " ".join((offer.name, offer.en_name, offer.sv, offer.en, title(offer.category, "sv"),
-                                    title(offer.category, "en"), *offer.packages)).casefold()))
+                                    title(offer.category, "en"), title(offer.category, lang), offer.text(lang),
+                                    *offer.packages)).casefold()))
     rows.sort(key=lambda e: (KEYS.index(e.category), e.tool, not e.installed, e.name.casefold()))
     return rows
 

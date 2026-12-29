@@ -37,24 +37,31 @@ API = "https://api.github.com"
 ASSETS = ("InRelease", "Packages", "Packages.gz", "klart.gpg", "klart-desktop.deb")
 NEEDED = ("InRelease", "Packages", "klart.gpg", "klart-desktop.deb")
 LIMIT = 512 * 2**20
-CATALOG = Path("/usr/share/klart/en.json")
+SHARE = Path("/usr/share/klart")
 
 
-def english(environ=os.environ):
-    """KLART's language in a terminal: LANGUAGE, which KLART's session sets and sudo keeps."""
-    return environ.get("LANGUAGE", "").split(":")[0].startswith("en")
+def language(environ=os.environ):
+    """KLART's language in a terminal, from LANGUAGE, which KLART's session sets and sudo keeps:
+    "en" for en_GB:en, "de" for de_DE:de, "sv" when nothing else is said."""
+    found = re.match(r"[a-z]{2,3}", environ.get("LANGUAGE", "").split(":")[0])
+    return found[0] if found else "sv"
 
 
-ENGLISH = english()
+LANGUAGE = language()
 
 
 def T(text, **fields):
-    """The message in English when KLART speaks English. Only data is read, never code."""
-    if ENGLISH:
-        try:
-            text = json.loads(CATALOG.read_text(encoding="utf-8")).get(text, text)
-        except (OSError, ValueError):
-            pass
+    """The message in KLART's language: its own file (en.json, de.json), else the English, else
+    the Swedish. Only data is read, never code."""
+    if LANGUAGE != "sv":
+        for code in dict.fromkeys((LANGUAGE, "en")):
+            try:
+                found = json.loads((SHARE / f"{code}.json").read_text(encoding="utf-8")).get(text)
+            except (OSError, ValueError):
+                continue
+            if isinstance(found, str) and found:
+                text = found
+                break
     return text.format(**fields) if fields else text
 
 

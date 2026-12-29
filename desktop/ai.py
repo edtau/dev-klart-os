@@ -294,7 +294,7 @@ def status_line(model, where=None, rate=None, live=False):
     second = [T(where)] if where else []
     if rate:
         number = f"{rate:.0f}" if rate >= 10 else f"{rate:.1f}"
-        second.append(T("{n} token/s", n=number.replace(".", ",") if lang.current() == "sv" else number))
+        second.append(T("{n} token/s", n=lang.point(number)))
     return first + ("\n" + " · ".join(second) if second else "")
 
 

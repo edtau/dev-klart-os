@@ -54,7 +54,7 @@ def english():
         prefs = json.loads((HOME / ".config/klart/preferences.json").read_text())
     except (OSError, ValueError):
         return False
-    return prefs.get("language") == "en"
+    return prefs.get("language", "sv") != "sv"  # English for every language but Swedish.
 
 
 EN = english()

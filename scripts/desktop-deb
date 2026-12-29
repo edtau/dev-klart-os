@@ -144,13 +144,17 @@ def build(version, out):
         import palette
         schemes = root / "usr/share/geany/colorschemes"
         schemes.mkdir(parents=True)
-        # Labwc's menus in English (klart-session puts this first in XDG_CONFIG_DIRS for English).
+        # Labwc's menus in every language but Swedish (klart-session puts the language's folder
+        # first in XDG_CONFIG_DIRS), and every language's file beside lang.py.
         import lang
         menu = (BASE / "etc/xdg/labwc/menu.xml").read_text(encoding="utf-8")
-        english = root / "usr/share/klart/en/labwc/menu.xml"
-        english.parent.mkdir(parents=True)
-        english.write_text(lang.translated_menu(menu), encoding="utf-8")
-        english.chmod(0o644)
+        for code, _name in lang.LANGUAGES[1:]:
+            shutil.copyfile(ROOT / "desktop" / f"{code}.json", data / f"{code}.json")
+            (data / f"{code}.json").chmod(0o644)
+            translated = root / f"usr/share/klart/{code}/labwc/menu.xml"
+            translated.parent.mkdir(parents=True)
+            translated.write_text(lang.translated_menu(menu, code), encoding="utf-8")
+            translated.chmod(0o644)
         # The login on screen 1: KLART's colours and name (packaging/00-klart.conf points here).
         (data / "issue").write_text(palette.console_issue(), encoding="utf-8")
         (data / "issue").chmod(0o644)

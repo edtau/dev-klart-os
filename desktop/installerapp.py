@@ -175,7 +175,7 @@ class Window(Gtk.ApplicationWindow):
         for code, title in installer.KEYBOARDS:
             self.keyboard.append(code, T(title))
         # The language KLART speaks now is the likely choice for the installed system too.
-        self.language.set_active_id("en_US.UTF-8" if lang.current() == "en" else "sv_SE.UTF-8")
+        self.language.set_active_id(lang.info()["#locale"])
         self.keyboard.set_active_id("se")
         self.zone = Gtk.ComboBoxText.new_with_entry()
         zones = installer.read_zones()

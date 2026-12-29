@@ -118,7 +118,7 @@ def rate_text(rate):
         return "–"
     import lang
     number = f"{rate:.0f}" if rate >= 10 else f"{rate:.1f}"
-    return T("{n} token/s", n=number.replace(".", ",") if lang.current() == "sv" else number)
+    return T("{n} token/s", n=lang.point(number))
 
 
 def measure(client, model, graphics=True):

@@ -120,7 +120,7 @@ def first_run(base):
     # Named in the language KLART speaks now; once made, the names are the person's own.
     page = base / T("Min anteckningsbok") / T("Allmänt") / (T("Välkommen") + ".md")
     page.parent.mkdir(parents=True, exist_ok=True)
-    save(page, WELCOME_EN if lang.current() == "en" else WELCOME)
+    save(page, lang.pick(WELCOME, WELCOME_EN))
     return page
 
 

@@ -1,4 +1,9 @@
 {
+ "#namn": "English",
+ "#locale": "en_US.UTF-8",
+ "#gettext": "en_GB:en",
+ "#decimal": ".",
+ "#klocka": ":",
  "1 markerat": "1 selected",
  "AI": "AI",
  "AI på datorn": "AI on this computer",
