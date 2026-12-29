@@ -789,9 +789,11 @@ def check():
     # Anteckningar and AI are windows of this same process: their text colours follow the desktop too.
     import aiwindow
     import notesapp
+    import tempfile
+    notebook = Path(tempfile.mkdtemp()) / "Anteckningar"  # Not in HOME: the language probes come after.
     was = {"appearance": ui.P["appearance"], "dark": ui.P["dark"]}
     assert app.change(appearance="light", dark=False)
-    note, chat = notesapp.show(app, HOME / "Anteckningar", []), aiwindow.show(app, [])
+    note, chat = notesapp.show(app, notebook, []), aiwindow.show(app, [])
     hue = lambda text, tag: text.get_tag_table().lookup(tag).get_property("foreground-rgba").to_string()  # noqa: E731
 
     def dim(dark):

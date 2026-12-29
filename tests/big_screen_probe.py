@@ -2,6 +2,7 @@
 on a laptop. Run only in gui.yml's headless Labwc (tests/gui.sh); the screen changes size here."""
 import subprocess
 import sys
+import tempfile
 import time
 from pathlib import Path
 
@@ -17,6 +18,8 @@ app = ui.Session()
 app.set_application_id("se.klart.BigScreenProbe")
 assert app.register() and not app.get_is_remote()
 app.hold()
+# Not in HOME: the first page is written in this language, and the language probes come after.
+NOTES = Path(tempfile.mkdtemp()) / "Anteckningar"
 OUTPUT = subprocess.run(["wlr-randr"], capture_output=True, text=True, check=True).stdout.split()[0]
 
 
@@ -128,7 +131,7 @@ frame("stor-utforskaren")
 win.unmaximize()
 wait(lambda: not veiled(win), "still veiled")
 wait(lambda: home.grid.get_item_width() == design.CELL, "the grid's cells are still wide")
-for name, make in (("stor-anteckningar", lambda: notesapp.show(app, HOME / "Anteckningar", [])),
+for name, make in (("stor-anteckningar", lambda: notesapp.show(app, NOTES, [])),
                    ("stor-ai", lambda: aiwindow.show(app, []))):
     other = make()
     pump(.4)
@@ -137,7 +140,7 @@ for name, make in (("stor-anteckningar", lambda: notesapp.show(app, HOME / "Ante
     other.destroy()
 app.change(dark=False, appearance="light")
 # A window that opens maximised, as after a change of colour theme, is on no screen yet.
-other = notesapp.Window(app, HOME / "Anteckningar")
+other = notesapp.Window(app, NOTES)
 other.maximize()
 other.present()
 wait(lambda: veiled(other) and place(other) == design.sheet(*big, design.READ), "opened maximised without its sheet")
