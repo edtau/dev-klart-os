@@ -50,6 +50,16 @@ Använd Ctrl eller Skift när du klickar för att välja flera objekt. Kopiering
 
 Inställningarna sparas i `~/.config/klart/preferences.json` eller under `$XDG_CONFIG_HOME`. En egen bakgrund kan vara PNG, JPEG eller WebP. Välj den under **Inställningar → Skrivbord → Bakgrund → Egen bild …** eller högerklicka på bilden i Utforskaren och välj **Använd som bakgrund**. KLART kopierar bilden till `~/.local/share/klart/bakgrund`, så originalet kan flyttas eller tas bort. Bara den aktuella kopian sparas. Klicka på **Gryning** för att gå tillbaka till den ursprungliga bilden. De medföljande bakgrunderna Kväll, Natt och Fjäll är ritade av `scripts/make-wallpapers` och fria att använda. Ändringar i live-läge är tillfälliga.
 
+### Maximera på en stor skärm
+
+På en stor skärm, till exempel 32 tum, blir ett maximerat KLART-fönster ett ark i mitten i stället för att dras ut över hela bredden. Arket är nästan så högt som skärmen, texten är lite större och runt om ligger ett dis som döljer det bakom. Det gäller Utforskaren med Inställningar och Program, Anteckningar, AI, Terminal och KLART Flow.
+
+- **Super + ↑**, dubbelklick på rubriken eller Maximera: arket.
+- **Super + F**: hela skärmen, varje pixel. Bra för en mapp med många filer.
+- **Super + ↓** eller dubbelklick på diset: tillbaka till fönstrets egen storlek.
+
+På en laptop fyller ett maximerat fönster skärmen som vanligt. Webbläsaren, LibreOffice, VSCodium och andra program använder hela ytan som förut.
+
 ### Bakgrunder som följer dygnet
 
 Varje paket är en och samma plats i fyra ljus: gryning, dag, kväll och natt. KLART byter bild vid samma klockslag som **Ljust och mörkt**. Natten börjar precis när det blir mörkt, gryningen är de två första ljusa timmarna och kvällen de två sista. Med standardtiderna är det gryning 07–09, dag 09–17, kväll 17–19 och natt 19–07. Tiderna gäller även när du valt alltid ljust eller alltid mörkt.

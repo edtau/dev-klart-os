@@ -45,6 +45,48 @@ class Tokens(unittest.TestCase):
         self.assertIn("usr/share/klart/design.py", (ROOT / "scripts/check-iso").read_text())
 
 
+class Sheet(unittest.TestCase):
+    """A maximised window on a big screen: a sheet in the middle instead of an empty middle."""
+
+    def test_the_sheet_is_in_the_middle_and_almost_as_high_as_the_screen(self):
+        self.assertEqual(design.sheet(2560, 1440, design.WIDE), (560, 28, 1440, 1384))
+        self.assertEqual(design.sheet(2560, 1440, design.READ), (740, 28, 1080, 1384))
+        for screen in ((1920, 1080), (2560, 1440), (3440, 1440), (3840, 2160)):
+            for widest in (design.WIDE, design.READ):
+                x, y, width, height = design.sheet(*screen, widest)
+                self.assertLessEqual(abs(screen[0] - 2 * x - width), 1)
+                self.assertEqual((screen[1] - 2 * y, width), (height, widest))
+                self.assertGreater(height, .94 * screen[1])
+
+    def test_big_screens_only(self):
+        """32", 27" and 24" screens get the sheet, with the scale KLART gives them; laptops do not."""
+        import display
+        for width, mm, built_in, big in ((2560, 708, False, True), (3840, 708, False, True), (1920, 708, False, True),
+                                         (2560, 597, True, True), (1920, 531, False, True), (1920, 294, True, False),
+                                         (1366, 294, True, False), (1920, 344, True, False), (2880, 302, True, False)):
+            wide = width / display.auto_scale(width, mm, built_in)
+            self.assertEqual(wide >= design.BIG, big, (width, mm, wide))
+
+    def test_the_text_takes_one_step_on_the_sheet_only(self):
+        css = design.css((ROOT / "desktop/klart.css").read_text())
+        larger = design.roomy(css)
+        self.assertIn("window.roomy * { font-size: 15px; }", larger)  # Body text, 13 otherwise.
+        self.assertIn("window.roomy textview.note text { font-size: 17px; }", larger)
+        self.assertNotIn("$", larger)
+        rules = [rule for rule in larger.split("}") if rule.strip()]
+        self.assertTrue(all(name.strip().startswith("window.roomy ")
+                            for rule in rules for name in rule.split("{")[0].split(",")))
+        self.assertEqual(sum("font-size" in rule for rule in rules), len(re.findall(r"font-size: \d+px", css)))
+
+    def test_every_window_with_the_combined_header_uses_it(self):
+        for name in ("desktop/explorer.py", "desktop/notesapp.py", "desktop/aiwindow.py", "desktop/terminal.py",
+                     "packaging/flow/gui.py"):
+            code = (ROOT / name).read_text()
+            self.assertEqual((code.count("CombinedHeader(self"), len(re.findall(r"\bSheet\(self, ", code))), (1, 1), name)
+        for name in ("settingspage.py", "keyspage.py", "programspage.py"):
+            self.assertIn("scroll(Column(", (ROOT / "desktop" / name).read_text(), name)
+
+
 class Windows(unittest.TestCase):
     def test_thin_border_soft_shadow_small_corners_and_three_controls(self):
         import daylight

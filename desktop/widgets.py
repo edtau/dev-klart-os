@@ -173,6 +173,8 @@ window.glass entry { background: alpha(@paper, %(control)s); border-color: trans
 window.glass button { background: alpha(@ink, 0.06); border-color: transparent; }
 window.glass button.flat, window.glass .side button, window.glass .side-foot button,
 window.glass headerbar.combined button { background: transparent; }
+window.glass flowbox.cards button:not(.current):not(:hover),
+window.glass button.theme-row:not(.current):not(:hover) { background: transparent; }
 window.glass row:selected, window.glass treeview:selected, window.glass row:hover { background: alpha(@sel, 0.95); }
 window.glass button:hover, window.glass headerbar.combined button:hover,
 window.glass .side button:hover, window.glass .side-foot button:hover { background: alpha(@ink, 0.07); }

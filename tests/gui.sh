@@ -28,6 +28,10 @@ python3 -B tests/search_bench.py
 python3 -B tests/gui_probe.py > evidence/probe.log 2>&1 || { cat evidence/probe.log; exit 1; }
 cat evidence/probe.log
 if grep -E 'Traceback|CRITICAL|Error:' evidence/probe.log; then exit 1; fi
+# A 32" screen, a 24" one and a laptop's: a maximised window is a sheet on the large ones.
+python3 -B tests/big_screen_probe.py > evidence/big.log 2>&1 || { cat evidence/big.log; exit 1; }
+grep '^PASS' evidence/big.log
+if grep -E 'Traceback|CRITICAL|Error:' evidence/big.log; then exit 1; fi
 python3 -B tests/gui_scratch.py
 python3 -B tests/terminal_probe.py > evidence/terminal.log 2>&1 || { cat evidence/terminal.log; exit 1; }
 cat evidence/terminal.log

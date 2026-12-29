@@ -240,6 +240,15 @@ större avsnitt 28, små symboler 16, mappar 40 och minsta klickyta 32. `klart.c
 och Stäng (Labwc `:iconify,max,close`, GTK `:minimize,maximize,close`, Wayfire `minimize maximize
 close`). Bara fönster är rundade; knappar, fält och menyer är raka.
 
+**Maximerat på en stor skärm** (minst 1800 logiska pixlar bred, `design.BIG`) sträcks inte ett fönster ut
+med ett tomt mitten. Innehållet blir ett ark mitt på skärmen, nästan så högt som den, och resten av
+skärmen täcks av ett dis i temats färg som döljer det bakom (`widgets.Sheet`). Bredden följer innehållet:
+1440 för Utforskaren och Terminal, 1080 för text i Anteckningar, AI och Flow. Texten, sidopanelen och
+filernas rutor blir 15 % större, eftersom en stor skärm står längre bort. Rader med namn till vänster och
+reglage till höger är aldrig bredare än 880 (`widgets.Column`), oavsett hur brett fönstret är. Super + F
+fyller fortfarande varje pixel, så det behövs ingen inställning. På en laptop fyller ett maximerat
+fönster skärmen som förut. Program som inte är KLART:s egna bestämmer själva över sin yta.
+
 **Utforskaren** har en samlad rubrik i stället för namnlist och verktygsrad: Bakåt och Framåt till
 vänster (de syns från första steget), platsen och programmets namn i mitten (”Hem · Utforskaren”,
 brödsmulorna är klickbara), sök, Mer och fönsterknapparna till höger. Adressfältet visas när platsen
