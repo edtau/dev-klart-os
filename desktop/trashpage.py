@@ -75,7 +75,9 @@ class TrashPage(Gtk.Box):
         add(content, stack, True)
         status = add(content, box(space=12, cls="status"))
         self.count = add(status, label("", limit=60), True)
-        add(status, label("Enter  Återställ   ·   Delete  Radera för alltid", "small"))
+        # The keys only while something is marked for them: an empty trash has nothing to restore.
+        self.keys = add(status, label("Enter  Återställ   ·   Delete  Radera för alltid", "small"))
+        self.keys.set_no_show_all(True)
         home = trash.home_trash()
         try:
             (home / "info").mkdir(parents=True, exist_ok=True)
@@ -139,6 +141,7 @@ class TrashPage(Gtk.Box):
                                (self.empty_button, total > 0)):
             action.set_sensitive(usable)
             action.set_visible(usable)
+        self.keys.set_visible(chosen > 0)
         text = T("{n} objekt", n=total) if total else ""
         if chosen:
             text += "  ·  " + (T("{n} markerade", n=chosen) if chosen > 1 else T("1 markerat"))
