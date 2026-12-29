@@ -418,6 +418,18 @@ class Settings(Gtk.Box):
             self.sw.get_vadjustment().set_value(max(0, place[1] - 12))
         return False
 
+    def again(self, place=None, tries=20):
+        """The same page built anew after a choice that changes other rows, at the same place in it."""
+        adjustment = self.sw.get_vadjustment()
+        if place is None:
+            place = adjustment.get_value()
+            self.select(self.current)
+        if adjustment.get_upper() - adjustment.get_page_size() < place and tries:
+            GLib.timeout_add(25, self.again, place, tries - 1)  # Until the page has its height.
+        else:
+            adjustment.set_value(place)
+        return False
+
     def select(self, title):
         if title != SEARCH:
             self.chosen = title
@@ -468,45 +480,9 @@ class Settings(Gtk.Box):
                       "ljushet och färgstyrka, så välj det som känns bra. Systemets egna fönster byter tema "
                       "direkt, andra program när de startas om.")
             section("Bakgrund")
-            # Five across: the four pictures and Egen bild on one line when the window is wide enough.
-            gallery = add(self.content, mark(Gtk.FlowBox(selection_mode=Gtk.SelectionMode.NONE, homogeneous=True,
-                                                          max_children_per_line=5, column_spacing=8, row_spacing=8),
-                                             "cards"))
-            current = None if P["flat"] else wallpaper().resolve()
-            for title, path in wallpapers.builtin(HERE):
-                pick = Gtk.Button()
-                pick.get_accessible().set_name(T("Bakgrund") + " " + T(title))
-                pick.set_tooltip_text(T(title))
-                inner = box(True, 4)
-                small = gallery_picture(path)
-                if small is not None:
-                    inner.add(Gtk.Image.new_from_pixbuf(small))
-                inner.add(label(T(title) + ("  ✓" if path.resolve() == current else ""), "small", raw=True))
-                pick.add(inner)
-                if path.resolve() == current:
-                    mark(pick, "current")
-                pick.connect("clicked", lambda _b, p=path: self.background(str(p)))
-                gallery.add(pick)
-            # The own picture is the last card: no Välj bild or Återställ rows (Gryning is the original).
-            builtin = {path.resolve() for _t, path in wallpapers.builtin(HERE)}
-            own = bool(P["wallpaper"]) and not P["flat"] and wallpaper().resolve() not in builtin
-            pick = Gtk.Button()
-            pick.get_accessible().set_name(T("Egen bild …"))
-            inner = box(True, 4)
-            small = gallery_picture(wallpaper()) if own else None
-            if small is not None:
-                inner.add(Gtk.Image.new_from_pixbuf(small))
-            else:
-                plus = add(inner, label("+", "add-tile", raw=True))
-                plus.set_size_request(96, 54)
-                plus.set_xalign(.5)
-            inner.add(label(T("Egen bild …") + ("  ✓" if own else ""), "small", raw=True))
-            pick.add(inner)
-            if own:
-                mark(pick, "current")
-            pick.connect("clicked", lambda _b: self.choose())
-            gallery.add(pick)
-            self.toggle("Enfärgad bakgrund", "flat", "En lugn färg ur färgtemat i stället för en bild.")
+            self.wallpaper_choice()
+            plain = self.toggle("Enfärgad bakgrund", "flat", "En lugn färg ur färgtemat i stället för en bild.")
+            plain.connect("notify::state", lambda *_a: GLib.idle_add(self.again))  # The marks, and Fönstrens yta.
             # What the windows take from the picture: only from a picture, and the glass only where
             # Wayfire can blur behind the window.
             section("Fönstrens yta")
@@ -719,9 +695,95 @@ class Settings(Gtk.Box):
             return T("{now} MiB · som mest {peak} MiB", now=f"{current:.0f}", peak=f"{peak:.0f}")
         return T("Mätvärden saknas.")
 
+    def wallpaper_choice(self):
+        """The packs that follow the day, one for each colour theme, then the pictures that stay the
+        same. A card is the choice itself; a click changes the marks and leaves the page where it is."""
+        self.cards = []
+        self.pack_note = self.note("")
+        follow = self.theme_pack = Gtk.Switch()
+        follow.get_accessible().set_name(T("Följ färgtemat"))
+        follow.connect("notify::active", self.follow_theme)
+        self.row("Följ färgtemat", follow).words += " " + T("Bakgrund").casefold()
+        self.note("Varje färgtema har en egen plats, och bilden byts när du byter färgtema.", 60).set_margin_top(-4)
+        packs = self.gallery()
+        for key, title, _theme in wallpapers.PACKS:
+            self.card(packs, title, wallpapers.card(HERE, key), lambda k=key: self.pack(k),
+                      lambda k=key: wallpapers.pack_in_use(P["pack"], P["theme"]) == k)
+        self.note("Samma bild hela dygnet")
+        still = self.gallery()
+        for title, path in wallpapers.builtin(HERE):
+            self.card(still, title, path, lambda p=path: self.background(str(p)),
+                      lambda p=path: not P["pack"] and wallpaper().resolve() == p.resolve())
+        # The own picture is the last card: no Välj bild or Återställ rows (Gryning is the original).
+        self.own_card = self.card(still, "Egen bild …", None, self.choose, self.own_picture)
+        for shown in (packs, still):
+            shown.words = " ".join([T("Bakgrund"), *(title for _pick, _text, title, _on in self.cards)]).casefold()
+        self.show_wallpaper()
+
+    def gallery(self):
+        """Five across, when the window is wide enough."""
+        return add(self.content, mark(Gtk.FlowBox(selection_mode=Gtk.SelectionMode.NONE, homogeneous=True,
+                                                  max_children_per_line=5, column_spacing=8, row_spacing=8), "cards"))
+
+    def card(self, parent, title, path, action, chosen):
+        """One wallpaper: its small picture over its name."""
+        pick = Gtk.Button()
+        pick.get_accessible().set_name(T(title) if path is None else T("Bakgrund") + " " + T(title))
+        pick.inner = box(True, 4)
+        pick.picture = add(pick.inner, box())
+        text = add(pick.inner, label("", "small", raw=True))
+        pick.add(pick.inner)
+        if path is not None:
+            pick.set_tooltip_text(T(title))
+            small = gallery_picture(path)
+            if small is not None:
+                add(pick.picture, Gtk.Image.new_from_pixbuf(small))
+        pick.connect("clicked", lambda _b: action())
+        parent.add(pick)
+        self.cards.append((pick, text, T(title), chosen))
+        return pick
+
+    def own_picture(self):
+        """The wallpaper is a picture of the person's own."""
+        return bool(P["wallpaper"]) and not P["pack"] and wallpaper().resolve() not in {
+            path.resolve() for _title, path in wallpapers.builtin(HERE)}
+
+    def show_wallpaper(self):
+        """Which wallpaper is in use, on the cards, the switch and the line above them."""
+        for pick, text, title, chosen in self.cards:
+            on = not P["flat"] and chosen()
+            text.set_text(title + ("  ✓" if on else ""))
+            mark(pick, "current", on)
+        for child in self.own_card.picture.get_children():
+            child.destroy()
+        small = gallery_picture(wallpaper()) if self.own_picture() else None
+        if small is not None:
+            add(self.own_card.picture, Gtk.Image.new_from_pixbuf(small))
+        else:
+            plus = add(self.own_card.picture, label("+", "add-tile", raw=True))
+            plus.set_size_request(96, 54)
+            plus.set_xalign(.5)
+        self.own_card.picture.show_all()
+        self.theme_pack.set_active(P["pack"] == wallpapers.THEMED and not P["flat"])
+        text = T("Följer dygnet: gryning, dag, kväll och natt, med samma klockslag som ljust och mörkt.")
+        if P["pack"] and not P["flat"]:
+            text += " " + daylight.describe_phase(P, datetime.now())
+        self.pack_note.set_text(text)
+
+    def pack(self, key):
+        plain = P["flat"]
+        self.win.app.use_pack(key)
+        self.again() if plain else self.show_wallpaper()
+
+    def follow_theme(self, switch, _property):
+        """On: the colour theme's own pack, now and after every change of theme. Off: the pack in use stays."""
+        if switch.get_active() != (P["pack"] == wallpapers.THEMED and not P["flat"]):
+            self.pack(wallpapers.THEMED if switch.get_active() else wallpapers.pack_for(P["theme"]))
+
     def background(self, path):
-        if self.win.app.use_wallpaper(path, self.win):
-            self.select("Skrivbord")
+        plain = P["flat"]
+        self.win.app.use_wallpaper(path, self.win)
+        self.again() if plain else self.show_wallpaper()
 
     def choose(self):
         picker = Gtk.FileChooserDialog(title=T("Välj bakgrund"), transient_for=self.win,

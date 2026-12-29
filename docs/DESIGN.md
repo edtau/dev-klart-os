@@ -258,3 +258,17 @@ under varandra till höger, så att bilderna syns bredvid den långa listan i et
 En palett som alltid är mörk säger det på raden, under bilden och vid Ljust och mörkt, så att inget val
 skrivs över i det tysta. **Efter hur du mår** under listan är ett förslag: en känsla väljer en av
 paletterna i listan, öppet. I ett smalt fönster hamnar bilderna under listan.
+
+**Bakgrund** visar paketen som följer dygnet först, sedan bilderna som är likadana hela dygnet. Kortet
+är valet: ett klick byter bilden och bockar för kortet, och sidan ligger kvar där den är. Kortets bild är
+platsen i dygnets fyra ljus, från vänster till höger, så att inget behöver förklaras.
+
+**Bakgrundspaketen** (`scripts/make-wallpaper-packs`) följer samma idé som gränssnittet:
+
+- En plats per färgtema, i samma ordning som temana, och aldrig ett paket utan ett tema.
+- Landskapet är detsamma dygnet runt; bara ljuset ändras. Bytet sker direkt, utan animation.
+- Mycket tom himmel, det mörka och detaljerade längst ned och i kanterna, där fönster sällan ligger.
+- Platta ytor, dis mellan lagren och ett svagt papperskorn, som i Gryning. Ton mot ton i stället för
+  linjer. Inga människor, ingen text, inga märken.
+- Det temat lovar gäller bilden också: Glöd är nästan utan blått och mörk även på dagen, Vass och
+  Horisont är nästan utan färg. `tests/test_wallpapers.py` kontrollerar det.

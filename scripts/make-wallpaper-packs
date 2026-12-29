@@ -1,0 +1,1173 @@
+#!/usr/bin/env python3
+"""Draw KLART OS's wallpaper packs: one place for each colour theme, at four times of the day.
+
+Our own work, free to use. Every line comes from the code below and fixed seeds, so the same
+pictures come out every time and each place keeps its shape while the light changes: gryning, dag,
+kvall and natt. The look is Gryning's: flat Nordic landscapes, mist between the layers, a fine
+paper grain and a lot of empty sky.
+
+Needs Pillow and NumPy, on the computer that draws them only; KLART itself reads the finished files.
+Usage: python3 scripts/make-wallpaper-packs [desktop/bakgrunder] [pack …]
+"""
+from multiprocessing import Pool
+from pathlib import Path
+import json
+import math
+import random
+import sys
+
+import numpy as np
+from PIL import Image, ImageDraw, ImageFilter
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "desktop"))
+import palette  # noqa: E402
+
+W, H = 2560, 1440
+A = W / H                    # x runs 0…A and y 0…1, so a circle is a circle.
+PHASES = ("gryning", "dag", "kvall", "natt")
+SMALL = (192, 108)           # The card in Inställningar: all four times side by side.
+QUALITY = 82                 # WebP: half of JPEG's size here, and no ringing around the trees.
+X = ((np.arange(W, dtype=np.float32) + .5) / H)[None, :]
+Y = ((np.arange(H, dtype=np.float32) + .5) / H)[:, None]
+
+
+# ---------------------------------------------------------------- colour (OKLab: even mixes)
+def lab(colour):
+    c = np.array([int(colour[i:i + 2], 16) / 255 for i in (1, 3, 5)], dtype=np.float32)
+    c = np.where(c <= .04045, c / 12.92, ((c + .055) / 1.055) ** 2.4)
+    m = np.array([[.4122214708, .5363325363, .0514459929], [.2119034982, .6806995451, .1073969566],
+                  [.0883024619, .2817188376, .6299787005]]) @ c
+    return (np.array([[.2104542553, .7936177850, -.0040720468], [1.9779984951, -2.4285922050, .4505937099],
+                      [.0259040371, .7827717662, -.8086757660]]) @ np.cbrt(m)).astype(np.float32)
+
+
+def srgb(canvas):
+    m = canvas @ np.array([[1, 1, 1], [.3963377774, -.1055613458, -.0894841775],
+                           [.2158037573, -.0638541728, -1.2914855480]], dtype=np.float32)
+    c = (m ** 3) @ np.array([[4.0767416621, -1.2684380046, -.0041960863], [-3.3077115913, 2.6097574011, -.7034186147],
+                             [.2309699292, -.3413193965, 1.7076147010]], dtype=np.float32)
+    c = np.clip(c, 0, 1)
+    return np.where(c <= .0031308, c * 12.92, 1.055 * c ** (1 / 2.4) - .055)
+
+
+def mix(a, b, t):
+    """Two #rrggbb colours or OKLab triples, t of the second."""
+    a, b = (lab(c) if isinstance(c, str) else c for c in (a, b))
+    return a + (b - a) * t
+
+
+def smooth(low, high, v):
+    t = np.clip((v - low) / (high - low), 0, 1)
+    return t * t * (3 - 2 * t)
+
+
+# ---------------------------------------------------------------- noise and profiles
+def wave(x, seed, scale, octaves=4, rough=.5):
+    """Smooth 1-D noise in −1…1: hills."""
+    rnd = np.random.default_rng(seed)
+    out, amp, total = np.zeros_like(x), 1.0, 0.0
+    for _ in range(octaves):
+        knots = rnd.uniform(-1, 1, 4096)
+        at = x * scale + 100
+        i = np.floor(at).astype(int)
+        f = at - i
+        f = f * f * f * (f * (f * 6 - 15) + 10)
+        out += amp * (knots[i % 4096] * (1 - f) + knots[(i + 1) % 4096] * f)
+        total += amp
+        amp *= rough
+        scale *= 2.03
+    return out / total
+
+
+def field(seed, sx, sy, octaves=4, rough=.5):
+    """Smooth 2-D noise in about −1…1, sx and sy features across one picture height."""
+    rnd = np.random.default_rng(seed)
+    out, amp, total = np.zeros((H, W), dtype=np.float32), 1.0, 0.0
+    for _ in range(octaves):
+        gw, gh = max(2, int(math.ceil(sx * A)) + 2), max(2, int(math.ceil(sy)) + 2)
+        small = Image.fromarray(rnd.uniform(-1, 1, (gh, gw)).astype(np.float32))
+        w, h = int(gw * H / sx), int(gh * H / sy)
+        big = small.resize((max(w, W), max(h, H)), Image.BICUBIC)
+        out += amp * np.asarray(big, dtype=np.float32)[:H, :W]
+        total += amp
+        amp *= rough
+        sx, sy = sx * 2, sy * 2
+    return out / total
+
+
+# ---------------------------------------------------------------- the canvas
+class Picture:
+    def __init__(self):
+        self.c = np.zeros((H, W, 3), dtype=np.float32)
+        self.sun = None      # What the sun or moon adds to the canvas, so the water can leave it out.
+
+    def over(self, colour, alpha):
+        """Lay a colour (or a picture of colours) over the canvas; alpha 0…1 per pixel."""
+        colour = lab(colour) if isinstance(colour, str) else colour
+        self.c += (colour - self.c) * alpha[..., None]
+        if self.sun is not None:
+            box, added = self.sun
+            added *= (1 - np.broadcast_to(alpha, (H, W))[box])[..., None]
+
+    def sky(self, *stops, low=1.0):
+        """Colours from the top down to y = low, evenly spaced unless given as (y, colour)."""
+        if isinstance(stops[0], str):
+            stops = [(i * low / (len(stops) - 1), s) for i, s in enumerate(stops)]
+        ys, cs = [s[0] for s in stops], np.stack([lab(s[1]) for s in stops])
+        column = np.stack([np.interp(Y[:, 0], ys, cs[:, k]) for k in range(3)], -1)
+        # Rounded joints between the stops, so no edge shows in the sky.
+        reach = H // 14
+        kernel = np.hanning(2 * reach + 1)
+        kernel /= kernel.sum()
+        column = np.stack([np.convolve(np.pad(column[:, k], reach, "edge"), kernel, "valid") for k in range(3)], -1)
+        self.c[:] = column[:, None, :]
+
+    def glow(self, x, y, r, colour, strength=.5, flat=1.0):
+        d2 = (X - x) ** 2 + ((Y - y) * flat) ** 2
+        self.over(colour, strength * np.exp(-d2 / (r * r)))
+
+    def disc(self, x, y, r, colour, alpha=1.0):
+        """The sun or moon: flat, as in a print. Remembered, so its mirror image is only glitter."""
+        d = np.sqrt((X - x) ** 2 + (Y - y) ** 2)
+        reach = r + .003
+        box = (slice(max(0, int((y - reach) * H)), max(0, int((y + reach) * H))),
+               slice(max(0, int((x - reach) * H)), int((x + reach) * H)))
+        before = self.c[box].copy()
+        self.over(colour, alpha * np.clip((r - d) * H + .5, 0, 1))
+        self.sun = (box, self.c[box] - before)
+
+    def stars(self, seed, count, low, colour="#f4f6fa", strength=.9):
+        rnd = np.random.default_rng(seed)
+        layer = np.zeros((H, W), dtype=np.float32)
+        for _ in range(count):
+            x, y = rnd.uniform(0, W), low * H * rnd.uniform(0, 1) ** 1.25
+            r, v = rnd.choice((.8, .9, 1.1, 1.4, 1.9), p=(.36, .3, .2, .1, .04)), rnd.uniform(.25, 1)
+            v *= 1 - .75 * (y / (low * H)) ** 2
+            x0, y0 = int(x) - 5, int(y) - 5
+            if x0 < 0 or y0 < 0 or x0 + 11 > W or y0 + 11 > H:
+                continue
+            gx, gy = np.arange(x0, x0 + 11) + .5 - x, np.arange(y0, y0 + 11) + .5 - y
+            spot = v * np.exp(-(gx[None, :] ** 2 + gy[:, None] ** 2) / (r * r))
+            layer[y0:y0 + 11, x0:x0 + 11] = np.maximum(layer[y0:y0 + 11, x0:x0 + 11], spot)
+        self.over(colour, strength * layer)
+
+    def land(self, profile, colour, foot=None, depth=.25, amount=1.0, start=None):
+        """Everything below the profile, fading into foot (the mist) over depth under its top."""
+        alpha = np.clip((Y - profile[None, :]) * H + .5, 0, 1)
+        top = lab(colour) if isinstance(colour, str) else colour
+        if foot is None:
+            self.over(top, alpha)
+            return alpha
+        low = lab(foot) if isinstance(foot, str) else foot
+        start = np.percentile(profile, 12) if start is None else start
+        t = (amount * smooth(start, start + depth, Y))[..., None]
+        self.over(top + (low - top) * t, alpha)
+        return alpha
+
+    def mist(self, y, thick, colour, strength=.6, seed=None):
+        """A bank of mist lying across the picture, uneven when it has a seed."""
+        a = np.exp(-((Y - y) / thick) ** 2) * strength
+        if seed is not None:
+            a = a * np.clip(.72 + .55 * field(seed, 1.1, 5, 3), 0, 1)
+        self.over(colour, np.broadcast_to(a, (H, W)).astype(np.float32))
+
+    def shape(self, draw, colour, foot=None, top=0.0, bottom=1.0, amount=1.0, alpha=1.0):
+        """draw(d, k) draws a silhouette in white at k pixels per unit, twice the size for soft edges."""
+        big = Image.new("L", (W * 2, H * 2), 0)
+        draw(ImageDraw.Draw(big), H * 2)
+        mask = np.asarray(big.resize((W, H), Image.BOX), dtype=np.float32) / 255 * alpha
+        c = lab(colour) if isinstance(colour, str) else colour
+        if foot is not None:
+            f = lab(foot) if isinstance(foot, str) else foot
+            c = c + (f - c) * (amount * smooth(top, bottom, Y))[..., None]
+        self.over(c, mask)
+        return mask
+
+    def water(self, horizon, tint, deep, clear=.6, seed=3, calm=1.0):
+        """What is above the horizon mirrored below it, broken by ripples, darker towards the front."""
+        h = int(horizon * H)
+        rows = np.arange(H - h)
+        t = rows / max(1, H - h)
+        source = np.clip(h - 1 - (rows * .92).astype(int), 0, h - 1)
+        above = self.c
+        if self.sun is not None:
+            above = self.c.copy()
+            above[self.sun[0]] -= self.sun[1]
+        mirror = above[source]
+        # Ripples: each row slides sideways, more towards the front.
+        rnd = np.random.default_rng(seed)
+        slide = np.convolve(rnd.normal(0, 1, H - h + 8), np.hanning(9) / 4, "valid")[:H - h]
+        slide = slide * (1.5 + 13 * t) * calm
+        cols = np.arange(W)[None, :] + np.rint(slide)[:, None].astype(int)
+        mirror = np.take_along_axis(mirror, np.clip(cols, 0, W - 1)[..., None].repeat(3, 2), 1)
+        # Softer the further down: a mean over neighbouring rows.
+        for _ in range(2):
+            mirror = np.mean([mirror[np.clip(rows - n, 0, None)] for n in range(4)], axis=0)
+        base = lab(tint)[None, None] + (lab(deep) - lab(tint))[None, None] * smooth(0, 1, t)[:, None, None]
+        keep = (clear * (1 - .55 * t))[:, None, None]
+        self.c[h:] = base * (1 - keep) + mirror * keep
+
+    def ripples(self, horizon, colour, seed, count=90, alpha=.35, long=.22):
+        """Thin, broken lines of light on the water, sparser and longer towards the front."""
+        rnd = random.Random(seed)
+
+        def draw(d, k):
+            for _ in range(count):
+                t = rnd.random() ** 1.4
+                y, x = horizon + .012 + t * (1 - horizon), rnd.uniform(-.1, A)
+                length = rnd.uniform(.25, 1) * long * (.35 + t)
+                thick = (.0005 + .0011 * t) * k
+                d.polygon([(x * k, y * k), ((x + length * .5) * k, y * k - thick),
+                           ((x + length) * k, y * k), ((x + length * .5) * k, y * k + thick)], fill=255)
+        self.shape(draw, colour, alpha=alpha)
+
+    def glitter(self, x, horizon, colour, seed, width=.05, low=.24, alpha=.9):
+        """The sun's or moon's path on the water: short strokes under it."""
+        rnd = random.Random(seed)
+
+        def draw(d, k):
+            y = horizon + .004
+            while y < horizon + low:
+                t = (y - horizon) / low
+                for _ in range(rnd.choice((1, 1, 2))):
+                    half = width * (.45 + .9 * t) * rnd.uniform(.35, 1)
+                    cx = x + rnd.uniform(-.35, .35) * width
+                    thick = rnd.uniform(.0008, .0017) * k * (1 - .45 * t)
+                    d.polygon([((cx - half) * k, y * k), (cx * k, y * k - thick), ((cx + half) * k, y * k),
+                               (cx * k, y * k + thick)], fill=int(255 * (1 - t) ** .8))
+                y += rnd.uniform(.0055, .0105) * (1 + 1.3 * t)
+        self.shape(draw, colour, alpha=alpha)
+
+    def finish(self, path, grain=.0045):
+        """The paper: a fine and a coarse grain in the lightness, then the file."""
+        rnd = np.random.default_rng(99)
+        fine = Image.fromarray((rnd.normal(0, 1, (H, W)) * 40 + 128).clip(0, 255).astype(np.uint8))
+        noise = np.asarray(fine.filter(ImageFilter.GaussianBlur(.9)), dtype=np.float32) - 128
+        coarse = np.asarray(fine.filter(ImageFilter.GaussianBlur(3.2)), dtype=np.float32) - 128
+        noise = noise / noise.std() + .5 * coarse / max(coarse.std(), .1)
+        self.c[..., 0] += grain * noise
+        img = Image.fromarray((srgb(self.c) * 255 + .5).astype(np.uint8))
+        img.save(path, quality=QUALITY, method=6)
+        return img
+
+
+# ---------------------------------------------------------------- trees
+def spruce(d, k, x, y, h, rnd, wide=.17):
+    """A spruce: a thin top and drooping, uneven branches."""
+    left, right = [], []
+    rows = max(5, int(9 + h * 34))
+    for i in range(rows):
+        t = (i + .6) / rows
+        for side in (left, right):
+            reach = h * wide * t ** .82 * rnd.uniform(.72, 1.15)
+            side += [(reach, t * .95 + .012), (reach * rnd.uniform(.38, .56), t * .95 - .004 + .5 / rows)]
+    top = y - h
+    points = [(x, top)] + [(x + r, top + t * h) for r, t in right] + [(x - r, top + t * h) for r, t in left[::-1]]
+    d.polygon([(px * k, py * k) for px, py in points], fill=255)
+    d.rectangle([(x - h * .013) * k, (y - h * .1) * k, (x + h * .013) * k, (y + .004) * k], fill=255)
+
+
+def pine(d, k, x, y, h, rnd, lean=0.0):
+    """A Scots pine: a bare, slightly bent trunk and flat pads of needles near the top."""
+    bend = rnd.uniform(-.03, .03) * h + lean * h
+
+    def trunk(t):  # 0 at the ground, 1 at the top.
+        return x + bend * t * t + .012 * h * math.sin(t * 5 + x * 40), y - h * t
+
+    n = 26
+    sides = [(trunk(i / n), h * (.017 * (1 - i / n) + .003)) for i in range(n + 1)]
+    d.polygon([((px - w) * k, py * k) for (px, py), w in sides] + [((px + w) * k, py * k) for (px, py), w in sides[::-1]],
+              fill=255)
+
+    def pad(cx, cy, w, tall):
+        for _ in range(int(70 + 900 * w)):
+            a = rnd.uniform(0, 2 * math.pi)
+            r = math.sqrt(rnd.random())
+            px, py = cx + math.cos(a) * r * w, cy - abs(math.sin(a)) * r * tall + rnd.uniform(0, .16) * tall
+            s = rnd.uniform(.04, .1) * w + .0012
+            # A tuft: five uneven needles upwards and outwards from a small, flat base.
+            points = [((px - s * 1.3) * k, py * k)]
+            for n in range(5):
+                a = math.pi * (1 - (n + .5) / 5)
+                far = s * rnd.uniform(1.0, 1.7)
+                points += [((px + math.cos(a) * far * 1.25) * k, (py - math.sin(a) * far * .9) * k),
+                           ((px + math.cos(a - .3) * s * .75) * k, (py - math.sin(a - .3) * s * .6) * k)]
+            d.polygon(points + [((px + s * 1.3) * k, py * k), (px * k, (py + s * .5) * k)], fill=255)
+    pad(*trunk(1.0), h * .105, h * .085)
+    levels = rnd.randint(5, 7)
+    for i in range(levels):
+        t = .97 - (i + .5) * .47 / levels
+        tx, ty = trunk(t)
+        for side in ((-1, 1) if rnd.random() < .62 else (rnd.choice((-1, 1)),)):
+            out = h * rnd.uniform(.09, .2) * (.65 + .5 * i / levels)
+            up = h * rnd.uniform(.005, .05)
+            d.line([(tx * k, ty * k), ((tx + side * out * .9) * k, (ty - up) * k)], fill=255, width=max(2, int(h * .006 * k)))
+            pad(tx + side * out, ty - up, h * rnd.uniform(.075, .125), h * rnd.uniform(.038, .06))
+
+
+def treeline(profile, seed, low, high, gap, start=0.0, stop=A, wide=.17, sink=.006, taper=False):
+    """Spruces standing along a profile; taper: a grove, lower and thinner towards its ends."""
+    rnd = random.Random(seed)
+
+    def draw(d, k):
+        x = start
+        while x < stop:
+            i = min(W - 1, max(0, int(x * H)))
+            h = low + (high - low) * rnd.random() ** 1.7
+            if taper:
+                h *= float(smooth(0, .3, min(x - start + .02, stop - x + .02) / (stop - start))) * .75 + .25
+            spruce(d, k, x, float(profile[i]) + sink, h, rnd, wide)
+            x += gap * rnd.uniform(.45, 1.5)
+    return draw
+
+
+def flatx():
+    return X[0]
+
+
+# ---------------------------------------------------------------- the places
+# Each takes a Picture, the light (L: colours for this time of the day) and the time's name.
+def sun(p, L):
+    if "sun" in L:
+        x, y, r, colour, *rest = L["sun"]
+        glow = rest[0] if rest else .45
+        if glow:
+            p.glow(x, y, r * 6.5, L.get("halo", colour), glow)
+        p.disc(x, y, r, colour)
+
+
+def layer(L, t):
+    return mix(L["far"], L["near"], t)
+
+
+def sjo(p, L, when):
+    """KLART: a still lake in mist, low fells and pines on a rock. Gryning's own shore."""
+    x, horizon = flatx(), .655
+    p.sky(*L["sky"], low=horizon)
+    if when == "natt":
+        p.stars(5, 420, .5)
+    sun(p, L)
+    far = horizon - .125 - .085 * (wave(x, 11, 1.15, 5, .42) + .55) - .05 * np.exp(-((x - 1.12) / .3) ** 2)
+    p.land(far, layer(L, .0), L["mist"], .2, .95)
+    # Old snow on the highest fells.
+    p.over(L["snow"], snowfields(far, 17, .36, .8))
+    p.land(horizon - .085 - .055 * (wave(x, 23, 1.5, 5, .4) + .2), layer(L, .2), L["mist"], .15, .95)
+    mid = horizon - .03 - .085 * smooth(.35, 1.25, x) - .022 * wave(x, 31, 3.1, 5, .45)
+    p.land(mid, layer(L, .38), L["mist"], .15, .92)
+    p.shape(treeline(mid, 41, .009, .02, .006, .5, A), layer(L, .38), L["mist"], horizon - .12, horizon + .02, .9)
+    p.mist(horizon - .012, .035, L["mist"], .55)
+    # The near spit of land to the left.
+    spit = horizon + .002 - .012 * smooth(.43, .33, x) - .045 * smooth(.40, -.05, x) - .003 * wave(x, 47, 9, 3) * smooth(.43, .3, x)
+    spit = np.where(x < .43, spit, 2)
+    p.land(spit, layer(L, .55))
+    p.shape(treeline(spit, 53, .028, .066, .0125, -.02, .37), layer(L, .55))
+    p.water(horizon, L["water"], L["deep"], .62, 7)
+    if "glitter" in L:
+        p.glitter(L["sun"][0], horizon, L["glitter"], 13, .06, .2)
+    p.ripples(horizon, L["shine"], 19, 70, .3)
+    rock_shore(p, L)
+
+
+def snowfields(profile, seed, low, strength, grain=5):
+    """Patches of old snow on rounded fells: more near the top, none under y = low + a little."""
+    under = Y - profile[None, :]
+    slope = np.gradient(profile) * H / 40
+    n = field(seed, grain, grain * 7, 5, .62) + .35 * field(seed + 1, 22, 60, 2) + .3 * slope[None, :]
+    height = smooth(low + .16, low, Y)
+    patches = smooth(-.02, .05, n - .34 + .5 * height - under * 3.2)
+    return (patches * np.clip(under * H - 1.5, 0, 1) * height * strength).astype(np.float32)
+
+
+def rock_shore(p, L):
+    """A bare rock at the right with three pines, and its dark picture in the water."""
+    x = flatx()
+    shore, near = .752, L["near"]
+    top = shore - .19 * smooth(1.30, 1.80, x) - .012 * wave(x, 61, 5, 4, .5) * smooth(1.32, 1.5, x) + .004
+    fall = np.clip((Y - shore) * H, 0, 1) * smooth(1.27, 1.62, X + .010 * np.sin(Y * 900) * (Y - shore) * 9)
+    p.over(near, (fall * smooth(1.02, shore, Y) * .72).astype(np.float32))
+    body = np.clip((Y - top[None, :]) * H + .5, 0, 1) * np.clip((shore - Y) * H + .5, 0, 1)
+    body *= np.clip((X - 1.285) * H, 0, 1)
+    p.over(near, body.astype(np.float32))
+    rnd = random.Random(71)
+
+    def trees(d, k):
+        def ground(px):
+            return float(top[min(W - 1, int(px * H))]) + .008
+        pine(d, k, 1.655, ground(1.655), .47, rnd, -.02)
+        pine(d, k, 1.535, ground(1.535), .275, rnd, .03)
+        pine(d, k, 1.415, ground(1.415), .115, rnd)
+        for px, h in ((1.59, .11), (1.62, .085), (1.71, .20), (1.745, .27), (1.475, .06)):
+            spruce(d, k, px, ground(px), h, rnd, .2)
+    p.shape(trees, near)
+
+
+def mountain(p, at, top, left, right, seed, lit, shade, foot, start, depth, side=1, rugged=1.0, amount=.92):
+    """One mountain with a sunlit and a shaded face; a crooked ridge runs down from its summit.
+    left and right: how steeply it falls. Drawn from the back to the front, they overlap."""
+    away = flatx() - at
+    rough = wave(flatx(), seed, 5, 7, .56) - wave(np.array([at]), seed, 5, 7, .56)
+    profile = top + np.where(away < 0, -away * left, away * right) ** .94 + .075 * rugged * rough * np.clip(np.abs(away) * 9, 0, 1)
+    alpha = np.clip((Y - profile[None, :]) * H + .5, 0, 1)
+    fall = np.clip(Y - top, 0, 1)
+    ridge = at + (wave(Y[:, 0], seed + 1, 8, 5, .58) - wave(np.array([top]), seed + 1, 8, 5, .58))[:, None] * np.clip(fall * 5, 0, 1) * .09 * rugged
+    ridge = ridge + side * fall * .16
+    spurs = field(seed + 2, 9, 5, 4, .55) * np.clip(fall * 3, 0, 1) * .10 * rugged
+    dark = smooth(-.0016, .0016, side * (X - ridge) + spurs)
+    face = lab(lit) + (lab(shade) - lab(lit)) * dark[..., None]
+    p.over(face + (lab(foot) - face) * (amount * smooth(start, start + depth, Y))[..., None], alpha.astype(np.float32))
+
+
+def glaciar(p, L, when):
+    """Pigg: sharp white peaks in clear, cold air over a wide snowfield."""
+    x = flatx()
+    p.sky(*L["sky"], low=.75)
+    if when == "natt":
+        p.stars(8, 520, .5)
+    sun(p, L)
+    side = L["side"]
+    for at, top, left, right, seed in ((.22, .475, .75, .6, 3), (1.02, .455, .62, .7, 5), (1.50, .47, .7, .62, 7), (.66, .50, .6, .6, 9)):
+        mountain(p, at, top, left, right, seed, L["lit2"], L["shade2"], L["mist"], .50, .22, side, .8)
+    p.mist(.66, .06, L["mist"], .45, 3)
+    for at, top, left, right, seed in ((1.74, .435, .95, 1.0, 13), (.03, .45, 1.0, .9, 15), (1.30, .515, 1.0, .95, 17), (.40, .50, .95, 1.0, 19),
+                                       (.78, .345, 1.12, .95, 21)):
+        mountain(p, at, top, left, right, seed, L["lit"], L["shade"], L["mist"], .56, .24, side)
+    p.mist(.775, .05, L["mist"], .7, 5)
+    slope = .80 - .07 * smooth(.2, 1.7, x) + .012 * wave(x, 7, 1.4, 3)
+    p.land(slope, L["snow1"], L["snow2"], .3)
+    fold = .885 + .05 * smooth(.1, 1.5, x) + .014 * wave(x, 12, 1.1, 3)
+    p.land(fold, L["snow1"], L["snow3"], .16)
+
+
+def skog(p, L, when):
+    """Skog: rows of spruces going into the mist."""
+    x = flatx()
+    p.sky(*L["sky"], low=.72)
+    if when == "natt":
+        p.stars(15, 260, .36)
+    sun(p, L)
+    rows = ((.44, .06, .9, .020, .042, .0085), (.53, .055, 1.0, .036, .075, .014), (.635, .05, 1.2, .06, .12, .022),
+            (.755, .045, 1.3, .095, .185, .033))
+    for n, (base, amp, scale, low, high, gap) in enumerate(rows):
+        t = (n / 4) ** .9
+        ground = base + amp * wave(x, 200 + n * 7, scale, 4, .42)
+        colour = layer(L, t)
+        foot = mix(L["mist"], L["near"], .06 * n)
+        top = base - high * .35
+        p.shape(treeline(ground, 210 + n, low, high, gap, -.05, A + .05, .16, .012), colour, foot, top, top + .12 + high * .5, .96)
+        p.land(ground, colour, foot, .12 + high * .5, .96, top)
+        p.mist(base + .07, .04, L["mist"], .28, 220 + n)
+    ground = .95 - .09 * smooth(.62, 0, x) - .07 * smooth(1.12, 1.78, x) + .008 * wave(x, 77, 4, 3)
+    rnd = random.Random(33)
+
+    def near(d, k):
+        for px, h in ((-.02, .62), (.10, .50), (.215, .37), (.045, .34), (.30, .22), (.40, .13), (1.78, .66), (1.665, .52),
+                      (1.555, .35), (1.72, .36), (1.46, .22), (1.37, .13), (1.60, .20)):
+            spruce(d, k, px, float(ground[min(W - 1, max(0, int(px * H)))]) + .01 + .05 * h, h, rnd, .155)
+    p.shape(near, L["near"])
+    p.land(ground, L["near"])
+
+
+def islet(x, middle, half, height, base, seed, lop=0.0):
+    """A low, ice-worn skerry; 2 (below the picture) outside it."""
+    u = (x - middle) / half
+    body = np.sqrt(np.clip(1 - np.abs(u) ** 2.2, 0, 1)) * (1 + lop * u)
+    body *= .72 + .28 * wave(x, seed, 7 / max(half, .05) * .35, 3, .5)
+    return np.where(np.abs(u) < 1, base - height * body, 2).astype(np.float32)
+
+
+def skerry(p, profile, base, colour, light=None, seed=1):
+    alpha = np.clip((Y - profile[None, :]) * H + .5, 0, 1) * np.clip((base - Y) * H + .5, 0, 1)
+    p.over(colour, alpha.astype(np.float32))
+    if light is not None:  # Slabs that catch the light, and a wet dark edge at the water.
+        lit = smooth(.02, .22, field(seed, 2.4, 13, 4, .5) + .1) * smooth(0, .006, Y - profile[None, :])
+        lit = lit * smooth(.002, .016, base - Y) * alpha
+        p.over(light, (lit * .75).astype(np.float32))
+
+
+def skargard(p, L, when):
+    """Skymning: the outer archipelago, low skerries and a lighthouse far out."""
+    x, horizon = flatx(), .60
+    p.sky(*L["sky"], low=horizon)
+    if when == "natt":
+        p.stars(31, 480, .5)
+    sun(p, L)
+    for n in range(5):  # Thin, level clouds.
+        rnd = random.Random(40 + n)
+        cy, cx, w = .16 + .075 * n + rnd.uniform(-.02, .02), rnd.uniform(.2, 1.6), rnd.uniform(.35, .8)
+        shape = np.exp(-(((X - cx) / w) ** 2) ** 1.5) * smooth(.0, .5, field(50 + n, 1.6, 30, 3) + .42 - ((Y - cy) / .012) ** 2)
+        p.over(L["cloud"], (shape * L.get("clouds", .55)).astype(np.float32))
+    for middle, half, tall, seed in ((.16, .20, .014, 3), (.52, .09, .009, 4), (1.02, .30, .017, 5), (1.60, .22, .022, 6)):
+        skerry(p, islet(x, middle, half, tall, horizon + .001, seed), horizon + .001, layer(L, .08))
+    # The lighthouse on its own skerry.
+    lx, foot = .745, horizon - .012
+    skerry(p, islet(x, lx, .075, .017, horizon + .001, 9), horizon + .001, layer(L, .3))
+
+    def tower(d, k):
+        d.polygon([((lx - .0075) * k, foot * k), ((lx + .0075) * k, foot * k), ((lx + .0048) * k, (foot - .062) * k),
+                   ((lx - .0048) * k, (foot - .062) * k)], fill=255)
+
+    def top(d, k):
+        d.rectangle([(lx - .0068) * k, (foot - .0645) * k, (lx + .0068) * k, (foot - .062) * k], fill=255)
+        d.rectangle([(lx - .0036) * k, (foot - .0735) * k, (lx + .0036) * k, (foot - .0645) * k], fill=255)
+        d.polygon([((lx - .0062) * k, (foot - .0735) * k), (lx * k, (foot - .0815) * k), ((lx + .0062) * k, (foot - .0735) * k)], fill=255)
+    p.shape(tower, L["tower"])
+    p.shape(top, layer(L, .55))
+    if "lamp" in L:
+        p.glow(lx, foot - .069, .05, L["lamp"], .5)
+        p.disc(lx, foot - .069, .003, L["lamp"])
+    p.water(horizon, L["water"], L["deep"], .55, 5)
+    if "glitter" in L:
+        p.glitter(L["sun"][0], horizon, L["glitter"], 17, .07, .3)
+    p.ripples(horizon, L["shine"], 23, 150, .3, .2)
+    rnd = random.Random(12)
+    for middle, half, tall, base, t, seed, trees in (
+            (1.33, .23, .040, .665, .42, 21, ((1.27, .045), (1.31, .06), (1.36, .05), (1.40, .035))),
+            (.20, .27, .062, .735, .66, 23, ((.10, .10), (.155, .125), (.225, .085), (.27, .055))),
+            (1.62, .42, .125, .885, 1.0, 26, ((1.50, .16), (1.585, .235), (1.70, .19), (1.44, .08)))):
+        top_ = islet(x, middle, half, tall, base, seed, .15)
+
+        def draw_trees(d, k, trees=trees, top_=top_):
+            for px, h in trees:
+                pine(d, k, px, min(1.1, float(top_[min(W - 1, int(px * H))])) + .006, h, rnd, .02)
+        shadow = np.clip((Y - base) * H, 0, 1) * np.exp(-((X - middle) / half) ** 2 * 1.6) * smooth(base + tall * 1.5, base, Y)
+        p.over(layer(L, t), (shadow * .42).astype(np.float32))
+        p.shape(draw_trees, layer(L, t))
+        skerry(p, top_, base, layer(L, t), mix(layer(L, t), L["rock"], .55), seed)
+
+
+def billows(seed, base, amp, low, high, scale):
+    """The upper edge of a bank of cumulus: many round heads."""
+    x, rnd = flatx(), random.Random(seed)
+    top = np.full(W, 2.0, dtype=np.float32)
+    hills = base + amp * wave(x, seed, scale, 3, .5)
+    at = -.15
+    while at < A + .15:
+        r = low + (high - low) * rnd.random() ** 1.6
+        y = float(np.interp(at, x, hills)) + rnd.uniform(-.2, .5) * r
+        heads = [(at, y, r)]
+        for _ in range(7):  # Smaller heads around its upper rim.
+            a, rr = rnd.uniform(-1.35, 1.35), r * rnd.uniform(.22, .5)
+            heads.append((at + math.sin(a) * r * .86, y - math.cos(a) * r * .72, rr))
+        for cx, cy, rr in heads:
+            u = np.clip(1 - ((x - cx) / rr) ** 2, 0, None)
+            top = np.where(u > 0, np.minimum(top, cy - rr * np.sqrt(u) * .88), top)
+        at += r * rnd.uniform(.55, 1.05)
+    return np.minimum(top, hills + high * .6).astype(np.float32)
+
+
+def moln(p, L, when):
+    """Pastell: above the clouds."""
+    p.sky(*L["sky"], low=.8)
+    if when == "natt":
+        p.stars(61, 520, .55)
+    sun(p, L)
+    banks = ((.545, .03, .022, .05, 1.0), (.62, .045, .035, .085, 1.1), (.70, .05, .05, .12, .9), (.80, .055, .07, .165, .9), (.93, .05, .09, .2, .8))
+    for n, (base, amp, low, high, scale) in enumerate(banks):
+        t = n / 4
+        edge = billows(300 + n * 3, base, amp, low, high, scale)
+        lit, shade = mix(L["far"], L["near"], t), mix(L["mist"], L["fold"], t)
+        # Light on the round heads: brightest at each head's own edge.
+        reach = int(high * H * .55)
+        kernel = np.hanning(2 * reach + 1)
+        round_ = np.convolve(np.pad(edge, reach, "edge"), kernel / kernel.sum(), "valid")
+        under = np.clip(Y - edge[None, :], 0, 1)
+        blend = smooth(0, high * .8, under)  # Deep down the shade follows the whole cloud, not each head.
+        depth = np.clip((under * (1 - blend) + np.clip(Y - round_[None, :], 0, 1) * blend) / (high * 1.7), 0, 1)
+        alpha = np.clip((Y - edge[None, :]) * H + .5, 0, 1)
+        p.over(lit + (shade - lit) * (depth ** .75)[..., None], alpha)
+        p.mist(base + high * .9, high * .5, mix(L["mist"], shade, .5), .25)
+
+
+def skiffer(p, L, when):
+    """Grafit: sheets of slate laid over each other, tone against tone without a single line."""
+    x = flatx()
+    p.sky(*L["sky"], low=1)
+    sun(p, L)
+    count = 5
+    for n in range(count):
+        t = n / (count - 1)
+        edge = .40 + .135 * n + (.20 - .36 * t) * (x / A - .5) + .055 * np.sin(x * 1.5 + n * 1.3) + .03 * wave(x, 400 + n * 5, .6, 2, .35)
+        colour = layer(L, t)
+        under, gap = Y - edge[None, :], edge[None, :] - Y
+        # The sheet's own soft shadow on the one behind it, then the sheet, darker away from the light.
+        p.over(L["deep"], (np.exp(-np.clip(gap, 0, 1) / .045) * (gap > 0) * .26).astype(np.float32))
+        p.land(edge.astype(np.float32), mix(colour, L["edge"], L.get("lift", .22)))
+        p.over(colour, (smooth(0, .035, under) * np.clip(under * H, 0, 1)).astype(np.float32))
+        p.over(mix(colour, L["deep"], .55), (smooth(.02, .26, under) * np.clip(under * H, 0, 1) * .9).astype(np.float32))
+
+
+def norrsken(p, L, when):
+    """Nordljus: a frozen lake under the fells; the aurora comes with the evening."""
+    x, horizon = flatx(), .70
+    p.sky(*L["sky"], low=horizon)
+    if when in ("natt", "kvall"):
+        p.stars(71, 560 if when == "natt" else 150, .6)
+    sun(p, L)
+    for n, (y0, amp, tall, colour, high, strength) in enumerate(L.get("aurora", ())):
+        curve = y0 + amp * wave(x, 80 + n * 3, .85, 3, .45) + .05 * np.sin(x * 2.2 + n)
+        rays = .55 + .45 * wave(x, 90 + n, 26, 3, .6) + .28 * wave(x, 95 + n, 3, 2)
+        reach = tall * (.75 + .5 * wave(x, 99 + n, 5, 3))
+        up = (curve[None, :] - Y) / np.clip(reach, .05, 1)[None, :]
+        veil = np.where(up > 0, np.exp(-up * 2.3) * smooth(0, .07, up), 0) * np.clip(rays, .08, 1.2)[None, :]
+        veil = veil * (smooth(-.1, .35, x) * smooth(A + .15, 1.2, x))[None, :]
+        blend = lab(colour) + (lab(high) - lab(colour)) * smooth(.15, 1.1, up)[..., None]
+        p.over(blend, np.clip(veil * strength, 0, 1).astype(np.float32))
+    for at, top, left, right, seed in ((1.52, .565, .30, .34, 31), (.98, .60, .30, .28, 33), (.33, .485, .42, .40, 35)):
+        mountain(p, at, top, left, right, seed, L["lit"], L["shade"], L["mist"], .58, .16, L["side"], .55, .7)
+    hill = horizon - .02 - .055 * smooth(.9, -.1, x) - .035 * smooth(1.1, 1.8, x) - .012 * wave(x, 141, 2.4, 4)
+    p.land(hill, layer(L, .6), L["mist"], .14, .4)
+    p.shape(treeline(hill, 143, .014, .036, .009), layer(L, .6), L["mist"], horizon - .1, horizon + .03, .4)
+    p.water(horizon, L["water"], L["deep"], .5, 9, .35)
+    drift = field(151, 1.2, 9, 4, .55)
+    p.over(L["snow"], (smooth(.05, .3, drift) * smooth(horizon, horizon + .05, Y) * L.get("drifts", .35)).astype(np.float32))
+    shore = .965 - .06 * smooth(.75, 0, x) - .03 * smooth(1.2, 1.78, x) + .006 * wave(x, 161, 3, 3)
+    p.land(shore, L["snow"], L["snow2"], .1)
+    rnd = random.Random(44)
+
+    def trees(d, k):
+        for px, h in ((.06, .36), (.155, .27), (.225, .17), (.31, .10), (1.70, .22), (1.755, .30), (1.63, .12)):
+            spruce(d, k, px, float(shore[min(W - 1, int(px * H))]) + .004 + .05 * h, h, rnd, .125)
+    p.shape(trees, L["near"])
+
+
+def dimma(p, L, when):
+    """Lugn: soft hills, one behind the other, in morning mist."""
+    x = flatx()
+    p.sky(*L["sky"], low=.7)
+    if when == "natt":
+        p.stars(25, 200, .4, strength=.55)
+    sun(p, L)
+    for n in range(6):
+        t = (n / 5) ** 1.15
+        base = .47 + .092 * n
+        hill = base + (.075 + .010 * n) * wave(x, 500 + n * 11, .85 + .1 * n, 3, .32)
+        colour = layer(L, t)
+        if 1 <= n <= 4:
+            begin, stop = ((.95, 1.72), (-.05, .52), (.62, 1.20), (-.05, .40))[n - 1]
+            p.shape(treeline(hill, 520 + n, .006 + .004 * n, .012 + .011 * n, .005 + .0032 * n, begin, stop, .2, .006, True),
+                    colour, L["mist"], base - .05, base + .13, .9)
+        p.land(hill, colour, L["mist"], .18, .9, base - .05)
+        p.mist(base + .10, .045, L["mist"], .35, 540 + n)
+
+
+def lime(d, k, x, y, h, rnd):
+    """A broad, round tree."""
+    d.polygon([((x - h * .028) * k, (y + .004) * k), ((x - h * .016) * k, (y - h * .42) * k), ((x + h * .016) * k, (y - h * .42) * k),
+               ((x + h * .03) * k, (y + .004) * k)], fill=255)
+    for i in range(5):
+        a = -1.15 + .57 * i
+        d.line([(x * k, (y - h * .26) * k), ((x + math.sin(a) * h * .32) * k, (y - h * (.38 + .28 * math.cos(a))) * k)],
+               fill=255, width=max(2, int(h * .012 * k)))
+    for _ in range(int(2600 * h / .3)):
+        a, r = rnd.uniform(0, 2 * math.pi), math.sqrt(rnd.random())
+        lobe = 1 + .055 * math.sin(a * 5 + 1) + .035 * math.sin(a * 9)
+        px, py = x + math.cos(a) * r * h * .41 * lobe, y - h * .62 + math.sin(a) * r * h * (.36 if math.sin(a) < 0 else .25) * lobe
+        s = h * rnd.uniform(.014, .034)
+        d.ellipse([(px - s) * k, (py - s * .8) * k, (px + s) * k, (py + s * .8) * k], fill=255)
+
+
+def cumulus(p, cx, cy, size, lit, shade, seed, alpha=1.0):
+    """One fair-weather cloud with a level underside."""
+    rnd = random.Random(seed)
+    heads = [(cx + rnd.uniform(-1, 1) * size, rnd.uniform(.16, .36) * size) for _ in range(11)]
+    heads = [(hx, r * (1.25 - .85 * abs(hx - cx) / size)) for hx, r in heads]
+
+    def shape(d, k):
+        for hx, r in heads:
+            y = cy - r * .55
+            d.ellipse([(hx - r * 1.2) * k, (y - r) * k, (hx + r * 1.2) * k, (y + r) * k], fill=255)
+        d.rectangle([0, cy * k, A * k, k], fill=0)
+        d.rounded_rectangle([(cx - size * 1.12) * k, (cy - size * .1) * k, (cx + size * 1.12) * k, (cy + size * .015) * k],
+                            radius=size * .05 * k, fill=255)
+    p.shape(shape, lit, shade, cy - size * .5, cy + size * .06, .9, alpha)
+
+
+def ang(p, L, when):
+    """Ljusning: a summer meadow, one lime tree and a very big sky."""
+    x = flatx()
+    p.sky(*L["sky"], low=.8)
+    if when == "natt":
+        p.stars(35, 380, .55, strength=.8)
+    sun(p, L)
+    for cx, cy, size, seed in ((.36, .235, .17, 3), (1.52, .17, .125, 5), (.98, .37, .10, 8), (.12, .43, .08, 9), (1.66, .43, .09, 11)):
+        cumulus(p, cx, cy, size, L["cloud"], L["cloud2"], seed, L.get("clouds", .95))
+    p.land(.665 + .02 * wave(x, 601, 1.0, 3), layer(L, 0), L["mist"], .12, .7)
+    woods = .69 + .014 * wave(x, 603, 1.6, 3)
+    p.shape(treeline(woods, 605, .012, .032, .006, wide=.3), layer(L, .16), L["mist"], .64, .76, .55)
+    p.land(woods, layer(L, .16), L["mist"], .1, .5)
+    field1 = .755 - .03 * smooth(0, 1.2, x) + .012 * wave(x, 607, .9, 2)
+    p.land(field1, layer(L, .4), layer(L, .28), .1, 1)
+    hill = 1.0 - .245 * np.exp(-((x - 1.22) / .70) ** 2) - .02 * smooth(.4, 0, x)
+    rnd = random.Random(15)
+
+    def tree(d, k):
+        lime(d, k, 1.24, float(hill[int(1.24 * H)]) + .004, .30, rnd)
+    p.shape(tree, L["tree"], L["tree2"], .43, .75, .8)
+    p.land(hill, layer(L, .72), layer(L, 1), .2, 1)
+    rim = np.exp(-np.clip(Y - hill[None, :], 0, 1) / .022) * (Y > hill[None, :])
+    p.over(L["rim"], (rim * .32).astype(np.float32))
+    flowers = random.Random(16)
+
+    def bloom(d, k):
+        for _ in range(900):
+            px = flowers.uniform(0, A)
+            top = float(hill[min(W - 1, int(px * H))])
+            py = top + .02 + (1.02 - top - .02) * flowers.random() ** .7
+            s = (.0006 + .0024 * max(0, (py - .76) / .24)) * flowers.uniform(.7, 1.2)
+            d.ellipse([(px - s) * k, (py - s * .7) * k, (px + s) * k, (py + s * .7) * k], fill=flowers.randint(110, 255))
+    p.shape(bloom, L["bloom"], alpha=L.get("blooms", .8))
+
+
+def horisont(p, L, when):
+    """Fokus: a horizon and one point of colour. Nothing else."""
+    horizon = .68
+    p.sky(*L["sky"], low=horizon)
+    x, y, r, colour, *rest = L["sun"]
+    if rest and rest[0]:
+        p.glow(x, y, r * 5, colour, rest[0])
+    p.disc(x, y, r, colour)
+    ground = lab(L["far"]) + (lab(L["near"]) - lab(L["far"])) * smooth(horizon, 1.02, Y)[..., None]
+    p.over(ground, np.broadcast_to(np.clip((Y - horizon) * H + .5, 0, 1), (H, W)).astype(np.float32))
+    p.mist(horizon, .012, L["mist"], .45)
+
+
+def dyner(p, L, when):
+    """Ögonvila: dunes in warm paper colours."""
+    x = flatx()
+    p.sky(*L["sky"], low=.7)
+    if when == "natt":
+        p.stars(45, 300, .45, "#f3e3c4", .7)
+    sun(p, L)
+    side = L.get("side", 1)
+    crests = (((.30, .40, .10), (1.30, .55, .085)), ((.85, .55, .15), (1.75, .4, .10)), ((.10, .55, .17), (1.35, .5, .17)),
+              ((.70, .75, .19), (1.85, .5, .2)))
+    for n, heads in enumerate(crests):
+        t = n / 3
+        base = .60 + .125 * n
+        profile = np.full(W, base, dtype=np.float32)
+        for hx, w, tall in heads:
+            u = (x - hx) / w
+            # A long windward side and a steep lee, as the wind builds them.
+            up = np.where(u < 0, np.exp(-(u * 1.05) ** 2), np.exp(-(np.abs(u) * 1.75) ** 1.35))
+            profile = np.minimum(profile, base - tall * up)
+        profile = profile + .004 * wave(x, 700 + n, 2.2, 2)
+        lit = layer(L, t)
+        shade = mix(lit, L["deep"], .5 + .12 * t)
+        alpha = np.clip((Y - profile[None, :]) * H + .5, 0, 1)
+        foot = np.broadcast_to(smooth(base - .06, base + .2, Y)[..., None], (H, W, 1))
+        face = lit + (mix(lit, L["mist"], .35) - lit) * foot
+        p.over(face, alpha)
+        for hx, w, tall in heads:
+            top = base - tall
+            fall = np.clip(Y - top, 0, 1)
+            line = hx + .55 * w * (fall / (tall * 1.5)) ** 1.5 - .16 * w * np.sin(np.clip(fall / tall, 0, 2) * 2.2)
+            lee = smooth(-.0012, .0012, X - line) if side > 0 else smooth(.0012, -.0012, X - line)
+            far_side = smooth(hx + w * 1.5, hx + w * .7, X) if side > 0 else smooth(hx - w * 1.7, hx - w * .6, X)
+            fade = smooth(base + .16, base - .01, Y)
+            p.over(shade, (lee * far_side * fade * alpha * .85).astype(np.float32))
+        ripple = np.sin((Y * 1.0 + .10 * np.sin(X * 3 + n) + .02 * field(720 + n, 3, 6, 2)) * (520 - 90 * n))
+        p.over(L["deep"], (alpha * smooth(.55, 1, ripple) * .05 * t).astype(np.float32))
+
+
+def glod(p, L, when):
+    """Kvällsvila: the last glow over a tarn in the forest. Dark all day, almost no blue."""
+    x, horizon = flatx(), .69
+    p.sky(*L["sky"], low=horizon)
+    if when in ("natt", "gryning"):
+        p.stars(55, 300 if when == "natt" else 90, .45, "#e8b06a", .55)
+    gx = L.get("at", .9)
+    p.glow(gx, horizon, .75, L["ember"], L["heat"], 2.6)
+    p.glow(gx, horizon - .02, .32, L["halo"], L["heat"] * .8, 3.2)
+    sun(p, L)
+    p.land(horizon - .075 - .05 * (wave(x, 801, .9, 4, .4) + .3), layer(L, .0), L["mist"], .15, .6)
+    ridge = horizon - .03 - .035 * (wave(x, 803, 1.5, 4, .4) + .2)
+    p.shape(treeline(ridge, 805, .010, .028, .007), layer(L, .35), L["mist"], horizon - .1, horizon + .03, .4)
+    p.land(ridge, layer(L, .35), L["mist"], .12, .4)
+    p.water(horizon, L["water"], L["deep"], .72, 11, .7)
+    p.ripples(horizon, L["shine"], 27, 60, .25)
+    bank = .90 - .15 * smooth(.55, -.05, x) - .10 * smooth(1.25, 1.8, x) + .008 * wave(x, 807, 5, 3)
+    rnd = random.Random(66)
+
+    def trees(d, k):
+        for px, h in ((.03, .60), (.125, .44), (.20, .30), (.075, .26), (.285, .16), (1.74, .52), (1.64, .36), (1.70, .24),
+                      (1.55, .20), (1.47, .10)):
+            spruce(d, k, px, float(bank[min(W - 1, int(px * H))]) + .008 + .05 * h, h, rnd, .16)
+    p.shape(trees, L["near"])
+    p.land(bank, L["near"])
+
+
+def vass(p, L, when):
+    """Dämpat: reeds at the edge of water so still that it joins the sky."""
+    x, horizon = flatx(), .56
+    p.sky(*L["sky"], low=horizon)
+    sun(p, L)
+    p.land(horizon - .012 - .018 * (wave(x, 901, 1.1, 3, .4) + .4), layer(L, .0), L["mist"], .05, .85)
+    p.mist(horizon, .05, L["mist"], .7)
+    p.water(horizon, L["water"], L["deep"], .8, 13, .25)
+    p.ripples(horizon, L["shine"], 29, 36, .2)
+
+    def reeds(seed, count, where, tall, low=1.0):
+        rnd = random.Random(seed)
+
+        def draw_reeds(d, k):
+            for _ in range(count):
+                side = rnd.random()
+                px = where(side, rnd)
+                h, foot = tall * rnd.uniform(.55, 1.05), low + rnd.uniform(-.02, .05)
+                lean = rnd.gauss(.05, .045) * h
+                n = 14
+                points = [(px + lean * (i / n) ** 2, foot - h * i / n) for i in range(n + 1)]
+                w = h * .0032 + .0004
+                d.polygon([((a - w * (1 - i / n * .75)) * k, b * k) for i, (a, b) in enumerate(points)]
+                          + [((a + w * (1 - i / n * .75)) * k, b * k) for i, (a, b) in reversed(list(enumerate(points)))], fill=255)
+                # The plume: thin strokes that leave the stalk one after the other and droop to one side.
+                size = h * rnd.uniform(.10, .15)
+                way = 1 if lean >= 0 else -1
+                for i in range(15):
+                    u = i / 14
+                    bx, by = px + lean * (1 - u * .16) ** 2, foot - h * (1 - u * .16)
+                    out, up = way * size * rnd.uniform(.25, .6) * (.35 + .65 * u), size * rnd.uniform(.35, .75) * (1.1 - .5 * u)
+                    w2 = size * .035
+                    d.polygon([((bx - w2) * k, by * k), ((bx + out * .55) * k, (by - up) * k), ((bx + out) * k, (by - up * .72) * k),
+                               ((bx + out * .6) * k, (by - up * .55) * k), ((bx + w2) * k, by * k)], fill=255)
+                if rnd.random() < .6:  # A long leaf.
+                    at = rnd.uniform(.3, .7)
+                    bx, by = px + lean * at ** 2, foot - h * at
+                    out, up = rnd.choice((-1, 1)) * h * rnd.uniform(.08, .17), h * rnd.uniform(.06, .14)
+                    d.polygon([(bx * k, by * k), ((bx + out * .5) * k, (by - up) * k), ((bx + out) * k, (by - up * .8) * k),
+                               ((bx + out * .5) * k, (by - up * .82) * k)], fill=255)
+        return draw_reeds
+
+    def left(side, rnd):
+        return -.03 + .62 * side ** 1.9
+
+    def right(side, rnd):
+        return 1.80 - .30 * side ** 1.8
+    p.shape(reeds(911, 60, left, .30, .95), layer(L, .45), alpha=.8)
+    p.shape(reeds(913, 26, right, .24, .96), layer(L, .45), alpha=.8)
+    p.shape(reeds(915, 62, lambda s, r: -.03 + .44 * s ** 1.9, .56, 1.0), L["near"])
+    p.shape(reeds(917, 22, lambda s, r: 1.80 - .16 * s ** 1.8, .36, 1.0), L["near"])
+
+
+# ---------------------------------------------------------------- the two retro places, in real pixels
+C64 = {name: colour for name, colour in zip(
+    ("black", "white", "red", "cyan", "purple", "green", "blue", "yellow", "orange", "brown", "pink", "dark", "grey",
+     "lime", "sky", "light"),
+    ("#000000", "#ffffff", "#813338", "#75cec8", "#8e3c97", "#56ac4d", "#2e2c9b", "#edf171", "#8e5029", "#553800",
+     "#c46c71", "#4a4a4a", "#7b7b7b", "#a9ff9f", "#706deb", "#b2b2b2"))}
+BAYER = np.array([[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]]) / 16
+
+
+def rgb(colour):
+    return tuple(int(colour[i:i + 2], 16) for i in (1, 3, 5))
+
+
+def pixel_line(count, seed, base, amp, scale, step=1):
+    v = wave(np.arange(count) / count * A, seed, scale, 5, .5)
+    return (np.round((base - amp * v) / step) * step).astype(int)
+
+
+def pixel_spruce(d, x, y, h, colour, wide=1.0):
+    for i in range(h):
+        half = int((i % 5 + 1 + i * .30) * wide * .62)
+        d.line([(x - half, y - h + i), (x + half, y - h + i)], fill=colour)
+
+
+def raster(p, L, when):
+    """C64: the machine's own sixteen colours, wide pixels and a dithered sky."""
+    w, h = 160, 180  # Multicolour mode: every pixel twice as wide as it is high.
+    img = Image.new("RGB", (w, h))
+    names, horizon = L["sky"], 118
+    px = img.load()
+    band = horizon / len(names)
+    for y in range(horizon):
+        i, u = min(int(y / band), len(names) - 1), y / band % 1
+        for x in range(w):  # The last third of a band thins out into the next one.
+            over = i + 1 < len(names) and (u - .66) / .34 > BAYER[y % 4, x % 4] * .94 + .06
+            px[x, y] = rgb(C64[names[i + over]])
+    d = ImageDraw.Draw(img)
+    rnd = random.Random(4)
+    if when == "natt":
+        for _ in range(70):
+            px[rnd.randrange(w), int(rnd.random() ** 1.3 * 88)] = rgb(C64[rnd.choice(("light", "sky", "sky", "white"))])
+    sx, sy, r, colour = L["sun"]
+    d.ellipse([sx - r, sy - 2 * r, sx + r, sy + 2 * r], fill=rgb(C64[colour]))
+    for x, y in enumerate(pixel_line(w, 9, 100, 20, 2.4, 2)):
+        d.line([(x, y), (x, horizon)], fill=rgb(C64[L["far"]]))
+        if y < 97 and L.get("snow"):
+            d.line([(x, y), (x, y + 2 + (x * 7 % 3))], fill=rgb(C64[L["snow"]]))
+    for x, y in enumerate(pixel_line(w, 14, 110, 7, 3.1)):
+        d.line([(x, y), (x, horizon)], fill=rgb(C64[L["mid"]]))
+    a, b = (rgb(C64[c]) for c in L["water"])
+    for y in range(horizon, h):
+        t = (y - horizon) / (h - horizon)
+        for x in range(w):
+            px[x, y] = b if (t - .22) / .3 > BAYER[y % 4, x % 4] * .94 + .06 else a
+    for y in range(horizon + 1, 160, 3):  # The light on the water.
+        half = rnd.randint(1, 2 + (y - horizon) // 9)
+        shift = rnd.randint(-2, 2)
+        d.line([(sx - half + shift, y), (sx + half + shift, y)], fill=rgb(C64[L["glint"]]))
+    ground = [h - 20 - int(10 * max(0, 1 - x / 62)) - int(14 * max(0, (x - 112) / 48)) + (x * 5 % 7 == 0) for x in range(w)]
+    for x, y in enumerate(ground):
+        d.line([(x, y), (x, h)], fill=rgb(C64[L["near"]]))
+    for x, tall in ((6, 62), (15, 48), (23, 36), (32, 24), (152, 74), (143, 56), (135, 40), (127, 26)):
+        pixel_spruce(d, x, ground[x] + 2, tall, rgb(C64[L["near"]]), .5)
+    return img.resize((W, H), Image.NEAREST)
+
+
+def koppar(p, L, when):
+    """Amiga: a copper sky, one of the Amiga's 4096 colours for every line, and parallax hills."""
+    w, h, horizon = 320, 180, 122
+    img = Image.new("RGB", (w, h))
+    d = ImageDraw.Draw(img)
+
+    def twelve_bit(c):
+        return tuple(int(round(v / 17)) * 17 for v in c)
+
+    def between(stops, t):
+        at = t * (len(stops) - 1)
+        i = min(int(at), len(stops) - 2)
+        a, b = rgb(stops[i]), rgb(stops[i + 1])
+        return tuple(u + (v - u) * (at - i) for u, v in zip(a, b))
+    for y in range(horizon):
+        d.line([(0, y), (w, y)], fill=twelve_bit(between(L["sky"], y / (horizon - 1))))
+    rnd = random.Random(8)
+    if when == "natt":
+        for _ in range(130):
+            v = rnd.choice(("#ffffff", "#aabbdd", "#7788bb", "#5566aa"))
+            img.putpixel((rnd.randrange(w), int(rnd.random() ** 1.3 * 92)), rgb(v))
+    sx, sy, r, colour = L["sun"]
+    d.ellipse([sx - r, sy - r, sx + r, sy + r], fill=rgb(colour))
+    for n, (seed, base, amp, scale) in enumerate(((21, 96, 24, 2.0), (25, 108, 12, 2.8), (29, 117, 7, 4.0))):
+        for x, y in enumerate(pixel_line(w, seed, base, amp, scale)):
+            d.line([(x, y), (x, horizon)], fill=rgb(L["hills"][n]))
+            if n == 0 and y < 90:
+                d.line([(x, y), (x, y + 2 + (x * 13 % 4))], fill=rgb(L["snow"]))
+    for y in range(horizon, h):  # The water: the copper list again, upside down and darker.
+        t = (y - horizon) / (h - horizon)
+        c = between(L["water"], t)
+        d.line([(0, y), (w, y)], fill=twelve_bit(c))
+    for y in range(horizon + 2, h - 14, 3):
+        half = rnd.randint(2, 4 + (y - horizon) // 6)
+        shift = rnd.randint(-3, 3)
+        d.line([(sx - half + shift, y), (sx + half + shift, y)], fill=rgb(L["glint"]))
+    ground = [h - 15 - int(16 * max(0, 1 - x / 120)) - int(20 * max(0, (x - 215) / 105)) - (x * 11 % 5 == 0) for x in range(w)]
+    for x, tall in ((10, 70), (27, 54), (41, 40), (55, 28), (70, 18), (306, 82), (288, 62), (272, 46), (257, 30), (244, 18)):
+        pixel_spruce(d, x, ground[x] + 2, tall, rgb(L["near"]), .85)
+    for x, y in enumerate(ground):
+        d.line([(x, y), (x, h)], fill=rgb(L["near"]))
+    return img.resize((W, H), Image.NEAREST)
+
+
+# ---------------------------------------------------------------- the light: four times of the day
+PACKS = {
+    "sjo": (sjo, {
+        "gryning": dict(sky=("#a9c3cd", "#c6d6d8", "#efe6d6", "#f3dfc6"), far="#93aebd", near="#0f2f44", mist="#e9e6dc",
+                        snow="#f4f0e6", water="#9fb9c4", deep="#1d5273", shine="#dfe9ea",
+                        sun=(.40, .46, .052, "#f0683f", .22), halo="#f6d2ae", glitter="#f08a5c"),
+        "dag": dict(sky=("#8fb7cd", "#b3cfda", "#d9e6e8", "#eaf0ee"), far="#8aa9bb", near="#123a4c", mist="#e4eceb",
+                    snow="#fbfcfb", water="#a5c3d0", deep="#2c6a8a", shine="#f1f6f6",
+                    sun=(.98, .15, .044, "#fdf8ea", .45), halo="#f8f4e6"),
+        "kvall": dict(sky=("#4f6a86", "#8d94a6", "#dba98d", "#f0bf92"), far="#7d8199", near="#13202f", mist="#dcae96",
+                      snow="#eecdb8", water="#a58a90", deep="#22405c", shine="#efc9ab",
+                      sun=(.62, .445, .055, "#f3603a", .3), halo="#f6b98a", glitter="#f59a6a"),
+        "natt": dict(sky=("#0b1826", "#13283a", "#234257", "#33576b"), far="#274557", near="#060e17", mist="#35596b",
+                     snow="#5f8092", water="#234254", deep="#0a1a28", shine="#7f9fae",
+                     sun=(.52, .2, .034, "#e9ecdf", .28), halo="#7fa3b2", glitter="#c9d6d4"),
+    }),
+    "glaciar": (glaciar, {
+        "gryning": dict(sky=("#86aede", "#bcd3ee", "#f1e3e6", "#fbe3d2"), far="#a9c0dd", near="#5f86b8", mist="#e8eaf3",
+                        lit="#fdeee4", shade="#7f9fcb", lit2="#eedfe2", shade2="#a2b8d8", snow1="#e6ecf7", snow2="#b9cde8",
+                        snow3="#8fb0d9", sun=(.30, .40, .04, "#ffd9b0", .5), halo="#ffe6cc", side=1),
+        "dag": dict(sky=("#3f8fdc", "#79b4ea", "#bcdcf6", "#e6f3fc"), far="#a5c8ea", near="#3f7fc4", mist="#e3f0fb",
+                    lit="#ffffff", shade="#78a8da", lit2="#eaf4fd", shade2="#a4c8ea", snow1="#fafdff", snow2="#d3e6f8",
+                    snow3="#a9cdf0", sun=(1.30, .13, .04, "#ffffff", .5), halo="#ffffff", side=1),
+        "kvall": dict(sky=("#2f4f94", "#7d86bd", "#e3a9a8", "#f9c79f"), far="#8f9ac6", near="#3d5490", mist="#d9b3bb",
+                      lit="#ffd0b0", shade="#51679f", lit2="#eab8ae", shade2="#7d86b4", snow1="#c9b9d2", snow2="#8f97c4",
+                      snow3="#5f73ac", sun=(1.50, .42, .045, "#ff9a62", .45), halo="#ffbf90", side=-1),
+        "natt": dict(sky=("#050d20", "#0b1d40", "#16356a", "#24508c"), far="#23457a", near="#0c1c3c", mist="#25487f",
+                     lit="#8fb2de", shade="#1b3566", lit2="#54779f", shade2="#22406f", snow1="#33558c", snow2="#1c3968",
+                     snow3="#102549", sun=(1.32, .17, .034, "#eef4ff", .3), halo="#7da4de", side=1),
+    }),
+    "skog": (skog, {
+        "gryning": dict(sky=("#c5cfc0", "#e2dfc8", "#f4e6c9"), far="#b6c2a9", near="#26362c", mist="#efe5cd",
+                        sun=(.86, .29, .05, "#f3b56a", .4), halo="#f8dfb0"),
+        "dag": dict(sky=("#b9d0c4", "#d6e0cd", "#f0eed9"), far="#aabf9f", near="#24402f", mist="#ebecd9",
+                    sun=(1.05, .14, .042, "#fffbea", .5), halo="#fdf8e0"),
+        "kvall": dict(sky=("#5d6f66", "#b39c78", "#e6b27a"), far="#8f8a6c", near="#1b271f", mist="#d9ab78",
+                      sun=(1.16, .325, .054, "#ea7f45", .4), halo="#f2b878"),
+        "natt": dict(sky=("#0f1a19", "#1b2c29", "#2c433c"), far="#2f473d", near="#080f0c", mist="#38524a",
+                     sun=(1.10, .17, .034, "#ece6cc", .28), halo="#8fae98"),
+    }),
+    "skargard": (skargard, {
+        "gryning": dict(sky=("#a7a3c4", "#d9bcc6", "#f4d6c6", "#fbe6d0"), far="#a596b4", near="#3b3558", mist="#f0d6cc",
+                        cloud="#fbeee6", water="#d5b9c1", deep="#5f7f9c", shine="#fdf0e6", rock="#c79a9a", tower="#fff6ee",
+                        sun=(.44, .455, .046, "#d9697e", .3), halo="#fbcdbc", glitter="#e58c95"),
+        "dag": dict(sky=("#7fb0c4", "#a9ccd4", "#d6e2de", "#f3ece0"), far="#8fa9b8", near="#27455a", mist="#e6e8e2",
+                    cloud="#fdfaf4", water="#9cc0ca", deep="#286983", shine="#f7f7f2", rock="#d3b3a6", tower="#ffffff",
+                    sun=(1.16, .13, .04, "#fff8ec", .45), halo="#fdf6e8"),
+        "kvall": dict(sky=("#3f3a66", "#80618f", "#d9828c", "#f6b48c"), far="#75587f", near="#1f1a35", mist="#d98f92",
+                      cloud="#f2a596", water="#a96d88", deep="#2f3f68", shine="#f7b9a0", rock="#a8697c", tower="#f6d8cc",
+                      sun=(1.08, .475, .052, "#f0644e", .35), halo="#fba67c", glitter="#fb9a76"),
+        "natt": dict(sky=("#14122a", "#211e40", "#352f5c", "#4b4070"), far="#3b3560", near="#0c0a1a", mist="#4b426e",
+                     cloud="#6b5f92", clouds=.25, water="#332e57", deep="#141230", shine="#a89ccb", rock="#3d3660", tower="#8d84ae",
+                     sun=(1.22, .16, .034, "#f3e6ea", .3), halo="#a08cc8", glitter="#d8cbe6", lamp="#f6c177"),
+    }),
+    "moln": (moln, {
+        "gryning": dict(sky=("#b9b8ee", "#dcc8ee", "#f8d5de", "#fde4d4"), far="#ffe9e2", near="#fbeff4", mist="#ecc6de", fold="#b7aee6",
+                        sun=(.62, .43, .062, "#fbab9c", .4), halo="#ffdccc"),
+        "dag": dict(sky=("#8fb2f2", "#b3ccf7", "#d6e2fa", "#eceffb"), far="#ffffff", near="#ffffff", mist="#d3dbf6", fold="#a9b9ec",
+                    sun=(1.24, .15, .05, "#fffdf6", .5), halo="#ffffff"),
+        "kvall": dict(sky=("#6a5fc0", "#a881d6", "#ee9fc4", "#fcc3a4"), far="#ffc9b4", near="#e8b3e0", mist="#c98ace", fold="#6f5cb8",
+                      sun=(1.16, .44, .066, "#ff8f82", .4), halo="#ffc0a4"),
+        "natt": dict(sky=("#11111b", "#1b1a30", "#2b2850", "#3f3a70"), far="#5a5490", near="#3a3664", mist="#2f2b56", fold="#141326",
+                     sun=(.55, .19, .042, "#f5e0f0", .3), halo="#b79ae6"),
+    }),
+    "skiffer": (skiffer, {
+        "gryning": dict(sky=("#e8e8ee", "#dfe0e8", "#d3d5e0"), far="#c3c6d2", near="#4a4f60", deep="#2b3044", edge="#ffffff",
+                        sun=(.46, .2, .052, "#5f7be6", .12)),
+        "dag": dict(sky=("#f6f6f9", "#ececf1", "#e2e3ea"), far="#d6d8e0", near="#5d6373", deep="#3b4256", edge="#ffffff",
+                    sun=(1.05, .125, .045, "#3e63dd", .08)),
+        "kvall": dict(sky=("#6d7185", "#8f91a4", "#b1b0c0"), far="#8d90a2", near="#25293a", deep="#141828", edge="#dfe3ff",
+                      sun=(1.30, .165, .055, "#a9b8ff", .22)),
+        "natt": dict(sky=("#0f1013", "#16171c", "#1f2129"), far="#2a2d38", near="#101116", deep="#08090c", edge="#7b86b8",
+                     sun=(.52, .16, .036, "#9eb1ff", .2)),
+    }),
+    "norrsken": (norrsken, {
+        "gryning": dict(sky=("#7583c9", "#b0a3dc", "#e9c2dc", "#fbdcd0"), far="#a2a6d6", near="#232b54", mist="#e6cfe2",
+                        lit="#fbdfe0", shade="#8c92c8", snow="#f0e8f5", snow2="#c3c6e8", water="#c6bfe2", deep="#8d98d0",
+                        sun=(.50, .515, .04, "#ff9f94", .4), halo="#ffd3c6", side=1),
+        "dag": dict(sky=("#86abe2", "#aecbef", "#d6e4f7", "#eff3fc"), far="#a5b9de", near="#27396a", mist="#e6edf9",
+                    lit="#ffffff", shade="#93aeda", snow="#fafbff", snow2="#d6e0f5", water="#cbdaf2", deep="#9db9e4",
+                    sun=(1.12, .40, .036, "#fffaf0", .5), halo="#fffdf8", side=-1),
+        "kvall": dict(sky=("#1f2a63", "#4b4a96", "#9a6fb4", "#eda1ae"), far="#4b4b8e", near="#111737", mist="#9d78b6",
+                      lit="#d9a9c8", shade="#4c4d8e", snow="#a79bd0", snow2="#6f6cb0", water="#7c69ac", deep="#33387a", side=-1,
+                      aurora=((.34, .07, .22, "#7fe0c0", "#8f7fe0", .30),)),
+        "natt": dict(sky=("#060a18", "#0b1330", "#122047", "#1b3260"), far="#1b2c58", near="#050815", mist="#1f3a60",
+                     lit="#6f9fb4", shade="#1a2b55", snow="#4a7f92", snow2="#1f3b60", water="#183158", deep="#0a1530", drifts=.28, side=1,
+                     aurora=((.30, .10, .30, "#6ee7b7", "#7a5fd6", .62), (.44, .08, .24, "#58dba6", "#5a6fe0", .55),
+                             (.53, .05, .15, "#8ff0c8", "#48b9b0", .42))),
+    }),
+    "dimma": (dimma, {
+        "gryning": dict(sky=("#c4d2cb", "#dde4d9", "#f2ecdc"), far="#c0cfc4", near="#5f7a6c", mist="#eeebdf",
+                        sun=(.55, .28, .05, "#f3cf9f", .3), halo="#f8e8cc"),
+        "dag": dict(sky=("#bdd2cf", "#d8e4dd", "#eef3ec"), far="#bdd0c6", near="#5b8070", mist="#eaf1ea",
+                    sun=(1.15, .16, .042, "#fbfdf6", .45), halo="#f8fbf2"),
+        "kvall": dict(sky=("#7f958f", "#b7b6a4", "#e3c9ab"), far="#a3ab9c", near="#3f564b", mist="#d8c4aa",
+                      sun=(1.22, .30, .054, "#e8a478", .3), halo="#f0c8a0"),
+        "natt": dict(sky=("#131b18", "#1e2a26", "#2d3d37"), far="#33453d", near="#131c18", mist="#3a4e46",
+                     sun=(.62, .19, .034, "#dfe6d8", .25), halo="#8fae9e"),
+    }),
+    "ang": (ang, {
+        "gryning": dict(sky=("#8ec3e6", "#c4deea", "#fbe9cf", "#fdd9b0"), far="#a9cdc4", near="#4f9a54", mist="#f6ead0",
+                        cloud="#fff3e4", cloud2="#e9cdc6", tree="#3f7d52", tree2="#2c5f45", rim="#fbe7a8", bloom="#fff6d8",
+                        sun=(.36, .56, .055, "#ffb866", .5), halo="#ffe0ac"),
+        "dag": dict(sky=("#4aa8e0", "#7fc6ee", "#b9e0f5", "#e4f4f8"), far="#8fcbb4", near="#4aa64c", mist="#dcf0e8",
+                    cloud="#ffffff", cloud2="#cfe4f2", tree="#3b8f4c", tree2="#27703f", rim="#d9f08a", bloom="#ffffff",
+                    sun=(.72, .12, .05, "#fffbe2", .55), halo="#ffffff"),
+        "kvall": dict(sky=("#3f6fae", "#8a94c4", "#f0a78f", "#fdca86"), far="#7f8fa2", near="#2f5f46", mist="#f0b596",
+                      cloud="#ffcbaa", cloud2="#a987ac", tree="#27503f", tree2="#1c3c34", rim="#f5b56a", bloom="#ffe1b4", blooms=.6,
+                      sun=(.66, .575, .058, "#ff8a4c", .5), halo="#ffbe80"),
+        "natt": dict(sky=("#0b1a30", "#13294a", "#1f3f66", "#2f587e"), far="#26465e", near="#10261f", mist="#315a76",
+                     cloud="#34567c", cloud2="#1c3654", clouds=.7, tree="#0d211e", tree2="#0a1917", rim="#4f8088", bloom="#a9c4d0", blooms=.3,
+                     sun=(.60, .17, .036, "#f4f0da", .3), halo="#8fb8d8"),
+    }),
+    "horisont": (horisont, {
+        "gryning": dict(sky=("#d9d9d9", "#e6e6e5", "#f1efec"), far="#b4b4b3", near="#8f8f8e", mist="#f3f1ee", sun=(.44, .665, .05, "#e2702c", .10)),
+        "dag": dict(sky=("#e6e6e6", "#eeeeee", "#f6f6f6"), far="#cacaca", near="#a9a9a9", mist="#fafafa", sun=(.89, .22, .05, "#d8590c", 0)),
+        "kvall": dict(sky=("#6e6e6e", "#8f8e8d", "#b5b0ab"), far="#5c5b5a", near="#3a3a3a", mist="#c0b8b0", sun=(1.34, .60, .05, "#e8691c", .14)),
+        "natt": dict(sky=("#0f0f0f", "#171717", "#222222"), far="#161616", near="#0b0b0b", mist="#2d2d2d", sun=(1.10, .28, .026, "#ffa64d", .10)),
+    }),
+    "dyner": (dyner, {
+        "gryning": dict(sky=("#dcd3c0", "#eee0c8", "#f8e6c8"), far="#e8cfa9", near="#cfa676", mist="#f3e1c4", deep="#9a7650",
+                        sun=(.46, .36, .05, "#e9a15c", .3), halo="#f8dca8", side=1),
+        "dag": dict(sky=("#d9dccb", "#ebe6d3", "#f7efdc"), far="#f0dfbd", near="#dcbd8c", mist="#f8eeda", deep="#b08c5e",
+                    sun=(.98, .13, .042, "#fffaea", .5), halo="#fdf6e2", side=1),
+        "kvall": dict(sky=("#8a7768", "#c99c78", "#eebb84"), far="#c79368", near="#8a5a3e", mist="#dfa878", deep="#4f3226",
+                      sun=(1.36, .40, .055, "#e8743c", .4), halo="#f6b270", side=-1),
+        "natt": dict(sky=("#17130f", "#241d17", "#352a20"), far="#4a3b2c", near="#2c2219", mist="#40332a", deep="#120e0a",
+                     sun=(.56, .17, .036, "#f0dcb4", .3), halo="#c79a62", side=1),
+    }),
+    "vass": (vass, {
+        "gryning": dict(sky=("#c9c5bc", "#d8d3c8", "#e6dccb"), far="#b8b2a6", near="#6a655b", mist="#e3dacb", water="#d0cabd", deep="#aaa598",
+                        shine="#efe9dd", sun=(.98, .33, .046, "#e6cba6", .2)),
+        "dag": dict(sky=("#d3d1ca", "#dedbd4", "#e9e6e0"), far="#c0bdb4", near="#77736a", mist="#e8e5df", water="#d8d5cd", deep="#b8b5ab",
+                    shine="#f2f0ea", sun=(1.08, .17, .04, "#f3f0e8", .3)),
+        "kvall": dict(sky=("#85817a", "#a49b8f", "#c4b29c"), far="#8b8479", near="#3d3a35", mist="#baa994", water="#a0968a", deep="#6b675f",
+                      shine="#d2c5b2", sun=(1.16, .37, .05, "#d3a27c", .22)),
+        "natt": dict(sky=("#1e1d1b", "#282624", "#34322e"), far="#2f2d2a", near="#121110", mist="#3c3935", water="#2d2b28", deep="#1c1b19",
+                     shine="#5f5b54", sun=(.92, .20, .034, "#cdc6b8", .2)),
+    }),
+    "glod": (glod, {
+        "gryning": dict(sky=("#1a120b", "#2c1c10", "#5a3418"), far="#4a2d17", near="#0c0805", mist="#6e4220", water="#3d2512", deep="#160e08",
+                        shine="#b87a3c", ember="#a85a20", halo="#d98a3c", heat=.45, at=.52),
+        "dag": dict(sky=("#33261a", "#4a3722", "#6b4f2e"), far="#574126", near="#140e08", mist="#7a5c36", water="#4d3a22", deep="#1f160d",
+                    shine="#c89a5c", ember="#8a6434", halo="#b98a4c", heat=.35, at=1.05, sun=(1.05, .22, .04, "#d8a864", .3)),
+        "kvall": dict(sky=("#1f140c", "#46260f", "#94501c"), far="#5a3014", near="#0b0704", mist="#96541f", water="#5a3014", deep="#170d06",
+                      shine="#e09a4c", ember="#c4641c", halo="#f0a048", heat=.6, at=1.14, sun=(1.14, .585, .05, "#ee9238", .35)),
+        "natt": dict(sky=("#0b0805", "#140e08", "#21160c"), far="#20150c", near="#060403", mist="#2c1d10", water="#19110a", deep="#0a0704",
+                     shine="#7a5228", ember="#4a2810", halo="#5f3514", heat=.4, at=.8, sun=(.62, .18, .032, "#d2b07c", .2)),
+    }),
+    "raster": (raster, {
+        "gryning": dict(sky=("blue", "blue", "sky", "pink", "light"), far="purple", mid="blue", near="black", water=("sky", "blue"),
+                        sun=(44, 74, 9, "yellow"), glint="light", snow="pink"),
+        "dag": dict(sky=("blue", "sky", "sky", "cyan"), far="sky", mid="blue", near="black", water=("cyan", "sky"),
+                    sun=(92, 26, 7, "white"), glint="white", snow="white"),
+        "kvall": dict(sky=("blue", "blue", "purple", "red", "pink"), far="blue", mid="blue", near="black", water=("purple", "blue"),
+                      sun=(104, 76, 11, "yellow"), glint="pink", snow="purple"),
+        "natt": dict(sky=("black", "blue", "blue"), far="blue", mid="black", near="black", water=("blue", "black"),
+                     sun=(48, 36, 6, "light"), glint="sky", snow="sky"),
+    }),
+    "koppar": (koppar, {
+        "gryning": dict(sky=("#0055aa", "#5588cc", "#ccaabb", "#ffcc99"), hills=("#6677aa", "#445588", "#223366"), near="#001133",
+                        snow="#ffddcc", water=("#cc9999", "#4477bb", "#003377"), sun=(98, 78, 13, "#ff8800"), glint="#ffcc88"),
+        "dag": dict(sky=("#0055aa", "#3388cc", "#77bbee", "#cceeff"), hills=("#6699cc", "#3377aa", "#115588"), near="#002244",
+                    snow="#ffffff", water=("#88bbdd", "#3377bb", "#004488"), sun=(196, 30, 11, "#ffffff"), glint="#ffffff"),
+        "kvall": dict(sky=("#002255", "#553377", "#cc5544", "#ff8800", "#ffcc66"), hills=("#774466", "#442244", "#221133"), near="#000011",
+                      snow="#ff9966", water=("#dd7733", "#663355", "#001144"), sun=(206, 84, 15, "#ffee99"), glint="#ffbb66"),
+        "natt": dict(sky=("#000011", "#001133", "#002255", "#003a75"), hills=("#113366", "#001f4d", "#001133"), near="#000008",
+                     snow="#5588bb", water=("#003366", "#001a44", "#000a22"), sun=(110, 38, 9, "#ffeecc"), glint="#88aadd"),
+    }),
+}
+
+
+def draw(job):
+    name, out = job
+    place, lights = PACKS[name]
+    small, colours = Image.new("RGB", SMALL), {}
+    for n, when in enumerate(PHASES):
+        p = Picture()
+        light = lights[when]
+        done = place(p, light, when)
+        path = out / f"{name}-{when}.webp"
+        if isinstance(done, Image.Image):  # Real pixels: flat blocks, so lossless is the smallest.
+            img = done
+            img.save(path, lossless=True, method=6)
+        else:
+            img = p.finish(path)
+        # The picture's average, darkest and lightest colour, as KLART would read them, so that no
+        # window has to decode the picture to know them (wallpapers.colours).
+        dots = img.resize((32, 18), Image.BOX).tobytes()
+        colours[path.name] = [palette.average(dots, 3), *palette.extremes(dots, 3)]
+        # The card: a quarter of the place from each time, so the day is seen from left to right.
+        tiny = img.resize(SMALL, Image.LANCZOS)
+        step = SMALL[0] // len(PHASES)
+        small.paste(tiny.crop((n * step, 0, (n + 1) * step, SMALL[1])), (n * step, 0))
+    small.save(out / f"{name}.webp", quality=90, method=6)
+    return name, colours
+
+
+def main(args):
+    out = Path(args[0] if args else "desktop/bakgrunder")
+    out.mkdir(parents=True, exist_ok=True)
+    chosen, listing = args[1:] or list(PACKS), out / "farger.json"
+    known = json.loads(listing.read_text()) if listing.is_file() else {}
+    with Pool(min(4, len(chosen))) as pool:
+        for name, colours in pool.imap(draw, [(name, out) for name in chosen]):
+            known.update(colours)
+            print(name, sum(f.stat().st_size for f in out.glob(f"{name}*.webp")) // 1024, "kB", flush=True)
+    listing.write_text("{\n" + ",\n".join(f'"{k}": {json.dumps(v)}' for k, v in sorted(known.items())) + "\n}\n")
+
+
+if __name__ == "__main__":
+    main(sys.argv[1:])

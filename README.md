@@ -10,6 +10,12 @@ Ett lokalt Linuxskrivbord för koncentrerat arbete. **Debian 13 (trixie) · amd6
 
 Logga in på GitHub och öppna körningen för den senaste ändringen på `main`. När den är grön finns förhandsversionen under **Releases**. Hämta ISO-filen och `SHA256SUMS` (är ISO:n större än 2 GiB kommer den i två delar). Sammanfattningen visar nedladdningslänk, Git-revision och ISO-filens SHA-256. Om bygget pågår, vänta på samma revision. [Bygge 16](docs/prov/16/README.md) är en separat, verifierad referens för 0.5.
 
+### Bakgrunder som följer dygnet
+
+![De femton bakgrundspaketen, var och en från gryning till natt](docs/bakgrunder.jpg)
+
+Under **Inställningar → Skrivbord → Bakgrund** finns femton platser i fyra ljus: gryning, dag, kväll och natt. Bilden byts vid samma klockslag som ljust och mörkt. Varje färgtema har en egen plats, och med **Följ färgtemat** byts bilden när du byter tema. [Alla paket](docs/GRANSSNITT.md#bakgrunder-som-följer-dygnet).
+
 ### KLART Flow
 
 Öppna **Program → Hämta fler → KLART Flow**. Efter installationen hittar du Flow under **Film och musik** och i sökningen. Installationen fungerar utan internet. Ljudmotorn och fönstret följer med skrivbordspaketet och aktiveras först när du väljer Installera.

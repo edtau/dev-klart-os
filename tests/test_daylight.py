@@ -50,6 +50,31 @@ class Clock(unittest.TestCase):
         self.assertEqual(daylight.describe(prefs(), at("22:00")), "Blir ljust klockan 07.00 i morgon.")
         self.assertEqual(daylight.describe(prefs(appearance="dark"), at("22:00")), "")
 
+    def test_the_wallpaper_follows_the_same_clock(self):
+        for clock, phase in (("06:59", "natt"), ("07:00", "gryning"), ("08:59", "gryning"), ("09:00", "dag"),
+                             ("16:59", "dag"), ("17:00", "kvall"), ("18:59", "kvall"), ("19:00", "natt"), ("00:00", "natt")):
+            self.assertEqual(daylight.phase(at(clock), "07:00", "19:00"), phase, clock)
+        # Night is exactly when windows are dark, whatever the times: one change, not two.
+        for light, dark in (("07:00", "19:00"), ("16:00", "08:00"), ("05:30", "00:30"), ("07:00", "07:00"), ("10:00", "11:00")):
+            for minute in range(0, 1440, 7):
+                now = at(f"{minute // 60:02d}:{minute % 60:02d}")
+                self.assertEqual(daylight.phase(now, light, dark) == "natt", daylight.dark_at(now, light, dark))
+        # A short day still has a morning, a middle and an evening; a day without night goes round.
+        self.assertEqual([daylight.phase(at(c), "10:00", "11:30") for c in ("10:00", "10:30", "11:00")], ["gryning", "dag", "kvall"])
+        self.assertEqual([daylight.phase(at(c), "07:00", "07:00") for c in ("07:00", "23:00", "05:00")], ["gryning", "dag", "kvall"])
+
+    def test_the_line_under_the_wallpapers(self):
+        import lang
+        self.assertEqual(daylight.next_phase(at("12:10"), "07:00", "19:00"), (at("17:00"), "kvall"))
+        self.assertEqual(daylight.next_phase(at("22:00"), "07:00", "19:00"), (at("07:00", 21), "gryning"))
+        self.assertEqual(daylight.describe_phase(prefs(), at("12:10")), "Nu dag, kväll från 17.00.")
+        self.assertEqual(daylight.describe_phase(prefs(appearance="light"), at("18:00")), "Nu kväll, natt från 19.00.")
+        try:
+            lang.use("en")
+            self.assertEqual(daylight.describe_phase(prefs(), at("12:10")), "Now day, evening from 17:00.")
+        finally:
+            lang.use("sv")
+
     def test_the_time_follows_the_language(self):
         """07.00 in Swedish, 07:00 in English, in the line and in the choices for Ljust från."""
         import lang

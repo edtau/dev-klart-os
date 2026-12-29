@@ -165,6 +165,11 @@ class Session(Gtk.Application):
     def do_startup(self):
         Gtk.Application.do_startup(self)
         GLib.set_application_name("KLART")
+        if P["pack"] and P["phase"] != self.phase():  # Last session's time of the day, before anything is drawn.
+            try:
+                PREFS.change(phase=self.phase())
+            except OSError:
+                pass
         use_style()
         # Reachable over D-Bus as org.gtk.Actions on /se/klart/Workspace, so Labwc's key
         # bindings, the launcher and the lock reach the switcher without starting GTK.
@@ -207,10 +212,21 @@ class Session(Gtk.Application):
             previous.terminate()
             previous.wait()
 
+    def phase(self):
+        return daylight.phase(datetime.now(), P["light_from"], P["dark_from"])
+
+    def use_pack(self, pack):
+        """A wallpaper pack: its picture for this time of the day, then the others by the clock.
+        As with KLART's other pictures, the copy of an own one is not kept."""
+        done = self.change(pack=pack, phase=self.phase(), wallpaper="", flat=False)
+        if done:
+            wallpapers.tidy(HOME)
+        return done
+
     def use_wallpaper(self, path, owner=None, quiet=False):
         """Empty path: the original picture. Anything else is checked and copied into KLART first."""
         if not path:
-            done = self.change(wallpaper="", flat=False)
+            done = self.change(wallpaper="", pack="", flat=False)
             if done:
                 wallpapers.tidy(HOME)
             return done
@@ -225,7 +241,7 @@ class Session(Gtk.Application):
             if not quiet:
                 message(owner or self.last, str(err))
             return False
-        if self.change(wallpaper=str(kept), flat=False):
+        if self.change(wallpaper=str(kept), pack="", flat=False):
             wallpapers.tidy(HOME, kept)
             return True
         return False
@@ -325,14 +341,14 @@ class Session(Gtk.Application):
                 lang.use(P["language"])
                 lang.follow_gettext(P["language"])
             GLib.idle_add(self.rebuild_windows)
-        if updates.keys() & {"dark", "app_theme", "tint", "wallpaper", "flat", "glass", "theme"}:
+        if updates.keys() & {"dark", "app_theme", "tint", "wallpaper", "pack", "phase", "flat", "glass", "theme"}:
             self.theme_programs()
         if "scale" in updates:
             self.scale_screens()
         if "index_files" in updates or "index_folders" in updates:
             self.index()
         if self.desktop:
-            if updates.keys() & {"flat", "wallpaper", "theme"}:
+            if updates.keys() & {"flat", "wallpaper", "pack", "phase", "theme"}:
                 self.set_background()
             if not P["thumbs"]:
                 self.desktop.forget()
@@ -404,10 +420,14 @@ class Session(Gtk.Application):
                 write_ini(folder / name, lambda _old, n=name, d=dark: palette.gtk3_css(n, d, wallpaper_tint()))
 
     def follow_clock(self):
-        """Light or dark as the settings and the clock say. Checked every minute."""
-        want = daylight.wants_dark(P, datetime.now())
-        if want != P["dark"]:
-            self.change(dark=want)
+        """Light or dark, and the wallpaper pack's picture, as the settings and the clock say.
+        Checked every minute; both in one change, so evening turns to night all at once."""
+        want = {"dark": daylight.wants_dark(P, datetime.now())}
+        if P["pack"]:
+            want["phase"] = self.phase()
+        new = {key: value for key, value in want.items() if value != P[key]}
+        if new:
+            self.change(**new)
         return True
 
     def reading_light(self):

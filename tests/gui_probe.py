@@ -714,9 +714,11 @@ def check():
         assert not app.use_wallpaper(broken)
     assert "kunde inte läsas" in told.call_args[0][1] and Path(ui.P["wallpaper"]) == copy
     settings.select("Skrivbord")
-    picks = next(w for w in settings.content.get_children() if isinstance(w, Gtk.FlowBox)
-                 and w.get_style_context().has_class("cards"))
-    buttons = [child.get_child() for child in picks.get_children()]
+    def cards(number):  # 0: the packs that follow the day, 1: the pictures that stay the same.
+        found = [w for w in settings.content.get_children() if isinstance(w, Gtk.FlowBox)
+                 and w.get_style_context().has_class("cards")]
+        return [child.get_child() for child in found[number].get_children()]
+    buttons = cards(1)
     # The own picture is the last card (KLART LUGNT: no Välj bild and Återställ rows), chosen now.
     assert [b.get_accessible().get_name() for b in buttons] == ["Bakgrund Gryning", "Bakgrund Kväll", "Bakgrund Natt",
                                                                "Bakgrund Fjäll", "Egen bild …"]
@@ -724,10 +726,39 @@ def check():
     buttons[2].clicked()
     wait(lambda: ui.P["wallpaper"].endswith("/natt.jpg"), "built-in wallpaper")
     assert not copy.exists(), "old copy tidied"
-    picks = next(w for w in settings.content.get_children() if isinstance(w, Gtk.FlowBox)
-                 and w.get_style_context().has_class("cards"))
-    assert picks.get_children()[2].get_child().get_style_context().has_class("current")
+    assert cards(1)[2].get_style_context().has_class("current")
     frame("wallpapers")
+    # The packs: a card shows its place in this hour's light, then the clock changes it.
+    current = lambda number: [n for n, b in enumerate(cards(number)) if b.get_style_context().has_class("current")]  # noqa: E731
+    assert len(cards(0)) == 15 and current(0) == []
+    from datetime import datetime
+    real = ui.daylight.phase
+    cards(0)[4].clicked()
+    assert (ui.P["pack"], ui.P["wallpaper"]) == ("skog", "") and current(0) == [4] and current(1) == []
+    assert ui.wallpaper().name == f"skog-{real(datetime.now(), ui.P['light_from'], ui.P['dark_from'])}.webp"
+    for phase in ("gryning", "dag", "kvall", "natt"):
+        with patch.object(ui.daylight, "phase", return_value=phase):
+            app.follow_clock()
+        assert ui.P["phase"] == phase and ui.wallpaper().name == f"skog-{phase}.webp"
+        assert ui.wallpaper_tint() == ui.wallpapers.colours(ui.wallpaper())[0]
+    # Följ färgtemat: KLART's own place now, the theme's after a change of theme.
+    settings.theme_pack.set_active(True)
+    assert ui.P["pack"] == "tema" and ui.wallpaper().name.startswith("sjo-") and current(0) == [0]
+    for number in (0, 1):
+        assert all(b.picture.get_children() for b in cards(number)), "a wallpaper card without its picture"
+    assert settings.open_named("bakgrund")
+    wait(lambda: settings.sw.get_vadjustment().get_value() > 0, "scrolled to Bakgrund")
+    frame("wallpaper-packs")
+    place = settings.sw.get_vadjustment().get_value()
+    cards(0)[4].clicked()
+    assert settings.sw.get_vadjustment().get_value() == place, "a click on a card leaves the page where it is"
+    assert ui.P["pack"] == "skog" and not settings.theme_pack.get_active()
+    settings.theme_pack.set_active(True)
+    settings.theme_pack.set_active(False)
+    assert ui.P["pack"] == "sjo", "the picture in use stays when it no longer follows the theme"
+    cards(1)[2].clicked()
+    assert ui.P["pack"] == "" and ui.wallpaper().name == "natt.jpg" and current(0) == [] and current(1) == [2]
+    print("PASS wallpaper packs: chosen, changed by the clock, following the colour theme, and left again")
     assert app.use_wallpaper("")
     assert ui.P["wallpaper"] == ""
     print("PASS wallpaper copy survives the original, WebP, refused broken image, built-in choice and reset")
@@ -781,16 +812,20 @@ def check():
         new.tabs.set_current_page(new.tabs.page_num(page))
         page.select("Skrivbord")
         return new, page
+    assert app.use_pack("tema")
     mood.set_active_id("lugn")
     wait(lambda: ui.P["theme"] == "lugn", "a feeling picks a palette")
     win, settings = rebuilt(win)
-    current = [w for w in walk(settings.content) if isinstance(w, Gtk.Button)
-               and w.get_style_context().has_class("theme-row") and w.get_style_context().has_class("current")]
-    assert len(current) == 1 and "Lugn" in current[0].get_accessible().get_name()
+    assert ui.wallpaper().name.startswith("dimma-") and current(0) == [6], "the picture follows the theme"
+    chosen = [w for w in walk(settings.content) if isinstance(w, Gtk.Button)
+              and w.get_style_context().has_class("theme-row") and w.get_style_context().has_class("current")]
+    assert len(chosen) == 1 and "Lugn" in chosen[0].get_accessible().get_name()
     assert app.change(theme="kvallsvila")
     win, settings = rebuilt(win)
+    assert ui.wallpaper().name.startswith("glod-")
+    frame("wallpaper-kvallsvila")
     assert any(w.get_text().startswith("Kvällsvila är alltid mörkt") for w in walk(settings.content) if isinstance(w, Gtk.Label))
-    assert app.change(theme="")
+    assert app.change(theme="") and app.use_wallpaper("")
     win, settings = rebuilt(win)
     print("PASS Färgtema: light and dark first, one list with both previews, a feeling picks openly")
     assert not settings.open_named("finns inte") and settings.current == "Skrivbord"

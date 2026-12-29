@@ -8,6 +8,7 @@ import tempfile
 import lang  # Every language with a file next to lang.py: Svenska, English, …
 from lang import T
 import palette
+import wallpapers
 
 DEFAULTS = dict(dark=False, app_theme=True, hidden=False, compact=False, titles=True,
                 right=False, wallpaper="", flat=False, motion=False,
@@ -19,14 +20,18 @@ DEFAULTS = dict(dark=False, app_theme=True, hidden=False, compact=False, titles=
                 appearance="auto", light_from="07:00", dark_from="19:00", warm="auto", warm_k=4000,
                 view="grid", tint=True, glass=True, terminal_glass=False, language="sv",  # view: Utforskaren's grid of pictures, or the list.
                 theme="",  # Colour theme: "" is KLART's own, else a key in palette.THEMES.
-                separate=False)  # Anteckningar and AI as programs of their own, not in the desktop's process.
+                separate=False,  # Anteckningar and AI as programs of their own, not in the desktop's process.
+                # The wallpaper pack ("" is one picture all day, "tema" the colour theme's own) and the
+                # time of the day it shows. The desktop keeps phase, as it keeps dark; others follow.
+                pack="", phase="dag")
 FOLDERS = 32
 SCALES = (0, 100, 125, 150, 175, 200, 250, 300)  # Percent; 0 is automatic. Same as display.CHOICES.
 APP_ID = re.compile(r"[A-Za-z0-9._-]{1,128}")
 MODEL_NAME = re.compile(r"[A-Za-z0-9._:/-]{0,160}")
 CLOCK = re.compile(r"([01]\d|2[0-3]):[0-5]\d")
 CHOICES = {"appearance": ("auto", "light", "dark"), "warm": ("auto", "on", "off"), "view": ("grid", "list"),
-           "language": lang.CODES, "ai_gpu": ("auto", "off"), "theme": ("", *palette.THEMES)}
+           "language": lang.CODES, "ai_gpu": ("auto", "off"), "theme": ("", *palette.THEMES),
+           "pack": wallpapers.PACK_CHOICES, "phase": wallpapers.PHASES}
 WARM = (3400, 4000, 4500, 5000)
 
 

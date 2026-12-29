@@ -13,6 +13,7 @@ import lang
 from lang import T
 
 DAY_K = 6500  # wlsunset's neutral daylight.
+EDGE = 120    # Minutes of dawn after it gets light, and of evening before it gets dark.
 FADE = 1800   # Seconds the reading light takes to come and go.
 
 
@@ -46,6 +47,26 @@ def next_change(now, light_from, dark_from):
         if dark_at(later, light_from, dark_from) != dark_at(now, light_from, dark_from):
             return later
     return None
+
+
+def phase(now, light_from, dark_from):
+    """The time of the day for the wallpaper packs. Night is exactly when it is dark, so windows
+    and picture change together; the first and the last two hours of light are dawn and evening
+    (a third each of a day shorter than six hours)."""
+    if dark_at(now, light_from, dark_from):
+        return "natt"
+    length = (minutes(dark_from) - minutes(light_from)) % 1440 or 1440
+    since = (now.hour * 60 + now.minute - minutes(light_from)) % 1440
+    edge = min(EDGE, length // 3)
+    return "gryning" if since < edge else "kvall" if since >= length - edge else "dag"
+
+
+def next_phase(now, light_from, dark_from):
+    """(when, phase): the next time the wallpaper changes."""
+    later = now
+    while phase(later, light_from, dark_from) == phase(now, light_from, dark_from):
+        later = (later + timedelta(minutes=1)).replace(second=0, microsecond=0)
+    return later, phase(later, light_from, dark_from)  # Even without a night, dawn follows evening.
 
 
 def reading_light(prefs):
@@ -115,3 +136,11 @@ def describe(prefs, now):
     to = T("ljust") if wants_dark(prefs, now) else T("mörkt")
     day = "" if when.date() == now.date() else " " + T("i morgon")
     return T("Blir {to} klockan {time}{day}.", to=to, time=lang.clock(when.hour, when.minute), day=day)
+
+
+def describe_phase(prefs, now):
+    """One line under the wallpaper packs: what the picture shows now and when it changes."""
+    names = {"gryning": T("gryning"), "dag": T("dag"), "kvall": T("kväll"), "natt": T("natt")}
+    when, to = next_phase(now, prefs["light_from"], prefs["dark_from"])
+    return T("Nu {now}, {to} från {time}.", now=names[phase(now, prefs["light_from"], prefs["dark_from"])],
+             to=names[to], time=lang.clock(when.hour, when.minute))

@@ -37,7 +37,7 @@ Använd Ctrl eller Skift när du klickar för att välja flera objekt. Kopiering
 
 **Super + I** öppnar Inställningar i senast använda utforskarfönster. **Ctrl + komma** fungerar i Utforskaren. Inställningsfliken återanvänds i samma fönster. Välj **Till filer** för att gå till en mapp. I ett [smalt fönster](prov/14/smal.jpg) finns kategorierna i listan högst upp.
 
-- **Skrivbord** har fyra medföljande bakgrunder (Gryning, Kväll, Natt och Fjäll), val av egen bild, enfärgat läge, ljus eller mörk färgskala, animationer och minimerade fönster.
+- **Skrivbord** har femton bakgrundspaket som följer dygnet, fyra bilder som är likadana hela dygnet (Gryning, Kväll, Natt och Fjäll), val av egen bild, enfärgat läge, ljus eller mörk färgskala, animationer och minimerade fönster.
 - **Fönster** förklarar fokusläget och visar tangentguiden.
 - **Filer** styr radavstånd, dolda filer och filsökningen för **Super + Mellanslag**. Där kan du stänga av filnamnssökningen, begränsa den till valda mappar och uppdatera indexet direkt.
 - **Program** i Utforskaren visar allt som finns på datorn sorterat i kategorier: Kontor, Internet, Skapa, Programmera, Film och musik, Spel och System. Varje kategori har en rubrik och en egen plats i sidopanelen, och sökningen gäller alla. Sist i varje kategori ligger program som kan hämtas från Debian med **Installera**; **Hämta fler** visar bara dem. Installationen sker i raden med förlopp efter att lösenordet angetts en gång; program från butiken kan tas bort på samma sätt. Inställningar → Program har bara temavalet och en väg hit.
@@ -48,7 +48,33 @@ Använd Ctrl eller Skift när du klickar för att välja flera objekt. Kopiering
 
 **Super + Mellanslag** visar program och inställningar först och filnamn sist. Filnamnen läses från ett lokalt index som skrivbordet bygger vid start och uppdaterar när filer skapas, tas bort eller byter namn. Bara sökvägar sparas, aldrig innehåll. Dolda mappar, symboliska länkar, `node_modules` och `__pycache__` hoppar indexet över. Indexet rymmer högst 20 000 filnamn och ligger i `~/.cache/klart/filnamn.idx` med rättigheten 0600. När filsökningen stängs av tas filen bort. Innan det första indexet finns söker KLART som tidigare högst tre nivåer ned bland 2 000 poster.
 
-Inställningarna sparas i `~/.config/klart/preferences.json` eller under `$XDG_CONFIG_HOME`. En egen bakgrund kan vara PNG, JPEG eller WebP. Välj den under **Inställningar → Skrivbord → Välj bild …** eller högerklicka på bilden i Utforskaren och välj **Använd som bakgrund**. KLART kopierar bilden till `~/.local/share/klart/bakgrund`, så originalet kan flyttas eller tas bort. Bara den aktuella kopian sparas. Välj **Återställ** för att gå tillbaka till Gryning. De medföljande bakgrunderna Kväll, Natt och Fjäll är ritade av `scripts/make-wallpapers` och fria att använda. Ändringar i live-läge är tillfälliga.
+Inställningarna sparas i `~/.config/klart/preferences.json` eller under `$XDG_CONFIG_HOME`. En egen bakgrund kan vara PNG, JPEG eller WebP. Välj den under **Inställningar → Skrivbord → Bakgrund → Egen bild …** eller högerklicka på bilden i Utforskaren och välj **Använd som bakgrund**. KLART kopierar bilden till `~/.local/share/klart/bakgrund`, så originalet kan flyttas eller tas bort. Bara den aktuella kopian sparas. Klicka på **Gryning** för att gå tillbaka till den ursprungliga bilden. De medföljande bakgrunderna Kväll, Natt och Fjäll är ritade av `scripts/make-wallpapers` och fria att använda. Ändringar i live-läge är tillfälliga.
+
+### Bakgrunder som följer dygnet
+
+Varje paket är en och samma plats i fyra ljus: gryning, dag, kväll och natt. KLART byter bild vid samma klockslag som **Ljust och mörkt**. Natten börjar precis när det blir mörkt, gryningen är de två första ljusa timmarna och kvällen de två sista. Med standardtiderna är det gryning 07–09, dag 09–17, kväll 17–19 och natt 19–07. Tiderna gäller även när du valt alltid ljust eller alltid mörkt.
+
+Varje färgtema har ett eget paket. Med **Följ färgtemat** byts bilden när du byter tema. Annars väljer du fritt och kan ha vilken plats som helst till vilket tema som helst.
+
+| Paket | Färgtema | Plats |
+|---|---|---|
+| Sjö | KLART | En stilla sjö i dimma, låga fjäll och tallar på en klippa |
+| Skiffer | Grafit | Skivor av skiffer, ton mot ton |
+| Moln | Pastell | Ovanför molnen |
+| Skärgård | Skymning | Yttersta skären med en fyr, som lyser på natten |
+| Skog | Skog | Granar, rad bakom rad in i dimman |
+| Norrsken | Nordljus | En frusen sjö under fjällen; norrskenet kommer på kvällen |
+| Dimma | Lugn | Mjuka kullar i salvia |
+| Vass | Dämpat | Vass vid så stilla vatten att det går ihop med himlen |
+| Äng | Ljusning | En sommaräng, en lind och mycket himmel |
+| Glaciär | Pigg | Vita toppar i kall, klar luft |
+| Horisont | Fokus | En horisont och en enda färg |
+| Dyner | Ögonvila | Sanddyner i varma papperstoner |
+| Glöd | Kvällsvila | Sista glöden över en skogstjärn, mörk hela dygnet och nästan utan blått |
+| Raster | C64 | Maskinens sexton färger i breda pixlar |
+| Koppar | Amiga | Kopparhimmel i Amigans 4 096 färger |
+
+Bilderna är ritade av `scripts/make-wallpaper-packs`, 2560 × 1440, och fria att använda. Alla paket tar tillsammans 4 MB. Bara bilden som visas ligger i minnet, och fönstrens ton läses ur en färdig lista i stället för ur bilden.
 
 **Ljust och mörkt** väljs under **Inställningar → Skrivbord**: efter klockan (standard, ljust 07.00 och mörkt 19.00), alltid ljust eller alltid mörkt. Skrivbordet, sökningen, menyerna, fönsterlisterna och KLART:s egna program byter direkt. Andra program byter när de startas om. **Läsläge** tonar skärmen varmare med wlsunset, när det är mörkt eller hela tiden, i fyra styrkor. Super + Mellanslag har **Mörkt läge**, **Ljust läge**, **Ljust och mörkt efter klockan** och **Läsläge**, som slår på eller av. Samma sak finns som `klart appearance auto|light|dark` och `klart warm on|off|auto|toggle`.
 

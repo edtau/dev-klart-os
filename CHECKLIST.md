@@ -400,4 +400,7 @@ Provet på en HP Pavilion med 13-tums skärm visade för liten text, en kolumn s
 - [x] Wi-Fi i KLART: Inställningar → Nätverk visar näten med styrka, ansluter med ett klick, frågar efter lösenordet i KLARTs eget fält (till nmcli via stdin) och har Glöm. Ersätter nmtui. `tests/test_wifi.py`. Prova på riktig hårdvara med Wi-Fi.
 - [x] Felisolering som lär sig: efter ett fel i skrivbordet med Anteckningar eller AI öppna i det öppnas de som egna program tills KLART uppdateras; Inställningar → Fönster → Som egna program gör det alltid. `tests/test_vakt.py`, `tests/gui.sh`.
 - [x] Skrivbordet startar om sig självt efter ett fel (klart-vakt), högst tre gånger i minuten; Anteckningar och AI öppnas igen; Datorns hälsa säger det med Visa logg. `tests/test_vakt.py`, `tests/gui.sh`.
+- [x] Femton bakgrundspaket som följer dygnet, ett för varje färgtema: gryning, dag, kväll och natt vid samma klockslag som ljust och mörkt, och Följ färgtemat i Inställningar → Skrivbord. `scripts/make-wallpaper-packs`, `tests/test_wallpapers.py`, `tests/test_daylight.py`, `tests/gui_probe.py`.
+- [x] Fönstrens ton och kontrastvakten läser paketens färger ur en färdig lista, så inget fönster avkodar bakgrundsbilden. `tests/test_wallpapers.py`.
+- [ ] Prova bakgrundspaketen på riktig hårdvara: ett helt dygn, frostat glas mot ljusa och mörka bilder, två skärmar.
 - [ ] Prova på riktig hårdvara: kontrastvakten med frostat glas i Wayfire, det aktiva fönstret, Super + Escape och spelbibliotekets knappar.

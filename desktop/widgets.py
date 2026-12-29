@@ -19,6 +19,7 @@ import lang
 from lang import T
 import design
 import palette
+import wallpapers
 import xdg
 
 HERE = Path(__file__).resolve().parent
@@ -33,6 +34,21 @@ CSS = Gtk.CssProvider()
 
 _TINT = {}
 TINT_FILE = xdg.cache() / "klart/tint"
+
+
+def picture_colours(path):
+    """(average, darkest, lightest) colour of a picture, or None when it cannot be read. A wallpaper
+    pack's are known already; any other picture is decoded once, small."""
+    known = wallpapers.colours(path)
+    if known:
+        return tuple(known)
+    try:
+        small = GdkPixbuf.Pixbuf.new_from_file_at_scale(str(path), 32, 18, False)
+    except GLib.Error:
+        return None
+    n, stride, raw = small.get_n_channels(), small.get_rowstride(), small.get_pixels()
+    rows = b"".join(raw[y * stride:y * stride + small.get_width() * n] for y in range(small.get_height()))
+    return (palette.average(rows, n), *palette.extremes(rows, n))
 
 
 def wallpaper_tint():
@@ -60,13 +76,8 @@ def wallpaper_tint():
         return None
     if key not in _TINT:
         _TINT.clear()
-        try:
-            small = GdkPixbuf.Pixbuf.new_from_file_at_scale(str(path), 32, 18, False)
-            n, stride, raw = small.get_n_channels(), small.get_rowstride(), small.get_pixels()
-            rows = b"".join(raw[y * stride:y * stride + small.get_width() * n] for y in range(small.get_height()))
-            _TINT[key] = palette.average(rows, n)
-        except GLib.Error:
-            _TINT[key] = None
+        found = picture_colours(path)
+        _TINT[key] = found[0] if found else None
         # Search (fuzzel, started by the klart command) reads the same hint from here.
         try:
             TINT_FILE.parent.mkdir(parents=True, exist_ok=True)
@@ -92,13 +103,8 @@ def wallpaper_extremes():
         return palette.EXTREMES
     if key not in _EXTREMES:
         _EXTREMES.clear()
-        try:
-            small = GdkPixbuf.Pixbuf.new_from_file_at_scale(str(path), 32, 18, False)
-            n, stride, raw = small.get_n_channels(), small.get_rowstride(), small.get_pixels()
-            rows = b"".join(raw[y * stride:y * stride + small.get_width() * n] for y in range(small.get_height()))
-            _EXTREMES[key] = palette.extremes(rows, n)
-        except GLib.Error:
-            _EXTREMES[key] = palette.EXTREMES
+        found = picture_colours(path)
+        _EXTREMES[key] = found[1:] if found else palette.EXTREMES
     return _EXTREMES[key]
 
 
@@ -211,7 +217,8 @@ def style():
 _WATCH = []
 
 
-FOLLOWED = ("dark", "theme", "glass", "terminal_glass")
+RESTYLED = ("dark", "theme", "pack", "phase")  # New CSS: the colours, or the picture that tints them.
+FOLLOWED = (*RESTYLED, "glass", "terminal_glass")
 
 
 def follow(changed):
@@ -225,7 +232,7 @@ def follow(changed):
     def reload(*_):
         before = {key: P[key] for key in FOLLOWED}
         PREFS.reload()
-        if (P["dark"], P["theme"]) != (before["dark"], before["theme"]):
+        if any(P[key] != before[key] for key in RESTYLED):
             style()
             changed()
         elif any(P[key] != value for key, value in before.items()):
@@ -531,6 +538,10 @@ def launch_context(app):
 
 
 def wallpaper():
+    """The picture on the desktop now: the pack's for this time of the day, the chosen one or Gryning."""
+    found = wallpapers.picture(HERE, P["pack"], P["theme"], P["phase"])
+    if found:
+        return found
     path = Path(P["wallpaper"])
     return path if path.is_file() else HERE / "gryning.png"
 

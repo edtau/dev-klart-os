@@ -1,12 +1,107 @@
 from pathlib import Path
 from unittest import TestCase
 from unittest.mock import patch
+import json
+import re
+import struct
 import sys
 import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "desktop"))
+import model  # noqa: E402
+import palette  # noqa: E402
 import wallpapers  # noqa: E402
+
+DESKTOP = ROOT / "desktop"
+
+
+def webp_size(path):
+    """Width and height out of a WebP header, lossy (VP8) or lossless (VP8L)."""
+    data = path.read_bytes()[:30]
+    if data[:4] != b"RIFF" or data[8:12] != b"WEBP":
+        raise ValueError(path)
+    if data[12:16] == b"VP8 ":
+        return tuple(v & 0x3FFF for v in struct.unpack("<HH", data[26:30]))
+    bits = struct.unpack("<I", data[21:25])[0]
+    return (bits & 0x3FFF) + 1, (bits >> 14 & 0x3FFF) + 1
+
+
+class Packs(TestCase):
+    """The packs that follow the day: a place for every colour theme, in four lights."""
+
+    def test_every_colour_theme_has_a_pack_of_its_own(self):
+        # In the themes' order, so the cards and the list of themes read alike.
+        self.assertEqual(tuple(theme for _key, _name, theme in wallpapers.PACKS), palette.PALETTES)
+        self.assertEqual(len({key for key, _name, _theme in wallpapers.PACKS}), len(palette.PALETTES))
+        self.assertEqual(wallpapers.pack_for("skog"), "skog")
+        self.assertEqual(wallpapers.pack_for("ett tema som inte finns"), "sjo")
+        english = json.loads((DESKTOP / "en.json").read_text(encoding="utf-8"))
+        self.assertEqual([name for _key, name, _theme in wallpapers.PACKS if name not in english], [])
+
+    def test_four_sharp_pictures_and_a_small_card_each(self):
+        expected = {"farger.json"}
+        for key, _name, _theme in wallpapers.PACKS:
+            self.assertEqual(webp_size(wallpapers.card(DESKTOP, key)), (192, 108))
+            expected.add(f"{key}.webp")
+            for phase in wallpapers.PHASES:
+                path = wallpapers.picture(DESKTOP, key, "", phase)
+                self.assertEqual(webp_size(path), (2560, 1440), path)
+                expected.add(path.name)
+        found = {path.name: path.stat().st_size for path in (DESKTOP / "bakgrunder").iterdir()}
+        self.assertEqual(set(found), expected)
+        # They come with every update of the desktop: small, one by one and together.
+        self.assertLess(max(found.values()), 250 * 1024)
+        self.assertLess(sum(found.values()), 6 * 2**20)
+
+    def test_the_picture_follows_the_choice_the_theme_and_the_clock(self):
+        name = lambda *args: getattr(wallpapers.picture(DESKTOP, *args), "name", None)  # noqa: E731
+        self.assertEqual(name("dyner", "skog", "kvall"), "dyner-kvall.webp")
+        self.assertEqual(name("tema", "skog", "kvall"), "skog-kvall.webp")
+        self.assertEqual(name("tema", "", "natt"), "sjo-natt.webp")
+        self.assertIsNone(name("", "skog", "dag"))
+        with tempfile.TemporaryDirectory() as empty:  # Files missing: Gryning, never a crash.
+            self.assertIsNone(wallpapers.picture(empty, "tema", "", "dag"))
+            self.assertIsNone(wallpapers.colours(Path(empty) / "bakgrunder/sjo-dag.webp"))
+
+    def test_the_choice_is_a_preference_like_the_others(self):
+        self.assertEqual((model.DEFAULTS["pack"], model.DEFAULTS["phase"]), ("", "dag"))  # Gryning stays the first picture.
+        for value in ("", "tema", "sjo", "koppar"):
+            self.assertTrue(model.valid("pack", value))
+        for value in ("../sjo", "Sjö", None):
+            self.assertFalse(model.valid("pack", value))
+        self.assertFalse(model.valid("phase", "lunch"))
+
+    def test_the_colours_are_known_without_opening_the_pictures(self):
+        light = {}
+        for key, _name, _theme in wallpapers.PACKS:
+            for phase in wallpapers.PHASES:
+                average, dark, bright = wallpapers.colours(wallpapers.picture(DESKTOP, key, "", phase))
+                self.assertLess(palette.luminance(dark), palette.luminance(bright))
+                light[key, phase] = palette.luminance(average)
+            # The day is seen in every place: night is by far the darkest, day no darker than evening.
+            self.assertLess(light[key, "natt"], .5 * min(light[key, p] for p in ("gryning", "dag", "kvall")), key)
+            self.assertGreaterEqual(light[key, "dag"], light[key, "kvall"], key)
+            self.assertLess(light[key, "natt"], .06, key)
+        self.assertIsNone(wallpapers.colours(DESKTOP / "natt.jpg"))
+
+    def test_the_places_keep_what_their_themes_promise(self):
+        """docs/FARGTEMAN.md: Kvällsvila has almost no blue and is dark all day, Dämpat and Fokus
+        have almost no colour."""
+        def average(key, phase):
+            return palette._rgb(wallpapers.colours(wallpapers.picture(DESKTOP, key, "", phase))[0])
+        for phase in wallpapers.PHASES:
+            r, _g, b = average("glod", phase)
+            self.assertLess(b, .6 * r, phase)
+            self.assertLess(max(average("glod", phase)), 110)
+            self.assertLess(max(average("horisont", phase)) - min(average("horisont", phase)), 8, phase)
+            self.assertLess(max(average("vass", phase)) - min(average("vass", phase)), 34, phase)
+
+    def test_the_script_draws_exactly_these(self):
+        script = (ROOT / "scripts/make-wallpaper-packs").read_text(encoding="utf-8")
+        drawn = re.findall(r'^    "(\w+)": \(\w+, \{$', script[script.index("\nPACKS = {"):], re.M)
+        self.assertEqual(sorted(drawn), sorted(key for key, _name, _theme in wallpapers.PACKS))
+        self.assertIn(f"PHASES = {json.dumps(wallpapers.PHASES).replace('[', '(').replace(']', ')')}", script)
 
 
 class Wallpapers(TestCase):

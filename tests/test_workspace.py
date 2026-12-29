@@ -1,6 +1,7 @@
 from pathlib import Path
 import tempfile
 import runpy
+import subprocess
 import sys
 import unittest
 from unittest.mock import Mock, patch
@@ -233,8 +234,12 @@ class Workspace(unittest.TestCase):
         deb = runpy.run_path(str(ROOT / "scripts/desktop-deb"))
         pkgs = (ROOT / "live/config/package-lists/klart.list.chroot").read_text().split()
         self.assertEqual(set(deb["DEPENDS"].split(", ")) - set(pkgs), set())
-        for name in deb["ASSETS"]:
-            self.assertIn("usr/share/klart/" + name, (ROOT / "scripts/check-iso").read_text())
+        # The list in check-iso as bash reads it, with its {braces} written out.
+        script = (ROOT / "scripts/check-iso").read_text()
+        start = script.index("for path in usr/bin/libreoffice") + len("for path in ")
+        looked_for = set(subprocess.run(["bash", "-c", "printf '%s\\n' " + script[start:script.index("; do", start)]],
+                                        capture_output=True, text=True, check=True).stdout.splitlines())
+        self.assertEqual({"usr/share/klart/" + name for name in deb["ASSETS"]} - looked_for, set())
 
     def test_shelf_names_keep_privacy_and_work_without_icons(self):
         title = M["shelf_title"]

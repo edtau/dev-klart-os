@@ -77,6 +77,7 @@ def main(status_path, docdir):
             "| KLART:s källkod (klart-desktop) | Ingen licens vald än. Se kända begränsningar. |",
             "| emu (vendor/emu) | MIT enligt pyproject.toml |",
             "| Bakgrunderna Kväll, Natt och Fjäll | Ritade av scripts/make-wallpapers, fria att använda |",
+            "| Bakgrundspaketen (bakgrunder/) | Ritade av scripts/make-wallpaper-packs, fria att använda |",
             "| Bakgrunden Gryning | Ursprung och licens ej dokumenterade |", "",
             "## Alla paket", "", "| Paket | Version | Del | Licenser |", "|---|---|---|---|"]
     out += [f"| {n} | {v} | {a} | {', '.join(l)} |" for n, v, a, l in rows]

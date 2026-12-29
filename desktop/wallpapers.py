@@ -1,9 +1,13 @@
 """Wallpapers: the ones KLART ships and safe copies of the user's own picks. No GTK.
 
+The packs follow the day: one place in four lights, changed by the clock (daylight.phase). Every
+colour theme has a pack of its own, so "tema" as the choice means the one that goes with the theme.
+
 A picked picture is copied into ~/.local/share/klart/bakgrund, so moving or
 deleting the original does not change the desktop. Only the current copy is kept.
 """
 import hashlib
+import json
 import os
 from pathlib import Path
 import shutil
@@ -15,6 +19,17 @@ BUILTIN = (("Gryning", "gryning.png"), ("Kväll", "kvall.jpg"), ("Natt", "natt.j
 TYPES = (".png", ".jpg", ".jpeg", ".webp")
 LIMIT = 64 * 2**20
 PREFIX = "bakgrund-"
+# (key, name, the colour theme it is made for), in the order Inställningar lists the themes
+# (palette.PALETTES). Drawn by scripts/make-wallpaper-packs into desktop/bakgrunder.
+PACKS = (("sjo", "Sjö", ""), ("skiffer", "Skiffer", "grafit"), ("moln", "Moln", "pastell"),
+         ("skargard", "Skärgård", "skymning"), ("skog", "Skog", "skog"), ("norrsken", "Norrsken", "nordljus"),
+         ("dimma", "Dimma", "lugn"), ("vass", "Vass", "dampat"), ("ang", "Äng", "ljusning"),
+         ("glaciar", "Glaciär", "pigg"), ("horisont", "Horisont", "fokus"), ("dyner", "Dyner", "ogonvila"),
+         ("glod", "Glöd", "kvallsvila"), ("raster", "Raster", "c64"), ("koppar", "Koppar", "amiga"))
+THEMED = "tema"  # The choice that follows the colour theme.
+PACK_CHOICES = ("", THEMED, *(key for key, _name, _theme in PACKS))
+PHASES = ("gryning", "dag", "kvall", "natt")  # As in the file names; daylight.phase says which it is.
+_COLOURS = {}
 
 
 def folder(home, env=os.environ):
@@ -23,6 +38,41 @@ def folder(home, env=os.environ):
 
 def builtin(here):
     return [(title, Path(here) / name) for title, name in BUILTIN if (Path(here) / name).is_file()]
+
+
+def pack_for(theme):
+    """The pack made for a colour theme; KLART's own for a theme without one."""
+    return next((key for key, _name, made_for in PACKS if made_for == theme), PACKS[0][0])
+
+
+def pack_in_use(pack, theme):
+    """The pack a choice means now, or "" for a picture that is the same all day."""
+    return pack_for(theme) if pack == THEMED else pack
+
+
+def picture(here, pack, theme, phase):
+    """The pack's picture for this time of the day, or None: no pack chosen, or a missing file."""
+    path = Path(here) / "bakgrunder" / f"{pack_in_use(pack, theme)}-{phase}.webp"
+    return path if pack and path.is_file() else None
+
+
+def card(here, pack):
+    """The small picture of a pack: its four lights side by side."""
+    return Path(here) / "bakgrunder" / f"{pack}.webp"
+
+
+def colours(path):
+    """[average, darkest, lightest] of a pack's picture, written when it was drawn, so that no
+    window has to decode it to know them. None for every other picture."""
+    path = Path(path)
+    if path.parent.name != "bakgrunder":
+        return None
+    if path.parent not in _COLOURS:
+        try:
+            _COLOURS[path.parent] = json.loads((path.parent / "farger.json").read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            _COLOURS[path.parent] = {}
+    return _COLOURS[path.parent].get(path.name)
 
 
 def usable(path):

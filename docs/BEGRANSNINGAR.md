@@ -58,5 +58,6 @@ Gäller KLART OS 0.5 Alfa 20. Uppdateras med varje utgåva. Det som provas autom
 ## Licenser
 
 - **KLART:s egen källkod saknar licens.** Ägaren behöver välja en innan koden eller ISO:n sprids vidare.
-- **Bakgrunden Gryning har inget dokumenterat ursprung.** Kväll, Natt och Fjäll är ritade av `scripts/make-wallpapers`.
+- **Bakgrunden Gryning har inget dokumenterat ursprung.** Kväll, Natt och Fjäll är ritade av `scripts/make-wallpapers` och bakgrundspaketen av `scripts/make-wallpaper-packs`.
+- Bakgrundspaketen följer klockslagen i Inställningar, inte solens verkliga upp- och nedgång. De gör uppdateringspaketet 4 MB större (från 3 till 7 MB).
 - Licenserna för alla paket står i `licenses.md` i varje Release.
