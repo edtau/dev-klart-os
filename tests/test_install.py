@@ -1,6 +1,7 @@
 from pathlib import Path
 import runpy
 from unittest import TestCase
+from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
 D = runpy.run_path(str(ROOT / "scripts/install-smoke"))
@@ -153,3 +154,33 @@ class InstallerTest(TestCase):
         with patch.dict(guest.__globals__, expect_console=expect), self.assertRaises(TimeoutError):
             guest(proc, "temporary")
         self.assertEqual(proc.stdin.write.call_count, 1)
+
+
+class Settled(TestCase):
+    """The installed desktop is probed once it holds still, not after a fixed 32 seconds."""
+
+    def frames(self, *pixels):
+        made = iter(pixels)
+
+        def shoot(_channel, _command, filename):
+            value = next(made)
+            Path(filename).write_bytes(b"P6\n4 4\n255\n" + bytes([value]) * 48)
+        return shoot
+
+    def test_waits_for_the_desktop_to_hold_still(self):
+        import tempfile
+        console = D["SMOKE"]["fingerprint"](b"P6\n4 4\n255\n" + bytes(48))
+        with tempfile.TemporaryDirectory() as tmp, patch("time.sleep") as nap:
+            # The console, the desktop drawing, then twice the same desktop.
+            with patch.dict(D["SMOKE"], qmp=self.frames(0, 0, 90, 200, 200)):
+                self.assertTrue(D["settled"](None, Path(tmp), console, 60))
+            self.assertEqual(nap.call_count, 4)
+            with patch.dict(D["SMOKE"], qmp=self.frames(*[0] * 50)), patch("time.monotonic", side_effect=range(0, 100, 5)):
+                self.assertFalse(D["settled"](None, Path(tmp), console, 20), "still the console")
+
+    def test_longer_without_kvm(self):
+        self.assertTrue(D["emulated"]("/nonexistent/kvm"))
+        source = (ROOT / "scripts/install-smoke").read_text()
+        self.assertIn("240 if slow else 120", source)
+        self.assertIn("150 if slow else 90", source)
+        self.assertNotIn("time.sleep(32)", source)

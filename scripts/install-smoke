@@ -251,6 +251,28 @@ def verify_second_boot(work, password, uefi, recovery=False):
                 proc.kill()
 
 
+def emulated(kvm="/dev/kvm"):
+    """No KVM for this runner: QEMU emulates every instruction (tcg), several times slower."""
+    return not os.access(kvm, os.R_OK | os.W_OK)
+
+
+def settled(channel, work, login, limit, pause=4):
+    """After the password, wait for the desktop instead of a fixed time: the login console gone
+    and two pictures in a row alike. Without KVM the session tries Wayfire, which cannot draw and
+    gives up, then starts Labwc and the desktop, all emulated: that sometimes took longer than the
+    fixed wait, and the probe gave up on a desktop that was still starting. True once it holds still."""
+    deadline = time.monotonic() + limit
+    previous = None
+    while time.monotonic() < deadline:
+        SMOKE["qmp"](channel, "screendump", filename=str(work / "vantar.ppm"))
+        now = SMOKE["fingerprint"]((work / "vantar.ppm").read_bytes())
+        if previous is not None and SMOKE["difference"](login, now) > .3 and SMOKE["difference"](previous, now) < .01:
+            return True
+        previous = now
+        time.sleep(pause)
+    return False
+
+
 def desktop_login(work, password):
     # The serial port only signals boot readiness. Log in normally on local VT1.
     with socket.socket(socket.AF_UNIX) as sock:
@@ -274,10 +296,15 @@ def desktop_login(work, password):
             type_line(channel, "testuser")
             time.sleep(3)
             type_line(channel, password)
-            time.sleep(32)
+            slow = emulated()
+            time.sleep(12)
+            login = SMOKE["fingerprint"]((work / "inloggning.ppm").read_bytes())
+            if not settled(channel, work, login, 240 if slow else 120):
+                print("The desktop did not hold still; probing anyway", flush=True)
+            time.sleep(8 if slow else 3)  # The desktop's own process, after its background.
             # Keep all intermediate frames private. Publish only verified desktop views.
             try:
-                SMOKE["probe"](channel, work, 90, workspace=True, live=False)
+                SMOKE["probe"](channel, work, 150 if slow else 90, workspace=True, live=False)
             except TimeoutError:
                 # Why: the desktop's own log, read in a terminal on the test machine (klart logg).
                 SMOKE["qmp"](channel, "human-monitor-command", **{"command-line": "sendkey meta_l-t"})

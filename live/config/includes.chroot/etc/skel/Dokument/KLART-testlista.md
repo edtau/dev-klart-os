@@ -87,6 +87,8 @@ Skicka gärna hela filen till Claude efteråt, så blir fynden nästa steg.
 - [ ] AI → Datorn (Ctrl + 4): fråga något om KLART eller Debian, till exempel "hur uppdaterar jag?" →
 - [ ] Inställningar → AI → Mät: processor eller grafik? →
 - [ ] Spel: ett retrospel startar från Spel-mappen →
+- [ ] KLART Flow (Program → Hämta fler): Spela ger ljud, paus är tyst, Finjustera visar reglagen →
+- [ ] Anteckningar och AI öppnas lika snabbt som Utforskaren →
 
 ## 9. Flutter och Android
 
