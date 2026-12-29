@@ -55,6 +55,13 @@ REPOSITORY = """<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
     </archives>
   </remotePackage>
   <remotePackage path="platform-tools"><revision><major>36</major></revision></remotePackage>
+  <remotePackage path="platforms;android-35"><channelRef ref="channel-0"/></remotePackage>
+  <remotePackage path="platforms;android-36"><channelRef ref="channel-0"/></remotePackage>
+  <remotePackage path="platforms;android-37"><channelRef ref="channel-3"/></remotePackage>
+  <remotePackage path="build-tools;35.0.1"><channelRef ref="channel-0"/></remotePackage>
+  <remotePackage path="build-tools;36.0.0"><channelRef ref="channel-0"/></remotePackage>
+  <remotePackage path="build-tools;36.1.0"><channelRef ref="channel-0"/></remotePackage>
+  <remotePackage path="build-tools;37.0.0-rc1"><channelRef ref="channel-0"/></remotePackage>
 </sdk:sdk-repository>""" % ("9" * 40, "8" * 40, "7" * 40)
 
 GRADLE = """plugins {
@@ -104,6 +111,30 @@ class Manifests(unittest.TestCase):
         tools = F["cmdline_tools"](REPOSITORY)
         self.assertEqual(tools["url"], "https://dl.google.com/android/repository/commandlinetools-linux-13114758_latest.zip")
         self.assertEqual((tools["kind"], tools["checksum"], tools["size"], tools["version"]), ("sha1", "7" * 40, 165, "19.0"))
+
+    def test_the_android_platform_flutter_builds_against(self):
+        """Eddie, 29 Dec: flutter doctor found no Android SDK, since only Android's command-line
+        and platform tools were installed and platforms/ was empty."""
+        self.assertEqual(F["android_packages"](REPOSITORY, 36), ["platforms;android-36", "build-tools;36.1.0"])
+        self.assertEqual(F["android_packages"](REPOSITORY, 35), ["platforms;android-35", "build-tools;35.0.1"])
+        self.assertEqual(F["android_packages"](REPOSITORY, None), ["platforms;android-36", "build-tools;36.1.0"],
+                         "never the canary's 37")
+        self.assertEqual(F["android_packages"]("<sdk-repository/>", 36), [])
+        with tempfile.TemporaryDirectory() as tmp:
+            flutter = Path(tmp) / "flutter"
+            kotlin = flutter / "packages/flutter_tools/gradle/src/main/kotlin/FlutterExtension.kt"
+            kotlin.parent.mkdir(parents=True)
+            kotlin.write_text("open class FlutterExtension {\n    val compileSdkVersion: Int = 36\n    val minSdkVersion: Int = 24\n")
+            self.assertEqual(F["compile_sdk"](flutter), 36)
+            kotlin.unlink()
+            groovy = flutter / "packages/flutter_tools/gradle/src/main/groovy/flutter.groovy"
+            groovy.parent.mkdir(parents=True)
+            groovy.write_text("class FlutterExtension {\n    public final int compileSdkVersion = 35\n")
+            self.assertEqual(F["compile_sdk"](flutter), 35)
+            self.assertIsNone(F["compile_sdk"](Path(tmp) / "saknas"))
+            sdk = Path(tmp) / "Sdk"
+            (sdk / "platforms/android-36").mkdir(parents=True)
+            self.assertEqual(F["missing_android"](["platforms;android-36", "build-tools;36.1.0"], sdk), ["build-tools;36.1.0"])
 
     def test_android_list_with_a_strange_address_is_refused(self):
         with self.assertRaises(ValueError):
