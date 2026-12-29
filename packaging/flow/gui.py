@@ -3,6 +3,7 @@ from dataclasses import asdict, replace
 import json
 import math
 import os
+import shutil
 from pathlib import Path
 import sys
 import tempfile
@@ -10,13 +11,23 @@ import threading
 
 from widgets import (T, CombinedHeader, Notice, SidePanel, add, box, button, colors, follow,
                      glass, label, mark, run_async, scroll, use_style)
-from gi.repository import Gdk, Gio, GLib, Gtk
+from gi.repository import Gdk, GLib, Gtk
 import design
 import icons
+import lang
 import xdg
-from core import DESC, KEYS, LIMITS, MODES, Mix, Player, interpret, learn, new_seed, preset, render, rules
+from core import (DESC, KEYS, LIMITS, MODES, Mix, Player, interpret, learn, new_seed, preset, render, rules,
+                  wav_bytes)
 
 STATE = xdg.config() / "klart-flow/mix.json"
+ROOM = 100 * 1000 ** 2  # Left free on the disk after a WAV file, for everything else.
+
+
+def size_words(count):
+    """3,2 GB or 46 MB, as KLART writes sizes elsewhere."""
+    if count >= 1000 ** 3:
+        return lang.gigabytes(count / 1000 ** 3)
+    return f"{max(1, round(count / 1000 ** 2))} MB"
 GLib.set_prgname("klart-flow")
 
 
@@ -140,7 +151,9 @@ class Window(Gtk.ApplicationWindow):
         self.apply(self.mix)
         self.show_all()
         self.play.grab_focus()
-        self.tick = GLib.timeout_add(250, self.update_time)
+        # The clock only runs while Flow plays: nothing wakes the program while it is quiet.
+        self.tick = 0
+        self.update_time()
 
     def layout(self, _, area):
         narrow = area.width < 660
@@ -299,6 +312,15 @@ class Window(Gtk.ApplicationWindow):
             self.player.reset()
         self.player.playing = not self.player.playing
         self.update_time()
+        if self.player.playing and not self.tick:
+            self.tick = GLib.timeout_add(250, self.tick_once)
+
+    def tick_once(self):
+        self.update_time()
+        if self.player.playing:
+            return True
+        self.tick = 0
+        return False
 
     def update_time(self):
         t = int(self.player.seconds)
@@ -313,7 +335,6 @@ class Window(Gtk.ApplicationWindow):
         if self.player.finished and not getattr(self, "finished", False):
             self.notice(T("Passet är klart."))
         self.finished = self.player.finished
-        return True
 
     def key(self, _, event):
         if event.keyval == Gdk.KEY_space and not isinstance(self.get_focus(), (Gtk.Entry, Gtk.Button, Gtk.ComboBox)):
@@ -370,6 +391,13 @@ class Window(Gtk.ApplicationWindow):
         minutes = add(extra, Gtk.SpinButton.new_with_range(1, 240, 1))
         minutes.set_value(int(self.timer.get_active_id()) or 5)
         minutes.get_accessible().set_name(T("Längd i minuter"))
+        # What the file will take on the disk, before it is made: 240 minutes is close to 3 GB.
+        size = add(extra, label("", "small"))
+
+        def sized(*_):
+            size.set_text(T("omkring {size}", size=size_words(wav_bytes(minutes.get_value_as_int() * 60))))
+        minutes.connect("value-changed", sized)
+        sized()
         extra.show_all()
         dlg.set_extra_widget(extra)
         accepted = dlg.run() == Gtk.ResponseType.ACCEPT
@@ -386,6 +414,15 @@ class Window(Gtk.ApplicationWindow):
         self.start_export(path, duration * 60)
 
     def start_export(self, path, seconds):
+        need = wav_bytes(seconds)
+        try:
+            free = shutil.disk_usage(path.parent).free
+        except OSError:
+            free = None
+        if free is not None and free < need + ROOM:
+            self.notice(T("Det finns inte plats för WAV-filen: den behöver {need}, {free} är ledigt.",
+                          need=size_words(need), free=size_words(free)))
+            return False
         self.busy = True
         self.export.set_sensitive(False)
         mix = self.mix
@@ -405,6 +442,7 @@ class Window(Gtk.ApplicationWindow):
             self.export.set_sensitive(True)
             self.notice(str(msg))
         run_async(work, finish, finish)
+        return True
 
     def closing(self, *_):
         if self.busy:
@@ -414,7 +452,9 @@ class Window(Gtk.ApplicationWindow):
     def shutdown(self, *_):
         self.store()
         self.closed = True
-        GLib.source_remove(self.tick)
+        if self.tick:
+            GLib.source_remove(self.tick)
+            self.tick = 0
         self.player.close()
 
 

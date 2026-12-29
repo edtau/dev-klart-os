@@ -877,5 +877,7 @@
  "Vila": "Rest",
  "Välj Spara favorit för att lägga en mix här.": "Choose Save favourite to add a mix here.",
  "Vänta tills WAV-filen är klar.": "Please wait until the WAV file is ready.",
- "Väntar på Ollama …": "Waiting for Ollama …"
+ "Väntar på Ollama …": "Waiting for Ollama …",
+ "omkring {size}": "about {size}",
+ "Det finns inte plats för WAV-filen: den behöver {need}, {free} är ledigt.": "There is no room for the WAV file: it needs {need}, {free} is free."
 }

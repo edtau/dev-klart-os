@@ -97,6 +97,20 @@ class Flow(unittest.TestCase):
 
 class WithoutCompiler(unittest.TestCase):
     """A KLART computer building a trial package has no C compiler (CLAUDE.md, Prova en ändring)."""
+class Style(unittest.TestCase):
+    def test_flow_is_linted_and_written_one_statement_per_line(self):
+        self.assertIn("ruff check --select F,E9,B904 desktop tests packaging/flow", (ROOT / "Makefile").read_text())
+        import tokenize
+        for name in ("main.py", "core.py", "gui.py"):
+            with open(ROOT / "packaging/flow" / name, "rb") as source:
+                semicolons = [t.start[0] for t in tokenize.tokenize(source.readline)
+                              if t.type == tokenize.OP and t.string == ";"]
+            self.assertEqual(semicolons, [], name)
+        self.assertNotIn("Qt", (ROOT / "packaging/flow/main.py").read_text())  # The window is GTK.
+
+
+class Quiet(unittest.TestCase):
+    """Light on an old computer: paused, the audio thread waits instead of waking 50 times a second."""
 
     def setUp(self):
         tmp = tempfile.TemporaryDirectory()
@@ -149,4 +163,52 @@ class InCI(unittest.TestCase):
         workflow = (ROOT / ".github/workflows/gui.yml").read_text()
         self.assertIn("gcc libc6-dev libsdl2-2.0-0", workflow)
         self.assertIn("'packaging/flow/**'", workflow)
+        place = Path(tmp.name) / "flow"
+        D["build_flow"](place)
+        self.core = runpy.run_path(str(place / "core.py"))
+
+    def test_paused_it_sleeps_until_played_or_closed(self):
+        import threading
+        import time as real
+        naps = []
+
+        class Clock:
+            @staticmethod
+            def sleep(seconds):
+                naps.append(seconds)
+                real.sleep(seconds)
+
+        sent = threading.Event()
+
+        class Device:
+            def __init__(self):
+                self.closed = False
+
+            def queued(self):
+                return 0
+
+            def put(self, buf):
+                sent.set()
+
+            def close(self):
+                self.closed = True
+
+        Player = self.core["Player"]
+        with patch.dict(Player.worker.__globals__, time=Clock, Device=Device):
+            player = Player(self.core["preset"](0, 7))
+            real.sleep(.3)
+            self.assertEqual(naps, [], "no wake-ups before anything plays")
+            player.playing = True
+            self.assertTrue(sent.wait(2), "playing wakes it at once")
+            player.playing = False
+            real.sleep(.4)
+            quiet = len(naps)
+            real.sleep(.3)
+            self.assertEqual(len(naps), quiet, "paused again: no more wake-ups")
+            player.close()
+            self.assertFalse(player.thread.is_alive())
+
+    def test_the_size_of_a_wav_file(self):
+        self.assertEqual(self.core["wav_bytes"](60), 44 + 60 * 48000 * 4)
+        self.assertGreater(self.core["wav_bytes"](240 * 60), 2.7e9)  # Close to 3 GB: said in the dialog.
 

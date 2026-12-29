@@ -67,6 +67,11 @@ def probe(base):
     wait(lambda: window.player.seconds > .2)
     window.play.clicked()
     assert not window.player.playing
+    wait(lambda: window.tick == 0)  # The clock stops with the music: nothing wakes Flow while quiet.
+    from unittest.mock import Mock, patch
+    with patch.object(gui.shutil, "disk_usage", return_value=Mock(free=1000)):
+        assert window.start_export(base / "full.wav", 60) is False and not window.busy
+    assert not (base / "full.wav").exists()
     song = base / "test.wav"
     window.start_export(song, 2)
     wait(lambda: not window.busy)
