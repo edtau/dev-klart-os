@@ -134,6 +134,57 @@ def cmdline_tools(xml_text):
     raise ValueError(t("Androids kommandoradsverktyg finns inte i listan", "Android's command-line tools are not in the list"))
 
 
+def compile_sdk(flutter=None):
+    """The Android version Flutter builds apps against (flutter.compileSdkVersion), read from
+    Flutter's own Gradle plugin: Kotlin since Flutter 3.29, Groovy before. None if not found."""
+    flutter = Path(flutter or FLUTTER)
+    for part in ("packages/flutter_tools/gradle/src/main/kotlin/FlutterExtension.kt",
+                 "packages/flutter_tools/gradle/src/main/groovy/flutter.groovy"):
+        try:
+            text = (flutter / part).read_text(encoding="utf-8")
+        except OSError:
+            continue
+        found = re.search(r"compileSdkVersion\s*(?::\s*Int)?\s*=\s*(\d+)", text)
+        if found:
+            return int(found.group(1))
+    return None
+
+
+def android_packages(xml_text, level=None):
+    """What sdkmanager installs so Flutter finds a whole Android SDK: the platform Flutter builds
+    against and the newest stable build tools for it, from Google's own list. Without a level
+    (or one the list does not have), the newest stable platform. [] when the list has none."""
+    root = ET.fromstring(xml_text)
+    platforms, tools = set(), []
+    for package in root.iter():
+        if local_name(package.tag) != "remotePackage":
+            continue
+        channel = child(package, "channelRef")
+        if channel is not None and channel.get("ref") != "channel-0":
+            continue  # Previews and canaries: never on their own.
+        path = package.get("path") or ""
+        platform = re.fullmatch(r"platforms;android-(\d+)", path)
+        if platform:
+            platforms.add(int(platform.group(1)))
+        built = re.fullmatch(r"build-tools;(\d+)\.(\d+)\.(\d+)", path)
+        if built:
+            tools.append(tuple(int(n) for n in built.groups()))
+    if not platforms:
+        return []
+    chosen = level if level in platforms else max(platforms)
+    wanted = [f"platforms;android-{chosen}"]
+    fitting = sorted(t for t in tools if t[0] == chosen) or sorted(t for t in tools if t[0] < chosen)
+    if fitting:
+        wanted.append("build-tools;" + ".".join(str(n) for n in fitting[-1]))
+    return wanted
+
+
+def missing_android(packages, sdk=None):
+    """The packages not yet in the SDK folder: sdkmanager puts "a;b" in <sdk>/a/b."""
+    sdk = Path(sdk or ANDROID)
+    return [name for name in packages if not (sdk / name.replace(";", "/")).is_dir()]
+
+
 # ------------------------------------------------------------------------------ downloading
 
 def fetch_text(url):
@@ -431,7 +482,8 @@ def cmd_install(args, which=shutil.which):
         archive.unlink(missing_ok=True)
     link_commands()
     heading("Androids verktyg", "Android's tools")
-    tools = cmdline_tools(fetch_text(REPOSITORY))
+    repository = fetch_text(REPOSITORY)
+    tools = cmdline_tools(repository)
     if not (ANDROID / "cmdline-tools/latest/bin/sdkmanager").is_file():
         say(f"Kommandoradsverktyg {tools['version']}", f"Command-line tools {tools['version']}")
         archive = CACHE / Path(tools["url"]).name
@@ -453,6 +505,17 @@ def cmd_install(args, which=shutil.which):
         if run([sdkmanager, "platform-tools"], check=False) != 0:
             say("Androids plattformsverktyg installerades inte. Kör klart-flutter installera igen när du vill.",
                 "Android's platform tools were not installed. Run klart-flutter installera again when you like.")
+        # The Android version Flutter builds against, and its build tools: without them Flutter
+        # does not count the folder as an Android SDK (flutter doctor: Unable to locate Android SDK).
+        wanted = missing_android(android_packages(repository, compile_sdk()))
+        if wanted:
+            heading("Android-plattform", "Android platform")
+            say(", ".join(wanted))
+            if run([sdkmanager, *wanted], check=False) != 0:
+                say("Android-plattformen installerades inte. Kör klart-flutter installera igen när du vill.",
+                    "The Android platform was not installed. Run klart-flutter installera again when you like.")
+        else:
+            say("Android-plattformen finns redan.", "The Android platform is already here.")
     heading("Inställningar", "Settings")
     flutter = FLUTTER / "bin/flutter"
     run([flutter, "config", "--no-analytics", "--no-cli-animations", "--android-sdk", ANDROID], check=False)
