@@ -61,16 +61,39 @@ RETRO = ("fs-uae", "dosbox-x", "mednafen", "blastem", "stella", "python3-textual
 DEPENDS = DEPENDS + ", " + ", ".join(RETRO)
 
 
-def build_flow(dest):
-    """Build the optional music player on the builder, never on a user's computer."""
-    source = ROOT / "packaging/flow"
+FLOW = ROOT / "packaging/flow"
+INSTALLED_FLOW = Path("/usr/share/klart/flow")
+
+
+def compiler():
+    return shutil.which("cc") or shutil.which("gcc") or shutil.which("clang") or ""
+
+
+def build_flow(dest, cc=None, installed=INSTALLED_FLOW):
+    """The optional music player. The ISO's and CI's builders compile its engine here. A KLART
+    computer building a trial package has no C compiler: there the installed engine is used when
+    it was built from the same flow.c (flow.c.sha256 beside it), and otherwise the package goes
+    without Flow and says so; the store then does not offer it (catalog.bundled). True: Flow is in."""
+    digest = hashlib.sha256((FLOW / "flow.c").read_bytes()).hexdigest()
+    cc = compiler() if cc is None else cc
+    engine, stamp = installed / "libflow.so", installed / "flow.c.sha256"
+    if not cc and not (engine.is_file() and stamp.is_file() and stamp.read_text().strip() == digest):
+        print("Ingen C-kompilator: paketet byggs utan KLART Flow. Med gcc och libc6-dev kommer det med.",
+              file=sys.stderr)
+        return False
     dest.mkdir(parents=True, exist_ok=True)
     for name in ("klart-flow", "flow.desktop", "flow.svg", "core.py", "main.py", "gui.py"):
-        shutil.copyfile(source / name, dest / name)
+        shutil.copyfile(FLOW / name, dest / name)
         (dest / name).chmod(0o755 if name == "klart-flow" else 0o644)
-    subprocess.run(["cc", "-O3", "-std=c11", "-ffp-contract=off", "-fPIC", "-shared",
-                    "-o", dest / "libflow.so", source / "flow.c", "-lm"], check=True)
+    if cc:
+        subprocess.run([cc, "-O3", "-std=c11", "-ffp-contract=off", "-fPIC", "-shared",
+                        "-o", dest / "libflow.so", FLOW / "flow.c", "-lm"], check=True)
+    else:
+        shutil.copyfile(engine, dest / "libflow.so")
     (dest / "libflow.so").chmod(0o644)
+    (dest / "flow.c.sha256").write_text(digest + "\n")
+    (dest / "flow.c.sha256").chmod(0o644)
+    return True
 
 
 def build(version, out):

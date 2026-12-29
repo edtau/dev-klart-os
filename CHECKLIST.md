@@ -386,4 +386,5 @@ Provet på en HP Pavilion med 13-tums skärm visade för liten text, en kolumn s
 - [x] Klockslag följer språket: 07.00 på svenska, 07:00 på engelska, i Ljust från, Mörkt från och raden under. `tests/test_daylight.py`.
 - [x] Papperskorgen visar Enter Återställ · Delete Radera för alltid bara när något är markerat, inte när den är tom. `tests/gui_probe.py`.
 - [x] Snabbvisning efter innehållet: korta texter och små bilder får ett mindre fönster, filmer, PDF:er och stora bilder som förut; ← → behåller storleken och passar in nästa fil. `tests/test_preview.py`, `tests/gui_probe.py`.
+- [x] Provpaket utan C-kompilator: KLART Flows installerade motor används om den byggts av samma flow.c, annars byggs paketet utan Flow och butiken visar det inte. `tests/test_flow.py`.
 - [ ] Prova på riktig hårdvara: kontrastvakten med frostat glas i Wayfire, det aktiva fönstret, Super + Escape och spelbibliotekets knappar.

@@ -31,7 +31,7 @@ class DesktopPackage(TestCase):
                                  *("usr/share/klart/godot/" + name for name in ("godot.desktop", "godot.svg", "LOGO-LICENSE.txt")),
                          *("usr/share/klart/flutter/" + name for name in ("klart-flutter", "flutter.desktop", "flutter.svg")),
                          *("usr/share/klart/flow/" + name for name in ("klart-flow", "flow.desktop", "flow.svg",
-                                                                       "core.py", "main.py", "gui.py", "libflow.so")),
+                                                                       "core.py", "main.py", "gui.py", "libflow.so", "flow.c.sha256")),
                          *("usr/share/klart/kunskap/" + Path(name).name for name in expert.DOCS),
                          "usr/share/klart/en/labwc/menu.xml", "usr/share/klart/issue"})
             english_menu = (stage / "usr/share/klart/en/labwc/menu.xml").read_text()

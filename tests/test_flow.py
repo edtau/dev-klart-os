@@ -1,4 +1,6 @@
 """Install Flow from the staged desktop and run the actual audio renderer without a GPU."""
+import hashlib
+import io
 import json
 import os
 from pathlib import Path
@@ -91,3 +93,48 @@ class Flow(unittest.TestCase):
                     self.assertEqual(core["interpret"]("test")[1:], (45, "mini"))
                 else:
                     self.assertRaises(ValueError, core["interpret"], "test")
+
+
+class WithoutCompiler(unittest.TestCase):
+    """A KLART computer building a trial package has no C compiler (CLAUDE.md, Prova en ändring)."""
+
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.tmp = Path(tmp.name)
+        self.digest = hashlib.sha256((ROOT / "packaging/flow/flow.c").read_bytes()).hexdigest()
+
+    def installed(self, digest):
+        place = self.tmp / "installed"
+        place.mkdir(exist_ok=True)
+        (place / "libflow.so").write_bytes(b"engine")
+        (place / "flow.c.sha256").write_text(digest + "\n")
+        return place
+
+    def test_the_installed_engine_from_the_same_source_is_used(self):
+        dest = self.tmp / "out/flow"
+        self.assertTrue(D["build_flow"](dest, cc="", installed=self.installed(self.digest)))
+        self.assertEqual((dest / "libflow.so").read_bytes(), b"engine")
+        self.assertEqual((dest / "flow.c.sha256").read_text().strip(), self.digest)
+        self.assertTrue((dest / "klart-flow").is_file() and (dest / "gui.py").is_file())
+
+    def test_otherwise_the_package_goes_without_flow(self):
+        dest = self.tmp / "out/flow"
+        for place in (self.tmp / "nothing", self.installed("0" * 64)):
+            with patch("sys.stderr", new_callable=io.StringIO) as said:
+                self.assertFalse(D["build_flow"](dest, cc="", installed=place))
+            self.assertIn("utan KLART Flow", said.getvalue())
+            self.assertFalse(dest.exists(), "nothing half-copied")
+
+    def test_the_store_offers_flow_only_where_its_files_are(self):
+        offer = catalog.BY_KEY["flow"]
+        self.assertFalse(catalog.bundled(offer, here=self.tmp / "klart"))
+        (self.tmp / "klart/flow").mkdir(parents=True)
+        (self.tmp / "klart/flow/klart-flow").write_text("#!/bin/sh\n")
+        self.assertTrue(catalog.bundled(offer, here=self.tmp / "klart"))
+        self.assertTrue(catalog.bundled(catalog.BY_KEY["gimp"], here=self.tmp / "nowhere"))
+        self.assertTrue(catalog.bundled(offer), "the source tree has Flow")
+        with patch.object(catalog, "HERE", self.tmp / "empty"):
+            keys = [row.key for row in catalog.entries([], lambda _: False) if not row.installed]
+        self.assertNotIn("flow", keys)
+        self.assertIn("gimp", keys)

@@ -6,6 +6,7 @@ with apt in a terminal: one per task, chosen to fit KLART LUFT. Names and descri
 in Swedish and English.
 """
 from dataclasses import dataclass
+from pathlib import Path
 
 # Order is the order in the side panel. (key, Swedish, English)
 CATEGORIES = (
@@ -386,6 +387,20 @@ class Entry:
     tool: bool = False  # One of Debian's raw system tools (SYSTEM_TOOLS): last in System, marked.
 
 
+HERE = Path(__file__).resolve().parent
+
+
+def bundled(offer, here=None):
+    """A program that comes with KLART (offer.local) is offered only where its files are: in the
+    desktop package (/usr/share/klart/flow), or in the source tree. A trial package built without
+    a C compiler has no Flow, so the store does not offer one that cannot start."""
+    if not offer.local:
+        return True
+    here = here or HERE
+    return any((place / offer.key / offer.command).is_file()
+               for place in (here, here.parent / "packaging"))
+
+
 def entries(apps, have, lang="sv"):
     """Rows for the program page. apps: (desktop id, name, description, categories, executable)
     for programs on the computer. have(command) tells whether a command exists. Offers that are
@@ -409,7 +424,7 @@ def entries(apps, have, lang="sv"):
                                    ).casefold(),
                           by_command.get(command, ""), tool))
     for offer in STORE:
-        if offer.command in commands or have(offer.command):
+        if offer.command in commands or have(offer.command) or not bundled(offer):
             continue
         rows.append(Entry(offer.title(lang), offer.text(lang), offer.category, False, offer.key,
                           " ".join((offer.name, offer.en_name, offer.sv, offer.en, title(offer.category, "sv"),
