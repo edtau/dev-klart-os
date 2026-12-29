@@ -547,6 +547,14 @@ class Settings(Gtk.Box):
                                           "i den ordning fönstren öppnades.", "small"))
             note.set_line_wrap(True)
             note.set_max_width_chars(46)
+            section("Anteckningar och AI")
+            self.toggle("Som egna program", "separate", "De startar då var för sig, en aning långsammare, och ett "
+                        "fel i skrivbordet når dem aldrig.")
+            import restore
+            import xdg
+            if not P["separate"] and restore.isolated(xdg.state()):
+                self.note("Skrivbordet stannade av ett fel med något av dem öppet, så de öppnas som egna "
+                          "program tills KLART uppdateras.", 60)
             section("Kortkommandon")
             for name, keys in (("Byt fönster", "Alt + Tab"), ("Bakåt", "Alt + Shift + Tab"),
                                ("Fönster 1–9", "Super + 1–9"), ("Minimera", "Super + M"),

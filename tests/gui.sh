@@ -162,4 +162,9 @@ wlrctl toplevel list | grep -q "Anteckningar" || { wlrctl toplevel list; echo "F
 grep -q "KLART startar om det" "$HOME/.local/state/klart/session.log"
 grep -q " 139$" "$HOME/.local/state/klart/omstarter"
 echo "PASS klart-vakt: the desktop back after SIGSEGV, Anteckningar open again"
+# Isolation that learns: Anteckningar was open in the desktop when it stopped, so it came back as a
+# program of its own, and opens so until KLART is updated.
+pgrep -f "notesapp.py" >/dev/null || { echo "FAIL Anteckningar not a program of its own after the error"; exit 1; }
+test -s "$HOME/.local/state/klart/egna-fonster" || { echo "FAIL the desktop did not learn to keep them apart"; exit 1; }
+echo "PASS Anteckningar a program of its own after the error"
 touch evidence/done

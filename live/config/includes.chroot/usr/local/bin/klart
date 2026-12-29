@@ -356,6 +356,18 @@ def ask_desktop(*args, run=subprocess.run):
         return False
 
 
+def separate():
+    """Anteckningar and AI as programs of their own (desktop/restore.py): after an error in the
+    desktop with one of them open in it, or always, if Inställningar says so."""
+    try:
+        sys.path.insert(0, "/usr/share/klart")
+        import restore
+        import xdg
+        return restore.separate(xdg.state(), xdg.preferences())
+    except (ImportError, OSError):
+        return False
+
+
 def hand_over(command):
     """Become the window's program: no launcher process waits in memory beside it."""
     sys.stdout.flush()
@@ -405,7 +417,7 @@ def main(action, *rest):
         # time of a new Python with GTK. AI gets the folder a request's file is in.
         page = [os.path.abspath(os.path.expanduser(rest[0]))] if action == "notes" and rest[:1] else []
         extra = [os.getcwd(), *rest[:1]] if action == "ai" else page
-        if ask_desktop(action, *extra):
+        if not separate() and ask_desktop(action, *extra):
             return 0
     if action in LOOKS and len(rest) == 1:
         sys.path.insert(0, "/usr/share/klart")

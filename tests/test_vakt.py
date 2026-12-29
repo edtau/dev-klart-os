@@ -97,6 +97,37 @@ class Restore(unittest.TestCase):
         self.assertIn("restore.closed(xdg.state(), mode)", ui)
 
 
+class Isolation(unittest.TestCase):
+    def test_apart_after_an_error_until_the_next_update(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            here, state, prefs = Path(tmp) / "klart", Path(tmp) / "state", Path(tmp) / "preferences.json"
+            here.mkdir()
+            (here / "ui.py").write_text("# build 1\n")
+            self.assertFalse(restore.separate(state, prefs, here))
+            restore.isolate(state, here)
+            self.assertTrue(restore.isolated(state, here))
+            self.assertTrue(restore.separate(state, prefs, here))
+            os.utime(here / "ui.py", ns=(1, 1))  # An update writes a new ui.py.
+            self.assertFalse(restore.separate(state, prefs, here))
+            prefs.write_text('{"separate": true}')
+            self.assertTrue(restore.separate(state, prefs, here), "Inställningar: always")
+            prefs.write_text("skräp")
+            self.assertFalse(restore.separate(state, prefs, here))
+            self.assertFalse(restore.isolated(state, Path(tmp) / "saknas"))
+
+    def test_every_way_in_asks_first(self):
+        klart = (ROOT / "live/config/includes.chroot/usr/local/bin/klart").read_text()
+        self.assertIn("if not separate() and ask_desktop(action, *extra):", klart)
+        ui = (ROOT / "desktop/ui.py").read_text()
+        self.assertIn('elif command[1] in ("notes", "ai") and restore.separate(xdg.state(), xdg.preferences()):', ui)
+        self.assertIn("restore.isolate(xdg.state())", ui)
+        self.assertIn('subprocess.Popen(["klart", kind], start_new_session=True)', ui)
+        page = (ROOT / "desktop/settingspage.py").read_text()
+        self.assertIn('self.toggle("Som egna program", "separate",', page)
+        import model
+        self.assertIs(model.DEFAULTS["separate"], False)
+
+
 class Health(unittest.TestCase):
     def test_datorns_halsa_says_so_with_the_log(self):
         import health

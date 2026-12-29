@@ -18,7 +18,8 @@ DEFAULTS = dict(dark=False, app_theme=True, hidden=False, compact=False, titles=
                 # Light and dark: auto follows the clock. warm is the reading light.
                 appearance="auto", light_from="07:00", dark_from="19:00", warm="auto", warm_k=4000,
                 view="grid", tint=True, glass=True, terminal_glass=False, language="sv",  # view: Utforskaren's grid of pictures, or the list.
-                theme="")  # Colour theme: "" is KLART's own, else a key in palette.THEMES.
+                theme="",  # Colour theme: "" is KLART's own, else a key in palette.THEMES.
+                separate=False)  # Anteckningar and AI as programs of their own, not in the desktop's process.
 FOLDERS = 32
 SCALES = (0, 100, 125, 150, 175, 200, 250, 300)  # Percent; 0 is automatic. Same as display.CHOICES.
 APP_ID = re.compile(r"[A-Za-z0-9._-]{1,128}")

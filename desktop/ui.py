@@ -16,6 +16,7 @@ import findex
 import wallpapers
 import daylight
 import design
+import restore
 import palette
 import wayfire
 import display
@@ -516,6 +517,8 @@ class Session(Gtk.Application):
         Logga ut is Labwc's own; the rest go through klart, as Labwc's menu does."""
         if command is None:
             subprocess.Popen(["labwc", "--exit"])
+        elif command[1] in ("notes", "ai") and restore.separate(xdg.state(), xdg.preferences()):
+            subprocess.Popen(list(command), start_new_session=True)  # Programs of their own.
         elif command[1] in ("files", "settings", "apps", "notes", "ai", "welcome"):
             self.open_view(list(command[1:]))
         else:
@@ -585,12 +588,17 @@ class Session(Gtk.Application):
 
     def reopen(self):
         """After klart-vakt started the desktop again: Anteckningar and AI as they were open, each
-        on its last page (Anteckningar remembers it)."""
+        on its last page (Anteckningar remembers it). The error may have been theirs, so they open
+        as programs of their own from now on, until KLART is updated (restore.isolate)."""
         import restore
-        for kind in restore.open_kinds(xdg.state()):
+        kinds = restore.open_kinds(xdg.state())
+        if kinds:
+            restore.isolate(xdg.state())
+        for kind in kinds:
+            restore.closed(xdg.state(), kind)
             try:
-                self.program(kind, [])
-            except Exception as err:  # noqa: BLE001 - what failed once must not stop the desktop again.
+                subprocess.Popen(["klart", kind], start_new_session=True)
+            except OSError as err:
                 print("KLART: could not open again:", kind, err, file=sys.stderr, flush=True)
         return False
 
