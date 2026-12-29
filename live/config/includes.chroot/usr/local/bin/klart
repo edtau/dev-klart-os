@@ -2,6 +2,7 @@
 """KLART launch actions. Only explicit menu entries can launch a program."""
 from pathlib import Path
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -460,18 +461,35 @@ def main(action, *rest):
 SESSION_LOG = Path(os.environ.get("XDG_STATE_HOME") or Path.home() / ".local/state") / "klart/session.log"
 
 
+# klart-session writes this line in Swedish, as a shell script; klart logg says it in the desktop's language.
+FALLBACK = re.compile(r"^Wayfire avslutades efter start \((\d+)\); KLART startar Labwc\.$")
+FRAME = re.compile(r"^\s*-?\s*#\d+\b")  # A line of Wayfire's backtrace: addresses, not words.
+
+
+def readable(text):
+    """Only what a person can read: no stray bytes from a crash, no control characters."""
+    return " ".join("".join(c for c in text if c.isprintable() and c != "\ufffd").split())
+
+
+def session_line(line):
+    found = FALLBACK.match(line)
+    return T("Wayfire avslutades efter start ({code}); KLART startar Labwc.").format(code=found[1]) if found else line
+
+
 def show_log(lines=45):
     """klart logg: the end of the desktop's own log and any crash the kernel saw. Letters only,
     so it can be typed on a text console with any keyboard layout."""
     try:
-        text = SESSION_LOG.read_text(errors="replace").splitlines()[-lines:]
+        text = [session_line(line) for line in SESSION_LOG.read_text(errors="replace").splitlines()[-lines:]]
     except OSError:
         text = [T("Ingen logg än: ") + str(SESSION_LOG)]
     print("\n".join(text))
     try:  # Which window manager runs, and why Wayfire stopped if it did.
         wayfire_log = (SESSION_LOG.parent / "wayfire.log").read_text(errors="replace").splitlines()
-        errors = [line[25:120] for line in wayfire_log if line.startswith("EE ")]
-        print("Wayfire: " + (" | ".join(errors[-4:]) or T("inga fel")))
+        raw = [line for line in wayfire_log if line.startswith("EE ")]
+        errors = [e for e in (readable(line[25:120]) for line in raw) if e and not FRAME.match(e)]
+        quiet = T("ett fel utan läsbar text, se ") + str(SESSION_LOG.parent / "wayfire.log") if raw else T("inga fel")
+        print("Wayfire: " + (" | ".join(errors[-4:]) or quiet))
     except OSError:
         print("Wayfire: " + T("ingen logg"))
     for command in (["journalctl", "-k", "-b", "--no-pager", "-q", "-o", "cat"],

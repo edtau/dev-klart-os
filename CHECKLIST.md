@@ -389,4 +389,5 @@ Provet på en HP Pavilion med 13-tums skärm visade för liten text, en kolumn s
 - [x] Provpaket utan C-kompilator: KLART Flows installerade motor används om den byggts av samma flow.c, annars byggs paketet utan Flow och butiken visar det inte. `tests/test_flow.py`.
 - [x] KLART Flow i `make lint`, en sats per rad, samma ljud som förut. `tests/test_flow.py`.
 - [x] KLART Flow vilar när musiken är pausad: ljudtråden väntar och klockan går bara medan den spelar; Spara WAV visar storleken och vägrar när disken inte räcker. `tests/test_flow.py`, `tests/flow_probe.py`.
+- [x] Språkprovet läser KLART Flow i alla lägen och underkänner ett fönster som inte kunde öppnas; klart logg på skrivbordets språk och utan bytes från en krasch. `tests/lang_probe.py`, `tests/test_klart_logg.py`.
 - [ ] Prova på riktig hårdvara: kontrastvakten med frostat glas i Wayfire, det aktiva fönstret, Super + Escape och spelbibliotekets knappar.

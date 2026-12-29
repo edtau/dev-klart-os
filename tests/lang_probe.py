@@ -3,7 +3,7 @@
 Run only with the ephemeral HOME and headless Wayland display set by gui.yml. Opens KLART's own
 windows (Utforskaren with every page and settings section, Program with every category,
 Anteckningar, AI in every mode, Terminal, the first start's sheet, a game message, the health
-check) in the language given, reads every text a person can see or hear (labels, buttons,
+check, KLART Flow in every mode) in the language given, reads every text a person can see or hear (labels, buttons,
 tooltips, placeholders, screen-reader names, window titles, menus), and fails on text in the
 other language. With --report it lists what it found and exits 0, for review.
 """
@@ -160,13 +160,18 @@ def read(where):
                     found.setdefault(text, (where, f"{type(widget).__name__} {kind}", why))
 
 
+skipped = []
+
+
 def attempt(where, step):
-    """One surface; a surface that cannot open in CI is reported, not fatal."""
+    """One surface. Every surface is tried whatever one does; one that cannot open fails the
+    probe at the end, since its texts were never read (--report lists it and goes on)."""
     try:
         step()
         read(where)
     except Exception as err:  # noqa: BLE001 - every window is tried, whatever one does.
         print(f"SKIP {where}: {type(err).__name__}: {err}", flush=True)
+        skipped.append(where)
 
 
 import settingspage  # noqa: E402
@@ -264,8 +269,25 @@ def install():
     installerapp.Window(app)  # Every page is built at once, so every page is read.
 
 
+def flow():
+    """KLART Flow, as the store installs it: the engine built here, the window in this language."""
+    import runpy
+    import tempfile
+    place = Path(tempfile.mkdtemp(prefix="klart-flow-")) / "flow"
+    assert runpy.run_path(str(ROOT / "scripts/desktop-deb"))["build_flow"](place)
+    sys.path.insert(0, str(place))
+    os.environ["SDL_AUDIODRIVER"] = "dummy"
+    import gui as flow_window
+    window = flow_window.Window(app)
+    window.show_all()
+    for mode in range(5):  # Every mode's name and description.
+        window.select(mode)
+        read(f"Flow/{mode}")
+    window.favorites()  # With no favourites yet: the line that says how to save one.
+
+
 for where, step in (("Anteckningar", notes), ("AI", assistant), ("Terminal", terminal),
-                    ("Välkommen", sheet), ("Spelbesked", game), ("Installera", install)):
+                    ("Välkommen", sheet), ("Spelbesked", game), ("Installera", install), ("Flow", flow)):
     attempt(where, step)
 
 import shutil  # noqa: E402
@@ -278,6 +300,6 @@ else:
 for text, (where, kind, why) in sorted(found.items(), key=lambda item: item[1]):
     print(f"WRONG-LANGUAGE {CODE} {where} {kind}: {text!r} ({why})", flush=True)
 print(f"{len(found)} texts in the wrong language with {CODE}", flush=True)
-if found and not REPORT:
+if (found or skipped) and not REPORT:
     sys.exit(1)
 print(f"PASS every text in KLART's windows is in {'English' if CODE == 'en' else 'Swedish'}", flush=True)

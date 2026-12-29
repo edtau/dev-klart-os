@@ -879,5 +879,7 @@
  "Vänta tills WAV-filen är klar.": "Please wait until the WAV file is ready.",
  "Väntar på Ollama …": "Waiting for Ollama …",
  "omkring {size}": "about {size}",
- "Det finns inte plats för WAV-filen: den behöver {need}, {free} är ledigt.": "There is no room for the WAV file: it needs {need}, {free} is free."
+ "Det finns inte plats för WAV-filen: den behöver {need}, {free} är ledigt.": "There is no room for the WAV file: it needs {need}, {free} is free.",
+ "Wayfire avslutades efter start ({code}); KLART startar Labwc.": "Wayfire stopped right after starting ({code}); KLART starts Labwc.",
+ "ett fel utan läsbar text, se ": "an error without readable text, see "
 }
