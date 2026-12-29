@@ -11,9 +11,10 @@ import threading
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 # widgets first: it selects GTK 3 before gi loads it.
-from widgets import T, P, CombinedHeader, add, glass, box, button, follow, label, launch, mark, message, Notice, run_async, scroll, use_style
+from widgets import T, P, CombinedHeader, Sheet, add, glass, box, button, follow, label, launch, mark, message, Notice, run_async, scroll, use_style
 from gi.repository import Gtk, Gdk, Gio, GLib, Pango
 import ai
+import design
 import aiactions
 import palette
 import termopts
@@ -37,7 +38,7 @@ class Window(Gtk.ApplicationWindow):
         self.source = {mode: None for mode in ai.MODES}  # The document the latest answer is about.
         self.summary = False
         page = box(True)
-        self.add(page)
+        Sheet(self, page, design.READ)
 
         # KLART LUFT 2.0: the three modes as quiet centred words in the combined header, the model
         # and + to the right, then Minimera, Maximera and Stäng. No toolbar of its own.

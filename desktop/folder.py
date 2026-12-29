@@ -138,7 +138,7 @@ class Folder(Gtk.Box):
         tree.connect("row-activated", lambda _, pos, col: self.open_path(self.store[pos][4]))
         tree.connect("button-press-event", self.mouse)
         # The grid: KLART's quiet folder and file pictures with the name below.
-        grid = self.grid = Gtk.IconView(model=self.store, pixbuf_column=6, item_width=96,
+        grid = self.grid = Gtk.IconView(model=self.store, pixbuf_column=6, item_width=design.CELL,
                                         item_padding=6, row_spacing=6, column_spacing=6, margin=12,
                                         margin_start=design.CONTENT - 6, margin_end=design.CONTENT - 6)
         grid.get_style_context().add_class("files")
@@ -146,11 +146,13 @@ class Folder(Gtk.Box):
         for cell in grid.get_cells():
             if isinstance(cell, Gtk.CellRendererText):
                 grid.clear_attributes(cell)
-        words = Gtk.CellRendererText(ellipsize=Pango.EllipsizeMode.MIDDLE, alignment=Pango.Alignment.CENTER,
-                                     xalign=.5, wrap_mode=Pango.WrapMode.WORD_CHAR, wrap_width=96)
+        words = self.words = Gtk.CellRendererText(ellipsize=Pango.EllipsizeMode.MIDDLE, alignment=Pango.Alignment.CENTER,
+                                     xalign=.5, wrap_mode=Pango.WrapMode.WORD_CHAR, wrap_width=design.CELL)
         grid.pack_end(words, False)
         grid.add_attribute(words, "weight", 1)
         grid.set_cell_data_func(words, self.grid_caption, None)
+        self.photos = False
+        grid.connect("style-updated", lambda *_: self.fit_cells())  # Larger text on a sheet (widgets.Sheet).
         grid.connect("item-activated", lambda _, pos: self.open_path(self.store[pos][4]))
         grid.connect("button-press-event", self.mouse)
         grid.connect("selection-changed", lambda *_: self.update_count())
@@ -159,7 +161,7 @@ class Folder(Gtk.Box):
         # Home in the grid: the folders everyone has under Systemmappar, the user's own below, all
         # with the same thin folder and the name centred beneath it (KLART LUFT 2.0).
         self.tiles = Gtk.ListStore(str, str, GdkPixbuf.Pixbuf)  # Title, filename, folder picture.
-        system = self.system = Tiles(model=self.tiles, pixbuf_column=2, text_column=0, item_width=96,
+        system = self.system = Tiles(model=self.tiles, pixbuf_column=2, text_column=0, item_width=design.CELL,
                                      item_padding=6, row_spacing=6, column_spacing=6,
                                      margin_start=design.CONTENT - 6, margin_end=design.CONTENT - 6)
         system.get_style_context().add_class("files")
@@ -197,6 +199,17 @@ class Folder(Gtk.Box):
         picture = model.get_value(it, 6)
         photo = picture is not None and (picture.get_width(), picture.get_height()) == (icons.PREVIEW_W, icons.PREVIEW_H)
         cell.set_property("text", icons.caption(model.get_value(it, 0) or "", photo))
+
+    def fit_cells(self):
+        """Room for the names: a cell takes the same step as the text when the window is a sheet."""
+        roomy = self.get_toplevel().get_style_context().has_class("roomy")
+        cell = design.CELL_ROOMY if roomy else design.CELL
+        if self.words.get_property("wrap_width") != cell:
+            self.words.set_property("wrap_width", cell)
+            self.system.set_item_width(cell)
+        width = icons.PREVIEW_W + 8 if self.photos else cell
+        if self.grid.get_item_width() != width:
+            self.grid.set_item_width(width)
 
     # One way to ask the list or the grid, whichever is shown.
     def view(self):
@@ -501,7 +514,8 @@ class Folder(Gtk.Box):
                                        modified, name, name.casefold(), picture])
         # A folder of photos gets wide cells so the pictures are large; others stay compact.
         photos = sum(1 for name, kind, size, _s in rows if kind == "file" and icons.is_photo(name, size))
-        self.grid.set_item_width(icons.PREVIEW_W + 8 if photos * 2 >= max(1, len(rows)) else 96)
+        self.photos = photos * 2 >= max(1, len(rows))
+        self.fit_cells()
         self.grid.set_model(self.store)
         if selected:
             for i, row in enumerate(self.store):

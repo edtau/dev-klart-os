@@ -1,7 +1,8 @@
 """Utforskaren: one window with independent tabs for folders, programs and settings."""
 # widgets first: it selects GTK 3 before gi loads it.
-from widgets import HOME, P, T, CombinedHeader, add, glass, box, button, label, mark
+from widgets import HOME, P, T, CombinedHeader, Sheet, add, glass, box, button, label, mark
 from gi.repository import Gtk, Gdk
+import design
 from folder import Folder
 from programspage import Programs
 from settingspage import Settings
@@ -57,8 +58,7 @@ class Explorer(Gtk.ApplicationWindow):
         add(column, handle)
         self.tabs = Gtk.Notebook(scrollable=True, show_border=False)
         add(column, self.tabs, True)
-        self.add(column)
-        column.show_all()
+        Sheet(self, column, design.WIDE).show_all()
         plus = button("Ny flik · Ctrl + T", self.duplicate, glyph="+")
         self.tabs.set_action_widget(plus, Gtk.PackType.END)
         plus.show_all()

@@ -184,6 +184,15 @@ window.glass.switcher .frame { background: alpha(@panel, %(window)s); }
 """
 
 
+# A maximised window on a big screen (Sheet): the window itself is a veil over everything behind it
+# and the sheet lies on it, opaque. Wayfire blurs behind the veil; without that it is denser.
+VEIL_CSS = """
+window.veiled, window.veiled.background, window.veiled.csd.background { background: alpha(@tabs, 0.94); border-radius: 0; }
+window.veiled.glass, window.veiled.glass.background { background: alpha(@tabs, 0.88); }
+window.veiled .sheet { background: @paper; box-shadow: 0 10px 30px alpha(black, 0.16), 0 2px 6px alpha(black, 0.08); }
+"""
+
+
 def use_style(screen=None):
     """KLART's colours and CSS for every window of this program. style() keeps them up to date."""
     Gtk.StyleContext.add_provider_for_screen(screen or Gdk.Screen.get_default(), CSS,
@@ -200,8 +209,9 @@ def style():
     glassy = GLASS_CSS % palette.glass_layers(P["dark"], wallpaper_extremes())
     # A theme with its own type (palette.THEMES, C64 in JetBrains Mono) after klart.css, so it wins.
     font = "" if palette.SANS == "Inter" else f'* {{ font-family: "{palette.SANS}", monospace; }}\n'
-    CSS.load_from_data((data + f"@define-color nav {palette.NAV};\n" + design.css((HERE / "klart.css").read_text())
-                        + glassy + font).encode())
+    sheet = design.css((HERE / "klart.css").read_text())
+    CSS.load_from_data((data + f"@define-color nav {palette.NAV};\n" + sheet + design.roomy(sheet)
+                        + glassy + font + VEIL_CSS).encode())
     for image, name, size in list(_GLYPHS):
         _draw_glyph(image, name, size)
     for window in Gtk.Window.list_toplevels():
@@ -319,6 +329,92 @@ def button(title, action, *, glyph=None, side=False, raw=False, icon=None):
         b.set_tooltip_text(title)
     b.connect("clicked", lambda *_: action())
     return b
+
+
+class Column(Gtk.Bin):
+    """Its child in the middle, never wider than widest: a row's name and its control stay together
+    however wide the page is. Narrower pages are filled as before."""
+
+    def __init__(self, child, widest=design.COLUMN):
+        super().__init__()
+        self.widest = widest
+        self.add(child)
+
+    def do_get_preferred_height_for_width(self, width):
+        return self.get_child().get_preferred_height_for_width(min(width, self.widest))
+
+    def do_size_allocate(self, area):
+        self.set_allocation(area)
+        self.place(area.x + max(0, area.width - self.widest) // 2, area.y,
+                   min(area.width, self.widest), area.height)
+
+    def place(self, x, y, width, height):
+        rect = Gdk.Rectangle()
+        rect.x, rect.y, rect.width, rect.height = x, y, width, height
+        self.get_child().size_allocate(rect)
+
+
+class Sheet(Column):
+    """The whole content of one of KLART's windows. Maximised on a big screen it becomes a sheet in
+    the middle, almost as high as the screen and no wider than its content has use for, with text a
+    step larger, and the window around it a veil that hides what lies behind. Everywhere else, in
+    full screen (Super + F) too, it fills the window. A double-click on the veil goes back, as on
+    the header."""
+
+    def __init__(self, window, child, widest, changed=None):
+        super().__init__(child, widest)
+        self.window, self.shown, self.changed = window, False, changed
+        mark(child, "sheet")
+        window.add(self)
+        window.connect("window-state-event", self.follow)
+        window.connect("configure-event", self.follow)  # Moved to another screen, or its scale changed.
+        window.connect("button-press-event", self.pressed)
+
+    def wanted(self, width):
+        """Maximised, not in full screen, and this wide."""
+        surface = self.window.get_window()
+        state = surface.get_state() if surface else Gdk.WindowState(0)
+        return bool(state & Gdk.WindowState.MAXIMIZED) and not state & Gdk.WindowState.FULLSCREEN and width >= design.BIG
+
+    def follow(self, *_):
+        """The veil and the larger text come and go with the sheet. The screen's width is known before
+        the window has got it; a window opened maximised is not on any screen yet, and then its own
+        width tells (do_size_allocate)."""
+        surface = self.window.get_window()
+        monitor = surface.get_display().get_monitor_at_window(surface) if surface else None
+        shown = self.wanted(monitor.get_geometry().width if monitor else self.window.get_allocated_width())
+        if shown != self.shown:
+            self.shown = shown
+            mark(self.window, "veiled", shown)
+            mark(self.window, "roomy", shown)
+            self.queue_resize()
+            if self.changed is not None:
+                self.changed()
+        return False
+
+    def do_get_preferred_height_for_width(self, width):
+        return self.get_child().get_preferred_height_for_width(min(width, self.widest) if self.shown else width)
+
+    def do_size_allocate(self, area):
+        self.set_allocation(area)
+        shown = self.wanted(area.width)
+        if shown != self.shown:
+            GLib.idle_add(self.follow)
+        if shown:
+            x, y, width, height = design.sheet(area.width, area.height, self.widest)
+            self.place(area.x + x, area.y + y, width, height)
+        else:
+            self.place(area.x, area.y, area.width, area.height)
+
+    def pressed(self, window, event):
+        if not self.shown or event.type != Gdk.EventType._2BUTTON_PRESS or event.button != 1:
+            return False
+        place = self.get_child().get_allocation()
+        beside = event.window == window.get_window() and not (
+            place.x <= event.x < place.x + place.width and place.y <= event.y < place.y + place.height)
+        if beside:
+            window.unmaximize()
+        return beside
 
 
 class CombinedHeader(Gtk.EventBox):
@@ -558,12 +654,14 @@ class SidePanel(Gtk.Box):
             mark(self, cls)
 
     # A row of panels asks for the width at a given height (width-for-height), a window for the
-    # plain width: both answers are the same.
+    # plain width: both answers are the same. On a sheet (Sheet) the panel grows with its text.
     def do_get_preferred_width(self):
+        if self.get_toplevel().get_style_context().has_class("roomy"):
+            return design.SIDEBAR_ROOMY, design.SIDEBAR_ROOMY
         return design.SIDEBAR, design.SIDEBAR
 
     def do_get_preferred_width_for_height(self, _height):
-        return design.SIDEBAR, design.SIDEBAR
+        return self.do_get_preferred_width()
 
 
 def side_panel(side, win=None):

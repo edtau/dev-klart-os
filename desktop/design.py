@@ -5,6 +5,7 @@ font scaling, so nothing here works against the accessibility settings. klart.cs
 $name (design.css replaces them before GTK reads the file), and Python code takes them from here:
 no window, panel or picture repeats a number of its own.
 """
+import re
 
 TOKENS = {
     "radius": 5,     # Window corner radius.
@@ -53,6 +54,38 @@ DERIVED = {
 SYMBOL = round(FOLDER * 48 / 34)
 # KLART's thin glyphs fill about 19 of their 24 px: rendered at this size they are ICON px tall.
 GLYPH = round(ICON * 24 / 19)
+
+
+# A maximised window on a big screen (a 32" screen is 2560 or more across): not stretched from edge
+# to edge with nothing in the middle, but a sheet in the middle, almost as high as the screen, with
+# the rest of the screen veiled (widgets.Sheet). A laptop's screen is filled as always.
+BIG = 1800      # A screen at least this wide, in logical pixels, gets the sheet.
+WIDE = 1440     # Utforskaren and Terminal: files in many columns, long lines.
+READ = 1080     # Anteckningar, AI and Flow: text and few controls.
+COLUMN = 880    # Rows with a name to the left and a control to the right, however wide their page is.
+ROOMY = 1.15    # The text on the sheet: a step larger, for a screen that stands further away.
+SIDEBAR_ROOMY = round(SIDEBAR * ROOMY)  # 212: the side panel's words need the same step.
+CELL = 96       # A file or folder in the grid, with room for its name; CELL_ROOMY on a sheet.
+CELL_ROOMY = round(CELL * ROOMY)
+
+
+def sheet(width, height, widest):
+    """(x, y, width, height) of a maximised window's sheet on a surface of this size."""
+    wide = min(widest, width - 2 * CONTENT)
+    return (width - wide) // 2, CONTENT, wide, height - 2 * CONTENT
+
+
+def roomy(text):
+    """The finished stylesheet's text sizes again, a step larger, for windows shown as a sheet."""
+    rules = []
+    text = re.sub(r"/\*.*?\*/", "", text, flags=re.S)
+    for selectors, body in re.findall(r"([^{}]+)\{([^{}]*)\}", text):
+        size = re.search(r"font-size: (\d+)px", body)
+        if size:
+            names = ", ".join("window.roomy " + name.strip() for name in selectors.split(","))
+            rules.append(f"{names} {{ font-size: {round(int(size[1]) * ROOMY)}px; }}\n")
+    # A tab is made for thirteen letters (Kortkommandon): it takes the same step.
+    return "".join(rules) + f"window.roomy notebook > header > tabs > tab {{ min-width: {round(145 * ROOMY)}px; }}\n"
 
 
 def css(text):

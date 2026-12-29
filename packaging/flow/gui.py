@@ -9,7 +9,7 @@ import sys
 import tempfile
 import threading
 
-from widgets import (T, CombinedHeader, Notice, SidePanel, add, box, button, colors, follow,
+from widgets import (T, CombinedHeader, Notice, Sheet, SidePanel, add, box, button, colors, follow,
                      glass, label, mark, run_async, scroll, use_style)
 from gi.repository import Gdk, GLib, Gtk
 import design
@@ -75,7 +75,7 @@ class Window(Gtk.ApplicationWindow):
         self.revision = self.delay = self.repaint = 0
 
         page = box(True)
-        self.add(page)
+        Sheet(self, page, design.READ)
         self.export = button("Spara WAV", self.save_wav, icon="download")
         self.library = mark(button("Favoriter", self.favorites), "flat")
         add(page, CombinedHeader(self, start=[self.library], end=[self.export]))

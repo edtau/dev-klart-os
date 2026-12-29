@@ -5,7 +5,7 @@ import shutil
 import subprocess
 
 # widgets first: it selects GTK 3 before gi loads it.
-from widgets import T, HERE, HOME, P, HeaderSearch, add, box, button, label, launch, mark, message, scroll, side_panel, wallpaper
+from widgets import T, HERE, HOME, P, Column, HeaderSearch, add, box, button, label, launch, mark, message, scroll, side_panel, wallpaper
 from gi.repository import Gtk, GLib, GdkPixbuf, Pango
 import aisettings
 import catalog
@@ -103,7 +103,7 @@ class Settings(Gtk.Box):
         self.connect("size-allocate", self.layout_controls)
         self.content = box(True, space=7)
         self.content.set_border_width(design.CONTENT)
-        self.sw = add(body, scroll(self.content, Gtk.PolicyType.AUTOMATIC), True)
+        self.sw = add(body, scroll(Column(self.content), Gtk.PolicyType.AUTOMATIC), True)
         self.select("Skrivbord")
 
     def layout_controls(self, _, area):

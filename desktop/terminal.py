@@ -17,7 +17,7 @@ from urllib.parse import unquote, urlparse
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 # widgets first: it selects GTK 3 before gi loads it.
-from widgets import T, P, CombinedHeader, add, box, button, follow, glass, label, mark, message, use_style, wallpaper_extremes
+from widgets import T, P, CombinedHeader, Sheet, add, box, button, follow, glass, label, mark, message, use_style, wallpaper_extremes
 import gi
 gi.require_version("Vte", "2.91")
 from gi.repository import Gtk, Gdk, Gio, GLib, Pango, Vte
@@ -129,9 +129,10 @@ class Tab(Gtk.Box):
     def colours(self):
         c = palette.terminal(P["dark"])
         behind = wallpaper_extremes()
-        glass = getattr(self.win, "klart_glass", False) and P["glass"]
+        sheet = self.win.sheet.shown  # Maximised on a big screen: the sheet hides what lies behind.
+        glass = getattr(self.win, "klart_glass", False) and P["glass"] and not sheet
         alpha = palette.glass_layers(P["dark"], behind)["reading"] if glass else 1.0
-        if P["terminal_glass"]:
+        if P["terminal_glass"] and not sheet:
             # The contrast guard: as see-through as the picture behind allows for AA text.
             alpha = palette.terminal_alpha(P["dark"], min(alpha, palette.TERMINAL_SEE_THROUGH[P["dark"]]), behind)
         ansi = [rgba(c[f"regular{n}"]) for n in range(8)] + [rgba(c[f"bright{n}"]) for n in range(8)]
@@ -297,7 +298,7 @@ class Window(Gtk.ApplicationWindow):
         column = box(True)
         self.header = add(column, CombinedHeader(self))
         add(column, self.tabs, True)
-        self.add(column)
+        self.sheet = Sheet(self, column, design.WIDE, changed=self.restyle)
         self.connect("delete-event", self.closing)
         self.connect("key-press-event", self.shortcut)
         self.tabs.connect("switch-page", lambda _n, page, _i: page.done(False))
@@ -437,7 +438,7 @@ class Window(Gtk.ApplicationWindow):
         menu.popup_at_pointer(event)
 
     def restyle(self):
-        mark(self, "see-through", P["terminal_glass"])
+        mark(self, "see-through", P["terminal_glass"] and not self.sheet.shown)
         for page in self.tabs.get_children():
             page.colours()
 

@@ -1,7 +1,7 @@
 """Kortkommandon: a tab in Utforskaren with every key KLART answers to, grouped as its windows
 are. Super + F1, the side panel's Kortkommandon, or the search. The list is shortcuts.py."""
 # widgets first: it selects GTK 3 before gi loads it.
-from widgets import add, box, button, label, scroll, side_panel
+from widgets import Column, add, box, button, label, scroll, side_panel
 from gi.repository import Gtk, GLib
 import design
 import shortcuts
@@ -18,7 +18,7 @@ class KeysPage(Gtk.Box):
         content = box(True, space=4)
         content.get_style_context().add_class("keys")
         content.set_border_width(design.CONTENT)
-        self.scroller = scroll(content, Gtk.PolicyType.NEVER)
+        self.scroller = scroll(Column(content), Gtk.PolicyType.NEVER)
         add(self, self.scroller, True)
         intro = add(content, label("Allt i KLART går att nå med tangentbordet. Super är tangenten med "
                                    "Windows-symbolen.", "small"))

@@ -445,7 +445,10 @@ class Session(Gtk.Application):
             current = old.tabs.get_current_page()
             width, height = old.get_size()
             new = Explorer(self)
-            new.resize(width, height)
+            if old.is_maximized():
+                new.maximize()  # Not its size: a window as large as the screen, but not maximised.
+            else:
+                new.resize(width, height)
             for kind, path in pages:
                 new.page(kind, path)
             new.tabs.set_current_page(current)

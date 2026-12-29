@@ -8,7 +8,7 @@ import os
 import shutil
 
 # widgets first: it selects GTK 3 before gi loads it.
-from widgets import T, HeaderSearch, add, box, button, label, launch_context, mark, message, scroll, side_panel
+from widgets import T, Column, HeaderSearch, add, box, button, label, launch_context, mark, message, scroll, side_panel
 from gi.repository import Gtk, Gio, GLib, Pango
 import catalog
 import lang
@@ -86,7 +86,8 @@ class Programs(Gtk.Box):
         self.list.set_filter_func(self.visible)
         self.list.set_header_func(self.heading)
         self.list.connect("row-activated", lambda _l, row: self.act(row))
-        add(body, scroll(self.list, Gtk.PolicyType.NEVER), True)
+        scroller = add(body, scroll(Column(self.list), Gtk.PolicyType.NEVER), True)
+        self.list.set_adjustment(scroller.get_vadjustment())  # The arrow keys scroll to the row.
         self.search.connect("search-changed", lambda *_: self.refilter())
         self.search.connect("stop-search", lambda *_: (self.search.set_text(""), self.finder.close(),
                                                        self.list.grab_focus()))

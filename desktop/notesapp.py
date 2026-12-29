@@ -7,7 +7,7 @@ import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 # widgets first: it selects GTK 3 before gi loads it.
-from widgets import T, HOME, P, CombinedHeader, HeaderSearch, SidePanel, add, glass, box, button, follow, label, launch, mark, message, Notice, scroll, use_style
+from widgets import T, HOME, P, CombinedHeader, HeaderSearch, Sheet, SidePanel, add, glass, box, button, follow, label, launch, mark, message, Notice, scroll, use_style
 import design
 from gi.repository import Gtk, Gdk, GdkPixbuf, Gio, GLib, Pango
 import notes
@@ -27,7 +27,7 @@ class Window(Gtk.ApplicationWindow):
         self.base, self.notebook, self.section, self.page = base, None, None, None
         self.loading, self.save_timer, self.style_timer = False, 0, 0
         page = box(True)
-        self.add(page)
+        Sheet(self, page, design.READ)
 
         # KLART LUFT 2.0: one combined header, as in Utforskaren. To the left the notebook, its
         # sections and +, in the middle the page and Anteckningar, to the right the search (behind
