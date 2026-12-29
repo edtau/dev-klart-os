@@ -14,6 +14,15 @@ import catalog
 import lang
 
 ALL, STORE = "all", "store"
+# What is being installed or removed now, by store key: {key: {"action", "fraction", "note"}}. For
+# the whole desktop process, not one page: a second Program tab, or the list built anew while apt
+# works, shows the same work and never offers Installera again until it is done.
+BUSY = {}
+
+
+def offer_key(entry):
+    """The store key a row installs or removes: its own key, or the offer an installed program is."""
+    return entry.offer if entry.installed else entry.key
 
 
 def installed_apps():
@@ -131,7 +140,32 @@ class Programs(Gtk.Box):
             row.add(line)
             self.list.add(row)
         self.list.show_all()
+        for key in BUSY:
+            self.show_busy(key)
         self.count()
+
+    def row_of(self, key):
+        """The row on the page now for a store key (the list may have been built anew)."""
+        for row in self.list.get_children():
+            if getattr(row, "entry", None) is not None and offer_key(row.entry) == key:
+                return row
+        return None
+
+    def show_busy(self, key):
+        """A row whose program is being installed or removed: no button to press, the progress
+        line and what apt is doing."""
+        row, work = self.row_of(key), BUSY.get(key)
+        if row is None or work is None:
+            return
+        if row.action is not None:
+            row.action.set_sensitive(False)
+        if work["fraction"] is None:
+            row.work.hide()
+        else:
+            row.work.set_fraction(work["fraction"])
+            row.work.show()
+        row.note.set_text(work["note"])
+        row.note.show()
 
     def managed(self, entry):
         # A standalone copy of Flow can have the same menu ID. Only the store's
@@ -184,6 +218,8 @@ class Programs(Gtk.Box):
 
     def act(self, row):
         entry = row.entry
+        if offer_key(entry) in BUSY:  # A click on the row while it installs: nothing more.
+            return
         if not entry.installed:
             self.install(entry, row)
             return
@@ -196,16 +232,21 @@ class Programs(Gtk.Box):
             message(self.win, str(err))
 
     def install(self, entry, row=None):
+        if entry.key in BUSY:  # Already on its way: a second click, Enter or double-click does nothing.
+            return
         offer = catalog.BY_KEY[entry.key]
         prompt = (T("Installera {name}? Programmet finns redan på datorn.", name=offer.name) if offer.local
                   else T("Installera {name}? Programmet hämtas från Debian.", name=offer.name))
-        if not message(self.win, prompt, True):
+        if not message(self.win, prompt, True) or offer.key in BUSY:
             return
         self.change("install", offer, row)
 
     def remove(self, entry, row=None):
+        if entry.offer in BUSY:
+            return
         offer = catalog.BY_KEY[entry.offer]
-        if not message(self.win, T("Ta bort {name}? Dina egna filer ligger kvar.", name=offer.name), True):
+        if not message(self.win, T("Ta bort {name}? Dina egna filer ligger kvar.", name=offer.name), True) \
+                or offer.key in BUSY:
             return
         self.change("remove", offer, row)
 
@@ -219,21 +260,25 @@ class Programs(Gtk.Box):
             row = None
         else:
             return
+        key = offer.key
         try:
             flags = Gio.SubprocessFlags.STDOUT_PIPE if row else Gio.SubprocessFlags.NONE
             proc = Gio.Subprocess.new(argv, flags)
         except GLib.Error as err:
             message(self.win, str(err))
             return
-        if row is None:
-            proc.wait_async(None, lambda *_: self.alive and self.fill())
+        if row is None:  # In a terminal: the row says so until apt there is done.
+            BUSY[key] = {"action": action, "fraction": None, "note": T("Installeras i terminalen …")}
+            self.show_busy(key)
+
+            def closed(*_):
+                BUSY.pop(key, None)
+                if self.alive:
+                    self.fill()
+            proc.wait_async(None, closed)
             return
-        if row.action is not None:
-            row.action.set_sensitive(False)
-        row.work.set_fraction(0)
-        row.work.show()
-        row.note.set_text(T("Väntar på lösenordet …"))
-        row.note.show()
+        BUSY[key] = {"action": action, "fraction": 0, "note": T("Väntar på lösenordet …")}
+        self.show_busy(key)
         lines = Gio.DataInputStream.new(proc.get_stdout_pipe())
         state = {"failed": ""}
 
@@ -246,10 +291,11 @@ class Programs(Gtk.Box):
                 proc.wait_async(None, finished)
                 return
             step = catalog.progress_line(line)
-            if step and self.alive:
+            if step:
                 if step[0] == "progress":
-                    row.work.set_fraction(step[1] / 100)
-                    row.note.set_text(catalog.helper_text(step[2]))
+                    BUSY[key].update(fraction=step[1] / 100, note=catalog.helper_text(step[2]))
+                    if self.alive:
+                        self.show_busy(key)
                 elif step[0] == "failed":
                     state["failed"] = step[1]
             stream.read_line_async(GLib.PRIORITY_DEFAULT, None, read)
@@ -260,15 +306,20 @@ class Programs(Gtk.Box):
                 ok = process.get_successful()
             except GLib.Error:
                 ok = False
+            BUSY.pop(key, None)
             if not self.alive:
                 return
             if ok:
                 self.fill()
                 return
-            row.work.hide()
-            row.note.set_text(catalog.helper_text(state["failed"]) if state["failed"] else T("Det gick inte. Inget ändrades."))
-            if row.action is not None:
-                row.action.set_sensitive(True)
+            shown = self.row_of(key)
+            if shown is None:
+                return
+            shown.work.hide()
+            shown.note.set_text(catalog.helper_text(state["failed"]) if state["failed"] else T("Det gick inte. Inget ändrades."))
+            shown.note.show()
+            if shown.action is not None:
+                shown.action.set_sensitive(True)
 
         lines.read_line_async(GLib.PRIORITY_DEFAULT, None, read)
 
