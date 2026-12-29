@@ -427,10 +427,14 @@ class Session(Gtk.Application):
         self.sunset = None
 
     def scale_screens(self, *_):
-        """Every screen at its scale, run again when a screen is connected."""
+        """Every screen as chosen in Inställningar → Bildskärm (screens.py), else at its scale; run
+        again when a screen is connected. The same in Wayfire and Labwc: both answer wlr-randr."""
         def work():
+            import screens
             listed = subprocess.run(["wlr-randr"], capture_output=True, text=True, timeout=5)
-            for call in display.commands(display.parse_wlr_randr(listed.stdout), P["scale"]):
+            outputs = display.parse_wlr_randr(listed.stdout)
+            plans = screens.chosen(xdg.config(), outputs, P["scale"])
+            for call in screens.commands(plans, outputs) if plans else display.commands(outputs, P["scale"]):
                 subprocess.run(call, capture_output=True, timeout=5)
         run_async(work, lambda _done: None, lambda _err: None)
 

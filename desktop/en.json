@@ -912,5 +912,17 @@
  "Ansluter …": "Connecting …",
  "Det gick inte att ansluta. Kontrollera lösenordet och försök igen.": "Could not connect. Check the password and try again.",
  "Glömmer …": "Forgetting …",
- "VPN, fasta adresser och sparade nätverk": "VPN, fixed addresses and saved networks"
+ "VPN, fasta adresser och sparade nätverk": "VPN, fixed addresses and saved networks",
+ "Till höger om {name}": "To the right of {name}",
+ "Till vänster om {name}": "To the left of {name}",
+ "Ovanför {name}": "Above {name}",
+ "Under {name}": "Below {name}",
+ "Inbyggd skärm": "Built-in screen",
+ "(rekommenderad)": "(recommended)",
+ "Upplösning": "Resolution",
+ "Placering": "Placement",
+ "Påslagen": "On",
+ "Ser allt rätt ut? Annars går skärmen tillbaka om {n} sekunder.": "Does everything look right? Otherwise the screen goes back in {n} seconds.",
+ "Ångra": "Undo",
+ "Behåll": "Keep"
 }

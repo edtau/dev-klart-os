@@ -31,22 +31,34 @@ def chosen_scale(output, percent):
 
 
 def parse_wlr_randr(text):
-    """Outputs from `wlr-randr` text output: name, enabled, current width, physical width, scale."""
+    """Outputs from `wlr-randr` text output: name, the screen's own description, enabled, current
+    width and height, physical width, scale, position, and every mode as (width, height, refresh
+    text, preferred, current)."""
     outputs, current = [], None
     for line in text.splitlines():
         if line and not line[0].isspace():
-            current = {"name": line.split()[0], "enabled": True, "width": 0, "width_mm": 0, "scale": 1.0}
+            described = re.search(r'"(.*)"', line)
+            current = {"name": line.split()[0], "description": described.group(1) if described else "",
+                       "enabled": True, "width": 0, "height": 0, "width_mm": 0, "scale": 1.0,
+                       "x": 0, "y": 0, "modes": []}
             outputs.append(current)
             continue
         if current is None:
             continue
         stripped = line.strip()
         size = re.match(r"Physical size: (\d+)x(\d+) mm", stripped)
-        mode = re.match(r"(\d+)x(\d+) px.*\bcurrent\b", stripped)
+        mode = re.match(r"(\d+)x(\d+) px, ([0-9.]+) Hz(?: \(([^)]*)\))?", stripped)
+        place = re.match(r"Position: (-?\d+),(-?\d+)", stripped)
         if size:
             current["width_mm"] = int(size.group(1))
         elif mode:
-            current["width"] = int(mode.group(1))
+            flags = (mode.group(4) or "").replace(" ", "").split(",")
+            width, height = int(mode.group(1)), int(mode.group(2))
+            current["modes"].append((width, height, mode.group(3), "preferred" in flags, "current" in flags))
+            if "current" in flags:
+                current["width"], current["height"] = width, height
+        elif place:
+            current["x"], current["y"] = int(place.group(1)), int(place.group(2))
         elif stripped.startswith("Enabled:"):
             current["enabled"] = stripped.split(":", 1)[1].strip() == "yes"
         elif stripped.startswith("Scale:"):

@@ -154,9 +154,14 @@ def keyboard(default="/etc/default/keyboard"):
 
 
 def write(path, dark, tint, glass):
-    """Write the file only when it changes: Wayfire rereads it on every change."""
-    text = config(dark, tint, glass, keyboard())
+    """Write the file only when it changes: Wayfire rereads it on every change. The screens kept
+    in Inställningar → Bildskärm (skarmar.json beside it) go in as Wayfire's own output sections."""
+    import screens
     path = Path(path)
+    text = config(dark, tint, glass, keyboard())
+    outputs = screens.wayfire_sections(screens.placed(path.parent / screens.FILE))
+    if outputs:
+        text = text.rstrip("\n") + "\n\n" + "\n".join(outputs)
     try:
         if path.read_text() == text:
             return False

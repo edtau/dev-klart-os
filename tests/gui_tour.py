@@ -94,6 +94,27 @@ for number, name in enumerate(settings.links, 20):
         healthsettings.show(settings, OLD, health.findings(OLD))
         settings.sw.get_vadjustment().set_value(0)
         name = "System med förslag"
+    if name == "Bildskärm":
+        # One headless screen here; a pretend laptop with a second screen shows the placement, and
+        # the question after a new resolution.
+        shot(f"{number}-installningar-{slug(name)}")
+        import display
+        import screensettings
+        TWO = ('eDP-1 "Chimei Innolux 0x14C9 (eDP-1)"\n  Physical size: 294x165 mm\n  Enabled: yes\n  Modes:\n'
+               '    1366x768 px, 60.000000 Hz\n    1920x1080 px, 60.008999 Hz (preferred, current)\n'
+               '  Position: 0,0\n  Scale: 1.500000\nHDMI-A-1 "Dell Inc. DELL U2419H (HDMI-A-1)"\n'
+               '  Physical size: 527x296 mm\n  Enabled: yes\n  Modes:\n    1920x1080 px, 60.000000 Hz (preferred, current)\n'
+               '    1280x720 px, 60.000000 Hz\n  Position: 1280,0\n  Scale: 1.000000\n')
+        real_read = screensettings.read
+        screensettings.read = lambda run=None: display.parse_wlr_randr(TWO)
+        settings.select("Bildskärm")
+        shot(f"{number}-installningar-bildskarm-tva")
+        screensettings.ask(settings, settings.screens, lambda: None, lambda: None)
+        name = "Bildskärm behåll"
+        shot(f"{number}-installningar-{slug(name)}")
+        screensettings.read = real_read
+        settings.select("Bildskärm")
+        continue
     if name == "Nätverk":
         # The CI machine has no Wi-Fi; a pretend laptop shows the list, and a new network's password.
         shot(f"{number}-installningar-{slug(name)}")

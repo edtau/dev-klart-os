@@ -597,13 +597,18 @@ class Settings(Gtk.Box):
             # The programs themselves are in Program, sorted by what they are for: not listed twice.
             self.link_row("Alla program, i kategorier", lambda: self.win.link("apps"))
         elif title == "Bildskärm":
+            # KLART's own rows through wlr-randr (screensettings.py); GDK's sizes where it cannot read.
+            import screensettings
+            own = not self.searching and screensettings.fill(self)
             display = self.get_display()
-            for n in range(display.get_n_monitors()):
+            for n in range(0 if own else display.get_n_monitors()):
                 mon = display.get_monitor(n)
                 geo = mon.get_geometry()
                 # GDK says "Unknown" for a screen that does not tell its name: then simply Skärm.
                 model = mon.get_model()
                 self.row(model if model and model != "Unknown" else "Skärm", label(f"{geo.width} × {geo.height}"))
+            if own and len(self.screens.outputs) > 1:
+                return  # Each screen has its own scale above.
             scale = Gtk.ComboBoxText()
             for percent in SCALES:
                 scale.append(str(percent), T("Automatisk") if not percent else f"{percent} %")
@@ -615,7 +620,8 @@ class Settings(Gtk.Box):
                                           "skärm får tätare bild än en fristående.", "small"))
             note.set_line_wrap(True)
             note.set_max_width_chars(46)
-            app("Placering och upplösning", "wdisplays")
+            if not own:
+                app("Placering och upplösning", "wdisplays")
         elif title == "AI":
             aisettings.fill(self)
         elif title == "Ljud":

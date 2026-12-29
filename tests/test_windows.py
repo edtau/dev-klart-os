@@ -143,7 +143,10 @@ bad;name "x"
 """
         outputs = display.parse_wlr_randr(text)
         self.assertEqual([o["name"] for o in outputs], ["eDP-1", "HDMI-A-1"])
-        self.assertEqual(outputs[0], {"name": "eDP-1", "enabled": True, "width": 1920, "width_mm": 294, "scale": 1.0})
+        self.assertEqual(outputs[0], {"name": "eDP-1", "description": "Chimei Innolux 0x14C9 (eDP-1)", "enabled": True,
+                                      "width": 1920, "height": 1080, "width_mm": 294, "scale": 1.0, "x": 0, "y": 0,
+                                      "modes": [(1366, 768, "60.000000", False, False),
+                                                (1920, 1080, "60.008999", True, True)]})
         self.assertEqual(display.commands(outputs, 0), [["wlr-randr", "--output", "eDP-1", "--scale", "1.5"]])
         self.assertEqual(display.commands(outputs, 125), [["wlr-randr", "--output", "eDP-1", "--scale", "1.25"]])
         outputs[0]["scale"] = 1.5
