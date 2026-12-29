@@ -281,14 +281,15 @@ STORE = (
           "git", ("git",)),
     # Flutter and Dart for apps on Android, Linux and the web: the system's part from Debian (Java,
     # Git, the C++ tools Flutter builds Linux apps with, the rules that let adb see a phone on USB,
-    # and Chromium, the Chrome Flutter runs web apps in). Flutter itself and Android's tools are
+    # Chromium, the Chrome Flutter runs web apps in, and eglinfo, which flutter doctor reads the
+# graphics driver with). Flutter itself and Android's tools are
     # fetched by klart-flutter into the home folder, where Flutter updates itself, and Android's
     # licences are accepted there, by you.
     Offer("flutter", "Flutter", "code", "Bygg och släpp appar för Android, Linux och webben i Dart.",
           "Build and release apps for Android, Linux and the web in Dart.", "klart-flutter",
           ("default-jdk-headless", "git", "curl", "unzip", "zip", "xz-utils", "clang", "cmake", "ninja-build",
            "pkg-config", "libgtk-3-dev", "liblzma-dev", "libstdc++-14-dev", "android-sdk-platform-tools-common",
-           "chromium", "chromium-l10n"),
+           "chromium", "chromium-l10n", "mesa-utils"),
           kit=True),
     Offer("supertuxkart", "SuperTuxKart", "games", "Racing med kartar, för en eller flera.",
           "Kart racing, alone or together.", "supertuxkart", ("supertuxkart",)),

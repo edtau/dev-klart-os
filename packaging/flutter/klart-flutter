@@ -564,6 +564,9 @@ def cmd_install(args, which=shutil.which):
     if not chrome():
         say("\nFör Flutter på webben: installera Chromium i Program (Internet).",
             "\nFor Flutter on the web: install Chromium in Program (Internet).")
+    if shutil.which("eglinfo") is None:  # Flutter installed from Program before mesa-utils came with it.
+        say("flutter doctor läser grafikdrivrutinen med eglinfo: sudo apt install mesa-utils",
+            "flutter doctor reads the graphics driver with eglinfo: sudo apt install mesa-utils")
     say("\nNästa steg: klart-flutter ny min_app", "\nNext: klart-flutter ny my_app")
     return 0
 

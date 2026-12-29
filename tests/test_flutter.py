@@ -288,7 +288,8 @@ class Store(unittest.TestCase):
         offer = catalog.BY_KEY["flutter"]
         self.assertTrue(offer.kit)
         self.assertEqual((offer.category, offer.command), ("code", "klart-flutter"))
-        self.assertTrue({"default-jdk-headless", "git", "clang", "cmake", "ninja-build", "libgtk-3-dev"} <= set(offer.packages))
+        self.assertTrue({"default-jdk-headless", "git", "clang", "cmake", "ninja-build", "libgtk-3-dev",
+                         "mesa-utils"} <= set(offer.packages), "mesa-utils: eglinfo for flutter doctor")
         self.assertEqual(catalog.install_command(offer), ["sudo", "/usr/sbin/klart-program", "install", "flutter"])
 
     def test_removing_flutter_leaves_what_other_programs_need(self):
