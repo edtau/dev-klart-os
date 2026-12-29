@@ -36,6 +36,9 @@ jobs:
           runuser -u klart -- env HOME=/home/klart LANG=C.UTF-8 klart-flutter installera --utan-licenser
           runuser -u klart -- /home/klart/.local/bin/flutter --version
           runuser -u klart -- /home/klart/Android/Sdk/cmdline-tools/latest/bin/sdkmanager --version
+          # The Android platform klart-flutter installs after the licences (not accepted here): read
+          # from this Flutter and Google's real list, so a change in either is seen.
+          runuser -u klart -- env HOME=/home/klart python3 -I -c 'import runpy; f = runpy.run_path("/usr/share/klart/flutter/klart-flutter"); level = f["compile_sdk"](); wanted = f["android_packages"](f["fetch_text"](f["REPOSITORY"]), level); print("ANDROID", level, wanted); assert level and wanted[0] == f"platforms;android-{level}" and len(wanted) == 2, wanted'
       - name: A new app, built for Linux and the web
         run: |
           mkdir -p /home/klart/.config/klart/flutter
