@@ -17,7 +17,7 @@ RUNS = 7
 LABEL = os.environ.get("OPEN_LABEL", "")
 COMMANDS = (("Utforskaren", ["klart", "files"], "se.klart.Workspace"),
             ("Inställningar", ["klart", "settings"], "se.klart.Workspace"),
-            ("AI", ["klart", "ai"], "se.klart.AI"), ("Anteckningar", ["klart", "notes"], "se.klart.Notes"),
+            ("AI", ["klart", "ai"], "se.klart.Workspace"), ("Anteckningar", ["klart", "notes"], "se.klart.Workspace"),
             ("Terminal", ["klart", "terminal"], "se.klart.Terminal"))
 FRONT = """import gi
 gi.require_version("Gtk", "3.0")

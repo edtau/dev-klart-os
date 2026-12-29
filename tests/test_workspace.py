@@ -123,6 +123,32 @@ class Workspace(unittest.TestCase):
         ui = (ROOT / "desktop/ui.py").read_text()
         self.assertIn('Gio.SimpleAction.new("open", GLib.VariantType.new("as"))', ui)
 
+    def test_notes_and_ai_open_in_the_running_desktop(self):
+        """Super + N and Super + A: the desktop opens Anteckningar and AI in its own process, a third
+        of the time of a new Python with GTK; their own programs only when no desktop answers."""
+        K = runpy.run_path(str(ROOT / "live/config/includes.chroot/usr/local/bin/klart"))
+        launch, asked, call = K["main"], [], Mock(return_value=0)
+        with patch.dict(launch.__globals__, hand_over=call, ask_desktop=lambda *args: asked.append(args) or True):
+            self.assertEqual(launch("notes"), 0)
+            self.assertEqual(launch("notes", "Allmänt/Välkommen.md"), 0)
+            self.assertEqual(launch("ai"), 0)
+            self.assertEqual(launch("ai", "?hur låser jag skärmen"), 0)
+        call.assert_not_called()
+        self.assertEqual(asked, [("notes",), ("notes", str(Path.cwd() / "Allmänt/Välkommen.md")),
+                                 ("ai", str(Path.cwd())), ("ai", str(Path.cwd()), "?hur låser jag skärmen")])
+        with patch.dict(launch.__globals__, hand_over=call, ask_desktop=lambda *args: False,
+                        shelf=lambda *a, **k: None):
+            launch("notes")
+            launch("ai", "kod")
+        self.assertEqual([c.args[0][-2:] for c in call.call_args_list],
+                         [["-B", "/usr/share/klart/notesapp.py"], ["/usr/share/klart/aiwindow.py", "kod"]])
+        ui = (ROOT / "desktop/ui.py").read_text()
+        self.assertIn('elif mode in ("notes", "ai"):', ui)
+        for name in ("notesapp.py", "aiwindow.py"):
+            source = (ROOT / "desktop" / name).read_text()
+            before_main = source.split('if __name__ == "__main__":')[0]
+            self.assertNotIn("set_prgname", before_main, f"{name} would rename the desktop when it is loaded there")
+
     def test_one_argument_reaches_the_action_and_the_rest_opens_search(self):
         command = runpy.run_path(str(ROOT / "live/config/includes.chroot/usr/local/bin/klart"))["command"]
         self.assertEqual(command(["settings", "natverk"]), ["settings", "natverk"])

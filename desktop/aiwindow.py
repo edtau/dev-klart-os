@@ -18,7 +18,6 @@ import aiactions
 import palette
 import termopts
 
-GLib.set_prgname("se.klart.AI")
 TRANSCRIPT = os.environ.get("KLART_AI_TRANSCRIPT")  # Tests read finished answers here.
 PICTURES = ("image/png", "image/jpeg", "image/webp", "image/gif", "image/bmp")
 
@@ -702,33 +701,41 @@ class App(Gtk.Application):
         use_style()
 
     def do_command_line(self, line):
-        args = line.get_arguments()[1:]
-        win = self.get_active_window() or Window(self)
-        if args and args[0] in ai.MODES:
-            win.switch(args[0])
-        elif args and args[0] == "halsa":  # Inställningar → System → Fråga AI
-            win.ask_about_health()
-        elif args and args[0] == "hamta":  # KLART's first start: Hämta AI-modell nu.
-            win.fetch_when_ready = True
-            if win.ready and win.model() in win.has:
-                win.offer_model(win.model(), win.has[win.model()])
-        elif args and aiactions.request(args[0]):
-            kind, what = aiactions.request(args[0])
-            if kind == "fråga":  # Super + Mellanslag: ? fråga
-                win.ask(what)
-            elif kind == "förklara":  # The terminal: Förklara med AI, in Kod, in a thread of its own.
-                import termopts
-                win.switch("kod")
-                win.ask(termopts.explain_question(what, line.get_cwd()))
-            else:
-                path = Path(line.get_cwd() or ".") / what
-                if kind == "sammanfatta":  # Utforskaren: Sammanfatta med AI
-                    win.summarize(path)
-                else:  # Utforskaren: Fråga AI om filen, or klart ai rapport.odt
-                    win.ask("", path, send=False)
-        win.present()
+        show(self, line.get_arguments()[1:2], line.get_cwd(), self.get_active_window())
         return 0
 
 
+def show(app, args, cwd=None, win=None):
+    """AI: the window there is, or a new one, doing what args ask (a mode, halsa, hamta, or a
+    request from Sök, the terminal or Utforskaren; paths are relative to cwd). Used by App on its
+    own and by the running desktop (ui.Session), which opens it in its own process."""
+    win = win or Window(app)
+    if args and args[0] in ai.MODES:
+        win.switch(args[0])
+    elif args and args[0] == "halsa":  # Inställningar → System → Fråga AI
+        win.ask_about_health()
+    elif args and args[0] == "hamta":  # KLART's first start: Hämta AI-modell nu.
+        win.fetch_when_ready = True
+        if win.ready and win.model() in win.has:
+            win.offer_model(win.model(), win.has[win.model()])
+    elif args and aiactions.request(args[0]):
+        kind, what = aiactions.request(args[0])
+        if kind == "fråga":  # Super + Mellanslag: ? fråga
+            win.ask(what)
+        elif kind == "förklara":  # The terminal: Förklara med AI, in Kod, in a thread of its own.
+            import termopts
+            win.switch("kod")
+            win.ask(termopts.explain_question(what, cwd))
+        else:
+            path = Path(cwd or ".") / what
+            if kind == "sammanfatta":  # Utforskaren: Sammanfatta med AI
+                win.summarize(path)
+            else:  # Utforskaren: Fråga AI om filen, or klart ai rapport.odt
+                win.ask("", path, send=False)
+    win.present()
+    return win
+
+
 if __name__ == "__main__":
+    GLib.set_prgname("se.klart.AI")  # Only for AI on its own: never inside the desktop.
     sys.exit(App().run(sys.argv))

@@ -492,13 +492,14 @@ class Session(Gtk.Application):
         Logga ut is Labwc's own; the rest go through klart, as Labwc's menu does."""
         if command is None:
             subprocess.Popen(["labwc", "--exit"])
-        elif command[1] in ("files", "settings", "apps"):
+        elif command[1] in ("files", "settings", "apps", "notes", "ai"):
             self.open_view(list(command[1:]))
         else:
             subprocess.Popen(list(command), start_new_session=True)
 
     def open_view(self, args):
-        """Utforskaren, or one of its pages: files [FOLDER], settings [NAME], apps, trash, keys."""
+        """Utforskaren, or one of its pages: files [FOLDER], settings [NAME], apps, trash, keys.
+        And Anteckningar (notes [PAGE]) and AI (ai FOLDER [REQUEST]), opened in this process too."""
         mode = args[0] if args else "files"
         # The picture of the window in front, before a KLART window covers it. grim takes it while
         # the window is built, which took as long again when it came first.
@@ -518,9 +519,27 @@ class Session(Gtk.Application):
                 page = self.window(mode, before_show=picture).page(mode)
             if mode == "settings" and len(args) > 1 and hasattr(page, "open_named"):
                 page.open_named(args[1])
+        elif mode in ("notes", "ai"):
+            self.program(mode, args[1:], picture)
         else:
             return 2
         return 0
+
+    def program(self, mode, args, picture=lambda: None):
+        """Anteckningar and AI in the desktop's own process, as Utforskaren: no second Python with
+        GTK to start, so the window comes in a third of the time. The window there is, if one is
+        open, as their own programs do. Loaded with the first window, like Utforskaren."""
+        if mode == "notes":
+            import notes
+            import notesapp
+            open_now = next((w for w in self.get_windows() if isinstance(w, notesapp.Window)), None)
+            picture()
+            self.remember(notesapp.show(self, notes.root(HOME), args[:1], open_now))
+        else:
+            import aiwindow
+            open_now = next((w for w in self.get_windows() if isinstance(w, aiwindow.Window)), None)
+            picture()
+            self.remember(aiwindow.show(self, args[1:2], args[0] if args else None, open_now))
 
 
 

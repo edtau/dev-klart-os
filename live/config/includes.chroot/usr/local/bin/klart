@@ -387,6 +387,13 @@ def main(action, *rest):
         if action not in ("desktop", "welcome") and ask_desktop(action, *extra):
             return 0
         return hand_over(["/usr/bin/python3", "-B", "/usr/share/klart/ui.py", action, *extra])
+    if action in ("notes", "ai"):
+        # Anteckningar and AI open in the running desktop, as Utforskaren does: a third of the
+        # time of a new Python with GTK. AI gets the folder a request's file is in.
+        page = [os.path.abspath(os.path.expanduser(rest[0]))] if action == "notes" and rest[:1] else []
+        extra = [os.getcwd(), *rest[:1]] if action == "ai" else page
+        if ask_desktop(action, *extra):
+            return 0
     if action in LOOKS and len(rest) == 1:
         sys.path.insert(0, "/usr/share/klart")
         return set_look(action, rest[0])

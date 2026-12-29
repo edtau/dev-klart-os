@@ -14,7 +14,6 @@ import notes
 import palette
 import xdg
 
-GLib.set_prgname("se.klart.Notes")
 LAST = xdg.config() / "klart/anteckningar-senast"
 OBJECT = "\ufffc"  # How GTK counts a picture in the text.
 PICTURE_WIDTH = 520
@@ -620,20 +619,27 @@ class App(Gtk.Application):
         use_style()
 
     def do_command_line(self, line):
-        args = line.get_arguments()[1:]
-        win = self.get_active_window()
-        target = Path(args[0]).expanduser().resolve() if args else None
-        if target is not None and not (target.is_file() and target.is_relative_to(self.base.resolve())):
-            target = None
-        if win is None:
-            self.base.mkdir(exist_ok=True)
-            win = Window(self, self.base.resolve())
-            win.start(target)
-        elif target is not None:
-            win.open(target)
-        win.present()
+        show(self, self.base, line.get_arguments()[1:2], self.get_active_window())
         return 0
 
 
+def show(app, base, args, win=None):
+    """Anteckningar: the window there is, or a new one, with a page of base opened when args name
+    one. Used by App on its own and by the running desktop (ui.Session), which opens it in its own
+    process in a third of the time."""
+    target = Path(args[0]).expanduser().resolve() if args and args[0] else None
+    if target is not None and not (target.is_file() and target.is_relative_to(base.resolve())):
+        target = None
+    if win is None:
+        base.mkdir(exist_ok=True)
+        win = Window(app, base.resolve())
+        win.start(target)
+    elif target is not None:
+        win.open(target)
+    win.present()
+    return win
+
+
 if __name__ == "__main__":
+    GLib.set_prgname("se.klart.Notes")  # Only for Anteckningar on its own: never inside the desktop.
     sys.exit(App(notes.root(HOME)).run(sys.argv))
