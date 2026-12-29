@@ -559,6 +559,31 @@ def check():
     assert apps.home.get_accessible().get_name() == "Hem"
     apps.pick("store")
     assert apps.visible_rows() and all(not row.entry.installed for row in apps.visible_rows())
+    # Installera once: while the helper works, neither the button, a click on the row, Enter nor a
+    # list built anew starts it again; it is offered again only when the helper is done.
+    first = apps.visible_rows()[0]
+    key = first.entry.key
+    waits = []
+    helper = Mock()
+    helper.get_stdout_pipe.return_value = programspage.Gio.MemoryInputStream.new_from_bytes(GLib.Bytes.new(b""))
+    helper.wait_async.side_effect = lambda _c, done: waits.append(done)
+    helper.get_successful.return_value = False
+    real_exists = programspage.os.path.exists
+    with messages(return_value=True), patch.object(programspage.Gio.Subprocess, "new", return_value=helper) as started, \
+            patch.object(programspage.shutil, "which", return_value="/usr/bin/pkexec"), \
+            patch.object(programspage.os.path, "exists", side_effect=lambda p: p == programspage.catalog.HELPER or real_exists(p)):
+        first.action.clicked()
+        wait(lambda: waits, "the helper read to its end")
+        assert key in programspage.BUSY and not first.action.get_sensitive()
+        apps.act(first)
+        first.action.clicked()
+        apps.fill()
+        again = apps.row_of(key)
+        assert again is not first and not again.action.get_sensitive() and again.note.get_visible()
+        apps.act(again)
+        assert started.call_count == 1, started.call_count
+        waits[0](helper, None)
+        assert key not in programspage.BUSY and apps.row_of(key).action.get_sensitive()
     apps.pick("all")
     apps.search.set_text("ingen träff")
     wait(lambda: not apps.visible_rows(), "no match")

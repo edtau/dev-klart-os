@@ -42,6 +42,20 @@ class Categories(unittest.TestCase):
         self.assertEqual(catalog.title("games"), "Spel")
 
 
+class Once(unittest.TestCase):
+    def test_installera_starts_only_once(self):
+        """Eddie, 29 Dec: Installera could be pressed several times. A click on the row started apt
+        again while the button was grey, and the terminal way never stopped anything."""
+        page = (Path(__file__).resolve().parents[1] / "desktop/programspage.py").read_text()
+        self.assertIn("BUSY = {}", page)
+        self.assertIn("if offer_key(entry) in BUSY:", page, "a click or Enter on the row")
+        self.assertIn("if entry.key in BUSY:", page)
+        self.assertIn("for key in BUSY:\n            self.show_busy(key)", page, "a list built anew")
+        self.assertIn('BUSY[key] = {"action": action, "fraction": None, "note": T("Installeras i terminalen …")}', page)
+        probe = (Path(__file__).resolve().parents[1] / "tests/gui_probe.py").read_text()
+        self.assertIn("assert started.call_count == 1, started.call_count", probe)
+
+
 class Store(unittest.TestCase):
     def test_offers_are_debian_packages_in_known_categories(self):
         keys = [offer.key for offer in catalog.STORE]

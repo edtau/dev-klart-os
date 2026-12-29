@@ -924,5 +924,6 @@
  "Påslagen": "On",
  "Ser allt rätt ut? Annars går skärmen tillbaka om {n} sekunder.": "Does everything look right? Otherwise the screen goes back in {n} seconds.",
  "Ångra": "Undo",
- "Behåll": "Keep"
+ "Behåll": "Keep",
+ "Installeras i terminalen …": "Installing in the terminal …"
 }
