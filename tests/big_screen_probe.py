@@ -224,6 +224,18 @@ wait(lambda: veiled(other) and place(other) == design.sheet(*big, design.READ), 
 other.destroy()
 print("PASS Anteckningar and AI: a narrower sheet, for text")
 
+# Two screens showing the same place (a mirrored projector): GDK may say the window is on the small
+# one while it is as wide as the big one. The window's own width decides, for the sheet and the veil.
+win.klart_sheet.across = lambda: 1366
+win.maximize()
+wait(lambda: place(win) == design.sheet(*big, design.WIDE), f"no sheet with a mirrored screen: {place(win)}")
+pump(.5)
+assert veiled(win) and place(win) == design.sheet(*big, design.WIDE), "the sheet has lost its veil with a mirrored screen"
+win.unmaximize()
+wait(lambda: not veiled(win), "still veiled")
+del win.klart_sheet.across
+print("PASS mirrored screens: the sheet keeps its veil")
+
 # A 24" screen gets it too, a laptop never: there a maximised window fills the screen as before.
 screen(1920, 1080)
 maximised(win, (1920, 1080), design.WIDE)

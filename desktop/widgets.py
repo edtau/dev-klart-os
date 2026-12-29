@@ -407,10 +407,17 @@ class Sheet(Column):
         return self.follow()
 
     def follow(self, *_):
-        """The veil and the larger text come and go with the sheet. The screen's width is known before
-        the window has got it; a window opened maximised is not on any screen yet, and then its own
-        width tells (do_size_allocate)."""
-        shown = self.wanted(self.across())
+        """The screen's width is known before the window has got it, so the veil comes with the sheet
+        and not a frame after."""
+        return self.turn(self.wanted(self.across()))
+
+    def settle(self):
+        """The width the window did get decides in the end. A window opened maximised is not on any
+        screen yet, and with mirrored screens GDK may name the smaller one."""
+        return self.turn(self.wanted(self.get_allocated_width()))
+
+    def turn(self, shown):
+        """The veil and the larger text come and go with the sheet."""
         if shown != self.shown:
             self.shown = shown
             mark(self.window, "veiled", shown)
@@ -430,7 +437,7 @@ class Sheet(Column):
         self.set_allocation(area)
         shown = self.wanted(area.width)
         if shown != self.shown:
-            GLib.idle_add(self.follow)
+            GLib.idle_add(self.settle)
         if shown:
             x, y, width, height = design.sheet(area.width, area.height, self.widest)
             self.place(area.x + x, area.y + y, width, height)
