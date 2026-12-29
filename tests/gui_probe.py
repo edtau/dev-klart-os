@@ -578,7 +578,8 @@ def check():
         assert key in programspage.BUSY and not first.action.get_sensitive()
         apps.act(first)
         first.action.clicked()
-        apps.fill()
+        with patch.object(ui.Gio.AppInfo, "get_all", return_value=[terminal, editor]):
+            apps.fill()  # The list built anew while the helper works, with the same programs.
         again = apps.row_of(key)
         assert again is not first and not again.action.get_sensitive() and again.note.get_visible()
         apps.act(again)
