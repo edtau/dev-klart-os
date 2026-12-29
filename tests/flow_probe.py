@@ -1,4 +1,5 @@
 """Run inside a test display. Use temporary preferences and the store's actual kit."""
+import json
 import os
 from pathlib import Path
 import runpy
@@ -49,6 +50,14 @@ def probe(base):
     assert window.side.get_allocated_width() == gui.design.SIDEBAR
     assert window.get_style_context().has_class("combined-header")
     frame("flow")
+    # One control at a time: the volume in view, the music's sliders behind Finjustera.
+    assert not window.details.get_reveal_child() and not window.tuning
+    assert window.knobs["volume"].get_mapped() and not window.knobs["tempo"].get_mapped()
+    window.tune.clicked()
+    wait(lambda: window.details.get_child_revealed() and window.knobs["tempo"].get_mapped())
+    frame("flow-finjustera")
+    window.store()
+    assert json.loads(gui.STATE.read_text())["finjustera"] is True, "Finjustera remembers it was open"
     previous = window.plot.get_pixbuf().get_pixels()
     model.Preferences(widgets.PREFS.path).change(dark=True, theme="skog")
     wait(lambda: widgets.P["dark"] and window.plot.get_pixbuf().get_pixels() != previous)

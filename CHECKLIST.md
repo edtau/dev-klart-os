@@ -393,4 +393,5 @@ Provet på en HP Pavilion med 13-tums skärm visade för liten text, en kolumn s
 - [x] Ett nytt språk är en fil: `desktop/<kod>.json` med namn, locale, gettext, decimaltecken och klockslag; språkvalet, installeraren, Labwcs meny, sessionen, klart-update och språkprovet hittar den. `docs/SPRAK.md`, `tests/test_sprak.py`.
 - [x] Anteckningar och AI öppnas i skrivbordets egen process, som Utforskaren; egna program bara när inget skrivbord svarar. `tests/test_workspace.py`, `tests/open_bench.py`.
 - [x] Flikraden växer inte av sig själv: Inställningar, Program, Papperskorg och Kortkommandon delar en flik; Ctrl + klick ger en egen. `tests/gui_probe.py`.
+- [x] KLART Flow med ett reglage i taget: läge, Spela och volym syns, musikens reglage, textrutan och Grundvärden bakom Finjustera, som minns sitt läge. `tests/flow_probe.py`.
 - [ ] Prova på riktig hårdvara: kontrastvakten med frostat glas i Wayfire, det aktiva fönstret, Super + Escape och spelbibliotekets knappar.

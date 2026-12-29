@@ -14,6 +14,7 @@ from widgets import (T, CombinedHeader, Notice, SidePanel, add, box, button, col
 from gi.repository import Gdk, GLib, Gtk
 import design
 import icons
+import widgets
 import lang
 import xdg
 from core import (DESC, KEYS, LIMITS, MODES, Mix, Player, interpret, learn, new_seed, preset, render, rules,
@@ -67,7 +68,7 @@ class Window(Gtk.ApplicationWindow):
         glass(self)
         self.set_default_size(850, 640)
         self.set_size_request(395, 320)
-        self.mix, self.saved, self.prefs = preset(), [], {}
+        self.mix, self.saved, self.prefs, self.tuning = preset(), [], {}, False
         self.read_state()
         self.player = Player(self.mix)
         self.busy = self.updating = self.closed = False
@@ -112,11 +113,22 @@ class Window(Gtk.ApplicationWindow):
         self.play.set_size_request(design.TARGET * 3, -1)
         add(self.transport, mark(button("Ny mix", self.shuffle), "flat"))
         self.like = add(self.transport, mark(button("Spara favorit", self.favorite), "flat"))
-        grid = add(sheet, Gtk.Grid(column_spacing=design.SPACE, row_spacing=2))
+        # One control at a time (KLART LUFT): the mode, Spela and the volume are in view; the five
+        # sliders of the music, the text box and Grundvärden wait behind Finjustera, which
+        # remembers whether it was open.
+        self.tune = add(self.transport, mark(Gtk.ToggleButton(label=T("Finjustera")), "flat"))
+        self.tune.get_accessible().set_name(T("Finjustera"))
+        self.tune.connect("toggled", lambda b: self.fine_tune(b.get_active()))
+        loudness = add(sheet, Gtk.Grid(column_spacing=design.SPACE, row_spacing=2))
+        self.details = add(sheet, Gtk.Revealer(transition_duration=150 if widgets.P["motion"] else 0))
+        fine = box(True, design.VSPACE)
+        self.details.add(fine)
+        grid = add(fine, Gtk.Grid(column_spacing=design.SPACE, row_spacing=2))
         self.knobs, self.values = {}, {}
         for i, (name, key, limits) in enumerate(zip(
                 ("Tempo", "Energi", "Puls", "Ljus klang", "Bas", "Volym"), (*KEYS, "volume"),
                 (*LIMITS, (0, 100)))):
+            place, row = (loudness, 0) if key == "volume" else (grid, i)
             scale = Gtk.Scale.new_with_range(Gtk.Orientation.HORIZONTAL, *limits, 1)
             scale.set_draw_value(False)
             scale.set_hexpand(True)
@@ -127,11 +139,14 @@ class Window(Gtk.ApplicationWindow):
             value = self.values[key] = label("", "small")
             value.set_xalign(1)
             value.set_width_chars(8)
-            grid.attach(label(name), 0, i, 1, 1)
-            grid.attach(scale, 1, i, 1, 1)
-            grid.attach(value, 2, i, 1, 1)
+            name_label = label(name)
+            name_label.set_width_chars(10)  # The two grids line up: Volym under Bas.
+            name_label.set_xalign(0)
+            place.attach(name_label, 0, row, 1, 1)
+            place.attach(scale, 1, row, 1, 1)
+            place.attach(value, 2, row, 1, 1)
         self.knobs["volume"].set_value(48)
-        self.prompt = add(sheet, box(space=design.VSPACE))
+        self.prompt = add(fine, box(space=design.VSPACE))
         self.text = add(self.prompt, Gtk.Entry(), True)
         self.text.set_width_chars(8)
         self.text.set_max_length(600)
@@ -139,7 +154,7 @@ class Window(Gtk.ApplicationWindow):
         self.text.get_accessible().set_name(T("Beskriv musiken"))
         self.text.connect("activate", lambda *_: self.request())
         self.send = add(self.prompt, button("Använd", self.request))
-        options = add(sheet, box(space=design.VSPACE))
+        options = add(fine, box(space=design.VSPACE))
         self.ai = add(options, Gtk.CheckButton.new_with_label(T("Använd lokal AI")), True)
         self.ai.set_tooltip_text(T("Använd Ollama i stället för lokala nyckelord."))
         add(options, mark(button("Grundvärden", self.defaults), "flat"))
@@ -150,6 +165,7 @@ class Window(Gtk.ApplicationWindow):
         self.connect("destroy", self.shutdown)
         self.apply(self.mix)
         self.show_all()
+        self.fine_tune(self.tuning)
         self.play.grab_focus()
         # The clock only runs while Flow plays: nothing wakes the program while it is quiet.
         self.tick = 0
@@ -205,13 +221,22 @@ class Window(Gtk.ApplicationWindow):
             for k, v in state["prefs"].items():
                 Mix(int(k), 1, *v)
             self.mix, self.saved, self.prefs = mix, saved, state["prefs"]
+            self.tuning = state.get("finjustera") is True
         except (OSError, ValueError, TypeError, KeyError, AttributeError):
             pass
+
+    def fine_tune(self, open_now):
+        """Finjustera: the music's sliders, the text box and Grundvärden, shown or put away."""
+        self.tuning = open_now
+        self.details.set_reveal_child(open_now)
+        if self.tune.get_active() != open_now:
+            self.tune.set_active(open_now)
 
     def store(self):
         try:
             STATE.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
-            data = {"mix": asdict(self.mix), "saved": [asdict(x) for x in self.saved], "prefs": self.prefs}
+            data = {"mix": asdict(self.mix), "saved": [asdict(x) for x in self.saved], "prefs": self.prefs,
+                    "finjustera": self.tuning}
             with tempfile.NamedTemporaryFile(mode="w", dir=STATE.parent, delete=False) as f:
                 json.dump(data, f)
             os.replace(f.name, STATE)
