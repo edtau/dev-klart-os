@@ -899,5 +899,18 @@
  "Anteckningar och AI": "Notes and AI",
  "Som egna program": "As programs of their own",
  "De startar då var för sig, en aning långsammare, och ett fel i skrivbordet når dem aldrig.": "They then start on their own, a little slower, and an error in the desktop never reaches them.",
- "Skrivbordet stannade av ett fel med något av dem öppet, så de öppnas som egna program tills KLART uppdateras.": "The desktop stopped with an error while one of them was open, so they open as programs of their own until KLART is updated."
+ "Skrivbordet stannade av ett fel med något av dem öppet, så de öppnas som egna program tills KLART uppdateras.": "The desktop stopped with an error while one of them was open, so they open as programs of their own until KLART is updated.",
+ "Söker efter nätverk …": "Looking for networks …",
+ "NetworkManager svarar inte, så nätverken kan inte visas här.": "NetworkManager does not answer, so the networks cannot be shown here.",
+ "Datorn har inget Wi-Fi. Trådbundet nät ansluts av sig självt.": "This computer has no Wi-Fi. A wired network connects by itself.",
+ "Sök igen": "Look again",
+ "Inga nätverk inom räckhåll.": "No networks in reach.",
+ "Ansluten": "Connected",
+ "Glöm": "Forget",
+ "Lösenord för": "Password for",
+ "Anslut": "Connect",
+ "Ansluter …": "Connecting …",
+ "Det gick inte att ansluta. Kontrollera lösenordet och försök igen.": "Could not connect. Check the password and try again.",
+ "Glömmer …": "Forgetting …",
+ "VPN, fasta adresser och sparade nätverk": "VPN, fixed addresses and saved networks"
 }

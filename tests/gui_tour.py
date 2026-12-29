@@ -94,6 +94,22 @@ for number, name in enumerate(settings.links, 20):
         healthsettings.show(settings, OLD, health.findings(OLD))
         settings.sw.get_vadjustment().set_value(0)
         name = "System med förslag"
+    if name == "Nätverk":
+        # The CI machine has no Wi-Fi; a pretend laptop shows the list, and a new network's password.
+        shot(f"{number}-installningar-{slug(name)}")
+        import wifi
+        wifi.available = lambda: "wifi"
+        wifi.networks = lambda rescan="auto": [wifi.Network("Hemma", 82, True, active=True, known=True),
+                                              wifi.Network("Grannen 5G", 61, True), wifi.Network("Kafé Blå", 38, False),
+                                              wifi.Network("Biblioteket", 22, True, known=True)]
+        settings.select("Nätverk")
+        wait(lambda: any(getattr(c, "list", None) and len(c.list.get_children()) == 4
+                         for c in settings.content.get_children()), "Wi-Fi rows")
+        shot(f"{number}-installningar-wifi")
+        holder = next(c for c in settings.content.get_children() if getattr(c, "list", None))
+        row = holder.list.get_children()[1]
+        row.get_children()[0].get_children()[0].clicked()
+        name = "Wi-Fi lösenord"
     shot(f"{number}-installningar-{slug(name)}")
 assert app.change(dark=True)
 settings.select("Skrivbord")

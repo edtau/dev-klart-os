@@ -252,6 +252,8 @@ label.theme-name { font-weight: 600; margin-top: 4px; }
 
 /* The line on the empty desktop until Sök and the menu are known: a quiet strip of paper. */
 label.desktop-hint { background: alpha(@paper, 0.82); color: @muted; padding: 6px 14px; font-size: $text_caption; }
+/* Inställningar → Nätverk: the strength as nmcli draws it, in a face that has the bars. */
+label.signal { font-family: "DejaVu Sans", sans-serif; color: @muted; }
 /* Kortkommandon: keys as quiet caps, square like everything in KLART. */
 .keys .section { margin-top: $section; }
 label.keycap { font-family: Inter, sans-serif; font-feature-settings: "tnum"; padding: 3px 9px;

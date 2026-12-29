@@ -623,8 +623,13 @@ class Settings(Gtk.Box):
             app("In- och utgångar per program", "pavucontrol")
             app("Bluetooth-enheter", "blueman-manager")
         elif title == "Nätverk":
-            app("Wi-Fi och anslutningar", termopts.terminal(), "nmtui")
-            app("Sparade nätverk", "nm-connection-editor")
+            if self.searching:  # Sök finds the page; the radio is asked only when it is open.
+                self.link_row("Wi-Fi", lambda: self.select("Nätverk"))
+            else:
+                import wifisettings
+                wifisettings.fill(self)
+            section("Mer")
+            app("VPN, fasta adresser och sparade nätverk", "nm-connection-editor")
             app("Bluetooth-enheter", "blueman-manager")
             app("Skrivare", "system-config-printer")
         else:

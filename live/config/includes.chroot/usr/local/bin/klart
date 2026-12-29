@@ -12,7 +12,7 @@ SEP = "  ·  "  # Same as findex.SEP: name first, then what it is.
 TERM = "klart-terminal" if os.path.exists("/usr/bin/klart-terminal") else "foot"
 SETTINGS = {
     "Nätverk" + SEP + "systemverktyg": ("nm-connection-editor",),
-    "Wi-Fi" + SEP + "inställning": (TERM, "nmtui"),
+    "Wi-Fi" + SEP + "inställning": ("klart", "settings", "Nätverk"),
     "Ljud" + SEP + "systemverktyg": ("pavucontrol",),
     "Bluetooth" + SEP + "inställning": ("blueman-manager",),
     "Skrivare" + SEP + "systemverktyg": ("system-config-printer",),
