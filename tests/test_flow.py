@@ -97,20 +97,6 @@ class Flow(unittest.TestCase):
 
 class WithoutCompiler(unittest.TestCase):
     """A KLART computer building a trial package has no C compiler (CLAUDE.md, Prova en ändring)."""
-class Style(unittest.TestCase):
-    def test_flow_is_linted_and_written_one_statement_per_line(self):
-        self.assertIn("ruff check --select F,E9,B904 desktop tests packaging/flow", (ROOT / "Makefile").read_text())
-        import tokenize
-        for name in ("main.py", "core.py", "gui.py"):
-            with open(ROOT / "packaging/flow" / name, "rb") as source:
-                semicolons = [t.start[0] for t in tokenize.tokenize(source.readline)
-                              if t.type == tokenize.OP and t.string == ";"]
-            self.assertEqual(semicolons, [], name)
-        self.assertNotIn("Qt", (ROOT / "packaging/flow/main.py").read_text())  # The window is GTK.
-
-
-class Quiet(unittest.TestCase):
-    """Light on an old computer: paused, the audio thread waits instead of waking 50 times a second."""
 
     def setUp(self):
         tmp = tempfile.TemporaryDirectory()
@@ -152,6 +138,8 @@ class Quiet(unittest.TestCase):
             keys = [row.key for row in catalog.entries([], lambda _: False) if not row.installed]
         self.assertNotIn("flow", keys)
         self.assertIn("gimp", keys)
+
+
 class InCI(unittest.TestCase):
     def test_the_window_is_tried_and_photographed(self):
         """flow_probe runs in the Wayland desktop test, with pictures light, dark and narrow."""
@@ -163,6 +151,26 @@ class InCI(unittest.TestCase):
         workflow = (ROOT / ".github/workflows/gui.yml").read_text()
         self.assertIn("gcc libc6-dev libsdl2-2.0-0", workflow)
         self.assertIn("'packaging/flow/**'", workflow)
+
+
+class Style(unittest.TestCase):
+    def test_flow_is_linted_and_written_one_statement_per_line(self):
+        self.assertIn("ruff check --select F,E9,B904 desktop tests packaging/flow", (ROOT / "Makefile").read_text())
+        import tokenize
+        for name in ("main.py", "core.py", "gui.py"):
+            with open(ROOT / "packaging/flow" / name, "rb") as source:
+                semicolons = [t.start[0] for t in tokenize.tokenize(source.readline)
+                              if t.type == tokenize.OP and t.string == ";"]
+            self.assertEqual(semicolons, [], name)
+        self.assertNotIn("Qt", (ROOT / "packaging/flow/main.py").read_text())  # The window is GTK.
+
+
+class Quiet(unittest.TestCase):
+    """Light on an old computer: paused, the audio thread waits instead of waking 50 times a second."""
+
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
         place = Path(tmp.name) / "flow"
         D["build_flow"](place)
         self.core = runpy.run_path(str(place / "core.py"))
@@ -211,4 +219,3 @@ class InCI(unittest.TestCase):
     def test_the_size_of_a_wav_file(self):
         self.assertEqual(self.core["wav_bytes"](60), 44 + 60 * 48000 * 4)
         self.assertGreater(self.core["wav_bytes"](240 * 60), 2.7e9)  # Close to 3 GB: said in the dialog.
-
