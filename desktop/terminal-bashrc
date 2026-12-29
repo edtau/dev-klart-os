@@ -11,6 +11,10 @@ case ":$PATH:" in
     *":$HOME/.local/bin:"*) ;;
     *) [ -d "$HOME/.local/bin" ] && PATH="$HOME/.local/bin:$PATH" ;;
 esac
+# Flutter runs web apps in Chrome: Chromium from Program, also when it came after the session began.
+if [ -z "${CHROME_EXECUTABLE:-}" ] && [ -x /usr/bin/chromium ]; then
+    export CHROME_EXECUTABLE=/usr/bin/chromium
+fi
 if [ -f /etc/profile.d/vte-2.91.sh ]; then
     . /etc/profile.d/vte-2.91.sh
 fi

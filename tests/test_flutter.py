@@ -252,30 +252,23 @@ class Chrome(unittest.TestCase):
     def test_flutter_finds_it_in_the_terminal_vscodium_and_the_session(self):
         self.assertEqual(F["chrome"](lambda path: path == "/usr/bin/chromium"), "/usr/bin/chromium")
         self.assertIsNone(F["chrome"](lambda path: False))
-        text = F["wrapper"]("/home/a/.local/share/klart/flutter")
-        self.assertIn('exec "/home/a/.local/share/klart/flutter/bin/flutter" "$@"', text)
-        self.assertIn('export CHROME_EXECUTABLE="$chrome"', text)
         self.assertIn('settings.setdefault("dart.env", {})["CHROME_EXECUTABLE"] = chrome()',
                       (ROOT / "packaging/flutter/klart-flutter").read_text())
         profile = (ROOT / "live/config/includes.chroot/etc/profile.d/klart.sh").read_text()
         self.assertIn("export CHROME_EXECUTABLE=/usr/bin/chromium", profile.split("exec klart-session")[0])
+        self.assertIn("export CHROME_EXECUTABLE=/usr/bin/chromium", (ROOT / "desktop/terminal-bashrc").read_text())
 
-    def test_the_wrapper_never_replaces_a_flutter_of_your_own(self):
+    def test_flutter_on_the_path_is_a_link_into_flutter(self):
+        """A script in ~/.local/bin made flutter doctor warn that flutter is outside its checkout."""
         with tempfile.TemporaryDirectory() as tmp:
             bin_dir = Path(tmp) / "bin"
             glb = F["link_commands"].__globals__
             saved = glb["BIN"], glb["FLUTTER"]
             glb["BIN"], glb["FLUTTER"] = bin_dir, Path(tmp) / "flutter"
             try:
-                bin_dir.mkdir()
-                (bin_dir / "flutter").symlink_to("/old/flutter")
                 F["link_commands"]()
-                self.assertIn(F["WRAPPER_MARK"], (bin_dir / "flutter").read_text())
-                self.assertTrue(os.access(bin_dir / "flutter", os.X_OK))
+                self.assertEqual(os.readlink(bin_dir / "flutter"), str(Path(tmp) / "flutter/bin/flutter"))
                 self.assertEqual(os.readlink(bin_dir / "dart"), str(Path(tmp) / "flutter/bin/dart"))
-                (bin_dir / "flutter").write_text("#!/bin/sh\nexec my-own-flutter\n")
-                F["link_commands"]()
-                self.assertEqual((bin_dir / "flutter").read_text(), "#!/bin/sh\nexec my-own-flutter\n")
             finally:
                 glb["BIN"], glb["FLUTTER"] = saved
 

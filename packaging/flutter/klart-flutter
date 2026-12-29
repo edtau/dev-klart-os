@@ -48,8 +48,10 @@ REPOSITORY_BASE = "https://dl.google.com/android/repository/"
 NEEDED = ("git", "java", "keytool", "unzip", "clang", "cmake", "ninja", "pkg-config")
 KEY_ENV, PASSWORD_ENV = "KLART_UPLOAD_KEYSTORE", "KLART_UPLOAD_PASSWORD"
 # Flutter runs web apps in Chrome. KLART's is Chromium, from Program; Google's own Chrome if it is there.
+# The session (etc/profile.d/klart.sh) and KLART Terminal (terminal-bashrc) set CHROME_EXECUTABLE
+# for Chromium, VSCodium gets it in dart.env. ~/.local/bin/flutter stays a link into Flutter: a
+# script there makes flutter doctor warn that flutter is not inside its own checkout.
 CHROMES = ("/usr/bin/chromium", "/usr/bin/google-chrome", "/usr/bin/google-chrome-stable")
-WRAPPER_MARK = "# KLART: flutter with Chromium as its Chrome (klart-flutter)."
 
 
 def english():
@@ -387,34 +389,13 @@ def missing_tools(which=shutil.which):
     return [tool for tool in NEEDED if which(tool) is None]
 
 
-def wrapper(flutter=None):
-    """~/.local/bin/flutter: Flutter with CHROME_EXECUTABLE set when Chromium is there, also when
-    it was installed after the session started (the session sets it too, etc/profile.d/klart.sh)."""
-    flutter = Path(flutter or FLUTTER) / "bin/flutter"
-    found = " ".join(f'"{path}"' for path in CHROMES)
-    return (f"#!/bin/sh\n{WRAPPER_MARK}\n"
-            f'if [ -z "${{CHROME_EXECUTABLE:-}}" ]; then\n'
-            f"    for chrome in {found}; do\n"
-            f'        if [ -x "$chrome" ]; then export CHROME_EXECUTABLE="$chrome"; break; fi\n'
-            f"    done\nfi\n"
-            f'exec "{flutter}" "$@"\n')
-
-
 def link_commands():
     BIN.mkdir(parents=True, exist_ok=True)
-    link = BIN / "dart"
-    if link.is_symlink() or not link.exists():
-        link.unlink(missing_ok=True)
-        link.symlink_to(FLUTTER / "bin/dart")
-    command = BIN / "flutter"
-    try:
-        ours = command.is_symlink() or not command.exists() or WRAPPER_MARK in command.read_text()
-    except (OSError, UnicodeDecodeError):
-        ours = False
-    if ours:  # Never over a flutter of the person's own.
-        command.unlink(missing_ok=True)
-        command.write_text(wrapper())
-        command.chmod(0o755)
+    for name in ("flutter", "dart"):
+        link = BIN / name
+        if link.is_symlink() or not link.exists():
+            link.unlink(missing_ok=True)
+            link.symlink_to(FLUTTER / "bin" / name)
 
 
 def codium_settings():
