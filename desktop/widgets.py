@@ -159,7 +159,7 @@ window.glass, window.glass.background { background: alpha(@paper, %(window)s); }
 window.glass viewport, window.glass scrolledwindow, window.glass treeview, window.glass list,
 window.glass row, window.glass notebook, window.glass stack, window.glass .paper,
 window.glass .grid-page, window.glass iconview.files, window.glass treeview header button,
-window.glass .status { background: transparent; }
+window.glass .status, window.glass textview { background: transparent; }
 window.glass .bar, window.glass .side, window.glass .side-foot, window.glass notebook > header { background: alpha(@panel, %(panel)s); }
 window.glass notebook > header > tabs > tab:checked { background: alpha(@paper, %(reading)s); }
 window.glass textview text, window.glass .reading { background: alpha(@paper, %(reading)s); }
@@ -231,24 +231,29 @@ RESTYLED = ("dark", "theme", "pack", "phase")  # New CSS: the colours, or the pi
 FOLLOWED = (*RESTYLED, "glass", "terminal_glass")
 
 
-def follow(changed):
+def follow(changed, window=None):
     """For KLART's own programs: switch light and dark when the desktop does.
 
     The workspace writes the preferences file; this reads it again and restyles. changed()
-    runs after the CSS, for colours a program sets in code (text tags).
+    runs after the CSS, for colours a program sets in code (text tags). Anteckningar and AI open in
+    the workspace itself, where P has changed already when the file is read: what changed() last saw
+    decides, not what P held a moment ago. With their window they stop listening when it closes.
     """
     monitor = Gio.File.new_for_path(str(PREFS.path)).monitor_file(Gio.FileMonitorFlags.WATCH_MOVES, None)
+    seen = {key: P[key] for key in FOLLOWED}
 
     def reload(*_):
-        before = {key: P[key] for key in FOLLOWED}
+        before = {key: P[key] for key in RESTYLED}
         PREFS.reload()
         if any(P[key] != before[key] for key in RESTYLED):
             style()
-            changed()
-        elif any(P[key] != value for key, value in before.items()):
-            changed()  # Frostat glas or Genomskinlig terminal: no new CSS, but the program's own look.
+        if any(P[key] != seen[key] for key in FOLLOWED):
+            seen.update({key: P[key] for key in FOLLOWED})
+            changed()  # Also Frostat glas and Genomskinlig terminal: no new CSS, but the program's own look.
     monitor.connect("changed", reload)
     _WATCH.append(monitor)  # Kept alive as long as the program runs.
+    if window is not None:
+        window.connect("destroy", lambda *_: (monitor.cancel(), _WATCH.remove(monitor)))
     return monitor
 
 

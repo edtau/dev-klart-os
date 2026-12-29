@@ -72,7 +72,7 @@ class Window(Gtk.ApplicationWindow):
         self.text = self.view.get_buffer()
         self.text.create_tag("who", weight=Pango.Weight.BOLD, pixels_above_lines=14, pixels_below_lines=2)
         self.colors()
-        follow(self.colors)
+        follow(self.colors, self)
         self.answer_mark = None
         # Before the first question: a short guide and the model, instead of an empty page.
         self.pages = add(page, Gtk.Stack(), True)

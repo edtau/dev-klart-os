@@ -132,6 +132,13 @@ class Backdrop:
         return True
 
 
+def pages(win):
+    """Utforskaren's tabs. Anteckningar and AI are windows of this process too, and their tabs are
+    not pages: AI's are a dict, which stopped a change of settings, and the clock with it, halfway."""
+    tabs = getattr(win, "tabs", None)
+    return tabs.get_children() if isinstance(tabs, Gtk.Notebook) else []
+
+
 class Session(Gtk.Application):
     def __init__(self):
         super().__init__(application_id="se.klart.Workspace", flags=Gio.ApplicationFlags.HANDLES_COMMAND_LINE)
@@ -289,7 +296,7 @@ class Session(Gtk.Application):
 
     def light_health(self):
         for win in self.get_windows():
-            for page in win.tabs.get_children() if getattr(win, "tabs", None) else ():
+            for page in pages(win):
                 if hasattr(page, "light_health"):
                     page.light_health()
 
@@ -331,8 +338,7 @@ class Session(Gtk.Application):
                 self.desktop.forget()
         for win in self.get_windows():
             mark(win, "compact", P["compact"])
-            tabs = getattr(win, "tabs", None) if updates.keys() & {"hidden", "dark", "view"} else None
-            for page in tabs.get_children() if tabs else ():
+            for page in pages(win) if updates.keys() & {"hidden", "dark", "view"} else ():
                 if type(page).__name__ != "Folder":
                     continue
                 if "hidden" in updates:

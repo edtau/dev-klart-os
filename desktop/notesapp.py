@@ -78,7 +78,7 @@ class Window(Gtk.ApplicationWindow):
         mark(self.view, "note")
         self.text = self.view.get_buffer()
         self.make_tags()
-        follow(self.make_tags)
+        follow(self.make_tags, self)
         self.text.connect("changed", self.changed)
         self.text.connect("mark-set", lambda text, _where, mark: mark == text.get_insert() and self.show_syntax())
         self.view.connect("key-press-event", self.key)

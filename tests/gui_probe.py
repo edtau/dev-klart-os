@@ -786,6 +786,27 @@ def check():
     cards(1)[2].clicked()
     assert ui.P["pack"] == "" and ui.wallpaper().name == "natt.jpg" and current(0) == [] and current(1) == [2]
     print("PASS wallpaper packs: chosen, changed by the clock, following the colour theme, and left again")
+    # Anteckningar and AI are windows of this same process: their text colours follow the desktop too.
+    import aiwindow
+    import notesapp
+    was = {"appearance": ui.P["appearance"], "dark": ui.P["dark"]}
+    assert app.change(appearance="light", dark=False)
+    note, chat = notesapp.show(app, HOME / "Anteckningar", []), aiwindow.show(app, [])
+    hue = lambda text, tag: text.get_tag_table().lookup(tag).get_property("foreground-rgba").to_string()  # noqa: E731
+
+    def dim(dark):
+        colour = Gdk.RGBA()
+        colour.parse(palette.colors(dark)["dim"])
+        return colour.to_string()
+    assert hue(note.text, "marker") == dim(False) and hue(chat.text, "note") == dim(False)
+    assert app.change(appearance="dark", dark=True)
+    wait(lambda: hue(note.text, "marker") == dim(True) and hue(chat.text, "note") == dim(True),
+         "the text in Anteckningar and AI kept its light colours in the dark")
+    frame("anteckningar-morkt")
+    note.destroy()
+    chat.destroy()
+    assert app.change(**was)
+    print("PASS Anteckningar and AI follow light and dark while they are open")
     assert app.use_wallpaper("")
     assert ui.P["wallpaper"] == ""
     print("PASS wallpaper copy survives the original, WebP, refused broken image, built-in choice and reset")
