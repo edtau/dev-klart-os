@@ -86,8 +86,9 @@ class QuickLook(Gtk.Window):
         self.area.show_all()
 
     def fit_window(self, what):
-        """The window as big as this file needs. Stepping with ← → only lets it grow, so it does
-        not jump smaller and larger from one file to the next."""
+        """The window as big as the file it opened with needs. Stepping with ← → keeps that size and
+        fits the next file inside: a window that grew would grow off the screen from where it was
+        placed, since a program cannot move its own window under Wayland."""
         natural, self.excerpt = None, None
         if what == "text":
             self.excerpt = preview.excerpt(self.path)
@@ -95,13 +96,9 @@ class QuickLook(Gtk.Window):
         elif what == "bild":
             _format, width, height = GdkPixbuf.Pixbuf.get_file_info(str(self.path))
             natural = (width or 0, height or 0)
-        wanted = preview.window_size(what, self.full, natural)
         if self.size is None:
-            self.size = wanted
-            self.set_default_size(*wanted)
-        else:
-            self.size = (max(self.size[0], wanted[0]), max(self.size[1], wanted[1]))
-            self.resize(*self.size)
+            self.size = preview.window_size(what, self.full, natural)
+            self.set_default_size(*self.size)
         self.box_size = (self.size[0] - preview.CHROME[0], self.size[1] - preview.CHROME[1])
 
     def picture(self, source=None):

@@ -177,7 +177,7 @@ def check():
     look.show_path(picture)
     shown = [w for w in walk(look.area) if isinstance(w, Gtk.Image)]
     assert shown and shown[0].get_pixbuf().get_width() <= look.box_size[0], "the picture fits"
-    assert look.size == look.full, "a large picture grows the window to the most it takes"
+    assert look.size == preview.SMALL, "stepping keeps the size: a growing window would leave the screen"
     frame("snabbvisning-bild")
     look.key(look, Mock(keyval=Gdk.KEY_space))
     wait(lambda: not look.get_mapped(), "Space closes Snabbvisning")
