@@ -81,6 +81,29 @@ class SmokeTest(TestCase):
         self.assertNotIn("sendkey ret", sent)
         self.assertFalse(frames)
 
+    def test_a_late_terminal_is_waited_for_not_stacked(self):
+        """iso-300: a terminal that took longer than 6 s was never seen, since each new Super + T
+        stacked another on it. Now the probe waits against the same desktop, and Alt + F4 closes
+        until the desktop is back."""
+        from unittest.mock import patch
+        import tempfile
+        probe = SMOKE["probe"]
+        sent = []
+        dark, light = bytes(12), bytes([180]*12)
+        def fake(channel, action, **args):
+            if action == "human-monitor-command":
+                sent.append(args["command-line"])
+        # Desktop; the terminal shows on the third look; one Alt + F4 leaves an earlier terminal,
+        # the second brings the desktop back; then search opens and closes.
+        frames = [dark, dark, dark, light, light, dark, light, dark]
+        with tempfile.TemporaryDirectory() as work, patch.dict(probe.__globals__, qmp=fake,
+                print_preview=lambda *_: None, fingerprint=lambda _: frames.pop(0)), \
+                patch("time.sleep"), patch.object(Path, "read_bytes", return_value=b""):
+            probe(None, Path(work), 10, False, live=False)
+        self.assertEqual(sent, ["sendkey esc", "sendkey meta_l-t", "sendkey alt-f4", "sendkey alt-f4",
+                                "sendkey meta_l-spc", "sendkey esc"])
+        self.assertFalse(frames)
+
     def test_slow_launch_waits_for_search_before_escape(self):
         from unittest.mock import patch
         import tempfile

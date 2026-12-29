@@ -96,6 +96,10 @@ def print_preview(path, size=(780, 520)):
         print("END_PREVIEW", flush=True)
 
 
+# Seconds between looks for the terminal after Super + T: 18 in all before the key is sent again.
+TERMINAL_WAITS = (6, 4, 4, 4)
+
+
 def probe(channel, target, timeout, workspace=False, *, live=True):
     def capture(name):
         shot = target / (name + ".ppm")
@@ -132,20 +136,36 @@ def probe(channel, target, timeout, workspace=False, *, live=True):
     send("esc")
     time.sleep(2)
     deadline = time.monotonic() + timeout
+    base = None
     while time.monotonic() < deadline:
-        base = capture("desktop")
+        if base is None:
+            base = capture("desktop")
         send("meta_l-t")
-        time.sleep(6)
-        opened = capture("terminal")
-        if difference(base, opened) < .035:
+        # A slow runner (TCG, 50 s from disk to login) can take longer than 6 s for the first
+        # terminal. Wait for it against the same picture of the desktop: a new Super + T before it
+        # shows only stacks a second terminal on the first, in the middle, where no change is seen
+        # (iso-300: two installed boots tried 13 times and never saw one).
+        opened = None
+        for pause in TERMINAL_WAITS:
+            time.sleep(pause)
+            frame = capture("terminal")
+            if difference(base, frame) >= .035:
+                opened = frame
+                break
+        if opened is None:
             print("No terminal change yet", flush=True)
-            time.sleep(6)
-            continue
-        send("alt-f4")
-        time.sleep(4)
-        closed = capture("restored")
+            continue  # The key was lost: the same desktop, Super + T again.
+        # Alt + F4 until the desktop is back as it was: a terminal that came late from an earlier
+        # Super + T lies under this one.
+        for _close in range(3):
+            send("alt-f4")
+            time.sleep(4)
+            closed = capture("restored")
+            if difference(base, closed) <= .015:
+                break
         print("Terminal delta, restored delta", difference(base, opened), difference(base, closed))
         if difference(base, closed) > .015:
+            base = None
             continue
         send("meta_l-spc")
         search = wait_for_frame("search", closed, lambda delta: delta >= .012, 4)
