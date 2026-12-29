@@ -54,11 +54,13 @@ Inställningarna sparas i `~/.config/klart/preferences.json` eller under `$XDG_C
 
 På en stor skärm, till exempel 32 tum, blir ett maximerat KLART-fönster ett ark i mitten i stället för att dras ut över hela bredden. Arket är nästan så högt som skärmen, texten är lite större och runt om ligger ett dis som döljer det bakom. Det gäller Utforskaren med Inställningar och Program, Anteckningar, AI, Terminal och KLART Flow.
 
-- **Super + ↑**, dubbelklick på rubriken eller Maximera: arket.
-- **Super + F**: hela skärmen, varje pixel. Bra för en mapp med många filer.
-- **Super + ↓** eller dubbelklick på diset: tillbaka till fönstrets egen storlek.
+- **Maximera en gång**: arket. Dubbelklick på rubriken och **Super + ↑** gör samma sak.
+- **Maximera en gång till**: hela skärmen. Bra för en mapp med många filer. Dubbelklick på själva knappen går dit direkt.
+- **Maximera en tredje gång**: tillbaka till fönstrets egen storlek.
+- **Super + F**: hela skärmen med tangentbordet. Super + ↑ stannar vid arket.
+- **Super + ↓** eller dubbelklick på diset: tillbaka direkt.
 
-På en laptop fyller ett maximerat fönster skärmen som vanligt. Webbläsaren, LibreOffice, VSCodium och andra program använder hela ytan som förut.
+På en laptop fyller ett maximerat fönster skärmen som vanligt. Webbläsaren, LibreOffice, GIMP, VSCodium och andra program använder hela ytan direkt, som förut.
 
 ### Bakgrunder som följer dygnet
 

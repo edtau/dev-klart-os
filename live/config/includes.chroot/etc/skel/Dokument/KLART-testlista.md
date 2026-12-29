@@ -46,7 +46,8 @@ Skicka gärna hela filen till Claude efteråt, så blir fynden nästa steg.
 - [ ] Rubriken: dra flyttar fönstret, dubbelklick fyller skärmen, högerklick visar fönstermenyn →
 - [ ] Högerklick på skrivbordet visar menyn med Sök, Program och Inställningar. Byt bakgrund öppnar rätt ställe i Inställningar →
 - [ ] Minimera, Maximera och Stäng till höger i rubriken →
-- [ ] Stor skärm: Maximera ger ett ark i mitten med dis runt om, Super + F fyller skärmen, dubbelklick på diset går tillbaka →
+- [ ] Stor skärm: Maximera ger ett ark i mitten med dis runt om, dubbelklick på diset går tillbaka →
+- [ ] Stor skärm: Maximera en gång till fyller hela skärmen, en tredje gång går tillbaka. Super + F fyller direkt →
 - [ ] Alt + Tab visar fönstren som bilder, Alt + Shift + Tab baklänges →
 - [ ] Super + 1 … 9 hoppar till fönster 1–9 →
 - [ ] Super + ↑ ↓ ← → och Super + M →

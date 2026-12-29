@@ -168,6 +168,9 @@ window.csd.background { border-radius: 0 0 $radius $radius; }
 /* Utforskaren: the combined header is part of the content, under an empty title bar. */
 .titlebar.no-titlebar { min-height: 0; padding: 0; background: transparent; }
 window.csd.combined-header.background { border-radius: $radius; }
+/* A window that fills the screen has no corners for what lies behind to show in. */
+window.csd.combined-header.maximized.background, window.csd.combined-header.fullscreen.background,
+window.maximized:not(.veiled) headerbar.combined, window.fullscreen headerbar.combined { border-radius: 0; }
 /* Small windows (widgets.quiet_titlebar): no title row of their own. The strip on top has the
    window's own surface (GTK paints the window under the content only), only × in it, or nothing
    where Avbryt closes. */

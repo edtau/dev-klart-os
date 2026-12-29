@@ -222,8 +222,11 @@ def style():
             (context.add_class if P["glass"] else context.remove_class)("glass")
     settings = Gtk.Settings.get_default()
     settings.set_property("gtk-enable-animations", P["motion"])
-    # Title bars GTK draws itself (Wayfire): minimise, maximise and close on the right.
-    settings.set_property("gtk-decoration-layout", ":minimize,maximize,close")
+    # Title bars GTK draws itself (Wayfire): minimise, maximise and close on the right. Only once:
+    # setting it makes every header bar build its buttons again.
+    layout = ":minimize,maximize,close"
+    if settings.get_property("gtk-decoration-layout") != layout:
+        settings.set_property("gtk-decoration-layout", layout)
 
 
 _WATCH = []
@@ -364,37 +367,58 @@ class Column(Gtk.Bin):
 class Sheet(Column):
     """The whole content of one of KLART's windows. Maximised on a big screen it becomes a sheet in
     the middle, almost as high as the screen and no wider than its content has use for, with text a
-    step larger, and the window around it a veil that hides what lies behind. Everywhere else, in
-    full screen (Super + F) too, it fills the window. A double-click on the veil goes back, as on
-    the header."""
+    step larger, and the window around it a veil that hides what lies behind. Maximera once more
+    fills the screen (fill), for what has use for all of it, and a third time goes back. Everywhere
+    else, in full screen (Super + F) too, it fills the window. A double-click on the veil goes back
+    at once."""
 
     def __init__(self, window, child, widest, changed=None):
         super().__init__(child, widest)
         self.window, self.shown, self.changed = window, False, changed
+        self.whole = False  # Maximera once more: the whole screen, until the window is not maximised.
+        window.klart_sheet = self
         mark(child, "sheet")
         window.add(self)
-        window.connect("window-state-event", self.follow)
+        window.connect("window-state-event", self.state)
         window.connect("configure-event", self.follow)  # Moved to another screen, or its scale changed.
         window.connect("button-press-event", self.pressed)
 
     def wanted(self, width):
-        """Maximised, not in full screen, and this wide."""
+        """Maximised, not filled, not in full screen, and this wide."""
         surface = self.window.get_window()
         state = surface.get_state() if surface else Gdk.WindowState(0)
-        return bool(state & Gdk.WindowState.MAXIMIZED) and not state & Gdk.WindowState.FULLSCREEN and width >= design.BIG
+        return (not self.whole and bool(state & Gdk.WindowState.MAXIMIZED)
+                and not state & Gdk.WindowState.FULLSCREEN and width >= design.BIG)
+
+    def across(self):
+        """The screen's width, or the window's own while it is on no screen."""
+        surface = self.window.get_window()
+        monitor = surface.get_display().get_monitor_at_window(surface) if surface else None
+        return monitor.get_geometry().width if monitor else self.window.get_allocated_width()
+
+    def fill(self):
+        self.whole = True
+        self.follow()
+
+    def state(self, _window, event):
+        maximised = Gdk.WindowState.MAXIMIZED
+        if event.changed_mask & maximised and not event.new_window_state & maximised:
+            self.whole = False  # The next Maximera is a sheet again.
+        return self.follow()
 
     def follow(self, *_):
         """The veil and the larger text come and go with the sheet. The screen's width is known before
         the window has got it; a window opened maximised is not on any screen yet, and then its own
         width tells (do_size_allocate)."""
-        surface = self.window.get_window()
-        monitor = surface.get_display().get_monitor_at_window(surface) if surface else None
-        shown = self.wanted(monitor.get_geometry().width if monitor else self.window.get_allocated_width())
+        shown = self.wanted(self.across())
         if shown != self.shown:
             self.shown = shown
             mark(self.window, "veiled", shown)
             mark(self.window, "roomy", shown)
             self.queue_resize()
+            header = getattr(self.window, "klart_header", None)
+            if header is not None:
+                header.symbol()
             if self.changed is not None:
                 self.changed()
         return False
@@ -432,13 +456,19 @@ class CombinedHeader(Gtk.EventBox):
     It sits at the top of the window's content, under an empty title bar: GTK hides a real title
     bar in full screen, and then the fields in it could not be typed in. The empty title bar keeps
     the window's own border, shadow and resize edges. The header is the window's handle, as a
-    title bar is: drag it to move the window, double-click it to fill the screen or go back,
+    title bar is: drag it to move the window, double-click it for what Maximera does (step),
     right-click it for the window menu. A window without its own middle part shows its title,
-    "Välkommen · Anteckningar", with the program's name quieter."""
+    "Välkommen · Anteckningar", with the program's name quieter.
+
+    GTK's Maximera knows two steps, KLART's has three on a big screen: a sheet, the whole screen and
+    back (Sheet). The middle one is taken here, before the press reaches GTK's button."""
 
     def __init__(self, window, start=(), end=(), title=None, place=True):
         super().__init__()
         self.window, self.press, self.show_place = window, None, place
+        self.grew = None  # When Maximera was pressed: a double-click on it is both steps.
+        self.listening = False
+        window.klart_header = self
         self.bar = mark(Gtk.HeaderBar(show_close_button=True), "combined")
         self.add(self.bar)
         for part in start:
@@ -457,6 +487,11 @@ class CombinedHeader(Gtk.EventBox):
         self.connect("button-press-event", self.pressed)
         self.connect("motion-notify-event", self.dragged)
         self.connect("button-release-event", lambda *_: setattr(self, "press", None))
+        self.second = Gtk.GestureMultiPress(widget=window, button=1,
+                                            propagation_phase=Gtk.PropagationPhase.CAPTURE)
+        self.second.connect("pressed", self.second_pressed)
+        self.second.connect("released", lambda *_: window.klart_sheet.fill())
+        self.bar.connect("realize", self.shown_first)
         empty = mark(box(), "no-titlebar")
         window.set_titlebar(empty)
         empty.show()
@@ -475,11 +510,66 @@ class CombinedHeader(Gtk.EventBox):
         self.place.set_text(place.strip())
         self.app.set_text(("·  " + app.strip()) if app.strip() else "")
 
+    def maximise_button(self):
+        """GTK's own Maximera in the header, or None. It is a new one after every change of state."""
+        found = []
+
+        def look(widget):
+            if widget.get_style_context().has_class("maximize"):
+                found.append(widget)
+            elif isinstance(widget, Gtk.Box):
+                widget.forall(look)
+        self.bar.forall(look)
+        return found[0] if found else None
+
+    def shown_first(self, _bar):
+        """GTK builds new buttons after every change of state, and listens for it from when the bar
+        got into its window. This must come after that, so not until now."""
+        if not self.listening:
+            self.listening = True
+            self.window.connect_after("window-state-event", lambda *_: self.symbol())
+
+    def symbol(self):
+        """Maximera shows what it does next: on a sheet there is more to fill, so not yet GTK's
+        symbol for going back."""
+        button, sheet = self.maximise_button(), getattr(self.window, "klart_sheet", None)
+        image = button.get_child() if button is not None else None
+        if isinstance(image, Gtk.Image) and sheet is not None and self.window.is_maximized():
+            image.set_from_icon_name(f"window-{'maximize' if sheet.shown else 'restore'}-symbolic", Gtk.IconSize.MENU)
+            button.get_accessible().set_name(T("Fyll skärmen") if sheet.shown else T("Återställ"))
+        return False
+
+    def step(self):
+        """What a double-click on the header does, the same as Maximera: the sheet, the whole
+        screen, back. On a small screen there is no sheet, and so only two."""
+        window, sheet = self.window, getattr(self.window, "klart_sheet", None)
+        if sheet is not None and sheet.shown:
+            sheet.fill()
+        else:
+            (window.unmaximize if window.is_maximized() else window.maximize)()
+
+    def second_pressed(self, gesture, _count, x, y):
+        """Only Maximera on a sheet is taken from GTK, and the second press of a double-click on
+        Maximera: by then the window has grown and the button is no longer under the pointer."""
+        button, sheet = self.maximise_button(), getattr(self.window, "klart_sheet", None)
+        over = False
+        if button is not None and button.get_mapped():
+            left, top = button.translate_coordinates(self.window, 0, 0)
+            over = 0 <= x - left < button.get_allocated_width() and 0 <= y - top < button.get_allocated_height()
+        now = Gtk.get_current_event_time()
+        quick = (self.grew is not None and sheet is not None and sheet.across() >= design.BIG
+                 and now - self.grew <= Gtk.Settings.get_default().get_property("gtk-double-click-time"))
+        self.grew = now if over and not quick and not self.window.is_maximized() else None
+        take = quick or (over and sheet is not None and sheet.shown)
+        gesture.set_state(Gtk.EventSequenceState.CLAIMED if take else Gtk.EventSequenceState.DENIED)
+        if quick:
+            sheet.fill()  # Not on release: the window may be growing under a slow click.
+
     def pressed(self, _widget, event):
         window = self.window
         if event.button == 1 and event.type == Gdk.EventType._2BUTTON_PRESS:
             self.press = None
-            (window.unmaximize if window.is_maximized() else window.maximize)()
+            self.step()
         elif event.button == 1 and event.type == Gdk.EventType.BUTTON_PRESS:
             self.press = (event.x_root, event.y_root, event.time)
         elif event.button == 3:

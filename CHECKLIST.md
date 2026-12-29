@@ -405,7 +405,8 @@ Provet på en HP Pavilion med 13-tums skärm visade för liten text, en kolumn s
 - [x] Femton bakgrundspaket som följer dygnet, ett för varje färgtema: gryning, dag, kväll och natt vid samma klockslag som ljust och mörkt, och Följ färgtemat i Inställningar → Skrivbord. `scripts/make-wallpaper-packs`, `tests/test_wallpapers.py`, `tests/test_daylight.py`, `tests/gui_probe.py`.
 - [x] Fönstrens ton och kontrastvakten läser paketens färger ur en färdig lista, så inget fönster avkodar bakgrundsbilden. `tests/test_wallpapers.py`.
 - [x] Maximerat på en stor skärm blir ett ark i mitten med dis runt om, större text och samlade rader; Super + F fyller skärmen och en laptop påverkas inte. `desktop/widgets.py` (Sheet, Column), `tests/big_screen_probe.py`, `tests/test_design.py`.
-- [x] Ett maximerat fönster förblir maximerat när färgtemat byts. `tests/big_screen_probe.py`.
+- [x] Maximera en gång till på en stor skärm fyller hela skärmen, en tredje gång går tillbaka; dubbelklick på rubriken likaså, och dubbelklick på knappen fyller direkt. `desktop/widgets.py` (Sheet, CombinedHeader), `tests/big_screen_probe.py`.
+- [x] Ett maximerat fönster förblir maximerat, som ark eller fyllt, när färgtemat byts. `tests/big_screen_probe.py`.
 - [x] Anteckningar och AI följer ljust och mörkt medan de är öppna, och AI-fönstret stoppar inte klockan. `tests/gui_probe.py`.
 - [ ] Prova arket på den riktiga 32-tumsskärmen: diset med frostat glas i Wayfire, textens storlek, två skärmar.
 - [ ] Prova bakgrundspaketen på riktig hårdvara: ett helt dygn, frostat glas mot ljusa och mörka bilder, två skärmar.

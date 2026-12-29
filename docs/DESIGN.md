@@ -245,9 +245,12 @@ med ett tomt mitten. Innehållet blir ett ark mitt på skärmen, nästan så hö
 skärmen täcks av ett dis i temats färg som döljer det bakom (`widgets.Sheet`). Bredden följer innehållet:
 1440 för Utforskaren och Terminal, 1080 för text i Anteckningar, AI och Flow. Texten, sidopanelen och
 filernas rutor blir 15 % större, eftersom en stor skärm står längre bort. Rader med namn till vänster och
-reglage till höger är aldrig bredare än 880 (`widgets.Column`), oavsett hur brett fönstret är. Super + F
-fyller fortfarande varje pixel, så det behövs ingen inställning. På en laptop fyller ett maximerat
-fönster skärmen som förut. Program som inte är KLART:s egna bestämmer själva över sin yta.
+reglage till höger är aldrig bredare än 880 (`widgets.Column`), oavsett hur brett fönstret är.
+Maximera en gång till fyller hela skärmen med vanlig text, för det som har nytta av bredden, och en
+tredje gång går tillbaka. Symbolen visar vad knappen gör härnäst: den stora rutan så länge det finns mer
+att fylla, den lilla när nästa steg är tillbaka. Super + F fyller varje pixel direkt, så det behövs ingen
+inställning. På en laptop fyller ett maximerat fönster skärmen som förut. Program som inte är KLART:s
+egna bestämmer själva över sin yta och fyller skärmen på en gång.
 
 **Utforskaren** har en samlad rubrik i stället för namnlist och verktygsrad: Bakåt och Framåt till
 vänster (de syns från första steget), platsen och programmets namn i mitten (”Hem · Utforskaren”,

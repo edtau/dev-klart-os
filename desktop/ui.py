@@ -453,6 +453,7 @@ class Session(Gtk.Application):
             new = Explorer(self)
             if old.is_maximized():
                 new.maximize()  # Not its size: a window as large as the screen, but not maximised.
+                new.klart_sheet.whole = old.klart_sheet.whole
             else:
                 new.resize(width, height)
             for kind, path in pages:
