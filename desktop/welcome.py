@@ -2,16 +2,11 @@
 desktop's own menu (a right-click on it, or Super + Esc) for whoever reaches for the mouse, and
 Hämta AI-modell nu. Esc, Börja or closing it is enough; then it does not come back by itself, but
 Kom igång in the desktop's menu, Sök and Kortkommandon open it again. The keys come from
-shortcuts.py, so the sheet and Kortkommandon never disagree.
-
-Until Sök and the menu have been used a few times, a quiet line on the empty desktop says how to
-begin (ui.Backdrop): a new person is never left on a clean desktop with nothing to go on."""
-import json
+shortcuts.py, so the sheet and Kortkommandon never disagree. The desktop itself says nothing: it
+is the picture and nothing else."""
 from pathlib import Path
 
 SEEN = "valkommen"  # In ~/.config/klart: the sheet has been closed once.
-USED = "vagledning.json"  # In ~/.local/state/klart: how often Sök and the menu have been opened.
-ENOUGH = 3  # Each used this many times: the line on the desktop has done its work.
 # wayfire.COMMANDS names, in this order. The menu last: without a panel it is where the mouse begins.
 KEYS = ("search", "files", "terminal", "ai", "shortcuts", "menu")
 
@@ -28,43 +23,6 @@ def seen(config):
         path.write_text("1\n")
     except OSError:
         pass
-
-
-def counts(state):
-    try:
-        found = json.loads((Path(state) / "klart" / USED).read_text())
-        return {name: int(found.get(name, 0)) for name in ("search", "menu")}
-    except (OSError, ValueError, TypeError, AttributeError):
-        return {"search": 0, "menu": 0}
-
-
-def used(state, name):
-    """Sök or the desktop's menu opened once more. Stops counting once the line is gone."""
-    found = counts(state)
-    if found[name] >= ENOUGH:
-        return
-    found[name] += 1
-    path = Path(state) / "klart" / USED
-    try:
-        path.parent.mkdir(parents=True, exist_ok=True)
-        from model import write_atomic
-        write_atomic(path, json.dumps(found) + "\n")
-    except OSError:
-        pass
-
-
-def hinting(state):
-    """The line on the desktop: until both Sök and the menu have been opened ENOUGH times."""
-    return min(counts(state).values()) < ENOUGH
-
-
-def hint():
-    """The line itself, in the interface language, with the key Sök has."""
-    import shortcuts
-    import wayfire
-    from lang import T
-    key = {name: key for name, key, _command in wayfire.COMMANDS}["search"]
-    return T("{key} söker · Högerklick visar menyn", key=shortcuts.key_text(key))
 
 
 def rows():

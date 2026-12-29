@@ -15,7 +15,6 @@ import backdrop
 import findex
 import wallpapers
 import daylight
-import design
 import restore
 import palette
 import wayfire
@@ -67,11 +66,7 @@ class Backdrop:
             Layer.set_keyboard_mode(win, Layer.KeyboardMode.NONE)
             area = Gtk.DrawingArea()
             area.connect("draw", self.draw)
-            layers = Gtk.Overlay()
-            layers.add(area)
-            if not self.screens:  # The line on the first screen only.
-                layers.add_overlay(self.hint())
-            win.add(layers)
+            win.add(area)  # The picture and nothing else: no text, no icons.
             win.add_events(Gdk.EventMask.BUTTON_PRESS_MASK)
             win.connect("button-press-event", self.click)
             win.show_all()
@@ -114,22 +109,6 @@ class Backdrop:
         cr.paint()
         return False
 
-    def hint(self):
-        """Super + Mellanslag söker · Högerklick visar menyn, low in the middle of the empty desktop,
-        until both have been used a few times (welcome.hinting). Windows cover it like the picture."""
-        import welcome
-        self.line = mark(Gtk.Label(label=welcome.hint()), "desktop-hint")
-        self.line.set_halign(Gtk.Align.CENTER)
-        self.line.set_valign(Gtk.Align.END)
-        self.line.set_margin_bottom(design.TOKENS["section"] * 3)
-        self.line.set_no_show_all(True)
-        self.line.set_visible(welcome.hinting(xdg.state()))
-        if self.line.get_visible():  # Sök counts itself, in another process: follow its file.
-            watch = Gio.File.new_for_path(str(xdg.state() / "klart" / welcome.USED)).monitor_file(Gio.FileMonitorFlags.NONE, None)
-            watch.connect("changed", lambda *_a: self.line.set_visible(welcome.hinting(xdg.state())))
-            self.line.watch = watch
-        return self.line
-
     def menu(self):
         menu = Gtk.Menu(reserve_toggle_size=False)  # No empty column for ticks: there are none.
         mark(menu, "desktop-menu")
@@ -147,8 +126,6 @@ class Backdrop:
     def click(self, win, event):
         if event.button != Gdk.BUTTON_SECONDARY:
             return False
-        import welcome
-        welcome.used(xdg.state(), "menu")
         menu = self.menu()
         menu.attach_to_widget(win, None)
         menu.popup_at_pointer(event)

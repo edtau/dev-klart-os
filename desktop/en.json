@@ -895,7 +895,6 @@
  "Skrivbordet stannade {n} gånger på en minut ({code}); KLART slutar starta om det.": "The desktop stopped {n} times in a minute ({code}); KLART stops starting it again.",
  "Kom igång": "Get started",
  "hjälp": "help",
- "{key} söker · Högerklick visar menyn": "{key} searches · Right-click shows the menu",
  "Anteckningar och AI": "Notes and AI",
  "Som egna program": "As programs of their own",
  "De startar då var för sig, en aning långsammare, och ett fel i skrivbordet når dem aldrig.": "They then start on their own, a little slower, and an error in the desktop never reaches them.",
