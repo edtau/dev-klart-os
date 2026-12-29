@@ -184,3 +184,4 @@ class Settled(TestCase):
         self.assertIn("240 if slow else 120", source)
         self.assertIn("150 if slow else 90", source)
         self.assertNotIn("time.sleep(32)", source)
+        self.assertIn("32 - (time.monotonic() - typed)", source)  # Never sooner than before.

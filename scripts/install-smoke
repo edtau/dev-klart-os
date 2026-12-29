@@ -296,12 +296,16 @@ def desktop_login(work, password):
             type_line(channel, "testuser")
             time.sleep(3)
             type_line(channel, password)
+            typed = time.monotonic()
             slow = emulated()
             time.sleep(12)
             login = SMOKE["fingerprint"]((work / "inloggning.ppm").read_bytes())
             if not settled(channel, work, login, 240 if slow else 120):
                 print("The desktop did not hold still; probing anyway", flush=True)
-            time.sleep(8 if slow else 3)  # The desktop's own process, after its background.
+            # Never sooner than the 32 seconds this always waited: the first start's sheet comes a
+            # moment after the background, and the probe's Esc must find it (Alt + F4 closed the
+            # sheet instead of the terminal when the probe started before it, iso-297).
+            time.sleep(max(8 if slow else 3, 32 - (time.monotonic() - typed)))
             # Keep all intermediate frames private. Publish only verified desktop views.
             try:
                 SMOKE["probe"](channel, work, 150 if slow else 90, workspace=True, live=False)
