@@ -102,20 +102,21 @@ def strength(signal):
 
 
 def network_row(page, holder, network):
-    """One network: the whole row joins it, the strength and Ansluten at the end, Glöm for a saved
-    one under the pointer, as Återställ beside a changed setting."""
+    """One network: the whole row joins it. The strength first, in one column for every row, then
+    the name; Ansluten or Lösenord at the end, and Glöm for a saved one under the pointer, as
+    Återställ beside a changed setting."""
     row = add(holder.list, box(True, space=0, cls="setting"))
     line = add(row, box(space=10))
     join = add(line, mark(Gtk.Button(), "link-row"), True)
-    inner = box(space=10)
+    inner = box(space=12)
+    bars = add(inner, label("", "signal", raw=True))
+    bars.set_markup(strength(network.signal))
+    bars.set_tooltip_text(f"{network.signal} %")
     add(inner, label(network.ssid, limit=32, raw=True), True)
     if network.active:
         add(inner, label("Ansluten", "accent"))
     elif network.secure and not network.known:
         add(inner, label("Lösenord", "small"))
-    bars = add(inner, label("", "signal", raw=True))
-    bars.set_markup(strength(network.signal))
-    bars.set_tooltip_text(f"{network.signal} %")
     join.add(inner)
     join.get_accessible().set_name(f"{network.ssid}, {network.signal} %")
     row.words = " ".join((network.ssid, "wi-fi wifi", T("Nätverk"))).casefold()
