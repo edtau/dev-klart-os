@@ -47,6 +47,9 @@ REPOSITORY = "https://dl.google.com/android/repository/repository2-3.xml"
 REPOSITORY_BASE = "https://dl.google.com/android/repository/"
 NEEDED = ("git", "java", "keytool", "unzip", "clang", "cmake", "ninja", "pkg-config")
 KEY_ENV, PASSWORD_ENV = "KLART_UPLOAD_KEYSTORE", "KLART_UPLOAD_PASSWORD"
+# Flutter runs web apps in Chrome. KLART's is Chromium, from Program; Google's own Chrome if it is there.
+CHROMES = ("/usr/bin/chromium", "/usr/bin/google-chrome", "/usr/bin/google-chrome-stable")
+WRAPPER_MARK = "# KLART: flutter with Chromium as its Chrome (klart-flutter)."
 
 
 def english():
@@ -352,8 +355,15 @@ jobs:
 
 # ------------------------------------------------------------------------------- running
 
+def chrome(exists=os.path.exists):
+    """The Chrome Flutter runs web apps in, or None."""
+    return next((path for path in CHROMES if exists(path)), None)
+
+
 def environment(extra=None):
     env = dict(os.environ)
+    if not env.get("CHROME_EXECUTABLE") and chrome():
+        env["CHROME_EXECUTABLE"] = chrome()
     paths = [str(BIN), str(FLUTTER / "bin"), str(ANDROID / "platform-tools"), str(ANDROID / "cmdline-tools/latest/bin")]
     env["PATH"] = os.pathsep.join(paths + [env.get("PATH", "/usr/bin:/bin")])
     env.setdefault("ANDROID_HOME", str(ANDROID))
@@ -377,13 +387,34 @@ def missing_tools(which=shutil.which):
     return [tool for tool in NEEDED if which(tool) is None]
 
 
+def wrapper(flutter=None):
+    """~/.local/bin/flutter: Flutter with CHROME_EXECUTABLE set when Chromium is there, also when
+    it was installed after the session started (the session sets it too, etc/profile.d/klart.sh)."""
+    flutter = Path(flutter or FLUTTER) / "bin/flutter"
+    found = " ".join(f'"{path}"' for path in CHROMES)
+    return (f"#!/bin/sh\n{WRAPPER_MARK}\n"
+            f'if [ -z "${{CHROME_EXECUTABLE:-}}" ]; then\n'
+            f"    for chrome in {found}; do\n"
+            f'        if [ -x "$chrome" ]; then export CHROME_EXECUTABLE="$chrome"; break; fi\n'
+            f"    done\nfi\n"
+            f'exec "{flutter}" "$@"\n')
+
+
 def link_commands():
     BIN.mkdir(parents=True, exist_ok=True)
-    for name in ("flutter", "dart"):
-        link = BIN / name
-        if link.is_symlink() or not link.exists():
-            link.unlink(missing_ok=True)
-            link.symlink_to(FLUTTER / "bin" / name)
+    link = BIN / "dart"
+    if link.is_symlink() or not link.exists():
+        link.unlink(missing_ok=True)
+        link.symlink_to(FLUTTER / "bin/dart")
+    command = BIN / "flutter"
+    try:
+        ours = command.is_symlink() or not command.exists() or WRAPPER_MARK in command.read_text()
+    except (OSError, UnicodeDecodeError):
+        ours = False
+    if ours:  # Never over a flutter of the person's own.
+        command.unlink(missing_ok=True)
+        command.write_text(wrapper())
+        command.chmod(0o755)
 
 
 def codium_settings():
@@ -394,6 +425,8 @@ def codium_settings():
     except ValueError:
         return  # A file with comments is the person's own: left alone.
     settings["dart.flutterSdkPath"] = str(FLUTTER)
+    if chrome():  # VSCodium's Dart extension starts Flutter itself: Chromium for the web there too.
+        settings.setdefault("dart.env", {})["CHROME_EXECUTABLE"] = chrome()
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(settings, ensure_ascii=False, indent=2) + "\n")
 
@@ -521,13 +554,16 @@ def cmd_install(args, which=shutil.which):
     run([flutter, "config", "--no-analytics", "--no-cli-animations", "--android-sdk", ANDROID], check=False)
     run([flutter, "--disable-analytics"], check=False)
     run([FLUTTER / "bin/dart", "--disable-analytics"], check=False)
-    run([flutter, "precache", "--android", "--linux"], check=False)
+    run([flutter, "precache", "--android", "--linux", "--web"], check=False)
     if shutil.which("codium"):
         heading("VSCodium", "VSCodium")
         run(["codium", "--install-extension", "Dart-Code.flutter"], check=False)
         codium_settings()
     heading("Klart", "Done")
     run([flutter, "doctor"], check=False)
+    if not chrome():
+        say("\nFör Flutter på webben: installera Chromium i Program (Internet).",
+            "\nFor Flutter on the web: install Chromium in Program (Internet).")
     say("\nNästa steg: klart-flutter ny min_app", "\nNext: klart-flutter ny my_app")
     return 0
 

@@ -237,6 +237,49 @@ class Release(unittest.TestCase):
         self.assertIn("Program", out.getvalue())
 
 
+class Chrome(unittest.TestCase):
+    """Eddie, 29 Dec: Chrome should be there for development. Flutter runs web apps only in Chrome,
+    so KLART brings Chromium with Flutter and tells Flutter where it is."""
+
+    def test_flutter_brings_chromium_and_chromium_is_in_program(self):
+        self.assertIn("chromium", catalog.BY_KEY["flutter"].packages)
+        offer = catalog.BY_KEY["chromium"]
+        self.assertEqual((offer.category, offer.command, offer.packages), ("internet", "chromium", ("chromium", "chromium-l10n")))
+        self.assertIn("Flutter", offer.sv)
+        own = runpy.run_path(str(ROOT / "packaging/klart-program"))["own_packages"](catalog.BY_KEY["flutter"], catalog)
+        self.assertNotIn("chromium", own, "removing Flutter leaves Chromium")
+
+    def test_flutter_finds_it_in_the_terminal_vscodium_and_the_session(self):
+        self.assertEqual(F["chrome"](lambda path: path == "/usr/bin/chromium"), "/usr/bin/chromium")
+        self.assertIsNone(F["chrome"](lambda path: False))
+        text = F["wrapper"]("/home/a/.local/share/klart/flutter")
+        self.assertIn('exec "/home/a/.local/share/klart/flutter/bin/flutter" "$@"', text)
+        self.assertIn('export CHROME_EXECUTABLE="$chrome"', text)
+        self.assertIn('settings.setdefault("dart.env", {})["CHROME_EXECUTABLE"] = chrome()',
+                      (ROOT / "packaging/flutter/klart-flutter").read_text())
+        profile = (ROOT / "live/config/includes.chroot/etc/profile.d/klart.sh").read_text()
+        self.assertIn("export CHROME_EXECUTABLE=/usr/bin/chromium", profile.split("exec klart-session")[0])
+
+    def test_the_wrapper_never_replaces_a_flutter_of_your_own(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            bin_dir = Path(tmp) / "bin"
+            glb = F["link_commands"].__globals__
+            saved = glb["BIN"], glb["FLUTTER"]
+            glb["BIN"], glb["FLUTTER"] = bin_dir, Path(tmp) / "flutter"
+            try:
+                bin_dir.mkdir()
+                (bin_dir / "flutter").symlink_to("/old/flutter")
+                F["link_commands"]()
+                self.assertIn(F["WRAPPER_MARK"], (bin_dir / "flutter").read_text())
+                self.assertTrue(os.access(bin_dir / "flutter", os.X_OK))
+                self.assertEqual(os.readlink(bin_dir / "dart"), str(Path(tmp) / "flutter/bin/dart"))
+                (bin_dir / "flutter").write_text("#!/bin/sh\nexec my-own-flutter\n")
+                F["link_commands"]()
+                self.assertEqual((bin_dir / "flutter").read_text(), "#!/bin/sh\nexec my-own-flutter\n")
+            finally:
+                glb["BIN"], glb["FLUTTER"] = saved
+
+
 class Store(unittest.TestCase):
     def setUp(self):
         self.H = runpy.run_path(str(ROOT / "packaging/klart-program"))
