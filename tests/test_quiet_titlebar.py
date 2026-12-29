@@ -25,7 +25,9 @@ class QuietTitlebar(unittest.TestCase):
         helper = re.search(r"\ndef quiet_titlebar\(.*?(?=\ndef )", source("widgets.py"), re.S).group(0)
         self.assertIn('set_decoration_layout(":close" if close else "")', helper)
         self.assertIn("set_custom_title(box())", helper)
-        self.assertNotIn("set_title(", helper)  # The window keeps its own title for Alt + Tab.
+        # The window keeps its own title for Alt + Tab: GTK copies the header's title to the window.
+        self.assertIn("bar.set_title(window.get_title())", helper)
+        self.assertLess(helper.index("bar.set_title("), helper.index("window.set_titlebar(bar)"))
 
     def test_the_strip_is_the_windows_own_surface(self):
         css = source("klart.css")

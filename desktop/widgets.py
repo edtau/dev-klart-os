@@ -449,6 +449,9 @@ def quiet_titlebar(window, close=True):
     the same in Wayfire and Labwc, and the strip still moves the window."""
     bar = mark(Gtk.HeaderBar(show_close_button=close), "quiet")
     bar.set_decoration_layout(":close" if close else "")
+    # GTK gives the window its header's title when the header is set: the same title, never shown,
+    # since the empty custom title takes its place.
+    bar.set_title(window.get_title())
     bar.set_custom_title(box())
     window.set_titlebar(bar)
     mark(window, "quiet-header")
