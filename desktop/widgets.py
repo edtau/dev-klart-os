@@ -160,6 +160,7 @@ window.glass textview text, window.glass .reading { background: alpha(@paper, %(
 window.glass .reading textview text, window.glass .reading entry.pagetitle { background: transparent; }
 window.glass headerbar, window.glass .titlebar { background: alpha(@tabs, %(title)s); }
 window.glass headerbar:backdrop, window.glass .titlebar:backdrop { background: alpha(@panel, %(title)s); }
+window.glass headerbar.quiet, window.glass headerbar.quiet:backdrop { background: transparent; }
 window.glass headerbar button.titlebutton { background: transparent; border: 0; }
 window.glass headerbar button.titlebutton:hover { background: alpha(@sel, 0.95); }
 window.glass entry { background: alpha(@paper, %(control)s); border-color: transparent; }
@@ -440,12 +441,28 @@ def run_async(work, done, failed):
     POOL.submit(work).add_done_callback(lambda future: GLib.idle_add(finish, future))
 
 
+def quiet_titlebar(window, close=True):
+    """A small window's own header: no title row of its own, since the heading inside already says
+    what the window is (Välkomstbladet, spelbeskedet, Snabbvisning, Radera för alltid). Only × when
+    close, never Minimera or Maximera, and no buttons at all where Avbryt and Esc already close.
+    The window keeps its title for Alt + Tab and the screen reader. Being GTK's own header, it looks
+    the same in Wayfire and Labwc, and the strip still moves the window."""
+    bar = mark(Gtk.HeaderBar(show_close_button=close), "quiet")
+    bar.set_decoration_layout(":close" if close else "")
+    bar.set_custom_title(box())
+    window.set_titlebar(bar)
+    mark(window, "quiet-header")
+    bar.show_all()
+    return bar
+
+
 def message(owner, text, ask=False):
     # KLART's own buttons, not GTK's: GTK words follow the language the program started with,
     # and the language can change while the desktop runs.
     dialog = Gtk.MessageDialog(transient_for=owner, modal=True, destroy_with_parent=True,
         message_type=Gtk.MessageType.QUESTION if ask else Gtk.MessageType.ERROR,
         buttons=Gtk.ButtonsType.NONE, text=T(text))
+    quiet_titlebar(dialog, close=False)
     if ask:
         dialog.add_button(T("Avbryt"), Gtk.ResponseType.CANCEL)
         dialog.add_button("OK", Gtk.ResponseType.OK)
@@ -466,6 +483,7 @@ def confirm(owner, heading, text, action):
     dialog = Gtk.Dialog(transient_for=owner, modal=True, destroy_with_parent=True, title=T(action))
     mark(dialog, "confirm")
     dialog.set_resizable(False)
+    quiet_titlebar(dialog, close=False)  # Avbryt and Esc close; the title would only say it a third time.
     page = box(True, space=10, cls="paper")
     page.set_border_width(design.CONTENT)
     for words, cls in ((heading, "message-title"), (text, None)):

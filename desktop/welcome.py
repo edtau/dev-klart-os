@@ -37,10 +37,11 @@ def rows():
 
 def show(app, config):
     """The sheet itself (GTK). Marks it seen as soon as it is shown."""
-    from widgets import T, add, box, button, glass, label, launch, mark
+    from widgets import T, add, box, button, glass, label, launch, mark, quiet_titlebar
     from gi.repository import Gdk, Gtk
     win = Gtk.Window(title=T("Välkommen till KLART"), application=app)
     glass(win)
+    quiet_titlebar(win)  # The heading below says Välkommen till KLART; the title row would say it twice.
     win.set_default_size(560, -1)
     win.set_resizable(False)  # As tall as the keys, no empty glass under the buttons.
     win.set_position(Gtk.WindowPosition.CENTER)

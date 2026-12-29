@@ -833,6 +833,12 @@ def check():
     assert note.code_hint is None and note.close_button.get_visible() and note.close_button.get_label() == "Inte nu"
     assert note.lead.get_text().startswith("VICE spelar spelen.")
     assert note.install_button.has_focus() or note.install_button.has_default()
+    # No title row of its own (the heading says what is missing): only ×, no Minimera or Maximera.
+    bar = note.get_titlebar()
+    assert isinstance(bar, Gtk.HeaderBar) and bar.get_style_context().has_class("quiet"), bar
+    assert bar.get_decoration_layout() == ":close" and bar.get_show_close_button()
+    assert not [w for w in walk(bar) if isinstance(w, Gtk.Label) and w.get_text()], "no title text"
+    assert note.get_title() == "Spel", "the title stays for Alt + Tab"
     note.destroy()
     with patch.object(gamemessage, "installable", return_value=False):
         note = gamemessage.GameMessage(retro.Missing("VICE spelar spelen.", "Commodore 64 behöver VICE",
@@ -847,6 +853,19 @@ def check():
     assert note.install_button is None and note.code_hint.get_text() == "Öppna mappen"
     note.destroy()
     print("PASS game message with its own command row and Installera")
+    # Radera för alltid: no title row and no window buttons at all; Avbryt and Esc close it.
+    import widgets
+    seen = {}
+
+    def answer(dialog):
+        bar = dialog.get_titlebar()
+        seen.update(quiet=isinstance(bar, Gtk.HeaderBar) and bar.get_style_context().has_class("quiet"),
+                    close=bar.get_show_close_button(), title=dialog.get_title())
+        return Gtk.ResponseType.CANCEL
+    with patch.object(Gtk.Dialog, "run", answer):
+        assert widgets.confirm(None, "Radera x för alltid?", "Det går inte att ångra.", "Radera för alltid") is False
+    assert seen == {"quiet": True, "close": False, "title": "Radera för alltid"}, seen
+    print("PASS Radera för alltid without a title row or window buttons")
     # Papperskorg is one of the places: the same side panel as a folder, with Papperskorg marked.
     swedish = next(w for w in app.get_windows() if isinstance(w, explorer.Explorer))  # Rebuilt above.
     bin_page = swedish.page("trash")

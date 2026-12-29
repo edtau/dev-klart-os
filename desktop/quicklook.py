@@ -2,7 +2,7 @@
 the first page of a PDF, the start of a text or a film without sound. ← and → step through the
 folder, Enter opens the file in its program, Space or Esc closes. What a file is: preview.py."""
 # widgets first: it selects GTK 3 before gi loads it.
-from widgets import T, add, box, glass, label, run_async
+from widgets import T, add, box, glass, label, quiet_titlebar, run_async
 from gi.repository import Gdk, GdkPixbuf, Gio, GLib, Gtk, Pango
 from pathlib import Path
 import subprocess
@@ -27,6 +27,7 @@ class QuickLook(Gtk.Window):
         super().__init__(title=T("Snabbvisning"), transient_for=page.win, modal=True,
                          type_hint=Gdk.WindowTypeHint.DIALOG, destroy_with_parent=True)
         glass(self)
+        quiet_titlebar(self)  # The file's name is the heading; Snabbvisning stays the window's title.
         self.page, self.path, self.player, self.work = page, None, None, None
         width = max(480, min(960, page.win.get_allocated_width() - 60))
         height = max(360, min(720, page.win.get_allocated_height() - 40))

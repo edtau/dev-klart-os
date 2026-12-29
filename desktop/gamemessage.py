@@ -13,7 +13,7 @@ import sys
 import threading
 
 # widgets first: it selects GTK 3, reads the preferences and the language.
-from widgets import T, add, box, glass, label, mark, use_style
+from widgets import T, add, box, glass, label, mark, quiet_titlebar, use_style
 from gi.repository import Gdk, GLib, Gtk, Pango
 import catalog
 
@@ -49,6 +49,7 @@ class GameMessage(Gtk.Window):
         self.err, self.start, self.done, self.alive = err, start, False, True
         self.connect("destroy", lambda *_: setattr(self, "alive", False))
         glass(self)
+        quiet_titlebar(self)  # The heading says what is missing; the title row only said Spel.
         mark(self, "game-message")
         self.set_resizable(False)
         self.set_position(Gtk.WindowPosition.CENTER)
