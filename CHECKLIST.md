@@ -383,4 +383,5 @@ Provet på en HP Pavilion med 13-tums skärm visade för liten text, en kolumn s
 - [x] Skärmbildsprovet kontrollerar 1280 × 720 och att mörka vyer är mörka. `scripts/check-photos`, `tests/test_check_photos.py`.
 - [x] Små fönster utan egen titelrad: Välkomstbladet, spelbeskedet och Snabbvisning har bara ×, Radera för alltid och frågorna ingen knapp alls; lika i Wayfire och Labwc. `tests/test_quiet_titlebar.py`, `tests/gui_probe.py`.
 - [x] Inställningar → AI: Hämta först när Ollama sagt att modellen saknas, förloppslinjen bara under hämtningen; utan Ollama ingen Hämta. `tests/gui_probe.py`.
+- [x] Klockslag följer språket: 07.00 på svenska, 07:00 på engelska, i Ljust från, Mörkt från och raden under. `tests/test_daylight.py`.
 - [ ] Prova på riktig hårdvara: kontrastvakten med frostat glas i Wayfire, det aktiva fönstret, Super + Escape och spelbibliotekets knappar.

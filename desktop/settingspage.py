@@ -455,7 +455,7 @@ class Settings(Gtk.Box):
                 # Said where the choice is, never overridden in silence.
                 self.note("{name} är alltid mörkt. Valet här gäller när du byter färgtema.",
                           name=T(palette.THEMES[P["theme"]]["name"]))
-            clock = [(f"{h:02d}:{m:02d}", f"{h:02d}.{m:02d}") for h in range(24) for m in (0, 30)]
+            clock = [(f"{h:02d}:{m:02d}", lang.clock(h, m)) for h in range(24) for m in (0, 30)]
             if P["appearance"] == "auto":
                 self.choice("Ljust från", "light_from", clock)
                 self.choice("Mörkt från", "dark_from", clock)
