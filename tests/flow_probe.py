@@ -2,6 +2,7 @@
 import os
 from pathlib import Path
 import runpy
+import subprocess
 import sys
 import tempfile
 import time
@@ -33,6 +34,13 @@ def probe(base):
             time.sleep(.025)
         raise AssertionError("Flow did not reach the expected state")
 
+    def frame(name):
+        """A picture of the screen for review (gui.yml prints evidence/*.png), when grim is here."""
+        until = time.monotonic() + .5
+        wait(lambda: time.monotonic() > until)
+        if os.environ.get("WAYLAND_DISPLAY"):
+            subprocess.run(["grim", str(root / "evidence" / (name + ".png"))], check=False)
+
     app = gui.App(application_id="se.klart.FlowProbe")
     assert app.register() and not app.get_is_remote()
     window = gui.Window(app)
@@ -40,11 +48,14 @@ def probe(base):
     assert window.side.get_visible()
     assert window.side.get_allocated_width() == gui.design.SIDEBAR
     assert window.get_style_context().has_class("combined-header")
+    frame("flow")
     previous = window.plot.get_pixbuf().get_pixels()
     model.Preferences(widgets.PREFS.path).change(dark=True, theme="skog")
     wait(lambda: widgets.P["dark"] and window.plot.get_pixbuf().get_pixels() != previous)
+    frame("flow-morkt")
     window.resize(440, 620)
     wait(lambda: window.picker.get_visible() and not window.side.get_visible())
+    frame("flow-smalt")
     window.picker.set_active(1)
     assert window.mix.mode == 1
     window.text.set_text("Mörk bas i två timmar, 128 BPM")
