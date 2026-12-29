@@ -10,6 +10,12 @@ Ett lokalt Linuxskrivbord för koncentrerat arbete. **Debian 13 (trixie) · amd6
 
 Logga in på GitHub och öppna körningen för den senaste ändringen på `main`. När den är grön finns förhandsversionen under **Releases**. Hämta ISO-filen och `SHA256SUMS` (är ISO:n större än 2 GiB kommer den i två delar). Sammanfattningen visar nedladdningslänk, Git-revision och ISO-filens SHA-256. Om bygget pågår, vänta på samma revision. [Bygge 16](docs/prov/16/README.md) är en separat, verifierad referens för 0.5.
 
+### KLART Flow
+
+Öppna **Program → Hämta fler → KLART Flow**. Efter installationen hittar du Flow under **Film och musik** och i sökningen. Installationen fungerar utan internet. Ljudmotorn och fönstret följer med skrivbordspaketet och aktiveras först när du väljer Installera.
+
+Välj Fokus, Driv, Balans, Skapa eller Vila och tryck på **Spela**. Prova att skriva *Fokus med mörk bas i två timmar* och välj **Använd**. Lokala nyckelord fungerar utan AI. Med **Använd lokal AI** tolkar Ollama texten på datorn. Flow spelar i stereo, sparar favoriter och kan skapa en WAV-fil från början av vald mix. Ta bort i Program tar bort genvägarna och lämnar dina favoriter och ljudfiler kvar.
+
 **Nytt i Alfa 20: en lugnare yta överallt, teman efter hur du mår, och Flutter för mobilappar.**
 
 - **KLART LUFT 2.0**: en samlad rubrik på 44 px i stället för namnlist och verktygsrad, i Utforskaren, Inställningar, Program, Papperskorgen, Anteckningar, AI och Terminal. Sök och adressfält väntar bakom sina symboler tills de behövs, och att skriva söker direkt. Gemensamma mått i `desktop/design.py`.

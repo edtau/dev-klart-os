@@ -265,3 +265,17 @@ button.link-row { background: transparent; padding: 9px 0; }
 button.link-row:hover { background: @sel; }
 button.link-row label.chevron { color: @dim; font-size: $text_reading; }
 label.add-tile { background: alpha(@ink, 0.06); color: @muted; font-size: $text_title; }
+
+/* Flow uses the current palette even when GTK's own theme has a different accent. */
+.flow scale trough, .flow scale highlight, .flow scale slider, .flow checkbutton check {
+  background-image: none; box-shadow: none; border: 0; border-radius: 0;
+}
+.flow scale trough { min-height: 3px; background: @line; }
+.flow scale highlight { background: @accent; }
+.flow scale slider { min-width: 10px; min-height: $icon; margin: -7px 0; background: @accent; }
+.flow scale slider:hover, .flow scale:focus slider { background: @mark; }
+.flow scale:focus trough { outline: 1px solid @mark; outline-offset: 3px; }
+.flow checkbutton check { background: @panel; border: $border solid @muted; }
+.flow checkbutton check:checked { background: @accent; color: @paper; }
+.flow entry { color: @ink; }
+.flow entry placeholder { color: @muted; }

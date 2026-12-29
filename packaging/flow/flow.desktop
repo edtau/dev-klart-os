@@ -1,0 +1,14 @@
+[Desktop Entry]
+Type=Application
+Name=KLART Flow
+GenericName=Focus music
+GenericName[sv]=Fokusmusik
+Comment=Create and play focus music offline.
+Comment[sv]=Skapa och spela fokusmusik utan internet.
+Exec=klart-flow
+Icon=klart-flow
+StartupWMClass=klart-flow
+Terminal=false
+Categories=AudioVideo;Audio;Music;
+Keywords=music;focus;synth;
+Keywords[sv]=musik;fokus;synt;

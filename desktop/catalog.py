@@ -49,6 +49,8 @@ FIXED = {
 # for pavucontrol, the name and kind are that line's, so it is listed once. tests/test_catalog.py
 # checks the ISO's own list (ISO inventory) against this table.
 NAMES = {
+    "klart-flow.desktop": ("KLART Flow", "fokusmusik", "Skapa och spela fokusmusik utan internet.",
+                           "KLART Flow", "focus music", "Create and play focus music offline."),
     "firefox-esr.desktop": ("Firefox", "webbläsare", "Webben, med KLART:s utseende.",
                             "Firefox", "web browser", "The web, in KLART's look."),
     "com.visualstudio.CodeOSS.desktop": ("VSCodium", "kod", "Skriv och redigera kod, utan telemetri.",
@@ -211,6 +213,11 @@ class Offer:
     kit: bool = False
     en_name: str = ""  # A name that is a Swedish word (Diskar) has its English one here.
 
+    @property
+    def local(self):
+        """A bundled program whose dependencies are already part of KLART."""
+        return self.kit and not self.packages
+
     def text(self, lang):
         return self.en if lang == "en" else self.sv
 
@@ -244,6 +251,8 @@ STORE = (
           "krita", ("krita",)),
     Offer("blender", "Blender", "create", "Modellera, animera och rendera i 3D.", "Model, animate and render in 3D.",
           "blender", ("blender",)),
+    Offer("flow", "KLART Flow", "media", "Skapa och spela fokusmusik utan internet.",
+          "Create and play focus music offline.", "klart-flow", (), kit=True),
     Offer("audacity", "Audacity", "media", "Spela in och redigera ljud.", "Record and edit sound.",
           "audacity", ("audacity",)),
     Offer("obs", "OBS Studio", "media", "Spela in skärmen och sänd direkt.", "Record the screen and stream live.",
@@ -359,7 +368,8 @@ def terminal_command(offer, lang="sv"):
     else:
         done, failed = "Klart. Tryck Enter för att stänga.", "Det gick inte. Tryck Enter för att stänga."
     import termopts
-    return [termopts.terminal(), "--title", offer.name, "bash", "-c", SCRIPT, "klart-butik", done, failed,
+    script = SCRIPT.replace("sudo apt-get update && ", "") if offer.local else SCRIPT
+    return [termopts.terminal(), "--title", offer.name, "bash", "-c", script, "klart-butik", done, failed,
             *install_command(offer)]
 
 

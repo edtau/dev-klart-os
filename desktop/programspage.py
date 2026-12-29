@@ -120,7 +120,7 @@ class Programs(Gtk.Box):
             if not entry.installed:
                 action = add(line, button("Installera", lambda e=entry, r=row: self.install(e, r)))
                 action.get_accessible().set_name(T("Installera {name}", name=entry.name))
-            elif entry.offer:  # Came from the store, so the store can take it away again.
+            elif entry.offer and self.managed(entry):
                 action = add(line, mark(button("Ta bort", lambda e=entry, r=row: self.remove(e, r)), "flat"))
                 action.get_accessible().set_name(T("Ta bort {name}", name=entry.name))
             else:
@@ -132,6 +132,17 @@ class Programs(Gtk.Box):
             self.list.add(row)
         self.list.show_all()
         self.count()
+
+    def managed(self, entry):
+        # A standalone copy of Flow can have the same menu ID. Only the store's
+        # own symlink is removable here. Other offers keep the normal apt path.
+        offer = catalog.BY_KEY[entry.offer]
+        if not offer.local:
+            return True
+        item = self.infos.get(entry.key)
+        path = item.get_filename() if isinstance(item, Gio.DesktopAppInfo) else None
+        return bool(path and os.path.islink(path) and
+                    os.path.realpath(path) == f"/usr/share/klart/{offer.key}/{offer.key}.desktop")
 
     def visible(self, row):
         return catalog.matches(row.entry, self.search.get_text(),
@@ -174,7 +185,7 @@ class Programs(Gtk.Box):
     def act(self, row):
         entry = row.entry
         if not entry.installed:
-            self.install(entry)
+            self.install(entry, row)
             return
         app = self.infos.get(entry.key)
         if app is None:
@@ -186,7 +197,9 @@ class Programs(Gtk.Box):
 
     def install(self, entry, row=None):
         offer = catalog.BY_KEY[entry.key]
-        if not message(self.win, T("Installera {name}? Programmet hämtas från Debian.", name=offer.name), True):
+        prompt = (T("Installera {name}? Programmet finns redan på datorn.", name=offer.name) if offer.local
+                  else T("Installera {name}? Programmet hämtas från Debian.", name=offer.name))
+        if not message(self.win, prompt, True):
             return
         self.change("install", offer, row)
 

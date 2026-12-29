@@ -1,0 +1,93 @@
+"""Install Flow from the staged desktop and run the actual audio renderer without a GPU."""
+import json
+import os
+from pathlib import Path
+import runpy
+import subprocess
+import sys
+import tempfile
+import unittest
+import wave
+from unittest.mock import patch
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "desktop"))
+import catalog  # noqa: E402
+
+H = runpy.run_path(str(ROOT / "packaging/klart-program"))
+D = runpy.run_path(str(ROOT / "scripts/desktop-deb"))
+
+
+class Flow(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = Path(tmp.name)
+        self.share = self.root / "usr/share/klart"
+        self.offer = catalog.BY_KEY["flow"]
+        self.paths = H["kit_paths"](self.offer, self.root, self.share)
+
+    def action(self, verb):
+        def offline(*args, **kwargs):
+            self.fail("Flow must never call apt or download")
+        return H["main"]([verb, "flow"], catalog, offline, offline, self.root, self.share, offline)
+
+    def test_find_install_play_remove(self):
+        rows = catalog.entries([], lambda _: False)
+        self.assertEqual([x.key for x in rows if catalog.matches(x, "flow", "media", True)], ["flow"])
+        self.assertTrue(self.offer.local)
+        self.assertNotIn("apt-get", " ".join(catalog.terminal_command(self.offer)))
+        D["build_flow"](self.share / "flow")
+        program, link, menu, icon = self.paths
+        for _ in range(2):
+            self.assertEqual(self.action("install"), 0)
+        self.assertTrue(all(x.is_symlink() and x.is_file() for x in (link, menu, icon)))
+        self.assertTrue(os.access(link, os.X_OK))
+        self.assertIn("Exec=klart-flow", menu.read_text())
+        rows = catalog.entries([(menu.name, "KLART Flow", "", "AudioVideo;Music;", "klart-flow")],
+                               lambda _: False, "en")
+        self.assertEqual([(x.offer, x.category) for x in rows if x.name == "KLART Flow"], [("flow", "media")])
+        hashes = set()
+        for mode in ("fokus", "driv", "balans", "skapa", "vila"):
+            path = self.root / (mode + ".wav")
+            subprocess.run([link, "--mode", mode, "--seed", "777", "--seconds", "1", "--wav", path],
+                           check=True, timeout=15)
+            with wave.open(str(path)) as f:
+                self.assertEqual((f.getnchannels(), f.getframerate(), f.getnframes()), (2, 48000, 48000))
+                data = f.readframes(48000)
+                self.assertTrue(any(data))
+                hashes.add(data)
+        self.assertEqual(len(hashes), 5)
+        for _ in range(2):
+            self.assertEqual(self.action("remove"), 0)
+        self.assertTrue(program.is_file())
+        self.assertFalse(any(os.path.lexists(p) for p in (link, menu, icon)))
+        self.assertTrue(path.exists())
+
+    def test_no_overwrites_or_partial_install(self):
+        self.share = ROOT / "packaging"
+        _, link, menu, icon = self.paths
+        icon.parent.mkdir(parents=True)
+        icon.write_text("someone else's file")
+        self.assertEqual(self.action("install"), 1)
+        self.assertFalse(link.is_symlink() or menu.is_symlink())
+        self.assertEqual(self.action("remove"), 0)
+        self.assertEqual(icon.read_text(), "someone else's file")
+
+    def test_presets_prompts_and_ollama(self):
+        D["build_flow"](self.share / "flow")
+        core = runpy.run_path(str(self.share / "flow/core.py"))
+        mix, mins = core["rules"]("Fokus, mörk bas i två timmar, 119 BPM", core["preset"]())
+        self.assertEqual((mix.mode, mix.bass, mix.tempo, mins), (0, 86, 119, 120))
+        prefs = {}
+        core["learn"](prefs, mix)
+        self.assertGreater(core["preset"](0, prefs=prefs).bass, 65)
+        result = dict(mode=1, tempo=117, energy=60, pulse=50, light=20, bass=70, minutes=45)
+        for bpm in (117, 900):
+            replies = iter([{"models": [{"name": "mini", "size": 500}]},
+                            {"response": json.dumps(dict(result, tempo=bpm))}])
+            with patch.dict(core["interpret"].__globals__, ollama=lambda *a: next(replies)):
+                if bpm == 117:
+                    self.assertEqual(core["interpret"]("test")[1:], (45, "mini"))
+                else:
+                    self.assertRaises(ValueError, core["interpret"], "test")

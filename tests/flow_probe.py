@@ -1,0 +1,71 @@
+"""Run inside a test display. Use temporary preferences and the store's actual kit."""
+import os
+from pathlib import Path
+import runpy
+import sys
+import tempfile
+import time
+
+root = Path(__file__).resolve().parents[1]
+
+
+def probe(base):
+    os.environ.update(XDG_CONFIG_HOME=str(base / "config"), SDL_AUDIODRIVER="dummy")
+    share = base / "usr/share/klart"
+    builder = runpy.run_path(str(root / "scripts/desktop-deb"))
+    builder["build_flow"](share / "flow")
+    sys.path[:0] = [str(share / "flow"), str(root / "desktop")]
+    import gui
+    import widgets
+    import catalog
+    import model
+    from gi.repository import Gtk
+    helper = runpy.run_path(str(root / "packaging/klart-program"))
+    assert helper["main"](["install", "flow"], catalog, root=base, share=share) == 0
+
+    def wait(check):
+        end = time.monotonic() + 6
+        while time.monotonic() < end:
+            while Gtk.events_pending():
+                Gtk.main_iteration_do(False)
+            if check():
+                return
+            time.sleep(.025)
+        raise AssertionError("Flow did not reach the expected state")
+
+    app = gui.App(application_id="se.klart.FlowProbe")
+    assert app.register() and not app.get_is_remote()
+    window = gui.Window(app)
+    wait(lambda: window.plot.get_pixbuf() is not None)
+    assert window.side.get_visible()
+    assert window.side.get_allocated_width() == gui.design.SIDEBAR
+    assert window.get_style_context().has_class("combined-header")
+    previous = window.plot.get_pixbuf().get_pixels()
+    model.Preferences(widgets.PREFS.path).change(dark=True, theme="skog")
+    wait(lambda: widgets.P["dark"] and window.plot.get_pixbuf().get_pixels() != previous)
+    window.resize(440, 620)
+    wait(lambda: window.picker.get_visible() and not window.side.get_visible())
+    window.picker.set_active(1)
+    assert window.mix.mode == 1
+    window.text.set_text("Mörk bas i två timmar, 128 BPM")
+    window.request()
+    assert window.player.limit == 7200 and window.mix.tempo == 128
+    window.like.clicked()
+    assert window.mix in window.saved
+    window.play.clicked()
+    wait(lambda: window.player.seconds > .2)
+    window.play.clicked()
+    assert not window.player.playing
+    song = base / "test.wav"
+    window.start_export(song, 2)
+    wait(lambda: not window.busy)
+    assert song.stat().st_size == 384044
+    window.destroy()
+    assert helper["main"](["remove", "flow"], catalog, root=base, share=share) == 0
+    assert gui.STATE.is_file() and song.exists()
+    print("PASS KLART Flow · store, theme change, narrow window, playback, export and removal")
+
+
+if __name__ == "__main__":
+    with tempfile.TemporaryDirectory() as tmp:
+        probe(Path(tmp))

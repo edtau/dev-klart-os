@@ -198,6 +198,33 @@ def remove_kit(offer, share=SHARE, root=Path("/")):
         path.unlink(missing_ok=True)
 
 
+def local_kit(offer, action, share, root):
+    """Expose the desktop package's own files. Never overwrite another installation."""
+    program, link, entry, icon = kit_paths(offer, root, share)
+    targets = [(program, link), (program.parent / (offer.key + ".desktop"), entry),
+               (program.parent / (offer.key + ".svg"), icon)]
+    if action == "remove":
+        for source, dest in targets:
+            if dest.is_symlink() and dest.readlink() == source:
+                dest.unlink()
+        return
+    created = []
+    try:
+        for source, dest in targets:
+            if not source.is_file():
+                raise FileNotFoundError(str(source))
+            if dest.is_symlink() and dest.readlink() == source:
+                continue
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            dest.symlink_to(source)
+            created.append((source, dest))
+    except OSError:
+        for source, dest in reversed(created):
+            if dest.is_symlink() and dest.readlink() == source:
+                dest.unlink()
+        raise
+
+
 def main(argv, catalog=None, run=sp.run, apt=run_apt, root=Path("/"), share=SHARE, get=fetch):
     if len(argv) != 2 or argv[0] not in ("install", "remove"):
         say("fel", "Användning: klart-program install|remove NYCKEL")
@@ -207,6 +234,15 @@ def main(argv, catalog=None, run=sp.run, apt=run_apt, root=Path("/"), share=SHAR
     if offer is None:
         say("fel", "Okänt program")
         return 2
+    if offer.local:
+        try:
+            local_kit(offer, argv[0], share, root)
+        except OSError as error:
+            say("fel", str(error)[:200])
+            return 1
+        say(100, "Klart")
+        say("klart")
+        return 0
     if offer.download:
         try:
             if argv[0] == "install":

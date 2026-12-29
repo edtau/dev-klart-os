@@ -54,11 +54,23 @@ DEPENDS = ("hunspell-sv, firefox-esr-l10n-sv-se, ristretto, mpv, bluez, blueman,
            "firefox-esr, wayfire, labwc, foot, fuzzel, swaybg, swaylock, python3, python3-gi, python3-gi-cairo, "
            "gir1.2-gtk-3.0, gir1.2-gtk-4.0, gir1.2-adw-1, webp-pixbuf-loader, xdg-utils, xdg-user-dirs, network-manager, network-manager-gnome, "
            "pavucontrol, lxpolkit, grim, procps, gir1.2-vte-2.91, dbus-user-session, libpam-systemd, systemd-timesyncd, xkb-data, "
-           "unattended-upgrades, pkexec")
+           "unattended-upgrades, pkexec, libsdl2-2.0-0")
 # Retro games come with updates too. VICE stays on the ISO only: it is in contrib,
 # which an installed system does not have.
 RETRO = ("fs-uae", "dosbox-x", "mednafen", "blastem", "stella", "python3-textual", "lhasa")
 DEPENDS = DEPENDS + ", " + ", ".join(RETRO)
+
+
+def build_flow(dest):
+    """Build the optional music player on the builder, never on a user's computer."""
+    source = ROOT / "packaging/flow"
+    dest.mkdir(parents=True, exist_ok=True)
+    for name in ("klart-flow", "flow.desktop", "flow.svg", "core.py", "main.py", "gui.py"):
+        shutil.copyfile(source / name, dest / name)
+        (dest / name).chmod(0o755 if name == "klart-flow" else 0o644)
+    subprocess.run(["cc", "-O3", "-std=c11", "-ffp-contract=off", "-fPIC", "-shared",
+                    "-o", dest / "libflow.so", source / "flow.c", "-lm"], check=True)
+    (dest / "libflow.so").chmod(0o644)
 
 
 def build(version, out):
@@ -149,6 +161,7 @@ def build(version, out):
         for name in ("klart-flutter", "flutter.desktop", "flutter.svg"):
             shutil.copyfile(ROOT / "packaging/flutter" / name, flutter / name)
             (flutter / name).chmod(0o755 if name == "klart-flutter" else 0o644)
+        build_flow(data / "flow")
         meta = root / "DEBIAN"
         meta.mkdir()
         (meta / "conffiles").write_text("".join("/" + p + "\n" for p in CONF))

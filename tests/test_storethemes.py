@@ -14,6 +14,7 @@ HOW = {
     "thunderbird": "gtk", "zathura": "own", "keepassxc": "qt", "gimp": "own", "inkscape": "gtk",
     "krita": "own", "blender": "own", "audacity": "own", "obs": "qt", "git": "none",
     "supertuxkart": "none", "xarchiver": "gtk", "disks": "gtk4", "godot": "own",
+    "flow": "own",  # Native KLART widgets and palette, just like Anteckningar.
     "flutter": "none",  # No window of its own: it works in KLART Terminal and VSCodium, already KLART's.
 }
 
