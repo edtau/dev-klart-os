@@ -29,10 +29,11 @@ class QuickLook(Gtk.Window):
         glass(self)
         quiet_titlebar(self)  # The file's name is the heading; Snabbvisning stays the window's title.
         self.page, self.path, self.player, self.work = page, None, None, None
-        width = max(480, min(960, page.win.get_allocated_width() - 60))
-        height = max(360, min(720, page.win.get_allocated_height() - 40))
-        self.set_default_size(width, height)
-        self.box_size = (width - 48, height - 120)
+        # The most it takes; each file gets what it needs of that (preview.window_size).
+        self.full = (max(480, min(960, page.win.get_allocated_width() - 60)),
+                     max(360, min(720, page.win.get_allocated_height() - 40)))
+        self.size = None
+        self.box_size = (self.full[0] - preview.CHROME[0], self.full[1] - preview.CHROME[1])
         column = box(True, space=10, cls="quicklook")
         column.set_border_width(16)
         self.add(column)
@@ -79,10 +80,27 @@ class QuickLook(Gtk.Window):
         details = [size_text(self.path)] if what != "mapp" else [T("Mapp")]
         self.heading.set_text("  ·  ".join([self.path.name, *[d for d in details if d]]))
         try:
+            self.fit_window(what)
             {"bild": self.picture, "pdf": self.pdf, "text": self.text, "film": self.film}.get(what, self.nothing)()
         except (GLib.Error, OSError, ValueError) as err:
             self.nothing(str(err))
         self.area.show_all()
+
+    def fit_window(self, what):
+        """The window as big as the file it opened with needs. Stepping with ← → keeps that size and
+        fits the next file inside: a window that grew would grow off the screen from where it was
+        placed, since a program cannot move its own window under Wayland."""
+        natural, self.excerpt = None, None
+        if what == "text":
+            self.excerpt = preview.excerpt(self.path)
+            natural = None if self.excerpt[1] else preview.text_extent(self.excerpt[0])
+        elif what == "bild":
+            _format, width, height = GdkPixbuf.Pixbuf.get_file_info(str(self.path))
+            natural = (width or 0, height or 0)
+        if self.size is None:
+            self.size = preview.window_size(what, self.full, natural)
+            self.set_default_size(*self.size)
+        self.box_size = (self.size[0] - preview.CHROME[0], self.size[1] - preview.CHROME[1])
 
     def picture(self, source=None):
         source = str(source or self.path)
@@ -116,7 +134,7 @@ class QuickLook(Gtk.Window):
         run_async(render, done, failed)
 
     def text(self):
-        content, cut = preview.excerpt(self.path)
+        content, cut = self.excerpt or preview.excerpt(self.path)
         view = Gtk.TextView(editable=False, cursor_visible=False, monospace=True, wrap_mode=Gtk.WrapMode.WORD_CHAR)
         view.get_buffer().set_text(content + ("\n…" if cut else ""))
         view.set_left_margin(8)
