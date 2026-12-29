@@ -50,10 +50,13 @@ def fill(page):
         state.text = add(state, label("Kontrollerar …", "small"), True)
         state.text.set_line_wrap(True)
         state.text.set_max_width_chars(30)
+        # Hämta only once Ollama has answered that the model is missing, the bar only while it
+        # comes: neither is an empty line before that. show_all() on the page leaves them be.
         state.action = add(state, button("Hämta", lambda m=mode: download(page, client, m, states)))
-        state.action.hide()
+        state.action.set_no_show_all(True)
         state.bar = add(state, Gtk.ProgressBar(valign=Gtk.Align.CENTER))
         state.bar.set_size_request(120, -1)
+        state.bar.set_no_show_all(True)
 
     add(page.content, label("Den här datorn", "section"))
     page.row("Arbetsminne", label(f"{lang.decimal(hw.ram_gb)} GB", raw=True))
@@ -70,14 +73,19 @@ def fill(page):
     page.downloaded = add(page.content, box(True, space=4))
     note(page, "Modellerna sparas i ~/.ollama. Svaren stannar på datorn.")
     page.content.show_all()
-    for state in states.values():
-        state.action.hide()
-        state.bar.hide()
     if getattr(page, "searching", False):
         return  # Sök in Inställningar builds every section: no Ollama for that.
     run_async(lambda: (ai.start(client), client.models())[1],
               lambda models: show(page, client, states, models),
-              lambda err: [s.text.set_text(str(err)) for s in states.values()])
+              lambda err: unavailable(states, err))
+
+
+def unavailable(states, err):
+    """Ollama is missing or did not start: say so, with no Hämta, which needs Ollama to work."""
+    for state in states.values():
+        state.text.set_text(str(err))
+        state.action.hide()
+        state.bar.hide()
 
 
 def graphics(page, client, advice):
