@@ -387,4 +387,5 @@ Provet på en HP Pavilion med 13-tums skärm visade för liten text, en kolumn s
 - [x] Papperskorgen visar Enter Återställ · Delete Radera för alltid bara när något är markerat, inte när den är tom. `tests/gui_probe.py`.
 - [x] Snabbvisning efter innehållet: korta texter och små bilder får ett mindre fönster, filmer, PDF:er och stora bilder som förut; ← → behåller storleken och passar in nästa fil. `tests/test_preview.py`, `tests/gui_probe.py`.
 - [x] KLART Flow i `make lint`, en sats per rad, samma ljud som förut. `tests/test_flow.py`.
+- [x] KLART Flow vilar när musiken är pausad: ljudtråden väntar och klockan går bara medan den spelar; Spara WAV visar storleken och vägrar när disken inte räcker. `tests/test_flow.py`, `tests/flow_probe.py`.
 - [ ] Prova på riktig hårdvara: kontrastvakten med frostat glas i Wayfire, det aktiva fönstret, Super + Escape och spelbibliotekets knappar.

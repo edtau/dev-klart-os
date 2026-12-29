@@ -104,3 +104,59 @@ class Style(unittest.TestCase):
             self.assertEqual(semicolons, [], name)
         self.assertNotIn("Qt", (ROOT / "packaging/flow/main.py").read_text())  # The window is GTK.
 
+
+class Quiet(unittest.TestCase):
+    """Light on an old computer: paused, the audio thread waits instead of waking 50 times a second."""
+
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        place = Path(tmp.name) / "flow"
+        D["build_flow"](place)
+        self.core = runpy.run_path(str(place / "core.py"))
+
+    def test_paused_it_sleeps_until_played_or_closed(self):
+        import threading
+        import time as real
+        naps = []
+
+        class Clock:
+            @staticmethod
+            def sleep(seconds):
+                naps.append(seconds)
+                real.sleep(seconds)
+
+        sent = threading.Event()
+
+        class Device:
+            def __init__(self):
+                self.closed = False
+
+            def queued(self):
+                return 0
+
+            def put(self, buf):
+                sent.set()
+
+            def close(self):
+                self.closed = True
+
+        Player = self.core["Player"]
+        with patch.dict(Player.worker.__globals__, time=Clock, Device=Device):
+            player = Player(self.core["preset"](0, 7))
+            real.sleep(.3)
+            self.assertEqual(naps, [], "no wake-ups before anything plays")
+            player.playing = True
+            self.assertTrue(sent.wait(2), "playing wakes it at once")
+            player.playing = False
+            real.sleep(.4)
+            quiet = len(naps)
+            real.sleep(.3)
+            self.assertEqual(len(naps), quiet, "paused again: no more wake-ups")
+            player.close()
+            self.assertFalse(player.thread.is_alive())
+
+    def test_the_size_of_a_wav_file(self):
+        self.assertEqual(self.core["wav_bytes"](60), 44 + 60 * 48000 * 4)
+        self.assertGreater(self.core["wav_bytes"](240 * 60), 2.7e9)  # Close to 3 GB: said in the dialog.
+

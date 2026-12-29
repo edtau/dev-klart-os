@@ -192,10 +192,17 @@ class Device:
             raise RuntimeError(self.s.SDL_GetError().decode())
 
 
+def wav_bytes(seconds):
+    """The size of a WAV file from Flow: 48 kHz, 16-bit stereo, and its 44-byte header."""
+    return 44 + round(seconds * RATE) * 4
+
+
 class Player:
-    """Only this thread operates SDL. Immutable settings cross the thread boundary."""
+    """Only this thread operates SDL. Immutable settings cross the thread boundary. Paused, the
+    thread sleeps until playing is set again or the player closes: no wake-ups while it is quiet."""
 
     def __init__(self, mix):
+        self.wake = threading.Event()
         self.mix = mix
         self.volume = 0.48
         self.limit = 0
@@ -206,6 +213,16 @@ class Player:
         self.finished = False
         self.thread = threading.Thread(target=self.worker, daemon=True)
         self.thread.start()
+
+    @property
+    def playing(self):
+        return self._playing
+
+    @playing.setter
+    def playing(self, value):
+        self._playing = bool(value)
+        if value:
+            self.wake.set()
 
     def reset(self):
         self.epoch += 1
@@ -224,7 +241,9 @@ class Player:
                         time.sleep(min(0.16, device.queued() / RATE + 0.025))
                         device.close()
                         device = None
-                    time.sleep(0.02)
+                    self.wake.clear()
+                    if not self.playing and not self.closed:  # Set again after the clear: no wait.
+                        self.wake.wait()
                     continue
                 if epoch != self.epoch:
                     epoch = self.epoch
@@ -253,8 +272,9 @@ class Player:
             device.close()
 
     def close(self):
-        self.playing = False
         self.closed = True
+        self.playing = False
+        self.wake.set()
         self.thread.join(0.6)
 
 
