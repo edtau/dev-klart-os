@@ -568,7 +568,7 @@ def side_panel(side, win=None):
     for title, icon, action in (("Kortkommandon", "keys", "shortcuts"), ("Lås", "lock", "lock"),
                                 ("Stäng av …", "power", "power")):
         if action == "shortcuts" and win is not None:
-            add(foot, button(title, lambda: win.page("keys"), side=True, icon=icon))
+            add(foot, button(title, lambda: win.link("keys"), side=True, icon=icon))
         else:
             add(foot, button(title, lambda a=action: spawn(["klart", a]), side=True, icon=icon))
     return column

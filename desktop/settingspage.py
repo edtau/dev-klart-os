@@ -557,7 +557,7 @@ class Settings(Gtk.Box):
             self.toggle("Visa dolda filer", "hidden")
             self.toggle("Kompakta rader", "compact")
             self.row("Hemmapp", label(str(HOME), "small", 22))
-            self.link_row("Papperskorg", lambda: self.win.page("trash"))
+            self.link_row("Papperskorg", lambda: self.win.link("trash"))
             section("Sök med Super + Mellanslag")
             self.toggle("Sök efter filnamn", "index_files")
             folders = P["index_folders"]
@@ -587,7 +587,7 @@ class Settings(Gtk.Box):
             note.set_line_wrap(True)
             note.set_max_width_chars(46)
             # The programs themselves are in Program, sorted by what they are for: not listed twice.
-            self.link_row("Alla program, i kategorier", lambda: self.win.page("apps"))
+            self.link_row("Alla program, i kategorier", lambda: self.win.link("apps"))
         elif title == "Bildskärm":
             display = self.get_display()
             for n in range(display.get_n_monitors()):

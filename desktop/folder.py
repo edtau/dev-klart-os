@@ -110,9 +110,9 @@ class Folder(Gtk.Box):
                                             "mount-added", "mount-removed")]
         self.fill_drives()
         add(side, Gtk.Separator())
-        add(side, button("Program", lambda: win.page("apps"), side=True, icon="programs"))
-        add(side, button("Papperskorg", lambda: win.page("trash"), side=True, icon="trash"))
-        add(side, button("Inställningar", win.settings, side=True, icon="settings"))
+        add(side, button("Program", lambda: win.link("apps"), side=True, icon="programs"))
+        add(side, button("Papperskorg", lambda: win.link("trash"), side=True, icon="trash"))
+        add(side, button("Inställningar", lambda: win.link("settings"), side=True, icon="settings"))
         # Display name, weight, description, date, original filename, search key, picture.
         self.listing = Gtk.ListStore(str, int, str, str, str, str, GdkPixbuf.Pixbuf)
         self.store = self.listing.filter_new()

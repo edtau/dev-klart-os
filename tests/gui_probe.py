@@ -578,9 +578,17 @@ def check():
     apps.search.set_text("")
     assert apps.search.has_focus() or win.get_focus() == apps.search
     frame("programs")
-    assert win.tabs.get_n_pages() == 4
+    # Program took Inställningar's tab: the system's places share one tab, the row does not grow.
+    assert win.tabs.get_n_pages() == 3 and not any(p.kind == "settings" for p in win.tabs.get_children())
+    with_ctrl = win.page("settings", new_tab=True)  # Ctrl + click: a tab of its own beside it.
+    assert win.tabs.get_n_pages() == 4 and with_ctrl.kind == "settings"
+    win.close_page(with_ctrl)
+    for kind in ("trash", "keys", "apps"):
+        win.page(kind)
+        assert win.tabs.get_n_pages() == 3, (kind, win.tabs.get_n_pages())
+    print("PASS Inställningar, Program, Papperskorg and Kortkommandon share one tab; Ctrl gives another")
     win.close_page(win.current())
-    assert win.tabs.get_n_pages() == 3
+    assert win.tabs.get_n_pages() == 2
     app.desktop = ui.Switcher()
     desk = app.desktop
     def active_name():
@@ -679,6 +687,7 @@ def check():
     wait(lambda: str(HOME / "Projekt/Omdöpt.txt") in (ui.findex.read(index) or [])
          and str(created) not in ui.findex.read(index), "event-driven index after rename")
     assert "innehåll" not in index.read_text()
+    settings = win.page("settings")  # Its tab went to Program above: the shared tab again.
     settings.select("Filer")
     wait(lambda: "filnamn i indexet" in settings.index_label.get_text(), "index status")
     print("INDEX", settings.index_label.get_text())
@@ -824,9 +833,11 @@ def check():
             and b.get_accessible().get_name() == "Kortkommandon"]
     assert len(foot) == 1, "Kortkommandon at the foot of the side panel"
     tabs = swedish.tabs.get_n_pages()
+    shared = any(p.kind in explorer.SHARED for p in swedish.tabs.get_children())
     foot[0].clicked()
     keys = swedish.current()
-    assert keys.kind == "keys" and swedish.tabs.get_n_pages() == tabs + 1, "a tab in the same window"
+    assert keys.kind == "keys" and swedish.tabs.get_n_pages() == tabs + (0 if shared else 1), \
+        "a tab in the same window: the shared one, or a new one"
     assert list(keys.headings) == [title for title, _rows in shortcuts.sections()]
     caps = [w.get_text() for w in walk(keys) if isinstance(w, Gtk.Label) and w.get_style_context().has_class("keycap")]
     assert "Super + F1" in caps and "Super + Mellanslag" in caps and len(caps) >= 40, caps

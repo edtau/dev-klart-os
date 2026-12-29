@@ -8,6 +8,9 @@ from settingspage import Settings
 from trashpage import TrashPage
 from keyspage import KeysPage
 
+# The pages that share one tab between them (Explorer.page): one tab for the system's places.
+SHARED = ("settings", "apps", "trash", "keys")
+
 
 def typed(event):
     """The letter or digit a key types, for searching a folder by typing; None for other keys."""
@@ -121,7 +124,11 @@ class Explorer(Gtk.ApplicationWindow):
     def current(self):
         return self.tabs.get_nth_page(self.tabs.get_current_page())
 
-    def page(self, kind, path=HOME):
+    def page(self, kind, path=HOME, new_tab=False):
+        """A tab with the place. Folders get a tab each. Inställningar, Program, Papperskorg and
+        Kortkommandon share one: the one already open, else the tab another of them stands in,
+        so the tab row does not grow by itself; new_tab (Ctrl + click) gives one beside it."""
+        replaced = None
         if kind != "files":
             for page in self.tabs.get_children():
                 if page.kind == kind:
@@ -129,6 +136,8 @@ class Explorer(Gtk.ApplicationWindow):
                     if kind == "apps":
                         page.ready()
                     return page
+            if not new_tab:
+                replaced = next((p for p in self.tabs.get_children() if p.kind in SHARED), None)
         if kind == "files":
             page, title = Folder(self, path), T("Hem")
         elif kind == "settings":
@@ -148,7 +157,11 @@ class Explorer(Gtk.ApplicationWindow):
         tab.show_all()
         page.show_all()
         self.add_header(page)
-        self.tabs.append_page(page, tab)
+        if replaced is not None:
+            self.tabs.insert_page(page, tab, self.tabs.page_num(replaced))
+            replaced.destroy()
+        else:
+            self.tabs.append_page(page, tab)
         self.tabs.set_tab_reorderable(page, True)
         self.tabs.set_current_page(self.tabs.page_num(page))
         if isinstance(page, Folder):
@@ -158,6 +171,12 @@ class Explorer(Gtk.ApplicationWindow):
         elif kind == "apps":
             page.ready()
         return page
+
+    def link(self, kind):
+        """A place in a side panel or a link row: page(), and with Ctrl held a tab of its own."""
+        event = Gtk.get_current_event()
+        held = event is not None and bool(event.get_state()[1] & Gdk.ModifierType.CONTROL_MASK)
+        return self.page(kind, new_tab=held)
 
     def caption(self, page, title):
         page.title = title

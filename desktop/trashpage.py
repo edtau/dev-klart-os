@@ -57,9 +57,9 @@ class TrashPage(Gtk.Box):
             icon = "home" if folder == HOME else "download" if download and str(folder) == download else "folder"
             add(side, button(title, lambda p=folder: win.folder(p), side=True, icon=icon))
         add(side, Gtk.Separator())
-        add(side, button("Program", lambda: win.page("apps"), side=True, icon="programs"))
+        add(side, button("Program", lambda: win.link("apps"), side=True, icon="programs"))
         add(side, mark(button("Papperskorg", self.focus, side=True, icon="trash"), "current"))
-        add(side, button("Inställningar", win.settings, side=True, icon="settings"))
+        add(side, button("Inställningar", lambda: win.link("settings"), side=True, icon="settings"))
         content = add(body, box(True), True)
         self.connect("size-allocate", self.layout_controls)
 
