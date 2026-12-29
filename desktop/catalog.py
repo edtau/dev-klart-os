@@ -148,6 +148,7 @@ SWEDISH = {
     "codium": "Skriv och redigera kod.",
     "foot": "Kommandon i en terminal.",
     "klart-terminal": "Kommandon i en terminal.",
+    "chromium": "Webben med Chromes utvecklarverktyg, även för Flutter.",
 }
 
 
@@ -249,6 +250,11 @@ GODOT = Download(
 # One program per task, and nothing KLART already has (LibreOffice, Firefox, VSCodium, MyPaint,
 # Pencil2D, Pitivi, mpv).
 STORE = (
+    # Chrome's open core, for development: Flutter runs web apps only in Chrome or Chromium, and
+    # its developer tools are the ones web guides assume. Firefox stays KLART's browser.
+    Offer("chromium", "Chromium", "internet", "Chromes öppna kärna med utvecklarverktyg, även för Flutter på webben.",
+          "Chrome's open core with developer tools, also for Flutter on the web.", "chromium",
+          ("chromium", "chromium-l10n")),
     Offer("thunderbird", "Thunderbird", "internet", "E-post, kalender och kontakter.",
           "Email, calendar and contacts.", "thunderbird", ("thunderbird", "thunderbird-l10n-sv-se")),
     Offer("zathura", "Zathura", "office", "Läs PDF med tangentbordet.", "Read PDFs from the keyboard.",
@@ -273,14 +279,16 @@ STORE = (
           "Make 2D and 3D games with Godot 4.", "godot", (), GODOT),
     Offer("git", "Git", "code", "Versionshantera dina projekt.", "Version control for your projects.",
           "git", ("git",)),
-    # Flutter and Dart for apps on Android (and Linux and the web): the system's part from Debian
-    # (Java, Git, the C++ tools Flutter builds Linux apps with, and the rules that let adb see a
-    # phone on USB). Flutter itself and Android's tools are fetched by klart-flutter into the home
-    # folder, where Flutter updates itself, and Android's licences are accepted there, by you.
-    Offer("flutter", "Flutter", "code", "Bygg och släpp appar för Android och Linux i Dart.",
-          "Build and release apps for Android and Linux in Dart.", "klart-flutter",
+    # Flutter and Dart for apps on Android, Linux and the web: the system's part from Debian (Java,
+    # Git, the C++ tools Flutter builds Linux apps with, the rules that let adb see a phone on USB,
+    # and Chromium, the Chrome Flutter runs web apps in). Flutter itself and Android's tools are
+    # fetched by klart-flutter into the home folder, where Flutter updates itself, and Android's
+    # licences are accepted there, by you.
+    Offer("flutter", "Flutter", "code", "Bygg och släpp appar för Android, Linux och webben i Dart.",
+          "Build and release apps for Android, Linux and the web in Dart.", "klart-flutter",
           ("default-jdk-headless", "git", "curl", "unzip", "zip", "xz-utils", "clang", "cmake", "ninja-build",
-           "pkg-config", "libgtk-3-dev", "liblzma-dev", "libstdc++-14-dev", "android-sdk-platform-tools-common"),
+           "pkg-config", "libgtk-3-dev", "liblzma-dev", "libstdc++-14-dev", "android-sdk-platform-tools-common",
+           "chromium", "chromium-l10n"),
           kit=True),
     Offer("supertuxkart", "SuperTuxKart", "games", "Racing med kartar, för en eller flera.",
           "Kart racing, alone or together.", "supertuxkart", ("supertuxkart",)),
