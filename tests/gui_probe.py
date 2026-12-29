@@ -375,6 +375,17 @@ def check():
         (place, settings.sw.get_allocated_height())
     assert place[0] + chooser.get_allocated_width() <= settings.sw.get_allocated_width(), place
     print("PASS Inställningar → AI: the model choice first, inside the window", win.get_size())
+    # No empty progress line and no Hämta before Ollama has said a model is missing; without
+    # Ollama (as here) the line says so and offers nothing it cannot do.
+    bars = [w for w in walk(settings.content) if isinstance(w, Gtk.ProgressBar)]
+    fetch = [w for w in walk(settings.content) if isinstance(w, Gtk.Button) and w.get_label() == "Hämta"]
+    assert len(bars) == 2 and len(fetch) == 2, (len(bars), len(fetch))
+    wait(lambda: not any(w.get_text() == "Kontrollerar …" for w in walk(settings.content) if isinstance(w, Gtk.Label)),
+         "Ollama answered", 50)
+    assert not any(w.get_visible() for w in bars), "a progress line with nothing coming"
+    if any(w.get_text() == "Ollama är inte installerat." for w in walk(settings.content) if isinstance(w, Gtk.Label)):
+        assert not any(w.get_visible() for w in fetch), "Hämta without Ollama"
+    print("PASS Inställningar → AI: no empty progress line, Hämta only when it can work")
     # Ljud: volume and microphone here where PipeWire answers, otherwise a line pointing on.
     import sound
     settings.select("Ljud")
