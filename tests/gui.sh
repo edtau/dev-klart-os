@@ -31,6 +31,10 @@ if grep -E 'Traceback|CRITICAL|Error:' evidence/probe.log; then exit 1; fi
 python3 -B tests/gui_scratch.py
 python3 -B tests/terminal_probe.py > evidence/terminal.log 2>&1 || { cat evidence/terminal.log; exit 1; }
 cat evidence/terminal.log
+# KLART Flow: the store's own kit, its window light, dark and narrow, playback without a sound card.
+python3 -B tests/flow_probe.py > evidence/flow.log 2>&1 || { cat evidence/flow.log; exit 1; }
+cat evidence/flow.log
+if grep -E 'Traceback|CRITICAL|Error:' evidence/flow.log; then exit 1; fi
 # Every window in English and in Swedish: no text in the other language.
 for code in en sv; do
     # As klart-session starts it: a Swedish system, and LANGUAGE for English.

@@ -138,3 +138,15 @@ class WithoutCompiler(unittest.TestCase):
             keys = [row.key for row in catalog.entries([], lambda _: False) if not row.installed]
         self.assertNotIn("flow", keys)
         self.assertIn("gimp", keys)
+class InCI(unittest.TestCase):
+    def test_the_window_is_tried_and_photographed(self):
+        """flow_probe runs in the Wayland desktop test, with pictures light, dark and narrow."""
+        session = (ROOT / "tests/gui.sh").read_text()
+        self.assertIn("python3 -B tests/flow_probe.py", session)
+        probe = (ROOT / "tests/flow_probe.py").read_text()
+        for name in ("flow", "flow-morkt", "flow-smalt"):
+            self.assertIn(f'frame("{name}")', probe)
+        workflow = (ROOT / ".github/workflows/gui.yml").read_text()
+        self.assertIn("gcc libc6-dev libsdl2-2.0-0", workflow)
+        self.assertIn("'packaging/flow/**'", workflow)
+
