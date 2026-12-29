@@ -15,6 +15,7 @@ import backdrop
 import findex
 import wallpapers
 import daylight
+import design
 import palette
 import wayfire
 import display
@@ -65,7 +66,11 @@ class Backdrop:
             Layer.set_keyboard_mode(win, Layer.KeyboardMode.NONE)
             area = Gtk.DrawingArea()
             area.connect("draw", self.draw)
-            win.add(area)
+            layers = Gtk.Overlay()
+            layers.add(area)
+            if not self.screens:  # The line on the first screen only.
+                layers.add_overlay(self.hint())
+            win.add(layers)
             win.add_events(Gdk.EventMask.BUTTON_PRESS_MASK)
             win.connect("button-press-event", self.click)
             win.show_all()
@@ -108,6 +113,22 @@ class Backdrop:
         cr.paint()
         return False
 
+    def hint(self):
+        """Super + Mellanslag söker · Högerklick visar menyn, low in the middle of the empty desktop,
+        until both have been used a few times (welcome.hinting). Windows cover it like the picture."""
+        import welcome
+        self.line = mark(Gtk.Label(label=welcome.hint()), "desktop-hint")
+        self.line.set_halign(Gtk.Align.CENTER)
+        self.line.set_valign(Gtk.Align.END)
+        self.line.set_margin_bottom(design.TOKENS["section"] * 3)
+        self.line.set_no_show_all(True)
+        self.line.set_visible(welcome.hinting(xdg.state()))
+        if self.line.get_visible():  # Sök counts itself, in another process: follow its file.
+            watch = Gio.File.new_for_path(str(xdg.state() / "klart" / welcome.USED)).monitor_file(Gio.FileMonitorFlags.NONE, None)
+            watch.connect("changed", lambda *_a: self.line.set_visible(welcome.hinting(xdg.state())))
+            self.line.watch = watch
+        return self.line
+
     def menu(self):
         menu = Gtk.Menu(reserve_toggle_size=False)  # No empty column for ticks: there are none.
         mark(menu, "desktop-menu")
@@ -125,6 +146,8 @@ class Backdrop:
     def click(self, win, event):
         if event.button != Gdk.BUTTON_SECONDARY:
             return False
+        import welcome
+        welcome.used(xdg.state(), "menu")
         menu = self.menu()
         menu.attach_to_widget(win, None)
         menu.popup_at_pointer(event)
@@ -484,8 +507,7 @@ class Session(Gtk.Application):
                 self.hold()
             return 0
         if mode == "welcome":  # klart welcome: the first start's sheet again.
-            import welcome
-            welcome.show(self, xdg.config())
+            self.welcome()
             return 0
         return self.open_view(args or ["files"])
 
@@ -494,7 +516,7 @@ class Session(Gtk.Application):
         Logga ut is Labwc's own; the rest go through klart, as Labwc's menu does."""
         if command is None:
             subprocess.Popen(["labwc", "--exit"])
-        elif command[1] in ("files", "settings", "apps", "notes", "ai"):
+        elif command[1] in ("files", "settings", "apps", "notes", "ai", "welcome"):
             self.open_view(list(command[1:]))
         else:
             subprocess.Popen(list(command), start_new_session=True)
@@ -523,9 +545,21 @@ class Session(Gtk.Application):
                 page.open_named(args[1])
         elif mode in ("notes", "ai"):
             self.program(mode, args[1:], picture)
+        elif mode == "welcome":  # Kom igång: the first start's sheet, one at a time.
+            self.welcome()
         else:
             return 2
         return 0
+
+    def welcome(self):
+        import welcome
+        for win in self.get_windows():
+            if getattr(win, "welcome", False):
+                win.present()
+                return win
+        win = welcome.show(self, xdg.config())
+        win.welcome = True
+        return win
 
     def program(self, mode, args, picture=lambda: None):
         """Anteckningar and AI in the desktop's own process, as Utforskaren: no second Python with

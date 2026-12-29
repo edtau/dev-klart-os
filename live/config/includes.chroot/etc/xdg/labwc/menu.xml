@@ -11,6 +11,7 @@
     <item label="Inställningar"><action name="Execute" command="klart settings"/></item>
     <separator/>
     <item label="Byt bakgrund …"><action name="Execute" command="klart settings Bakgrund"/></item>
+    <item label="Kom igång"><action name="Execute" command="klart welcome"/></item>
     <separator/>
     <item label="Lås"><action name="Execute" command="klart lock"/></item>
     <item label="Logga ut"><action name="Exit"/></item>

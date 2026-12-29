@@ -395,5 +395,6 @@ Provet på en HP Pavilion med 13-tums skärm visade för liten text, en kolumn s
 - [x] Flikraden växer inte av sig själv: Inställningar, Program, Papperskorg och Kortkommandon delar en flik; Ctrl + klick ger en egen. `tests/gui_probe.py`.
 - [x] KLART Flow med ett reglage i taget: läge, Spela och volym syns, musikens reglage, textrutan och Grundvärden bakom Finjustera, som minns sitt läge. `tests/flow_probe.py`.
 - [x] QEMU-provet väntar tills skrivbordet står still efter inloggningen, och längre utan KVM, i stället för fasta 32 + 90 sekunder. `tests/test_install.py`.
+- [x] Kom igång finns i skrivbordets meny, i Sök (även "hjälp") och i Kortkommandon; bladet räknas som sett först när det stängs; en tyst rad på skrivbordet visar Sök och menyn tills båda använts tre gånger. `tests/test_kom_igang.py`, `tests/gui.sh`.
 - [x] Skrivbordet startar om sig självt efter ett fel (klart-vakt), högst tre gånger i minuten; Anteckningar och AI öppnas igen; Datorns hälsa säger det med Visa logg. `tests/test_vakt.py`, `tests/gui.sh`.
 - [ ] Prova på riktig hårdvara: kontrastvakten med frostat glas i Wayfire, det aktiva fönstret, Super + Escape och spelbibliotekets knappar.

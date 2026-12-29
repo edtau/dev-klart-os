@@ -892,5 +892,8 @@
  "Skrivbordet stannade av ett fel och startades om {n} gånger det senaste dygnet.": "The desktop stopped with an error and was started again {n} times in the last day.",
  "Skrivbordet startades om efter ett fel: {list}": "The desktop was started again after an error: {list}",
  "Skrivbordet stannade ({code}); KLART startar om det.": "The desktop stopped ({code}); KLART starts it again.",
- "Skrivbordet stannade {n} gånger på en minut ({code}); KLART slutar starta om det.": "The desktop stopped {n} times in a minute ({code}); KLART stops starting it again."
+ "Skrivbordet stannade {n} gånger på en minut ({code}); KLART slutar starta om det.": "The desktop stopped {n} times in a minute ({code}); KLART stops starting it again.",
+ "Kom igång": "Get started",
+ "hjälp": "help",
+ "{key} söker · Högerklick visar menyn": "{key} searches · Right-click shows the menu"
 }

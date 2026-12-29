@@ -250,6 +250,8 @@ button.theme-row.current { background: alpha(@accent, 0.12); box-shadow: inset 2
 button.theme-row.current label { font-weight: 600; }
 label.theme-name { font-weight: 600; margin-top: 4px; }
 
+/* The line on the empty desktop until Sök and the menu are known: a quiet strip of paper. */
+label.desktop-hint { background: alpha(@paper, 0.82); color: @muted; padding: 6px 14px; font-size: $text_caption; }
 /* Kortkommandon: keys as quiet caps, square like everything in KLART. */
 .keys .section { margin-top: $section; }
 label.keycap { font-family: Inter, sans-serif; font-feature-settings: "tnum"; padding: 3px 9px;

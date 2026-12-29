@@ -33,9 +33,8 @@ def _write(state, kinds):
     path = _list(state)
     try:
         path.parent.mkdir(parents=True, exist_ok=True)
-        temp = path.with_suffix(".ny")
-        temp.write_text("".join(kind + "\n" for kind in KINDS if kind in kinds), encoding="utf-8")
-        temp.replace(path)
+        from model import write_atomic
+        write_atomic(path, "".join(kind + "\n" for kind in KINDS if kind in kinds))
     except OSError:
         pass  # Only a help after an error: the desktop goes on without it.
 

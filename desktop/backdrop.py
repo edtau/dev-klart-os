@@ -17,6 +17,7 @@ MENU = (
     ("Inställningar", ("klart", "settings")),
     None,
     ("Byt bakgrund …", ("klart", "settings", "Bakgrund")),
+    ("Kom igång", ("klart", "welcome")),
     None,
     ("Lås", ("klart", "lock")),
     ("Logga ut", None),

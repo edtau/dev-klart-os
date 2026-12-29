@@ -133,6 +133,16 @@ sleep .5
 state se.klart.Workspace shown
 echo "PASS new tab, Ctrl + L, .., Enter and Ctrl + Tab with real keys"
 if grep -E 'Traceback|CRITICAL|Error:|Segmentation|Fatal' evidence/session.log; then exit 1; fi
+# Kom igång: the sheet from the running desktop, one at a time, seen only once it is closed.
+rm -f "$HOME/.config/klart/valkommen"  # The language probes showed the sheet before.
+klart welcome; klart welcome
+sleep 2
+test "$(wlrctl toplevel list | grep -c "Välkommen till KLART")" = 1 || { wlrctl toplevel list; echo "FAIL Kom igång"; exit 1; }
+test ! -e "$HOME/.config/klart/valkommen" || { echo "FAIL the sheet counted as seen while open"; exit 1; }
+wlrctl toplevel close "title:Välkommen till KLART"
+for _ in $(seq 1 20); do test -e "$HOME/.config/klart/valkommen" && break; sleep .25; done
+test -e "$HOME/.config/klart/valkommen" || { echo "FAIL the sheet not seen after closing"; exit 1; }
+echo "PASS Kom igång opens once and counts as seen when closed"
 # klart-vakt: the desktop's process stopped by an error (SIGSEGV) comes back by itself within
 # seconds, with Anteckningar open again on its page. Last: the crash writes to the log above.
 klart notes

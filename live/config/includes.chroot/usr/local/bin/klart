@@ -41,6 +41,7 @@ CORE = {
     "mpv" + SEP + "film och musik": ("mpv", "--player-operation-mode=pseudo-gui", "--idle=yes"),
     "Inställningar": ("klart", "settings"),
     "Kortkommandon": ("klart", "shortcuts"),
+    "Kom igång" + SEP + "hjälp": ("klart", "welcome"),
 }
 # Short, to be read at a glance. That ? asks the AI stands on the AI line below the field, and in
 # Kortkommandon (Super + F1).
@@ -371,8 +372,20 @@ def desktop_menu(run=subprocess.call, env=os.environ):
     label = choose(entries, T("Meny"))
     if not label:
         return 0
+    counted("menu")
     command = entries[label]
     return run(["labwc", "--exit"] if command is None else list(command))
+
+
+def counted(name):
+    """Sök or the menu opened: the line on the desktop goes once both are known (welcome.py)."""
+    try:
+        sys.path.insert(0, "/usr/share/klart")
+        import welcome
+        import xdg
+        welcome.used(xdg.state(), name)
+    except (ImportError, OSError):
+        pass
 
 
 def main(action, *rest):
@@ -384,7 +397,7 @@ def main(action, *rest):
         extra = list(rest[:1]) if action in ("files", "settings") else []
         if action == "files" and extra:
             extra = [os.path.abspath(os.path.expanduser(extra[0]))]  # The desktop has its own folder.
-        if action not in ("desktop", "welcome") and ask_desktop(action, *extra):
+        if action != "desktop" and ask_desktop(action, *extra):
             return 0
         return hand_over(["/usr/bin/python3", "-B", "/usr/share/klart/ui.py", action, *extra])
     if action in ("notes", "ai"):
@@ -434,6 +447,7 @@ def main(action, *rest):
     entries = shown(SETTINGS)
     apps = {}
     if action == "search":
+        counted("search")
         entries, apps = search_entries()
     elif action == "power":
         entries = shown(POWER)

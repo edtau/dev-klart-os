@@ -43,6 +43,8 @@ class KeysPage(Gtk.Box):
                 text.set_line_wrap(True)
                 text.set_max_width_chars(64)
                 grid.attach(text, 1, n, 1, 1)
+        # The first start's sheet again: the keys that matter most, on one page.
+        self.welcome = add(side, button("Kom igång", lambda: win.get_application().welcome(), side=True))
 
     def show(self, heading):
         """Scroll so the section's heading is at the top."""
