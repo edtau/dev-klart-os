@@ -50,6 +50,19 @@ class Clock(unittest.TestCase):
         self.assertEqual(daylight.describe(prefs(), at("22:00")), "Blir ljust klockan 07.00 i morgon.")
         self.assertEqual(daylight.describe(prefs(appearance="dark"), at("22:00")), "")
 
+    def test_the_time_follows_the_language(self):
+        """07.00 in Swedish, 07:00 in English, in the line and in the choices for Ljust från."""
+        import lang
+        try:
+            lang.use("en")
+            self.assertEqual(daylight.describe(prefs(), at("22:00")), "Turns light at 07:00 tomorrow.")
+            self.assertEqual(lang.clock(19, 30), "19:30")
+        finally:
+            lang.use("sv")
+        self.assertEqual(lang.clock(7, 0), "07.00")
+        page = (ROOT / "desktop/settingspage.py").read_text()
+        self.assertIn('lang.clock(h, m)) for h in range(24)', page)
+
 
 class ReadingLight(unittest.TestCase):
     def test_commands(self):

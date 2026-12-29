@@ -9,6 +9,7 @@ from datetime import timedelta
 
 import design
 import palette
+import lang
 from lang import T
 
 DAY_K = 6500  # wlsunset's neutral daylight.
@@ -113,4 +114,4 @@ def describe(prefs, now):
         return T("Samma tid för ljust och mörkt: KLART är ljust hela dygnet.")
     to = T("ljust") if wants_dark(prefs, now) else T("mörkt")
     day = "" if when.date() == now.date() else " " + T("i morgon")
-    return T("Blir {to} klockan {time}{day}.", to=to, time=f"{when:%H.%M}", day=day)
+    return T("Blir {to} klockan {time}{day}.", to=to, time=lang.clock(when.hour, when.minute), day=day)

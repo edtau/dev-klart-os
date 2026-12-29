@@ -40,6 +40,11 @@ def decimal(value, digits=1):
     return text.replace(".", ",") if _state["lang"] == "sv" else text
 
 
+def clock(hour, minute):
+    """A time of day as the interface language writes it: 07.00 in Swedish, 07:00 in English."""
+    return f"{hour:02d}{'.' if _state['lang'] == 'sv' else ':'}{minute:02d}"
+
+
 def gigabytes(gb):
     """Sizes the same way everywhere in KLART: 3,2 GB under ten, 91 GB above."""
     return f"{decimal(gb)} GB" if gb < 10 else f"{gb:.0f} GB"
