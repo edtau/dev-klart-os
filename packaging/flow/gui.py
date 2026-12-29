@@ -10,7 +10,7 @@ import threading
 
 from widgets import (T, CombinedHeader, Notice, SidePanel, add, box, button, colors, follow,
                      glass, label, mark, run_async, scroll, use_style)
-from gi.repository import Gdk, Gio, GLib, Gtk
+from gi.repository import Gdk, GLib, Gtk
 import design
 import icons
 import xdg

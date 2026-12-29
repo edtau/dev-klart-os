@@ -48,4 +48,4 @@ SCRIPTS = scripts/install-smoke scripts/smoke scripts/cloud scripts/ollama-deb s
   packaging/klart-install packaging/klart-ai packaging/klart-spela packaging/klart-matning packaging/emu packaging/flutter/klart-flutter \
   live/config/includes.chroot/usr/local/bin/klart
 lint:
-	ruff check --select F,E9,B904 desktop tests $(SCRIPTS)
+	ruff check --select F,E9,B904 desktop tests packaging/flow $(SCRIPTS)

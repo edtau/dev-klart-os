@@ -91,3 +91,16 @@ class Flow(unittest.TestCase):
                     self.assertEqual(core["interpret"]("test")[1:], (45, "mini"))
                 else:
                     self.assertRaises(ValueError, core["interpret"], "test")
+
+
+class Style(unittest.TestCase):
+    def test_flow_is_linted_and_written_one_statement_per_line(self):
+        self.assertIn("ruff check --select F,E9,B904 desktop tests packaging/flow", (ROOT / "Makefile").read_text())
+        import tokenize
+        for name in ("main.py", "core.py", "gui.py"):
+            with open(ROOT / "packaging/flow" / name, "rb") as source:
+                semicolons = [t.start[0] for t in tokenize.tokenize(source.readline)
+                              if t.type == tokenize.OP and t.string == ";"]
+            self.assertEqual(semicolons, [], name)
+        self.assertNotIn("Qt", (ROOT / "packaging/flow/main.py").read_text())  # The window is GTK.
+
