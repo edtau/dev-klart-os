@@ -568,9 +568,10 @@ def check():
     helper.get_stdout_pipe.return_value = programspage.Gio.MemoryInputStream.new_from_bytes(GLib.Bytes.new(b""))
     helper.wait_async.side_effect = lambda _c, done: waits.append(done)
     helper.get_successful.return_value = False
-    real_exists = programspage.os.path.exists
+    real_exists, real_which = programspage.os.path.exists, programspage.shutil.which
     with messages(return_value=True), patch.object(programspage.Gio.Subprocess, "new", return_value=helper) as started, \
-            patch.object(programspage.shutil, "which", return_value="/usr/bin/pkexec"), \
+            patch.object(programspage.shutil, "which",
+                         side_effect=lambda name: "/usr/bin/pkexec" if name == "pkexec" else real_which(name)), \
             patch.object(programspage.os.path, "exists", side_effect=lambda p: p == programspage.catalog.HELPER or real_exists(p)):
         first.action.clicked()
         wait(lambda: waits, "the helper read to its end")
