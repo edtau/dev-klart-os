@@ -168,9 +168,10 @@ window.csd.background { border-radius: 0 0 $radius $radius; }
 /* Utforskaren: the combined header is part of the content, under an empty title bar. */
 .titlebar.no-titlebar { min-height: 0; padding: 0; background: transparent; }
 window.csd.combined-header.background { border-radius: $radius; }
-/* Small windows (widgets.quiet_titlebar): no title row of their own. The strip on top is the
-   window's own surface, only × in it, or nothing where Avbryt closes. */
-headerbar.quiet, headerbar.quiet:backdrop { background: transparent; min-height: 14px; padding: 6px 6px 0; }
+/* Small windows (widgets.quiet_titlebar): no title row of their own. The strip on top has the
+   window's own surface (GTK paints the window under the content only), only × in it, or nothing
+   where Avbryt closes. */
+headerbar.quiet, headerbar.quiet:backdrop { background: @paper; min-height: 14px; padding: 6px 6px 0; }
 window.csd.quiet-header.background { border-radius: $radius; }
 
 /* AI: the first page, before any question. */

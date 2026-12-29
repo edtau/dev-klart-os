@@ -160,7 +160,7 @@ window.glass textview text, window.glass .reading { background: alpha(@paper, %(
 window.glass .reading textview text, window.glass .reading entry.pagetitle { background: transparent; }
 window.glass headerbar, window.glass .titlebar { background: alpha(@tabs, %(title)s); }
 window.glass headerbar:backdrop, window.glass .titlebar:backdrop { background: alpha(@panel, %(title)s); }
-window.glass headerbar.quiet, window.glass headerbar.quiet:backdrop { background: transparent; }
+window.glass headerbar.quiet, window.glass headerbar.quiet:backdrop { background: alpha(@paper, %(window)s); }
 window.glass headerbar button.titlebutton { background: transparent; border: 0; }
 window.glass headerbar button.titlebutton:hover { background: alpha(@sel, 0.95); }
 window.glass entry { background: alpha(@paper, %(control)s); border-color: transparent; }

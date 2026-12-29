@@ -31,9 +31,17 @@ class QuietTitlebar(unittest.TestCase):
 
     def test_the_strip_is_the_windows_own_surface(self):
         css = source("klart.css")
-        self.assertRegex(css, r"headerbar\.quiet, headerbar\.quiet:backdrop \{ background: transparent;")
-        self.assertIn("window.glass headerbar.quiet, window.glass headerbar.quiet:backdrop { background: transparent; }",
+        # GTK paints the window's background under the content only: the strip needs its own, the same.
+        self.assertRegex(css, r"headerbar\.quiet, headerbar\.quiet:backdrop \{ background: @paper;")
+        self.assertRegex(css, r"window, \.paper,[^{]*\{\s*background: @paper;")
+        self.assertIn("window.glass headerbar.quiet, window.glass headerbar.quiet:backdrop { background: alpha(@paper, %(window)s); }",
                       source("widgets.py"))
+        self.assertIn("window.glass, window.glass.background { background: alpha(@paper, %(window)s); }", source("widgets.py"))
+
+    def test_the_welcome_sheet_keeps_its_width(self):
+        welcome = source("welcome.py")
+        self.assertIn("column.set_size_request(560, -1)", welcome)
+        self.assertNotIn("set_default_size", welcome)
 
 
 if __name__ == "__main__":

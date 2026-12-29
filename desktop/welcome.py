@@ -42,11 +42,13 @@ def show(app, config):
     win = Gtk.Window(title=T("Välkommen till KLART"), application=app)
     glass(win)
     quiet_titlebar(win)  # The heading below says Välkommen till KLART; the title row would say it twice.
-    win.set_default_size(560, -1)
     win.set_resizable(False)  # As tall as the keys, no empty glass under the buttons.
     win.set_position(Gtk.WindowPosition.CENTER)
     column = box(True, space=12, cls="welcome")
     column.set_border_width(28)
+    # 560 wide on the sheet itself: a window that cannot be resized ignores or widens a default size
+    # once GTK draws its title bar (wider by GTK's shadow under Labwc).
+    column.set_size_request(560, -1)
     win.add(column)
     add(column, label("Välkommen till KLART", "title"))
     intro = add(column, label("Det finns ingen panel. Allt nås med tangentbordet eller med högerklick på "
