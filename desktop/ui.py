@@ -476,6 +476,8 @@ class Session(Gtk.Application):
                 GLib.timeout_add_seconds(90, lambda: self.check_health() and False)
                 self.watch_firefox()
                 GLib.timeout_add_seconds(12 * 3600, lambda: self.check_health() or True)
+                if os.environ.get("KLART_ATERSTART"):  # klart-vakt after an error: what was open, again.
+                    GLib.timeout_add(600, self.reopen)
                 import welcome
                 if welcome.due(xdg.config(), os.environ):  # Once per person: the keys and the menu.
                     GLib.timeout_add_seconds(2, lambda: welcome.show(self, xdg.config()) and False)
@@ -534,12 +536,29 @@ class Session(Gtk.Application):
             import notesapp
             open_now = next((w for w in self.get_windows() if isinstance(w, notesapp.Window)), None)
             picture()
-            self.remember(notesapp.show(self, notes.root(HOME), args[:1], open_now))
+            win = notesapp.show(self, notes.root(HOME), args[:1], open_now)
         else:
             import aiwindow
             open_now = next((w for w in self.get_windows() if isinstance(w, aiwindow.Window)), None)
             picture()
-            self.remember(aiwindow.show(self, args[1:2], args[0] if args else None, open_now))
+            win = aiwindow.show(self, args[1:2], args[0] if args else None, open_now)
+        self.remember(win)
+        if not getattr(win, "noted", False):  # Written down, so it opens again after an error.
+            import restore
+            win.noted = True
+            restore.opened(xdg.state(), mode)
+            win.connect("destroy", lambda *_: restore.closed(xdg.state(), mode))
+
+    def reopen(self):
+        """After klart-vakt started the desktop again: Anteckningar and AI as they were open, each
+        on its last page (Anteckningar remembers it)."""
+        import restore
+        for kind in restore.open_kinds(xdg.state()):
+            try:
+                self.program(kind, [])
+            except Exception as err:  # noqa: BLE001 - what failed once must not stop the desktop again.
+                print("KLART: could not open again:", kind, err, file=sys.stderr, flush=True)
+        return False
 
 
 

@@ -40,6 +40,14 @@ class Logg(unittest.TestCase):
         self.assertNotIn("avslutades", text)
         self.assertIn(line, self.shown("sv", line + "\n", b""))
 
+    def test_klart_vakts_lines_in_english(self):
+        text = self.shown("en", "Skrivbordet stannade (139); KLART startar om det.\n"
+                                "Skrivbordet stannade 4 gånger på en minut (139); KLART slutar starta om det.\n", b"")
+        self.assertIn("The desktop stopped (139); KLART starts it again.", text)
+        self.assertIn("The desktop stopped 4 times in a minute (139); KLART stops starting it again.", text)
+        vakt = (ROOT / "live/config/includes.chroot/usr/local/bin/klart-vakt").read_text()
+        self.assertIn('echo "Skrivbordet stannade ($code); KLART startar om det."', vakt)
+
     def test_no_bytes_from_a_crash(self):
         """A backtrace's frames are addresses and stray bytes: KLART Terminal showed them as �."""
         crash = (b"EE 29-12-26 08:45:01.123 - #7  \xc3w\x8b\x01 \xc3w\x8b |\n"

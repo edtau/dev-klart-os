@@ -104,8 +104,9 @@ class FirstStart(unittest.TestCase):
             lang.use("sv")
         ui = (ROOT / "desktop/ui.py").read_text()
         self.assertIn("if welcome.due(xdg.config(), os.environ):", ui)
-        for script in ("tests/gui.sh", "tests/tour.sh", "tests/store_tour.sh"):
+        for script in ("tests/tour.sh", "tests/store_tour.sh"):
             self.assertIn("KLART_WELCOME=0 exec klart desktop", (ROOT / script).read_text(), script)
+        self.assertIn("KLART_WELCOME=0 exec klart-vakt", (ROOT / "tests/gui.sh").read_text())
         smoke = (ROOT / "scripts/smoke").read_text()
         self.assertIn('send("esc")', smoke.split("deadline = time.monotonic() + timeout")[0])
 

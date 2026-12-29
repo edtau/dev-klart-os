@@ -233,7 +233,8 @@ class Findings(unittest.TestCase):
     def test_every_action_has_a_button_and_every_text_english(self):
         found = health.findings(self.facts(home_free_gb=1.0, trash_mb=500, thumbnails_mb=900, ram_gb=4.0,
                                            ai_code="qwen2.5-coder:14b", reboot_needed=True, available_gb=0.1,
-                                           failed=["x.service"], boot_s=80, temp_c=99, battery_pct=10, models_gb=5))
+                                           failed=["x.service"], boot_s=80, temp_c=99, battery_pct=10, models_gb=5,
+                                           restarts=[("12:30", 139)]))
         self.assertEqual({f.action for f in found if f.action}, set(health.ACTIONS))
         lang.use("en")
         try:

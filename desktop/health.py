@@ -30,7 +30,8 @@ RUNNERS = {"llama-server": "AI-modellen", "ollama": "Ollama"}  # The model leave
 
 # The safe actions KLART does itself, by the name on their button in Datorns hälsa.
 ACTIONS = {"empty_trash": "Töm papperskorgen …", "clear_thumbnails": "Rensa", "glass_off": "Stäng av glaset",
-           "ai_recommended": "Använd rekommenderad", "restart": "Starta om …", "service_log": "Visa logg"}
+           "ai_recommended": "Använd rekommenderad", "restart": "Starta om …", "service_log": "Visa logg",
+           "desktop_log": "Visa logg"}
 
 # What a service that did not start does, in words: "Utskrifter (cups)" instead of cups.service.
 # The unit's own name stays in brackets, for a search or a question to someone who knows. An unknown
@@ -226,6 +227,8 @@ def collect(proc=Path("/proc"), sysfs=Path("/sys"), home=None, run=subprocess.ru
     names = lambda lines: sorted({_plain(line.split()[0]) for line in lines if line.strip()})
     facts["failed_user"] = names(user)
     facts["failed"] = sorted(set(names(system)) | set(facts["failed_user"]))
+    import restore  # klart-vakt's notes: the desktop's process stopped by an error and started again.
+    facts["restarts"] = [(when.strftime("%H:%M"), code) for when, code in restore.restarts(xdg.state(env, home))]
     top = []
     for line in _run(run, ["ps", "-eo", "rss=,comm=,args=", "--sort=-rss"]).splitlines()[:6]:
         parts = line.split(None, 2)
@@ -300,6 +303,14 @@ def findings(f):
         out.append(Finding("failed", True, T("Det här startade inte: {names}",
                                              names=", ".join(service_name(unit) for unit in f["failed"])),
                            "service_log", units=(system, user)))
+    restarts = f.get("restarts") or []
+    if len(restarts) == 1:
+        hour, minute = map(int, restarts[0][0].split(":"))
+        out.append(Finding("desktop_restart", True, T("Skrivbordet stannade av ett fel och startades om, klockan "
+                                                      "{time}.", time=lang.clock(hour, minute)), "desktop_log"))
+    elif restarts:
+        out.append(Finding("desktop_restart", True, T("Skrivbordet stannade av ett fel och startades om {n} gånger "
+                                                      "det senaste dygnet.", n=len(restarts)), "desktop_log"))
     if f.get("boot_s") and f["boot_s"] > 60:
         out.append(Finding("boot", False, T("Uppstarten tar {s} sekunder. Långsammast:", s=round(f["boot_s"])),
                            details=f.get("slowest", [])[:3]))
@@ -349,6 +360,10 @@ def report(f, found):
                  (" · " + T("senaste Mät: {result}", result=f["ai_measure"]) if f.get("ai_measure") else ""))
     if f.get("top_memory"):
         lines.append(T("Mest minne: {list}", list=", ".join(f["top_memory"][:5])))
+    if f.get("restarts"):  # When, and how: 139 is a crash (SIGSEGV).
+        import restore
+        lines.append(T("Skrivbordet startades om efter ett fel: {list}",
+                       list=", ".join(f"{at} ({restore.why(code)})" for at, code in f["restarts"])))
     if f.get("failed"):  # The units by name, for the AI or someone who knows systemd.
         lines.append(T("Tjänster som inte startade: {names}", names=", ".join(f["failed"])))
     lines += ["", T("Förslag:") if found else T("Inget att anmärka.")]

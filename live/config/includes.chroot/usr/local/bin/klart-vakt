@@ -1,0 +1,39 @@
+#!/bin/sh
+# klart-vakt: KLART's desktop process (klart desktop: the background, Alt + Tab, the desktop's menu,
+# Utforskaren, Anteckningar and AI), started again when it stops by an error, so they come back
+# within a second instead of at the next login. Never when it ended on purpose or the session is
+# gone, and not more than three times in a minute: a desktop that cannot start is left for
+# klart logg, not started over and over. A shell loop: a few hundred kB beside the desktop.
+state="${XDG_STATE_HOME:-$HOME/.local/state}/klart"
+runtime="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
+mkdir -p "$state"
+starts=""
+again=""
+while :; do
+    KLART_ATERSTART="$again" klart desktop
+    code=$?
+    case "$code" in
+        0|129|130|143) exit "$code" ;;  # Ended on purpose, or the session hung up or stopped it.
+    esac
+    # The session is over when its display is gone: nothing to come back to.
+    if [ -z "${WAYLAND_DISPLAY:-}" ] || [ ! -S "$runtime/$WAYLAND_DISPLAY" ]; then
+        exit "$code"
+    fi
+    now=$(date +%s)
+    recent=""
+    for at in $starts; do
+        if [ $((now - at)) -lt 60 ]; then
+            recent="$recent $at"
+        fi
+    done
+    starts="$recent $now"
+    echo "$(date '+%Y-%m-%d %H:%M:%S') $code" >> "$state/omstarter"
+    set -- $starts
+    if [ "$#" -gt 3 ]; then
+        echo "Skrivbordet stannade $# gånger på en minut ($code); KLART slutar starta om det." >> "$state/session.log"
+        exit "$code"
+    fi
+    echo "Skrivbordet stannade ($code); KLART startar om det." >> "$state/session.log"
+    again=1
+    sleep "${KLART_VAKT_PAUS:-1}"
+done

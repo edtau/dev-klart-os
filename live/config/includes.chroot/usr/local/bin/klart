@@ -468,8 +468,14 @@ def main(action, *rest):
 SESSION_LOG = Path(os.environ.get("XDG_STATE_HOME") or Path.home() / ".local/state") / "klart/session.log"
 
 
-# klart-session writes this line in Swedish, as a shell script; klart logg says it in the desktop's language.
-FALLBACK = re.compile(r"^Wayfire avslutades efter start \((\d+)\); KLART startar Labwc\.$")
+# klart-session and klart-vakt write these lines in Swedish, as shell scripts; klart logg says them
+# in the desktop's language: (pattern, the Swedish text with its fields, the field names).
+SAID = ((re.compile(r"^Wayfire avslutades efter start \((\d+)\); KLART startar Labwc\.$"),
+         "Wayfire avslutades efter start ({code}); KLART startar Labwc.", ("code",)),
+        (re.compile(r"^Skrivbordet stannade \((\d+)\); KLART startar om det\.$"),
+         "Skrivbordet stannade ({code}); KLART startar om det.", ("code",)),
+        (re.compile(r"^Skrivbordet stannade (\d+) gånger på en minut \((\d+)\); KLART slutar starta om det\.$"),
+         "Skrivbordet stannade {n} gånger på en minut ({code}); KLART slutar starta om det.", ("n", "code")))
 FRAME = re.compile(r"^\s*-?\s*#\d+\b")  # A line of Wayfire's backtrace: addresses, not words.
 
 
@@ -479,8 +485,11 @@ def readable(text):
 
 
 def session_line(line):
-    found = FALLBACK.match(line)
-    return T("Wayfire avslutades efter start ({code}); KLART startar Labwc.").format(code=found[1]) if found else line
+    for pattern, text, names in SAID:
+        found = pattern.match(line)
+        if found:
+            return T(text).format(**dict(zip(names, found.groups())))
+    return line
 
 
 def show_log(lines=45):

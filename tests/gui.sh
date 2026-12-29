@@ -50,7 +50,8 @@ mkdir -p "$HOME/.config/klart" && echo '{"appearance": "light"}' > "$HOME/.confi
 # A dark foot.ini of the person's own (no KLART line): the window pictures below compare a dark
 # terminal against the light explorer, and KLART leaves a foot.ini of your own alone.
 mkdir -p "$HOME/.config/foot" && sed 1d desktop/foot.ini > "$HOME/.config/foot/foot.ini"
-(cd "$HOME" && KLART_WELCOME=0 exec klart desktop) >evidence/session.log 2>&1 &  # No first-start sheet over the tests.
+# Under klart-vakt, as the session starts it (etc/xdg/labwc/autostart). No first-start sheet over the tests.
+(cd "$HOME" && KLART_WELCOME=0 exec klart-vakt) >evidence/session.log 2>&1 &
 sleep 1
 klart files
 photo files
@@ -132,4 +133,23 @@ sleep .5
 state se.klart.Workspace shown
 echo "PASS new tab, Ctrl + L, .., Enter and Ctrl + Tab with real keys"
 if grep -E 'Traceback|CRITICAL|Error:|Segmentation|Fatal' evidence/session.log; then exit 1; fi
+# klart-vakt: the desktop's process stopped by an error (SIGSEGV) comes back by itself within
+# seconds, with Anteckningar open again on its page. Last: the crash writes to the log above.
+klart notes
+sleep 3
+wlrctl toplevel list | grep -q "Anteckningar" || { wlrctl toplevel list; echo "FAIL Anteckningar did not open"; exit 1; }
+before=$(pgrep -f "ui.py desktop" | head -1)
+kill -SEGV "$before"
+for _ in $(seq 1 60); do
+    now=$(pgrep -f "ui.py desktop" | head -1)
+    if [ -n "$now" ] && [ "$now" != "$before" ] && busctl --user call se.klart.Workspace /se/klart/Workspace \
+            org.gtk.Actions List >/dev/null 2>&1; then break; fi
+    sleep .25
+done
+[ -n "$now" ] && [ "$now" != "$before" ] || { echo "FAIL the desktop was not started again"; exit 1; }
+for _ in $(seq 1 24); do wlrctl toplevel list | grep -q "Anteckningar" && break; sleep .25; done
+wlrctl toplevel list | grep -q "Anteckningar" || { wlrctl toplevel list; echo "FAIL Anteckningar did not open again"; exit 1; }
+grep -q "KLART startar om det" "$HOME/.local/state/klart/session.log"
+grep -q " 139$" "$HOME/.local/state/klart/omstarter"
+echo "PASS klart-vakt: the desktop back after SIGSEGV, Anteckningar open again"
 touch evidence/done

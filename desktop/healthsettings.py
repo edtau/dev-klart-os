@@ -105,6 +105,10 @@ def act_on(win, item, after):
     elif item.action == "restart":
         launch(win, "klart", "power")
         return
+    elif item.action == "desktop_log":  # The desktop's own log, where klart-vakt writes why it restarted.
+        import termopts
+        launch(win, termopts.terminal(), "--hold", "klart", "logg")
+        return
     elif item.action == "service_log":
         import termopts
         launch(win, *health.status_command(item.units, termopts.terminal()))
