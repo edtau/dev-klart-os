@@ -11,9 +11,7 @@ error may have been theirs. From then on they open as programs of their own, whi
 the desktop can reach, until KLART is updated (the build in ui.py changes). Inställningar →
 Fönster can make that the rule (the preference "separate").
 """
-from datetime import datetime, timedelta
-import json
-from pathlib import Path
+from pathlib import Path  # Nothing more at the top: the launcher reads separate() on every start.
 
 KINDS = ("notes", "ai")
 HERE = Path(__file__).resolve().parent
@@ -90,13 +88,18 @@ def separate(state, preferences, here=HERE):
     if isolated(state, here):
         return True
     try:
-        return json.loads(Path(preferences).read_text(encoding="utf-8")).get("separate") is True
+        text = Path(preferences).read_text(encoding="utf-8")
+        if '"separate"' not in text:
+            return False  # The usual case, without loading json.
+        import json
+        return json.loads(text).get("separate") is True
     except (OSError, ValueError, AttributeError):
         return False
 
 
 def restarts(state, now=None, hours=24):
     """[(when, exit code)] for each restart klart-vakt noted in the last hours, oldest first."""
+    from datetime import datetime, timedelta
     now = now or datetime.now()
     out = []
     try:
