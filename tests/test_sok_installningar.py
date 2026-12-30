@@ -11,7 +11,7 @@ sys.path.insert(0, str(ROOT / "desktop"))
 import catalog  # noqa: E402
 
 KLART = runpy.run_path(str(ROOT / "live/config/includes.chroot/usr/local/bin/klart"))
-SEP, SETTINGS, CORE = KLART["SEP"], KLART["SETTINGS"], KLART["CORE"]
+SEP, SETTINGS, CORE, SESSION = KLART["SEP"], KLART["SETTINGS"], KLART["CORE"], KLART["SESSION"]
 
 
 def sections():
@@ -53,7 +53,7 @@ class Settings(unittest.TestCase):
 
     def test_every_line_in_english(self):
         english = json.loads((ROOT / "desktop/en.json").read_text(encoding="utf-8"))
-        parts = {part for label in (*SETTINGS, *CORE) for part in label.split(SEP)}
+        parts = {part for label in (*SETTINGS, *CORE, *SESSION) for part in label.split(SEP)}
         names = {"Writer", "Calc", "Impress", "Ristretto", "mpv", "Bluetooth", "Wi-Fi"}
         self.assertEqual([p for p in parts if p not in english and p not in names], [])
 

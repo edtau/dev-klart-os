@@ -35,9 +35,10 @@ class Measurements(TestCase):
         self.assertEqual((round(memory), round(cpu, 1), slept), (1000, 2.0, [5]))
 
     def test_report_and_file(self):
-        text = matning.report((4.21, 6.9, (120, 40)), 812.4, 0.731, "Startup finished in 9s", 60)
+        text = matning.report((4.21, 6.9, (120, 40), 0.52), 812.4, 0.731, "Startup finished in 9s", 60)
         self.assertIn("METRIC sok_median_ms 4.2\n", text)
         self.assertIn("METRIC sok_p95_ms 6.9\n", text)
+        self.assertIn("METRIC sok_bokstav_ms 0.5\n", text)
         self.assertIn("METRIC tomgang_minne_mib 812\n", text)
         self.assertIn("METRIC tomgang_cpu_procent 0.73\n", text)
         self.assertIn("METRIC start Startup finished in 9s\n", text)
@@ -54,9 +55,12 @@ class Measurements(TestCase):
 
     def test_tool_measures_the_real_search_list(self):
         tool = (ROOT / "packaging/klart-matning").read_text()
-        self.assertIn('launcher["search_entries"]()', tool)
-        launcher = (ROOT / "live/config/includes.chroot/usr/local/bin/klart").read_text()
-        self.assertIn("entries, apps = search_entries()", launcher)
+        self.assertIn("return entries.gather(", tool)
+        window = (ROOT / "desktop/searchwindow.py").read_text()
+        self.assertIn("run_async(lambda: entries.gather(", window)
+        asked = []
+        self.assertGreaterEqual(matning.typed(asked.append, ("bud", "te")), 0)
+        self.assertEqual(asked, ["b", "bu", "bud", "t", "te"])
 
     def test_largest_programs_by_resident_memory(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -73,6 +77,6 @@ class Measurements(TestCase):
             self.assertEqual([n for n, _ in top], ["python3", "systemd"])
             self.assertAlmostEqual(top[0][1], 10000 * 4096 / 1048576)
             self.assertEqual(matning.largest(proc, page=4096)[-1][0], "evil_name_")
-            text = matning.report((1.0, 2.0, (3, 4)), 400, 0.1, "", 20, top)
+            text = matning.report((1.0, 2.0, (3, 4), 0.1), 400, 0.1, "", 20, top)
             self.assertIn("METRIC minne_topp_mib python3=39 systemd=12", text)
 

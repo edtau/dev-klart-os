@@ -173,6 +173,10 @@ window.glass iconview.files:selected { background-color: alpha(@sel, 0.95); }
 window.glass separator { background: alpha(@line, 0.5); }
 window.glass .side separator, window.glass .side-foot separator { background: transparent; }
 window.glass.switcher .frame { background: alpha(@panel, %(window)s); }
+window.glass.sok, window.glass.sok.background { background: transparent; }
+window.glass.sok .frame { background: alpha(@paper, %(window)s); }
+window.glass.sok entry { background: transparent; }
+window.glass.sok button.hit:not(.current) { background: transparent; }
 """
 
 

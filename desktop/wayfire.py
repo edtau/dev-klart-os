@@ -15,8 +15,11 @@ import palette
 BUS = "busctl --user call se.klart.Workspace /se/klart/Workspace org.gtk.Actions Activate sava{sv}"
 
 # Same keys as /etc/xdg/labwc/rc.xml. Alt + Shift + Tab sends 0: busctl reads -1 as an option.
+# Sök goes straight to the desktop, as Alt + Tab does: starting Python for it took as long again as
+# opening the panel. Without a desktop that answers, klart has a simpler search in reserve.
+SEARCH = f"sh -c '{BUS.replace('call', '--timeout=2 call')} open 1 as 1 search 0 || KLART_RESERV=1 klart search'"
 COMMANDS = [
-    ("search", "<super> KEY_SPACE", "klart search"),
+    ("search", "<super> KEY_SPACE", SEARCH),
     ("terminal", "<super> KEY_T", "klart terminal"),
     ("notes", "<super> KEY_N", "klart notes"),
     ("ai", "<super> KEY_A", "klart ai"),

@@ -189,7 +189,7 @@ class Rows(unittest.TestCase):
         self.assertEqual(catalog.search_title("okänd.desktop", "Okänd"), "Okänd")
         # Ljud  ·  systemverktyg is KLART's own search line for pavucontrol: the same words, so once.
         klart = (ROOT / "live/config/includes.chroot/usr/local/bin/klart").read_text()
-        self.assertIn('"Ljud" + SEP + "systemverktyg": ("pavucontrol",)', klart)
+        self.assertIn('"Ljud" + SEP + "systemverktyg": ("pavucontrol",)', (ROOT / "desktop/entries.py").read_text())
         self.assertEqual(catalog.search_title("org.pulseaudio.pavucontrol.desktop", "Volymkontroll"), "Ljud  ·  systemverktyg")
         self.assertIn("continue  # KLART's own line is this program", klart)
 

@@ -248,6 +248,20 @@ def terminal():
     window.show_all()
 
 
+def sok():
+    """Sök: the empty panel, a row of every kind, no answer, and a question to the AI."""
+    app.open_view(["search"])
+    panel = app.sok
+    pump()
+    for n in range(0, len(panel.found), 8):
+        panel.move_to(n)
+        read(f"Sök/{n}")
+    for text in ("zqzq", "?", "? w"):
+        panel.entry.set_text(text)
+        read(f"Sök/{text}")
+    panel.close()
+
+
 def sheet():
     import welcome
     import xdg
@@ -291,7 +305,7 @@ def flow():
     window.favorites()  # With no favourites yet: the line that says how to save one.
 
 
-for where, step in (("Anteckningar", notes), ("AI", assistant), ("Terminal", terminal),
+for where, step in (("Sök", sok), ("Anteckningar", notes), ("AI", assistant), ("Terminal", terminal),
                     ("Välkommen", sheet), ("Spelbesked", game), ("Installera", install), ("Flow", flow)):
     attempt(where, step)
 

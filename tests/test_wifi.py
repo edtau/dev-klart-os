@@ -92,7 +92,7 @@ class Page(unittest.TestCase):
         page = (ROOT / "desktop/settingspage.py").read_text()
         self.assertNotIn('"nmtui"', page)
         self.assertIn("wifisettings.fill(self)", page)
-        klart = (ROOT / "live/config/includes.chroot/usr/local/bin/klart").read_text()
+        klart = (ROOT / "desktop/entries.py").read_text()
         self.assertIn('"Wi-Fi" + SEP + "inställning": ("klart", "settings", "Nätverk"),', klart)
         settings = (ROOT / "desktop/wifisettings.py").read_text()
         self.assertIn("Gtk.Entry(visibility=False, input_purpose=Gtk.InputPurpose.PASSWORD)", settings)

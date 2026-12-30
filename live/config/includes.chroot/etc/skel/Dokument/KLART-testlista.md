@@ -53,7 +53,8 @@ Skicka gärna hela filen till Claude efteråt, så blir fynden nästa steg.
 - [ ] Super + ↑ ↓ ← → och Super + M →
 - [ ] Super + F ger helskärm, och Ctrl + L skriver en sökväg även där →
 - [ ] Super + F1 visar alla kortkommandon →
-- [ ] Super + Mellanslag söker program, filer och inställningar →
+- [ ] Super + Mellanslag öppnar Sök direkt, och hittar program, filer, mappar och inställningar →
+- [ ] Sök: ett skrivfel (bugdet), utan prickar (arsredov) och Ctrl + Enter visar filen i sin mapp →
 
 ## 5. Utforskaren (Super + E)
 

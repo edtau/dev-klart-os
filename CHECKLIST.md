@@ -435,6 +435,9 @@ Provet på en HP Pavilion med 13-tums skärm visade för liten text, en kolumn s
 - [x] Utforskaren: Öppna med … (en gång eller alltid, och när inget program öppnar filen), Snabbvisning och Sortera i menyerna. Ordningen gäller rutnätet och listan och kommer ihåg till nästa fönster; Sida 2 före Sida 10, och å, ä, ö sist. `tests/menu_probe.py`, `tests/test_workspace.py`.
 - [x] Anteckningsböcker byter namn och tas bort från bokens namn, med mus och tangentbord. `tests/menu_probe.py`.
 - [x] Inställningar har åtta avsnitt utan dubbletter: Program, Efter hur du mår, Lås, Ström och det ena Bluetooth är borta. Skrivbordets meny har Snabbanteckning och Kortkommandon.
+- [x] KLART har en egen Sök i skrivbordets process: rätt svar överst för 105 av 105 sökningar i facit, mot 76 med fuzzel, och panelen syns efter omkring 20 ms i stället för 168. Hittar mappar, utan prickar, med ett skrivfel och på andra ord (word, excel). `desktop/search.py`, `desktop/searchwindow.py`, `tests/test_search.py`, `tests/search_truth.py`, `tests/sok_probe.py`. fuzzel finns i reserv, `tests/fuzzel_truth.py`.
+- [x] Filindexet läser bara om mappen där ett namn ändrats: skrivbordet står stilla 0 ms i stället för 68 med 3 000 mappar. `tests/test_index.py` (Update).
+- [ ] Prova på riktig hårdvara: Sök med frostat glas i Wayfire, två skärmar, och `klart matning` före och efter.
 - [ ] Prova på riktig hårdvara: Logga ut med osparat arbete i LibreOffice och VSCodium.
 - [ ] Prova på riktig hårdvara: en mapp med många foton och `klart matning` före och efter.
 - [ ] Prova arket på den riktiga 32-tumsskärmen: diset med frostat glas i Wayfire, textens storlek, två skärmar.

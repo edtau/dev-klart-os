@@ -112,7 +112,7 @@ Starta live eller installerat system. Stäng andra program, öppna en terminal m
 klart matning
 ```
 
-Verktyget mäter hur lång tid det tar att bygga listan för Super + Mellanslag, fem uppvärmningar och 30 mätningar, med median och 95:e percentilen. Det vilar sedan i 60 sekunder och mäter använt minne (MemTotal minus MemAvailable) och CPU över alla kärnor. Ange en annan vilotid med `klart matning 300`. Resultatet sparas i `~/.cache/klart/matning.txt`. För in värdena här tillsammans med datorns modell, processor, grafikkort och om systemet var live eller installerat.
+Verktyget mäter hur lång tid det tar att läsa allt som Super + Mellanslag kan hitta, fem uppvärmningar och 30 mätningar, med median och 95:e percentilen, och sedan tiden från en bokstav till svaret (`sok_bokstav_ms`). Det vilar sedan i 60 sekunder och mäter använt minne (MemTotal minus MemAvailable) och CPU över alla kärnor. Ange en annan vilotid med `klart matning 300`. Resultatet sparas i `~/.cache/klart/matning.txt`. För in värdena här tillsammans med datorns modell, processor, grafikkort och om systemet var live eller installerat.
 
 | Dator | Läge | Sök median / P95 | Minne i tomgång | CPU i tomgång | Start |
 |---|---|---|---|---|---|

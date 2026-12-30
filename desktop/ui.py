@@ -158,6 +158,7 @@ class Session(Gtk.Application):
         self.last = self.copied = self.desktop = self.bg = self.indexer = self.sunset = self.backdrop = self.agent = None
         self.connect("window-removed", self.closed)
         self.tidying = self.transferring = self.leaving = False
+        self.sok = None  # Sök's panel (searchwindow.py), made the first time and then only hidden.
         self.health, self.health_facts, self.health_found = [], None, []  # The round button on Hem.
 
     def do_startup(self):
@@ -248,12 +249,16 @@ class Session(Gtk.Application):
         names = {Gio.FileMonitorEvent.CREATED, Gio.FileMonitorEvent.DELETED, Gio.FileMonitorEvent.RENAMED,
                  Gio.FileMonitorEvent.MOVED_IN, Gio.FileMonitorEvent.MOVED_OUT}
 
+        def seen(*files):
+            """Names that begin with a full stop are never indexed: programs' locks and half-saved files."""
+            return any(file is not None and not (file.get_basename() or ".").startswith(".") for file in files)
+
         def monitor(path, callback):
             try:
                 watch = Gio.File.new_for_path(str(path)).monitor_directory(Gio.FileMonitorFlags.WATCH_MOVES, None)
             except GLib.Error:
                 return Gio.Cancellable()
-            watch.connect("changed", lambda _w, _f, _o, event: event in names and callback())
+            watch.connect("changed", lambda _w, file, other, event: event in names and seen(file, other) and callback())
             return watch
 
         self.indexer = findex.Watcher(findex.index_path(HOME), monitor, GLib.timeout_add,
@@ -345,6 +350,12 @@ class Session(Gtk.Application):
             self.scale_screens()
         if "index_files" in updates or "index_folders" in updates:
             self.index()
+        if not P["search_memory"] or updates.get("index_files") is False:  # No names of files are left behind.
+            import search
+            try:
+                search.Memory.forget(search.memory_path())
+            except OSError as err:
+                message(self.last, str(err))
         if self.desktop:
             if updates.keys() & {"flat", "wallpaper", "pack", "phase", "theme"}:
                 self.set_background()
@@ -546,7 +557,7 @@ class Session(Gtk.Application):
     def desktop_command(self, command):
         """An entry in the desktop's menu. Utforskaren and its pages open here, in this process;
         the rest go through klart, as Labwc's menu does."""
-        if command[1] in ("files", "settings", "apps", "notes", "ai", "welcome"):
+        if command[1] in ("search", "files", "settings", "apps", "notes", "ai", "welcome"):
             self.asked(list(command[1:]))
         else:
             subprocess.Popen(list(command), start_new_session=True)
@@ -578,6 +589,8 @@ class Session(Gtk.Application):
         """Utforskaren, or one of its pages: files [FOLDER], settings [SECTION [HEADING]], apps, trash, keys.
         And Anteckningar (notes [PAGE]) and AI (ai FOLDER [REQUEST]), opened in this process too."""
         mode = args[0] if args else "files"
+        if mode == "search":  # Lies over the window in front instead of replacing it: no picture.
+            return self.search()
         # The picture of the window in front, before a KLART window covers it. grim takes it while
         # the window is built, which took as long again when it came first.
         picture = self.desktop.capture_soon() if self.desktop else (lambda: None)
@@ -602,6 +615,20 @@ class Session(Gtk.Application):
             self.welcome()
         else:
             return 2
+        return 0
+
+    def search(self):
+        """Super + Mellanslag: Sök opens, or closes if it is open. If it cannot, the simpler search
+        KLART has in reserve comes instead (klart, fuzzel): this key always answers."""
+        try:
+            if self.sok is None:
+                import searchwindow
+                self.sok = searchwindow.Panel(self)
+            self.sok.toggle()
+        except Exception as err:
+            print("KLART: Sök could not open:", repr(err), file=sys.stderr, flush=True)
+            self.sok = None
+            subprocess.Popen(["klart", "search"], start_new_session=True, env={**os.environ, "KLART_RESERV": "1"})
         return 0
 
     def welcome(self):

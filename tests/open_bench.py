@@ -8,10 +8,16 @@ Alt + Tab can see it.
 Usage: python3 tests/open_bench.py
 """
 from statistics import median
+import atexit
 import os
+from pathlib import Path
+import shlex
 import subprocess
 import sys
 import time
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "desktop"))
+import wayfire  # noqa: E402  The command the key runs.
 
 RUNS = 7
 LABEL = os.environ.get("OPEN_LABEL", "")
@@ -70,12 +76,14 @@ def open_once(command, app):
 
 
 def fuzzel_once():
-    """Super + Space: the launcher builds the list and starts fuzzel. A shim in PATH notes when."""
+    """The search in reserve, when the desktop's own cannot open: the launcher builds the list and
+    starts fuzzel. A shim in PATH notes when."""
     stamp = "/tmp/klart-fuzzel-started"
     if os.path.exists(stamp):
         os.unlink(stamp)
     start = time.time()
-    proc = subprocess.Popen(["klart", "search"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    proc = subprocess.Popen(["klart", "search"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                            env={**os.environ, "KLART_RESERV": "1"})
     if not wait(lambda: os.path.exists(stamp), 15):
         proc.kill()
         raise RuntimeError("fuzzel did not start")
@@ -86,6 +94,30 @@ def fuzzel_once():
     proc.wait(timeout=5)
     time.sleep(.3)
     return (at - start) * 1000
+
+
+def pixels():
+    """The middle of the screen, where Sök opens."""
+    return subprocess.run(["grim", "-g", "440,300 400x120", "-t", "ppm", "-"], capture_output=True).stdout
+
+
+def sok_once():
+    """Super + Space until the panel is on the screen, then a letter until the list has answered.
+    Both as a person sees them: pictures of the middle of the screen until it changes."""
+    before = pixels()
+    start = time.monotonic()
+    proc = subprocess.Popen(shlex.split(wayfire.SEARCH), stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    if not wait(lambda: pixels() != before, 15):
+        raise RuntimeError("Sök did not show")
+    shown = (time.monotonic() - start) * 1000
+    time.sleep(.6)
+    before, start = pixels(), time.monotonic()
+    subprocess.run(["wtype", "b"])
+    typed = (time.monotonic() - start) * 1000 if wait(lambda: pixels() != before, 5) else None
+    subprocess.run(["wtype", "-k", "Escape"])
+    proc.wait(timeout=5)
+    time.sleep(.4)
+    return shown, typed
 
 
 def capture_once():
@@ -112,7 +144,14 @@ def main():
           f"(min {min(times):.0f}, max {max(times):.0f})", flush=True)
     for name, command, app in COMMANDS:
         report(name, [open_once(command, app) for _ in range(RUNS)])
-    report("Sök", [fuzzel_once() for _ in range(RUNS)], " to fuzzel")
+    report("Sök in reserve", [fuzzel_once() for _ in range(RUNS)], " to fuzzel")
+    # A keyboard that stays: headless Labwc has none, and the first key of a new one may be lost.
+    keyboard = subprocess.Popen(["wtype", "-s", "600000", "-k", "Shift_R"], stdout=subprocess.DEVNULL,
+                                stderr=subprocess.DEVNULL)
+    atexit.register(keyboard.kill)
+    seen = [sok_once() for _ in range(RUNS)]
+    report("Sök", [shown for shown, _typed in seen], " on the screen")
+    report("Sök, one letter", [typed for _shown, typed in seen if typed], " to the answer")
     front.terminate()
     return 0
 

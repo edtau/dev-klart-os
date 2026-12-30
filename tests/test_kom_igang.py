@@ -20,7 +20,7 @@ class Found(unittest.TestCase):
         self.assertIn("Get started", lang.translated_menu(menu, "en"))
 
     def test_sok_finds_it_by_help_too(self):
-        text = KLART.read_text()
+        text = (ROOT / "desktop/entries.py").read_text()
         self.assertIn('"Kom igång" + SEP + "hjälp": ("klart", "welcome")', text)
         self.assertIn("welcome", runpy.run_path(str(KLART))["PAGES"], "the desktop opens it, at once")
 

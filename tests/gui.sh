@@ -52,6 +52,10 @@ if grep -E 'Traceback|CRITICAL|Error:' evidence/menu.log; then exit 1; fi
 python3 -B tests/program_probe.py > evidence/program.log 2>&1 || { cat evidence/program.log; exit 1; }
 grep '^PASS' evidence/program.log
 if grep -E 'Traceback|CRITICAL|Error:' evidence/program.log; then exit 1; fi
+# Sök: the panel, its answers, its keys and what they open, and fuzzel in reserve.
+python3 -B tests/sok_probe.py > evidence/sok.log 2>&1 || { cat evidence/sok.log; exit 1; }
+grep -E '^(PASS|METRIC)' evidence/sok.log
+if grep -E 'Traceback|CRITICAL|Error:' evidence/sok.log; then exit 1; fi
 # KLART's own password window, with polkit and PAM.
 python3 -B tests/auth_probe.py > evidence/auth.log 2>&1 || { cat evidence/auth.log; exit 1; }
 grep '^PASS' evidence/auth.log

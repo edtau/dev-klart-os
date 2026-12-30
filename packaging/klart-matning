@@ -5,7 +5,7 @@ Usage: klart-matning [SEKUNDER]   Quiet period for the idle measurement, 60 by d
 Prints the results and saves them in ~/.cache/klart/matning.txt.
 Close other programs and leave mouse and keyboard alone during the measurement.
 """
-import runpy
+from pathlib import Path
 import sys
 
 sys.path.insert(0, "/usr/share/klart")
@@ -15,9 +15,10 @@ import xdg  # noqa: E402
 
 try:  # In the desktop's language, as the rest of KLART.
     from model import Preferences
-    lang.use(Preferences(xdg.preferences()).values["language"])
+    values = Preferences(xdg.preferences()).values
+    lang.use(values["language"])
 except (ImportError, OSError, KeyError, ValueError):
-    pass
+    values = {}
 T = lang.T
 
 result = xdg.cache() / "klart/matning.txt"
@@ -25,15 +26,25 @@ seconds = int(sys.argv[1]) if len(sys.argv) > 1 and sys.argv[1].isdigit() else 6
 
 
 def search():
-    entries, _ = launcher["search_entries"]()
-    files = sum(1 for command in entries.values() if isinstance(command, tuple) and command[0] in ("xdg-open", "klart-spela"))
-    return len(entries), files
+    """Everything Sök reads when it opens, as the desktop does it (desktop/searchwindow.py)."""
+    home = Path.home()
+    index = findex.index_path(home) if values.get("index_files", True) else None
+    return entries.gather(index if index and index.is_file() else None, home, values.get("language", "sv"))
+
+
+def letters(items, files):
+    """Then a name typed letter by letter: the time from a letter to its answer."""
+    engine = Search(items, files)
+    return matning.typed(lambda text: engine.find(text))
 
 
 try:
-    launcher = runpy.run_path("/usr/bin/klart")
+    import entries
+    import findex
+    from search import Search
     print(T("Mäter sökningen …"), flush=True)
-    measured = matning.timed(search)
+    median, p95, found = matning.timed(search)
+    measured = median, p95, (sum(map(len, filter(None, found))), len(found[1] or ())), letters(*found)
     matning.write(result, matning.search_report(measured))
     print(T("Vilar {seconds} s för tomgångsmätningen. Rör inte musen.", seconds=seconds), flush=True)
     memory, cpu = matning.idle(seconds)

@@ -40,6 +40,8 @@ SECTIONS = [
     ]),
     ("Sökningen", [
         ("Enter", "Öppna det markerade"),
+        ("Ctrl + Enter", "Visa filen i sin mapp"),
+        ("↑ ↓", "Välj en annan rad"),
         ("? fråga", "Fråga AI direkt från sökrutan"),
         ("Esc", "Stäng"),
     ]),

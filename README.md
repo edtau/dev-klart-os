@@ -117,7 +117,7 @@ Har du redan en Codespace, spara arbetet och stäng gästen. Kör `git pull --ff
 |---|---|---|
 | Bas | Debian live-build, Debian Installer i live-läge, svensk liveprofil | Manuell installation och fysisk dator |
 | Skrivbord | Wayfire med frostat glas (Labwc utan grafikdrivrutin), valbar bakgrund, automatisk skalning, Inter och JetBrains Mono | Flera skärmar |
-| Sök | Fuzzel, GIO och händelsestyrt filnamnsindex med valbara mappar | Svarstid på fysisk dator och flera skärmar |
+| Sök | KLART:s egen (`desktop/search.py`), GIO och händelsestyrt filnamnsindex med valbara mappar; Fuzzel i reserv | Svarstid på fysisk dator och flera skärmar |
 | Filer och text | Egen GTK-utforskare med papperskorg och USB-diskar, Foot, VSCodium, Anteckningar, snabbanteckning | Stora överföringar och svarstid på fysisk dator |
 | Program | Writer, Calc, Impress, MyPaint, Pencil2D, Pitivi, Ristretto, mpv, svenska menyer och KLART-tema | Hög DPI och kontrast i mörkt läge |
 | Retrospel | FS-UAE, VICE, DOSBox-X, Mednafen, BlastEm, Stella, `klart-spela` och spelfönstret emu | Handkontroller och skalning på fysisk dator |

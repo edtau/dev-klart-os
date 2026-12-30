@@ -567,6 +567,8 @@ class Settings(Gtk.Box):
             self.row("Söker i", label("Hela hemmappen", "small"))
         self.row("Fler mappar" if folders else "Bara vissa mappar",
                  button("Lägg till …" if folders else "Välj …", self.add_folder))
+        self.toggle("Minns vad du öppnar", "search_memory",
+                    "Det du brukar öppna kommer först. Bara här på datorn, aldrig vad du skriver.")
         # The index follows the folders by itself while the desktop runs: a status, no button.
         self.index_label = label("", "small")
         self.index_label.set_line_wrap(True)

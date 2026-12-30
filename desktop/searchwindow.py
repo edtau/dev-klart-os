@@ -1,0 +1,307 @@
+"""Sök, Super + Mellanslag: a field and the answer under it, over whatever is in front.
+
+search.py decides what is found and in which order, entries.py what there is besides files. This
+draws it. The panel lives in the desktop's process, hidden until it is wanted, so it comes at once;
+the names of the files are read while it opens and let go of a minute after it closes.
+
+KLART LUFT: no title, no symbols, no hints. The panel is as high as its answer and the field never
+moves. A row is the name, and to the right in a quieter tone what it is or where it lives.
+"""
+import sys
+
+# widgets first: it selects GTK 3 before gi loads it.
+from widgets import HOME, P, T, add, box, colors, glass, label, launch, launch_context, mark, message, run_async, spawn
+from gi.repository import Gdk, Gio, GLib, Gtk, Pango
+import design
+import entries
+import findex
+import lang
+import search
+
+RELEASE_S = 60  # The file names stay this long after the panel closed, for the next search.
+PICTURE_MS = 150  # The picture of the window in front is ready by then (Switcher.capture_soon).
+HERE_ONLY = ("files", "settings", "apps", "notes", "ai", "welcome", "trash", "keys")  # Opened in this process.
+
+
+class Row(Gtk.Button):
+    """One answer. The same few rows are used for every search, so a letter costs no new widgets."""
+
+    def __init__(self):
+        super().__init__(can_focus=False)
+        mark(self, "hit")
+        inner = box(space=design.SPACE)
+        self.name = add(inner, label("", raw=True))
+        self.name.set_ellipsize(Pango.EllipsizeMode.MIDDLE)  # The ending of a file name says what it is.
+        self.note = Gtk.Label(xalign=1)
+        self.note.set_ellipsize(Pango.EllipsizeMode.MIDDLE)
+        mark(self.note, "small")
+        inner.pack_end(self.note, True, True, 0)
+        self.add(inner)
+        self.set_no_show_all(True)
+        inner.show_all()
+
+    def fill(self, item, text, colour):
+        pieces, at = [], 0
+        for start, end in search.spans(item.title, text) if text else ():
+            pieces += [GLib.markup_escape_text(item.title[at:start]),
+                       f'<span foreground="{colour}">{GLib.markup_escape_text(item.title[start:end])}</span>']
+            at = end
+        self.name.set_markup("".join(pieces) + GLib.markup_escape_text(item.title[at:]))
+        self.note.set_text(item.note)
+        self.get_accessible().set_name(", ".join(filter(None, (item.title, item.note))))
+        self.show()
+
+
+class Panel:
+    def __init__(self, app):
+        import gi
+        gi.require_version("GtkLayerShell", "0.1")
+        from gi.repository import GtkLayerShell as Layer
+        if not Layer.is_supported():
+            raise OSError("no layer-shell")
+        self.app, self.layer = app, Layer
+        self.items, self.files, self.memory, self.engine = None, None, None, None
+        self.found, self.top, self.selected = [], 0, 0
+        self.loading = self.pending = self.active = False
+        self.release = 0
+        self.window = Gtk.Window(title=T("Sök"))
+        mark(self.window, "sok")
+        self.window.set_visual(self.window.get_screen().get_rgba_visual())
+        glass(self.window)
+        Layer.init_for_window(self.window)
+        Layer.set_namespace(self.window, "klart-sok")  # Wayfire blurs behind klart's (GLASS_VIEWS).
+        Layer.set_layer(self.window, Layer.Layer.OVERLAY)
+        Layer.set_anchor(self.window, Layer.Edge.TOP, True)
+        Layer.set_exclusive_zone(self.window, -1)
+        frame = mark(box(True), "frame")
+        frame.set_size_request(design.SEARCH, -1)
+        # GTK 3 hides a placeholder as soon as the field has the keyboard, which this one always has.
+        field = add(frame, Gtk.Overlay())
+        self.entry = mark(Gtk.Entry(), "sok-field")
+        field.add(self.entry)
+        self.hint = label("", "sok-hint", raw=True)
+        self.hint.set_margin_start(design.CONTENT + 3)  # Beside the caret.
+        field.add_overlay(self.hint)
+        field.set_overlay_pass_through(self.hint, True)
+        self.entry.connect("changed", lambda *_: self.search())
+        self.list = add(frame, mark(box(True), "hits"))
+        self.rows = [add(self.list, Row()) for _ in range(design.HITS)]
+        for n, row in enumerate(self.rows):
+            row.connect("clicked", lambda _r, place=n: self.pick(self.top + place))
+            row.add_events(Gdk.EventMask.POINTER_MOTION_MASK)
+            row.connect("motion-notify-event", lambda _r, _e, place=n: self.move_to(self.top + place))
+        self.silence = add(self.list, label("", "small", raw=True))  # When nothing is called that.
+        self.silence.set_no_show_all(True)
+        self.window.add(frame)
+        frame.show_all()
+        self.window.connect("key-press-event", self.key)
+        self.window.connect("focus-in-event", lambda *_: setattr(self, "active", True) or False)
+        self.window.connect("focus-out-event", lambda *_: self.active and self.close() or False)
+
+    # ------------------------------------------------------------ open and close
+    def is_open(self):
+        return self.window.get_visible()
+
+    def toggle(self):
+        self.close() if self.is_open() else self.open()
+
+    def open(self):
+        if self.release:
+            GLib.source_remove(self.release)
+            self.release = 0
+        self.active = self.pending = False
+        name = T("Sök program, filer och inställningar")
+        self.hint.set_text(name)
+        self.entry.get_accessible().set_name(name)
+        self.memory = search.Memory(search.memory_path(), P["search_memory"])
+        if self.items is None:  # The first time: KLART's own at once, the programs in a moment.
+            self.items = entries.items((), lang.current(), entries.is_live())
+        self.engine = search.Search(self.items, self.files, self.memory)
+        self.accent = colors()["accent"]
+        self.entry.set_text("")
+        self.search()
+        self.place()
+        self.layer.set_keyboard_mode(self.window, self.layer.KeyboardMode.EXCLUSIVE)
+        self.window.show()
+        self.entry.grab_focus()
+        self.load()
+
+    def place(self):
+        """In the middle of the screen with every row in use. Fewer rows leave the field where it is."""
+        display = self.window.get_display()
+        height = min(display.get_monitor(n).get_geometry().height for n in range(display.get_n_monitors()))
+        full = design.SEARCH_FIELD + design.HITS * design.ROW + 2 * design.VSPACE
+        self.layer.set_margin(self.window, self.layer.Edge.TOP, max(0, (height - full) // 2))
+
+    def close(self):
+        if not self.is_open():
+            return
+        self.active = self.pending = False
+        self.layer.set_keyboard_mode(self.window, self.layer.KeyboardMode.NONE)
+        self.window.hide()
+        self.window.get_display().flush()  # Off the screen before a picture of it is taken.
+        if not self.release:
+            self.release = GLib.timeout_add_seconds(RELEASE_S, self.let_go)
+
+    def let_go(self):
+        self.release = 0
+        self.files = self.engine = self.memory = None
+        self.found = []
+        self.app.tidy_soon()
+        return False
+
+    def load(self):
+        """The programs and the file names, read again while the panel is already there."""
+        if self.loading:
+            return
+        self.loading = True
+        index = findex.index_path(HOME) if P["index_files"] else None
+        language = lang.current()
+
+        def done(result):
+            self.loading = False
+            self.items, files = result
+            if not self.is_open():
+                return  # Only the programs are kept: they are few.
+            self.files = files
+            self.engine = search.Search(self.items, files, self.memory)
+            place = self.selected
+            self.search()
+            self.move_to(place)
+            if self.pending is not False:
+                show, self.pending = self.pending, False
+                self.pick(self.selected, show)
+
+        def failed(err):
+            self.loading = False
+            print("KLART: Sök could not read its lists:", err, file=sys.stderr, flush=True)
+        run_async(lambda: entries.gather(index, HOME, language), done, failed)
+
+    # ------------------------------------------------------------ the answer
+    def search(self):
+        text = self.entry.get_text()
+        self.hint.set_visible(not text)
+        asked = search.question(text)
+        if asked:
+            self.found = [search.Item(T("Fråga AI"), "", ("klart", "ai", "?" + asked), "own")]
+        elif text.strip().startswith("?"):
+            self.found = []
+        else:
+            self.found = self.engine.find(text)
+        self.top = self.selected = 0
+        self.draw("" if asked else text)
+
+    def draw(self, text=None):
+        text = self.entry.get_text() if text is None else text
+        for n, row in enumerate(self.rows):
+            if self.top + n < len(self.found):
+                row.fill(self.found[self.top + n], text, self.accent)
+                mark(row, "current", self.top + n == self.selected)
+            else:
+                row.hide()
+        self.say("" if self.found or self.loading else
+                 T("Skriv din fråga till AI") if text.strip() == "?" else
+                 T("Inget heter så. Börja med ? för att fråga AI."))
+        self.window.resize(1, 1)  # As high as the answer.
+
+    def say(self, words):
+        self.silence.set_text(words)
+        self.silence.set_visible(bool(words))
+
+    def move_to(self, n):
+        if not self.found or n == self.selected:
+            return False
+        self.selected = max(0, min(len(self.found) - 1, n))
+        top = min(max(self.top, self.selected - design.HITS + 1), self.selected)
+        if top != self.top:
+            self.top = top
+            self.draw()
+        for place, row in enumerate(self.rows):
+            mark(row, "current", self.top + place == self.selected)
+        return False
+
+    def step(self, by):
+        """One row, around at the ends; a page stops at them."""
+        n = self.selected + by
+        self.move_to(n % len(self.found) if self.found and abs(by) == 1 else n)
+
+    def key(self, _window, event):
+        key, control = event.keyval, event.state & Gdk.ModifierType.CONTROL_MASK
+        if key == Gdk.KEY_Escape:
+            self.close()
+        elif key in (Gdk.KEY_Down, Gdk.KEY_Tab, Gdk.KEY_KP_Down):
+            self.step(1)
+        elif key in (Gdk.KEY_Up, Gdk.KEY_ISO_Left_Tab, Gdk.KEY_KP_Up):
+            self.step(-1)
+        elif key in (Gdk.KEY_Page_Down, Gdk.KEY_Page_Up):
+            self.step(design.HITS if key == Gdk.KEY_Page_Down else -design.HITS)
+        elif key in (Gdk.KEY_Return, Gdk.KEY_KP_Enter):
+            if self.loading and self.entry.get_text().strip():
+                self.pending = bool(control)  # Enter right after the last letter: when the names are read.
+            else:
+                self.pick(self.selected, bool(control))
+        else:
+            return False  # A letter, or a key that moves in the field.
+        return True
+
+    # ------------------------------------------------------------ what is picked
+    def pick(self, n, show=False):
+        """Open the row; with show (Ctrl + Enter), the folder it is in."""
+        if not 0 <= n < len(self.found):
+            return
+        item = self.found[n]
+        path = item.path and item.path.rstrip("/")
+        if path and not GLib.file_test(path, GLib.FileTest.EXISTS):
+            for row in self.rows:
+                row.hide()
+            self.found = []
+            self.say(T("Den finns inte längre."))
+            self.window.resize(1, 1)
+            return
+        self.close()
+        if item.command[:2] != ("klart", "ai") or len(item.command) == 2:  # Never a question's words.
+            self.memory.note(item.key)
+        if show and path:
+            self.app.asked(["files", path.rpartition("/")[0] or "/"])
+        else:
+            self.run(item)
+
+    def run(self, item):
+        command = item.command
+        if command[0] == "klart" and command[1] in HERE_ONLY:
+            place = [str(HOME)] if command[1] == "ai" and command[2:] else []
+            self.app.asked([command[1], *place, *command[2:]])  # Takes its own picture for Alt + Tab.
+            return
+        if self.app.desktop:
+            finish = self.app.desktop.capture_soon()
+            GLib.timeout_add(PICTURE_MS, lambda: finish() and False)
+        if command[0] == "program":
+            self.start(command[1])
+        elif command[0] == "xdg-open":
+            self.open_file(command[1])
+        elif command[0] in ("klart", "klart-spela"):
+            spawn(list(command))
+        else:
+            launch(None, *command)
+
+    def start(self, app_id):
+        try:
+            app = Gio.DesktopAppInfo.new(app_id)
+            app.launch([], launch_context(app))
+        except (TypeError, GLib.Error) as err:  # Removed since the list was made.
+            message(None, str(err))
+
+    def open_file(self, path):
+        """As Utforskaren opens it: its usual program, or a choice of programs when it has none."""
+        target = Gio.File.new_for_path(path)
+        try:
+            app = target.query_default_handler(None)
+        except GLib.Error:
+            import openwith
+            from pathlib import Path
+            openwith.show(None, Path(path))
+            return
+        try:
+            app.launch([target], launch_context(app))
+        except GLib.Error as err:
+            message(None, str(err))

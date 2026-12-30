@@ -31,6 +31,8 @@ class Shortcuts(unittest.TestCase):
         labwc = set(re.findall(r'command="(klart [a-z]+)"', RC))
         wayland = {command for _n, _k, command in wayfire.COMMANDS if command.startswith("klart ")}
         self.assertEqual(labwc, wayland)
+        self.assertIn(f"""<keybind key="W-space"><action name="Execute" command="{wayfire.SEARCH}"/>""", RC)
+        self.assertTrue(wayfire.SEARCH.endswith(" || KLART_RESERV=1 klart search'"))  # The key always answers.
         self.assertIn('<keybind key="W-F1"><action name="Execute" command="klart shortcuts"/>', RC)
 
     def test_the_laptops_volume_and_light_keys_work_in_both(self):
@@ -70,7 +72,7 @@ class Shortcuts(unittest.TestCase):
         widgets = (ROOT / "desktop/widgets.py").read_text()
         self.assertIn('("Kortkommandon", "keys", "shortcuts")', widgets)  # Foot of every side panel.
         klart = (ROOT / "live/config/includes.chroot/usr/local/bin/klart").read_text()
-        self.assertIn('"Kortkommandon": ("klart", "shortcuts"),', klart)
+        self.assertIn('"Kortkommandon": ("klart", "shortcuts"),', (ROOT / "desktop/entries.py").read_text())
         self.assertIn('if action == "shortcuts":\n        action = "keys"', klart)
         explorer = (ROOT / "desktop/explorer.py").read_text()
         self.assertIn('elif kind == "keys":', explorer)

@@ -6,7 +6,7 @@ import sys
 # KLART Terminal, or foot where it is missing (both take the same options).
 TERM = "klart-terminal" if os.path.exists("/usr/bin/klart-terminal") else "foot"
 PAGES = ("files", "settings", "apps", "trash", "keys", "welcome", "notes", "ai")  # The desktop opens these.
-WITH_ARGUMENT = ("files", "settings", "ai", "notes", "appearance", "warm")
+WITH_ARGUMENT = ("files", "settings", "ai", "notes", "appearance", "warm", "power")
 
 
 def command(args):
@@ -58,6 +58,8 @@ def at_once(action, *rest):
     these too when no desktop answers."""
     if action == "shortcuts":
         action = "keys"  # Utforskaren's tab Kortkommandon.
+    if action == "search":  # KLART_RESERV: the desktop's own could not open, so main() has fuzzel do it.
+        return "KLART_RESERV" not in os.environ and ask_desktop("search")
     if action == "terminal":
         try:  # The picture for Alt + Tab first, as in main(). The shell leaves it and ends.
             quiet(["sh", "-c", '"$@" &', "sh", *desktop_call("capture", "0", "0")])
@@ -75,55 +77,11 @@ import re
 import subprocess
 import tempfile
 
-SEP = "  ·  "  # Same as findex.SEP: name first, then what it is.
-SETTINGS = {
-    # Every section of Inställningar (settingspage.SECTIONS), with what is in it, so that it is found
-    # by that too. KLART's own come before Debian's tools: Ljud is KLART's volume first.
-    "Skrivbord" + SEP + "inställning: utseende, läsläge och animationer": ("klart", "settings", "Skrivbord"),
-    "Fönster" + SEP + "inställning: Alt + Tab och frostat glas": ("klart", "settings", "Fönster"),
-    "Filer" + SEP + "inställning: dolda filer och vad Sök hittar": ("klart", "settings", "Filer"),
-    "AI" + SEP + "inställning: modeller och grafik": ("klart", "settings", "AI"),
-    "Bildskärm" + SEP + "inställning: upplösning, placering och skala": ("klart", "settings", "Bildskärm"),
-    "Ljud" + SEP + "inställning: volym": ("klart", "settings", "Ljud"),
-    "Nätverk" + SEP + "inställning: Wi-Fi, VPN och skrivare": ("klart", "settings", "Nätverk"),
-    "Wi-Fi" + SEP + "inställning": ("klart", "settings", "Nätverk"),
-    "System" + SEP + "inställning: version och uppdateringar": ("klart", "settings", "System"),
-    "Språk" + SEP + "inställning: svenska eller engelska": ("klart", "settings", "System"),
-    "Datorns hälsa" + SEP + "inställning: minne, disk, värme och fel": ("klart", "settings", "System", "Datorns hälsa"),
-    # Debian's raw tools say so, as in Program and Inställningar (catalog.SYSTEM_TOOLS).
-    "Nätverk" + SEP + "systemverktyg": ("nm-connection-editor",),
-    "Ljud" + SEP + "systemverktyg": ("pavucontrol",),
-    "Bluetooth" + SEP + "systemverktyg": ("blueman-manager",),
-    "Skrivare" + SEP + "systemverktyg": ("system-config-printer",),
-    "Hårdvara" + SEP + "systemverktyg": (TERM, "--hold", "klart-hardware"),
-    "Processer och minne" + SEP + "systemverktyg": (TERM, "top"),
-    "Mörkt läge" + SEP + "utseende": ("klart", "appearance", "dark"),
-    "Ljust läge" + SEP + "utseende": ("klart", "appearance", "light"),
-    "Ljust och mörkt efter klockan" + SEP + "utseende": ("klart", "appearance", "auto"),
-    "Läsläge" + SEP + "varmare färger, på eller av": ("klart", "warm", "toggle"),
-    "Bakgrund" + SEP + "följer dygnet och färgtemat": ("klart", "settings", "Skrivbord", "Bakgrund"),
-    # The themes for a feeling (docs/FARGTEMAN.md): found by what you feel, not only by name.
-    "Färgtema" + SEP + "efter hur du mår: stress, oro, trött, nedstämd, fokus, sömn": ("klart", "settings", "Skrivbord", "Färgtema"),
-}
+# KLART's own entries and the settings, and what is never listed: the desktop's Sök has the same.
+sys.path.append("/usr/share/klart")
+from entries import CORE, HIDDEN, INSTALL, SEP, SESSION, SETTINGS  # noqa: E402
+
 LOOKS = {"appearance": ("auto", "light", "dark"), "warm": ("auto", "on", "off", "toggle")}
-# KLART's own entries, in the order an empty search shows them.
-CORE = {
-    "Utforskaren": ("klart", "files"),
-    "Terminal": ("klart", "terminal"),
-    "Anteckningar": ("klart", "notes"),
-    "Snabbanteckning": ("klart", "scratch"),
-    "AI" + SEP + "skriva, kod och bilder · ? frågar": ("klart", "ai"),
-    "Writer" + SEP + "dokument": ("klart", "writer"),
-    "Calc" + SEP + "kalkylblad": ("klart", "calc"),
-    "Impress" + SEP + "presentation": ("klart", "impress"),
-    "Ristretto" + SEP + "bilder": ("ristretto",),
-    "mpv" + SEP + "film och musik": ("mpv", "--player-operation-mode=pseudo-gui", "--idle=yes"),
-    "Inställningar": ("klart", "settings"),
-    "Program" + SEP + "alla, och fler att hämta": ("klart", "apps"),
-    "Papperskorg": ("klart", "trash"),
-    "Kortkommandon": ("klart", "shortcuts"),
-    "Kom igång" + SEP + "hjälp": ("klart", "welcome"),
-}
 # Short, to be read at a glance. That ? asks the AI stands on the AI line below the field, and in
 # Kortkommandon (Super + F1).
 PLACEHOLDER = {"search": "Program, filer och inställningar", "settings": "Välj inställning", "power": ""}
@@ -151,14 +109,6 @@ def shown(entries):
     """KLART's own menu lines in the desktop's language: "Ljud  ·  inställning" becomes
     "Sound  ·  setting". Program and file names are never translated."""
     return {SEP.join(T(part) for part in key.split(SEP)): command for key, command in entries.items()}
-
-
-# VICE installs a launcher per Commodore model. Search keeps the C64 and VIC-20.
-# Utforskaren is in the list already.
-HIDDEN = frozenset({"x128.desktop", "xcbm2.desktop", "xpet.desktop", "xplus4.desktop",
-                    "klart-utforskaren.desktop", "se.klart.Terminal.desktop",  # Terminal is in CORE.
-                    "org.codeberg.dnkl.footclient.desktop", "org.codeberg.dnkl.foot-server.desktop"}
-                   | ({"org.codeberg.dnkl.foot.desktop"} if TERM != "foot" else set()))  # foot: a reserve.
 
 
 def look(title, placeholder=""):
@@ -352,10 +302,10 @@ def program_style(command):
 
 
 def search_entries():
-    """Everything Super + Space lists, in order. klart-matning times this function."""
+    """Everything there is to find, for the search in reserve: fuzzel, when no desktop answers."""
     from gi.repository import Gio
     entries = shown(CORE)
-    settings = shown(SETTINGS)
+    settings = {**shown(SETTINGS), **shown(SESSION)}
     apps = {}
     try:
         sys.path.insert(0, "/usr/share/klart")
@@ -378,7 +328,7 @@ def search_entries():
     entries.update(sorted(apps.items(), key=lambda item: item[0].casefold()))
     entries.update(settings)
     if Path("/run/live/medium").is_dir():  # Only the live system can install itself.
-        entries = {**shown({"Installera KLART OS" + SEP + "på den här datorn": ("klart", "install")}), **entries}
+        entries = {**shown(INSTALL), **entries}
     entries.update(file_choices(Path.home(), preferences()))
     return entries, apps
 
@@ -509,6 +459,8 @@ def main(action, *rest):
         entries, apps = search_entries()
     elif action == "power":
         entries = shown(POWER)
+        if rest and rest[0] in POWER:  # Chosen in Sök already: only the question is left.
+            return subprocess.call(POWER[rest[0]]) if sure(T(rest[0])) else 0
     elif action != "settings":
         return 2
     typed = []

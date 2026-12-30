@@ -1,0 +1,197 @@
+"""Sök in real windows: the panel opens over a window with the keyboard in it, answers letter by letter,
+never moves its field, opens what is picked, and has another search in reserve. Run only in gui.yml's
+headless Labwc (tests/gui.sh)."""
+import atexit
+import os
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+import time
+from unittest.mock import patch
+
+ROOT = Path(tempfile.mkdtemp(prefix="klart-sok-"))
+HOME = ROOT / "hem"
+for name in ("CONFIG", "CACHE", "DATA", "STATE"):
+    os.environ[f"XDG_{name}_HOME"] = str(ROOT / name.lower())
+os.environ["HOME"] = str(HOME)
+(ROOT / "data/applications").mkdir(parents=True)
+(ROOT / "data/applications/prov.desktop").write_text(
+    f"[Desktop Entry]\nType=Application\nName=Provprogram\nKeywords=specialord;\nMimeType=text/plain;\n"
+    f"Exec=sh -c 'echo \"$1\" >> {ROOT}/opened' sh %f\n")
+(ROOT / "config").mkdir()
+(ROOT / "config/mimeapps.list").write_text("[Default Applications]\ntext/plain=prov.desktop\n")
+for name in ("Dokument/Årsredovisning.txt", "Dokument/Ekonomi/Budget 2027.txt", "Dokument/Ekonomi/Budget 2026.txt",
+             *[f"Bilder/bild {n}.jpg" for n in range(1, 31)]):
+    (HOME / name).parent.mkdir(parents=True, exist_ok=True)
+    (HOME / name).write_text(name)
+sys.path.insert(0, os.environ.get("KLART_DESKTOP", str(Path(__file__).resolve().parents[1] / "desktop")))
+import design  # noqa: E402
+import findex  # noqa: E402
+import search  # noqa: E402
+import ui  # noqa: E402
+from ui import Gtk  # noqa: E402
+
+app = ui.Session()
+app.set_application_id("se.klart.SokProbe")
+app.register()
+app.hold()
+ui.use_style()
+index = findex.index_path(HOME)
+findex.write(index, findex.scan([HOME])[0])
+# A keyboard that stays: headless Labwc has none, and the first key of a new one may be lost.
+keyboard = subprocess.Popen(["wtype", "-s", "600000", "-k", "Shift_R"], stdout=subprocess.DEVNULL,
+                            stderr=subprocess.DEVNULL)
+atexit.register(keyboard.kill)
+
+
+def pump(done, seconds=5):
+    until = time.monotonic() + seconds
+    while time.monotonic() < until:
+        while Gtk.events_pending():
+            Gtk.main_iteration_do(False)
+        if done():
+            return True
+        time.sleep(.004)
+    return done()
+
+
+def press(*keys):
+    sent = subprocess.Popen(["wtype", *keys, "-k", "Shift_R"])
+    assert pump(lambda: sent.poll() is not None), "wtype did not finish"
+    pump(lambda: False, .06)
+
+
+def rows():
+    return [row.name.get_text() for row in panel.rows if row.get_visible()]
+
+
+def current():
+    return [row.name.get_text() for row in panel.rows if row.get_visible() and row.get_style_context().has_class("current")]
+
+
+def frame(name):
+    pump(lambda: False, .15)
+    if os.path.isdir("evidence"):
+        subprocess.run(["grim", f"evidence/sok-{name}.png"], check=False)
+
+
+front = app.window("files", HOME)
+pump(lambda: front.is_active(), 3)
+start = time.monotonic()
+app.open_view(["search"])
+panel = app.sok
+assert pump(panel.window.get_mapped), "the panel is shown"
+print(f"METRIC sok_panel_forsta_ms {(time.monotonic() - start) * 1000:.0f}", flush=True)
+assert pump(lambda: panel.active and not panel.loading), "the panel has the keyboard, and the names are read"
+assert rows()[:3] == ["Utforskaren", "Terminal", "Anteckningar"] and len(rows()) == design.HITS, rows()
+assert current() == ["Utforskaren"]
+assert panel.hint.get_visible() and panel.hint.get_text().startswith("Sök program"), "what can be typed is said"
+frame("tom")
+print("PASS Sök opens over the window in front, with KLART's own and the keyboard in the field")
+
+# ---------------------------------------------------------------- the answer
+field = panel.entry.translate_coordinates(panel.window, 0, 0)
+margin = panel.layer.get_margin(panel.window, panel.layer.Edge.TOP)
+tall = panel.window.get_allocated_height()
+press("arsr")
+assert panel.entry.get_text() == "arsr" and rows() == ["Årsredovisning.txt"], (panel.entry.get_text(), rows())
+assert pump(lambda: panel.window.get_allocated_height() < tall), "as high as its answer"
+assert panel.entry.translate_coordinates(panel.window, 0, 0) == field
+assert panel.layer.get_margin(panel.window, panel.layer.Edge.TOP) == margin, "the field stays where it is"
+assert panel.rows[0].note.get_text() == "Dokument" and not panel.hint.get_visible()
+frame("traff")
+panel.entry.set_text("bugdet")
+assert rows() == ["Budget 2026.txt", "Budget 2027.txt"], rows()
+panel.entry.set_text("specialord")
+assert rows() == ["Provprogram"], rows()
+panel.entry.set_text("finns inte alls")
+assert rows() == [] and panel.silence.get_visible() and "?" in panel.silence.get_text()
+frame("inget")
+panel.entry.set_text("? hur byter jag skrivare")
+assert rows() == ["Fråga AI"] and not panel.silence.get_visible()
+print("PASS answers for each letter: without dots, with a slip, by another word, none, and a question to the AI")
+
+# ---------------------------------------------------------------- the keys
+panel.entry.set_text("bild ")
+seen = panel.found
+assert len(seen) > design.HITS
+press("-k", "Down")
+assert panel.selected == 1 and current() == [seen[1].title]
+press("-k", "Page_Down")
+assert panel.selected == 1 + design.HITS and current() == [seen[1 + design.HITS].title], "the list follows the marked row"
+press("-k", "Up", "-k", "Page_Up")
+assert panel.selected == 0 and rows()[0] == seen[0].title
+press("-k", "Up")
+assert panel.selected == len(seen) - 1, "around at the top"
+press("-k", "Tab")
+assert panel.selected == 0
+press("-k", "Escape")
+assert pump(lambda: not panel.is_open()), "Esc closes"
+assert pump(front.is_active, 3), "the window in front has the keyboard again"
+print("PASS ↑ ↓, Page Up and Down, Tab and Esc")
+
+# ---------------------------------------------------------------- what is opened
+app.open_view(["search"])
+assert pump(lambda: panel.active)
+press("2027", "-k", "Return")  # Typed and sent before the names may have been read.
+assert pump(lambda: (ROOT / "opened").exists() and (ROOT / "opened").read_text()), "Enter opens the file"
+assert (ROOT / "opened").read_text() == str(HOME / "Dokument/Ekonomi/Budget 2027.txt") + "\n"
+assert not panel.is_open()
+memory = search.memory_path()
+assert "Budget 2027.txt" in memory.read_text() and memory.stat().st_mode & 0o777 == 0o600
+app.open_view(["search"])
+assert pump(lambda: panel.active and not panel.loading)
+assert rows()[0] == "Budget 2027.txt", "what was opened last, first"
+panel.entry.set_text("budget")
+assert rows()[0] == "Budget 2027.txt", "what is opened often comes before its equal"
+with patch.object(app, "asked") as asked:
+    press("-M", "ctrl", "-k", "Return", "-m", "ctrl")
+    asked.assert_called_once_with(["files", str(HOME / "Dokument/Ekonomi")])
+app.open_view(["search"])
+assert pump(lambda: panel.active and not panel.loading)
+panel.entry.set_text("arsr")
+(HOME / "Dokument/Årsredovisning.txt").unlink()
+press("-k", "Return")
+assert panel.is_open() and rows() == [] and panel.silence.get_visible(), "a file that has gone is said, not opened"
+with patch.object(app, "asked") as asked:
+    panel.entry.set_text("? vad är klockan")
+    press("-k", "Return")
+    asked.assert_called_once_with(["ai", str(HOME), "?vad är klockan"])
+assert "klockan" not in memory.read_text(), "a question is never remembered"
+print("PASS Enter opens with the usual program, Ctrl + Enter shows the folder, a file that has gone is said, ? asks the AI")
+
+# ---------------------------------------------------------------- settings, once more, and in reserve
+assert app.change(search_memory=False) and not memory.exists(), "off: nothing is kept"
+app.open_view(["search"])
+assert pump(lambda: panel.active and not panel.loading) and rows()[0] == "Utforskaren"
+assert app.change(theme="c64")
+pump(lambda: False, .2)
+frame("c64")
+app.change(theme="", search_memory=True)
+app.open_view(["search"])
+assert pump(lambda: not panel.is_open()), "Super + Mellanslag again closes it"
+assert app.change(index_files=False)
+app.open_view(["search"])
+assert pump(lambda: panel.active and not panel.loading)
+panel.entry.set_text("budget")
+assert not any(item.path for item in panel.found), "no files when they are not searched"
+panel.close()
+panel.let_go()
+assert panel.files is None and panel.engine is None, "the names are let go of"
+times = []
+app.change(index_files=True)
+for _ in range(8):
+    start = time.monotonic()
+    app.open_view(["search"])
+    assert pump(panel.window.get_mapped)
+    times.append((time.monotonic() - start) * 1000)
+    pump(lambda: panel.active and not panel.loading)
+    panel.close()
+    pump(lambda: False, .05)
+print(f"METRIC sok_panel_ms {sorted(times)[len(times) // 2]:.0f}", flush=True)
+with patch.object(panel, "toggle", side_effect=RuntimeError("prov")), patch.object(ui.subprocess, "Popen") as started:
+    assert app.open_view(["search"]) == 0
+    assert started.call_args.args[0] == ["klart", "search"] and started.call_args.kwargs["env"]["KLART_RESERV"] == "1"
+assert app.sok is None, "a new panel next time"
+print("PASS the memory and the file search can be turned off, themes, once more closes, and fuzzel is in reserve")

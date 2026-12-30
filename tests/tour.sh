@@ -31,6 +31,10 @@ python3 -B tests/gui_tour.py "$out"
 mkdir -p "$HOME/.config/klart" && echo '{"appearance": "light"}' > "$HOME/.config/klart/preferences.json"  # Same photos day and night.
 (cd "$HOME" && KLART_WELCOME=0 exec klart desktop) > "$out/session.log" 2>&1 &  # The sheet is photographed on its own.
 for _ in $(seq 50); do test -s "$HOME/.cache/klart/filnamn.idx" && break; sleep 0.2; done
+# A keyboard that stays: headless Labwc has none, and the first key of a new one may be lost.
+wtype -s 3000000 -k Shift_R > /dev/null 2>&1 &
+keyboard=$!
+trap 'kill $keyboard; labwc --exit' EXIT
 sleep 1
 photo 01-skrivbord
 # KLART's first start: one sheet with five keys (welcome.py), here opened by hand.

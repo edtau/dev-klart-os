@@ -121,7 +121,10 @@ class Workspace(unittest.TestCase):
             asked_at_once, asked[:] = list(asked), []
             for args in (["files"], ["settings"], ["apps"], ["trash"], ["shortcuts"], ["files", "Dokument"]):
                 self.assertTrue(K["at_once"](*K["command"](args)), args)
-            self.assertFalse(K["at_once"]("search"))
+            self.assertTrue(K["at_once"]("search"))
+            with patch.dict("os.environ", {"KLART_RESERV": "1"}):  # The desktop's own Sök could not open.
+                self.assertFalse(K["at_once"]("search"))
+            self.assertEqual(asked.pop(), ("search",))
             self.assertFalse(K["at_once"]("desktop"))
         self.assertEqual(asked, asked_at_once, "the short way asks for the same as main()")
         self.assertEqual(asked[:5], [("files",), ("settings",), ("apps",), ("trash",), ("keys",)])
@@ -183,7 +186,7 @@ class Workspace(unittest.TestCase):
         self.assertNotIn("layout", actions)
         for action in actions:
             self.assertTrue(action in launcher["PAGES"] or f'"{action}"' in source[source.index("def main("):]
-                            or f'"{action}"' in source[source.index("def at_once("):source.index("SEP =")], action)
+                            or f'"{action}"' in source[source.index("def at_once("):source.index("# KLART's own entries")], action)
         self.assertTrue(callable(launcher["main"]))
 
     def test_gtk_settings_follow_klart_and_keep_the_users_own_lines(self):

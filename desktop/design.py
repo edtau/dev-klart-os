@@ -47,8 +47,10 @@ DERIVED = {
     "header_inner": HEADER - 2 * 6,                # 32: the header less its padding.
     "risk_gap": 3 * SPACE,                         # 48: what cannot be undone stands this far apart.
     "overview_head": VSPACE + 4 + BORDER,          # 17: level with the name in the button beside it.
+    "search_field": ROW + 20,                      # 56: Sök's own field, a little higher than a row.
     "fade": ROW // 2,                              # 18: the fade at a scrolling side panel's edge.
 }
+SEARCH_FIELD = DERIVED["search_field"]
 
 # The folder symbol is drawn on a 48 px square with the folder 34 px wide, so it is rendered a
 # little larger than 40 px for the folder itself to be 40 px (icons.svg).
@@ -67,6 +69,8 @@ COLUMN = 880    # Rows with a name to the left and a control to the right, howev
 ROOMY = 1.15    # The text on the sheet: a step larger, for a screen that stands further away.
 SIDEBAR_ROOMY = round(SIDEBAR * ROOMY)  # 212: the side panel's words need the same step.
 PROGRAM = 132   # A program in Alla program, at the least: its name and what it is, in columns.
+SEARCH = 640    # Sök: room for a file's name and the folder it lives in.
+HITS = 8        # The rows it shows at once. The arrows reach the rest.
 GROUP = 108     # The category's name to the left of its programs, "Film och musik" at the longest.
 CELL = 96       # A file or folder in the grid, with room for its name; CELL_ROOMY on a sheet.
 CELL_ROOMY = round(CELL * ROOMY)

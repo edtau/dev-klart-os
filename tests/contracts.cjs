@@ -17,7 +17,7 @@ function verify(read) {
   expect(packages.length === new Set(packages).size, 'Duplicate packages');
   const providers = {'nm-connection-editor':'network-manager-gnome', nmtui:'network-manager', top:'procps', busctl:'systemd-sysv', wpctl:'wireplumber'};
   for (const match of (xml + menu).matchAll(/command="([^"]+)"/g)) {
-    const [name, arg] = match[1].split(' ');
+    const [name, arg] = match[1].replace(/^sh -c '/, '').split(' ');
     if (name === 'klart') {
       expect(['scratch','notes','settings','search','power','lock','files','apps','terminal','ai','shortcuts','meny','welcome'].includes(arg) && launcher.includes('"'+arg+'"'), match[1]);
     } else {
@@ -36,6 +36,8 @@ function verify(read) {
   }
   // Switching goes to KLART's switcher over D-Bus, never Labwc's own window list.
   const bus = 'busctl --user call se.klart.Workspace /se/klart/Workspace org.gtk.Actions Activate sava{sv} ';
+  // Sök too, and never without an answer: the launcher has a simpler one if the desktop is not there.
+  expect(xml.includes(`key="W-space"><action name="Execute" command="sh -c '${bus.replace('call', '--timeout=2 call')}open 1 as 1 search 0 || KLART_RESERV=1 klart search'"/>`), 'Super+Space opens Sök');
   expect(!/<regions>|NextWindow|PreviousWindow|klart layout|klart focus/.test(xml + menu), 'No old layouts or switcher');
   expect(xml.includes('key="A-Tab"><action name="Execute" command="'+bus+'switch 1 i 1 0"/>'), 'Alt+Tab opens the switcher');
   expect(xml.includes('key="A-S-Tab"><action name="Execute" command="'+bus+'switch 1 i 0 0"/>'), 'Alt+Shift+Tab goes back');

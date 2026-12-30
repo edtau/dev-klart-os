@@ -266,6 +266,12 @@ eller två ord om vad det är, i raka kolumner, med kategorin i accentfärgen ti
 klickas fram, och det som kan installeras står inte emellan utan under Hämta fler. En kategori eller en
 sökning är en lista där varje program har en mening. `tests/program_probe.py` mäter att allt ryms.
 
+**Sök** (`desktop/searchwindow.py`) är ett fält och svaret under det, 640 brett och mitt på skärmen. Ingen
+rubrik, inga symboler, inga tips. Namnet står till vänster och vad det är, eller var det ligger, tystare till
+höger, så att ögat läser en kolumn i taget. Högst åtta rader; pilarna når resten. Panelen är så hög som sitt
+svar, och fältet står alltid stilla. Den markerade raden ser ut som den aktiva raden i en sidopanel. Kanten
+finns eftersom panelen ligger över andra fönster, även vita, precis som en meny.
+
 **Lösenordsfönstret** (`desktop/authwindow.py`) är KLART:s eget, så att det som skyddar datorn ser ut
 som resten av den. Rubriken säger vad som kommer att hända (”Installera GIMP”), inte att en
 autentisering krävs. Ett fält, Avbryt till vänster och Fortsätt till höger. Ett fel lösenord sägs på

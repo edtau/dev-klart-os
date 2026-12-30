@@ -119,7 +119,9 @@ class Catalog(unittest.TestCase):
                 or "sed " in text or "-spel." in text
         found = []
         for path in sorted(DESKTOP.glob("*.py")):
-            if path.name == "expert.py":  # KLART-hjälpen's Swedish knowledge for the model.
+            # KLART-hjälpen's Swedish knowledge for the model, and Sök's lines, which are translated part
+            # by part when they are shown (entries.items; test_sok_installningar.py finds one that is not).
+            if path.name in ("expert.py", "entries.py"):
                 continue
             for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
                 parts = []

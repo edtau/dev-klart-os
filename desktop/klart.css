@@ -101,6 +101,16 @@ menu separator.space { background: transparent; min-height: 0; margin: 4px 0; }
 .switcher button.tile:hover { background: @sel; }
 .switcher button.tile.current { background: @sel; }
 .switcher .blank { background: @tabs; }
+/* Sök: a field and its answer, one quiet surface. The marked row is as the current row in a side
+   panel. The edge is there because it lies over other windows, white ones too, as a menu does. */
+window.sok, window.sok.background { background: transparent; }
+.sok .frame { background: @paper; border: $border solid @line; padding: 0 0 $vspace; }
+.sok entry.sok-field { min-height: $search_field; padding: 0 $content; font-size: $text_heading;
+  background: transparent; box-shadow: none; }
+.sok label.sok-hint { color: @dim; font-size: $text_heading; }
+.sok button.hit { background: transparent; border-width: 0; min-height: $row; padding: 0 $space; margin: 0 $vspace; }
+.sok button.hit.current { background: alpha(@accent, 0.12); box-shadow: inset 2px 0 @accent; }
+.sok .hits > label.small { padding: $vspace $content; }
 /* Retain a visible keyboard position with both palettes. */
 entry.editing { box-shadow: inset 0 -2px @mark; }
 switch:focus, treeview:focus, list row:focus, .switcher button:focus {

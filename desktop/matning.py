@@ -1,6 +1,7 @@
 """Measurements from whitepaper chapter 8, for CI and for a real computer. No GTK.
 
-Search: time to build the full Super + Space list, five warm-ups and 30 runs.
+Search: time to read everything Super + Mellanslag can find, five warm-ups and 30 runs, and then
+from a letter to its answer.
 Idle: used memory (MemTotal - MemAvailable) and CPU over all cores during a quiet period.
 Start: systemd-analyze, when available.
 """
@@ -25,6 +26,17 @@ def timed(work, warmups=5, runs=30, clock=time.perf_counter):
         result = work()
         times.append((clock() - start) * 1000)
     return median(times), percentile(times, .95), result
+
+
+def typed(find, words=("budget", "terminal", "rapport 2", "instalningar"), clock=time.perf_counter):
+    """Median ms from a letter to its answer, with words typed letter by letter."""
+    times = []
+    for word in words:
+        for n in range(1, len(word) + 1):
+            start = clock()
+            find(word[:n])
+            times.append((clock() - start) * 1000)
+    return median(times)
 
 
 def used_mib(meminfo):
@@ -89,10 +101,11 @@ def startup(run=subprocess.run):
 
 def search_report(search):
     """Search lines alone, saved before the idle period so an interrupted run still leaves them."""
-    med, p95, (count, files) = search
+    med, p95, (count, files), letter = search
     return "\n".join([
         f"METRIC sok_median_ms {med:.1f}",
         f"METRIC sok_p95_ms {p95:.1f}",
+        f"METRIC sok_bokstav_ms {letter:.1f}",
         f"METRIC sok_traffar {count}",
         f"METRIC sok_filer {files}",
     ]) + "\n"

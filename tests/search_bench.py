@@ -1,31 +1,18 @@
-"""Compare the file part of Super + Space before and after the name index.
-
-Whitepaper chapter 8: five warm-ups, 30 measurements, median and 95th percentile,
-a folder with 10 000 files. Run with an ephemeral directory only.
+"""Sök with 10 000 files: making the name index, reading everything when the panel opens, and the time
+from a letter to its answer. Whitepaper chapter 8: five warm-ups, 30 measurements, median and 95th
+percentile. Run with an ephemeral directory only.
 """
 from pathlib import Path
-from statistics import median
-import runpy
 import sys
 import tempfile
 import time
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "desktop"))
+import entries  # noqa: E402
 import findex  # noqa: E402
-K = runpy.run_path(str(ROOT / "live/config/includes.chroot/usr/local/bin/klart"))
-
-
-def measure(work):
-    for _ in range(5):
-        work()
-    times = []
-    for _ in range(30):
-        start = time.perf_counter()
-        result = work()
-        times.append((time.perf_counter() - start) * 1000)
-    times.sort()
-    return median(times), times[int(len(times) * .95) - 1], len(result)
+import matning  # noqa: E402
+from search import Search  # noqa: E402
 
 
 def main():
@@ -35,17 +22,21 @@ def main():
             folder = home / f"Projekt {n % 20}" / f"del {n % 7}"
             folder.mkdir(parents=True, exist_ok=True)
             (folder / f"fil {n} åäö.txt").touch()
-        env = {"XDG_CACHE_HOME": str(home / ".cache")}
+        index = home / ".cache/index"
         start = time.perf_counter()
-        files, dirs = findex.scan(findex.roots([], home))
-        findex.write(findex.index_path(home, env), files)
-        built = (time.perf_counter() - start) * 1000
-        rows = [("before: walk on each search", lambda: dict(K["file_entries"](home))),
-                ("after: read name index", lambda: K["file_choices"](home, {"index_files": True}, env))]
-        print(f"BENCH index build {len(files)} names in {len(dirs)} folders: {built:.0f} ms")
-        for name, work in rows:
-            med, p95, count = measure(work)
-            print(f"BENCH {name}: median {med:.1f} ms, P95 {p95:.1f} ms, {count} selectable files")
+        lines, dirs = findex.scan(findex.roots([], home))
+        findex.write(index, lines)
+        print(f"BENCH index build {findex.count(lines)} names in {len(dirs)} folders: "
+              f"{(time.perf_counter() - start) * 1000:.0f} ms")
+        (dirs[-1] / "ny.txt").touch()
+        start = time.perf_counter()
+        lines, _new, _gone = findex.update(findex.lines_of(index), {dirs[-1]}, [home])
+        findex.write(index, lines)
+        print(f"BENCH index after one new name: {(time.perf_counter() - start) * 1000:.0f} ms")
+        med, p95, (items, files) = matning.timed(lambda: entries.gather(index, home, "sv"))
+        print(f"BENCH Sök reads everything: median {med:.1f} ms, P95 {p95:.1f} ms, {len(items)} entries, {len(files)} files")
+        letter = matning.typed(Search(items, files).find, ("fil 77", "terminal", "projekt 3 fil", "termnal"))
+        print(f"BENCH Sök from a letter to its answer: median {letter:.1f} ms")
 
 
 if __name__ == "__main__":
