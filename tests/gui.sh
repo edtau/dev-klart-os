@@ -36,6 +36,10 @@ if grep -E 'Traceback|CRITICAL|Error:' evidence/big.log; then exit 1; fi
 python3 -B tests/memory_probe.py > evidence/memory.log 2>&1 || { cat evidence/memory.log; exit 1; }
 grep '^PASS' evidence/memory.log
 if grep -E 'Traceback|CRITICAL|Error:' evidence/memory.log; then exit 1; fi
+# Large folders: the window does not stand still, and photos do not stay in memory.
+python3 -B tests/folder_probe.py > evidence/folder.log 2>&1 || { cat evidence/folder.log; exit 1; }
+grep -E '^(PASS|METRIC)' evidence/folder.log
+if grep -E 'Traceback|CRITICAL|Error:' evidence/folder.log; then exit 1; fi
 python3 -B tests/gui_scratch.py
 python3 -B tests/terminal_probe.py > evidence/terminal.log 2>&1 || { cat evidence/terminal.log; exit 1; }
 cat evidence/terminal.log
