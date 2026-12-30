@@ -98,7 +98,7 @@ class Explorer(Gtk.ApplicationWindow):
         if getattr(page, "header_title", None) is not None:
             page.header_title.set_text(page.title)
         if isinstance(page, Settings):
-            page.select(page.current)
+            page.shown()
 
     def add_header(self, page):
         """The tab's parts of the combined header: its own (a folder's ← →, place, search and Mer)

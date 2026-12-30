@@ -105,6 +105,14 @@ class Settings(Gtk.Box):
         self.content.set_border_width(design.CONTENT)
         self.sw = add(body, scroll(Column(self.content), Gtk.PolicyType.AUTOMATIC), True)
         self.select("Skrivbord")
+        self.fresh = True
+
+    def shown(self):
+        """The tab is in front. What it shows may have changed meanwhile, in another window or by the
+        clock, so it is built again; but not the first time, when it was built a moment ago."""
+        if not self.fresh:
+            self.select(self.current)
+        self.fresh = False
 
     def layout_controls(self, _, area):
         narrow = area.width < 540
