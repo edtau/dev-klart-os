@@ -30,7 +30,7 @@ done
 # The start menus, BIOS and UEFI: no other name than KLART's (scripts/boot-menu).
 for menu in /isolinux/live.cfg /isolinux/menu.cfg /isolinux/install.cfg /boot/grub/grub.cfg /boot/grub/install_start.cfg; do
   xorriso -osirrox on -indev "$iso" -extract "$menu" "$tmp/menu" 2>/dev/null
-  if grep -aiE '(menu label|menu title|menuentry|submenu) .*(debian|live system|installer)' "$tmp/menu"; then
+  if grep -aiE '(menu label|menu title|menuentry|submenu) .*(debian|live system|installer([^a]|$))' "$tmp/menu"; then
     echo "$menu is not KLART's"; exit 1
   fi
   rm -f "$tmp/menu"
