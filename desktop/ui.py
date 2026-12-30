@@ -563,6 +563,7 @@ class Session(Gtk.Application):
     def leave(self):
         """Logga ut in Ström, once it is confirmed (klart logout)."""
         import leave
+        widgets.close_menus()
         leave.Leave(self.desktop.windows, lambda window: attempt(window.close, Gtk.get_current_event_time()),
                     self.end, self.desktop.order.show, GLib.timeout_add).start()
 

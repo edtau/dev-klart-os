@@ -9,6 +9,7 @@ import subprocess
 import sys
 import tempfile
 import time
+from types import SimpleNamespace
 import weakref
 from unittest.mock import patch
 
@@ -233,5 +234,13 @@ pump(lambda: gc.collect() is None, .3)
 left = [w for w in Gtk.Window.list_toplevels() if isinstance(w.get_child(), Gtk.Menu)]
 assert not left, f"{len(left)} closed menus are still there"
 print("PASS closed menus leave nothing behind", flush=True)
-window.destroy()
+# Logga ut with a menu open: GTK would keep the window open, and nothing would seem to happen.
+folder.menu()
+assert pump(menus), "no menu"
+with patch.object(app, "desktop", create=True) as desktop, patch.object(app, "end") as ended:
+    entry = SimpleNamespace(close=lambda _time: window.close())
+    desktop.windows = lambda: [entry] if window in app.get_windows() else []
+    app.leave()
+    assert pump(lambda: ended.called), "Logga ut waits for a window that has a menu open"
+print("PASS Logga ut closes an open menu first", flush=True)
 shutil.rmtree(ROOT)

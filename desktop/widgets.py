@@ -705,6 +705,13 @@ def menu(owner, entries, event=None, at=None):
     return shown
 
 
+def close_menus():
+    """GTK lets no window close while a menu is open in the program, so Logga ut closes them first."""
+    for window in Gtk.Window.list_toplevels():
+        if isinstance(window.get_child(), Gtk.Menu):
+            window.get_child().cancel()
+
+
 def quiet_titlebar(window, close=True):
     """A small window's own header: no title row of its own, since the heading inside already says
     what the window is (Välkomstbladet, spelbeskedet, Snabbvisning, Radera för alltid). Only × when

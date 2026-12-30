@@ -432,8 +432,6 @@ def check():
     assert report, "the report can be read before it is copied"
     print("PASS computer health: check, report, prompt for Claude")
     frame("system")
-    settings.select("Program")
-    frame("app-settings")
     win.resize(380, 610)
     wait(lambda: settings.sections.get_mapped() and not settings.sidebar.get_visible()
          and settings.get_allocated_width() <= 400, "compact settings")

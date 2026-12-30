@@ -117,9 +117,9 @@ wlrctl pointer move -5000 -5000; wlrctl pointer move 900 600; sleep .3
 wlrctl pointer click right; sleep 1
 wlrctl pointer move 40 -50; sleep .3; wlrctl pointer click left; sleep 1
 grim "$HOME/sortera.png"
-wtype -k Escape -s 200 -k Escape; sleep .5
+# GTK's key bindings miss the last key wtype is asked for, so there is always one more.
+wtype -k Shift_L -s 200 -k Escape -s 200 -k Escape -k Shift_R; sleep .5
 # The same from the keyboard alone: the menu, up to Sortera, in to its own menu, and up to Omvänd ordning.
-# GTK's key bindings miss the last key wtype is asked for, so there is one more.
 wlrctl pointer move -5000 -5000; sleep .3
 wtype -k Shift_L -s 300 -k Menu -s 500 -k Up -s 150 -k Up -s 600 -k Return -s 400 -k Up -s 150 -k Return -k Shift_R
 sleep 1
@@ -143,6 +143,10 @@ python3 "$HOME/annat.py" &
 wait_for 10 "the other window did not open" sh -c 'wlrctl toplevel list | grep -q Annat'
 sleep 2
 grim "$HOME/annat.png"
+# Out again, with a menu still open.
+wlrctl pointer move -5000 -5000; wlrctl pointer move 900 600; sleep .3
+wlrctl pointer click right; sleep 1
+grim "$HOME/meny-kvar.png"
 klart logout
-wait_for 10 "the second session does not end" ended
-echo "PASS logging in again works, and out"
+wait_for 10 "the session does not end with a menu open" ended
+echo "PASS logging in again works, and out with a menu open"
