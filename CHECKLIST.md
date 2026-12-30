@@ -408,7 +408,7 @@ Provet på en HP Pavilion med 13-tums skärm visade för liten text, en kolumn s
 - [x] Maximera en gång till på en stor skärm fyller hela skärmen, en tredje gång går tillbaka; dubbelklick på rubriken likaså, och dubbelklick på knappen fyller direkt. `desktop/widgets.py` (Sheet, CombinedHeader), `tests/big_screen_probe.py`.
 - [x] Ett maximerat fönster förblir maximerat, som ark eller fyllt, när färgtemat byts. `tests/big_screen_probe.py`.
 - [x] Anteckningar och AI följer ljust och mörkt medan de är öppna, och AI-fönstret stoppar inte klockan. `tests/gui_probe.py`.
-- [x] Skrivbordet behåller inte bakgrundsbilden när den är ritad: 82 till 49 MiB i vila i 2560 × 1440, och bakgrunden 104 MiB mindre på 4K med 150 %. `tests/memory_probe.py`.
+- [x] Skrivbordet behåller inte bakgrundsbilden när den är ritad: 82 till 53 MiB i vila i 2560 × 1440 och 176 till 75 på 4K med 150 %. `tests/memory_probe.py`.
 - [x] Stängda fönster lämnar minnet, städade i huvudtråden. GTK:s set_..._func får metoder genom `widgets.loosely`. `tests/memory_probe.py`.
 - [x] Inställningar byggs en gång när sidan öppnas. `tests/memory_probe.py`.
 - [ ] Prova arket på den riktiga 32-tumsskärmen: diset med frostat glas i Wayfire, textens storlek, två skärmar.
