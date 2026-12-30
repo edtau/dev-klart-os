@@ -2,6 +2,10 @@ name: Skärmbilder
 # A photo of every KLART view, for review. Run by hand, or when the interface changes.
 on:
   workflow_dispatch:
+    inputs:
+      themes:
+        description: "The other programs in these themes instead (tests/program_themes.sh): skog:dark dampat:light"
+        default: ''
   push:
     branches: [main]
     paths: ['desktop/**', 'vendor/emu/emu/ui/**', 'applications/**', 'live/config/includes.chroot/etc/xdg/**',
@@ -11,7 +15,7 @@ permissions:
 jobs:
   tour:
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 30
     container: debian:trixie
     steps:
       - uses: actions/checkout@v4
@@ -67,7 +71,10 @@ jobs:
               (theme / "themes" / name).write_text(json.dumps(palette.codium_theme(dark), ensure_ascii=False))
           PY
       - name: Take the tour in headless Labwc
+        env:
+          THEMES: ${{ inputs.themes }}
         run: |
+          tour=tour.sh; [ -z "$THEMES" ] || tour=program_themes.sh
           useradd -m -s /bin/bash klart
           mkdir -p /tmp/seat evidence
           chown klart:klart /tmp/seat evidence
@@ -75,10 +82,11 @@ jobs:
           runuser -u klart -- env HOME=/home/klart XDG_RUNTIME_DIR=/tmp/seat XDG_SESSION_TYPE=wayland \
             WLR_BACKENDS=headless WLR_RENDERER=pixman WLR_LIBINPUT_NO_DEVICES=1 GDK_BACKEND=wayland \
             NO_AT_BRIDGE=1 LANG=C.UTF-8 PYTHONDONTWRITEBYTECODE=1 QT_QPA_PLATFORMTHEME=qt5ct QT_QPA_PLATFORM=wayland PATH=/usr/bin:/bin:/usr/games \
-            KLART_SOURCE="$PWD" EVIDENCE="$PWD/evidence" \
-            dbus-run-session -- timeout 480 labwc -C /tmp/labtest -s "bash $PWD/tests/tour.sh"
+            KLART_SOURCE="$PWD" EVIDENCE="$PWD/evidence" THEMES="$THEMES" \
+            dbus-run-session -- timeout 900 labwc -C /tmp/labtest -s "bash $PWD/tests/$tour"
           test -f evidence/done || { cat evidence/*.log; exit 1; }
       - name: Check the photos at 1280 × 720, light and dark
+        if: inputs.themes == ''
         run: python3 scripts/check-photos evidence
       - name: Print the photos
         if: always()

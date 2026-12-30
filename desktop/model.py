@@ -292,6 +292,18 @@ def codium_settings(prefs, existing=""):
     # Only KLART's own themes are switched; a theme the person chose in VSCodium is theirs.
     if data.get("workbench.colorTheme") in (None, *palette.CODIUM.values()):
         data["workbench.colorTheme"] = palette.CODIUM[bool(prefs["dark"])]
+    # A colour theme (Skog, C64): its colours for KLART's own two themes, and gone again with it.
+    # What the person has written for other themes, or for all, stays.
+    own = palette.codium_custom() if prefs.get("app_theme", True) else ({}, {})
+    for key, colours in zip(("workbench.colorCustomizations", "editor.tokenColorCustomizations"), own):
+        there = data.get(key, {})
+        if not isinstance(there, dict):
+            continue
+        kept = {name: value for name, value in there.items() if name not in palette.CODIUM_SCOPES}
+        if kept or colours:
+            data[key] = {**kept, **colours}
+        else:
+            data.pop(key, None)
     return json.dumps(data, ensure_ascii=False, indent=2) + "\n"
 
 

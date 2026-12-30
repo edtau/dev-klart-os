@@ -9,7 +9,7 @@ import os
 import shutil
 
 # widgets first: it selects GTK 3 before gi loads it.
-from widgets import HOME, T, Column, HeaderSearch, add, box, button, label, launch_context, loosely, mark, message, scroll, side_panel
+from widgets import HOME, T, Column, HeaderSearch, add, box, button, label, launch_context, loosely, mark, message, scroll, side_panel, side_width
 from gi.repository import Gtk, Gio, GLib, Pango
 import catalog
 import design
@@ -460,7 +460,7 @@ class Programs(Gtk.Box):
     def layout_controls(self, _, area):
         roomy = self.get_toplevel().get_style_context().has_class("roomy")
         narrow = area.width < 560
-        page = area.width - (0 if narrow else design.SIDEBAR_ROOMY if roomy else design.SIDEBAR)
+        page = area.width - (0 if narrow else side_width(roomy))
         if design.programs(page, roomy) != self.overview.shape:
             # Not here, while GTK gives out sizes: the programs move to other columns.
             GLib.idle_add(lambda: self.alive and self.overview.fit(page, roomy) and False)

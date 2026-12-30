@@ -301,6 +301,41 @@ class Themes(unittest.TestCase):
                     self.assertGreaterEqual(ratio(self, "#ffffff", palette.NAV), 4.5)
                     self.assertGreaterEqual(ratio(self, c["paper"], c["danger"]), 4.4)
 
+    def modes(self):
+        for name in palette.PALETTES:
+            palette.use(name)
+            for dark in (True,) if palette.dark_only() else (False, True):
+                yield name or "klart", dark, palette.colors(dark)
+
+    def test_what_is_chosen_reads_as_well_as_the_rest(self):
+        """The row you are on, and warnings: the quieter text on a marked row (a program's
+        description, a count) and the word on a button that erases."""
+        need = ((("muted", "accent"), ("sel", "paper", "panel", "tabs"), 4.5), (("dim",), ("sel",), 3),
+                (("danger",), ("paper", "panel"), 4.5), (("warn", "mark"), ("paper", "panel"), 3))
+        for name, dark, c in self.modes():
+            for texts, surfaces, least in need:
+                for text in texts:
+                    for surface in surfaces:
+                        with self.subTest(theme=name, dark=dark, text=text, on=surface):
+                            self.assertGreaterEqual(palette.contrast(c[text], c[surface]), least)
+            with self.subTest(theme=name, dark=dark, what="a marked row can be told from the others"):
+                self.assertGreaterEqual(palette.contrast(c["sel"], c["paper"]), 1.15)
+            with self.subTest(theme=name, dark=dark, what="GTK 4's buttons and links"):
+                self.assertGreaterEqual(palette.contrast(palette.strong(c), c["paper"]), 4.5)
+
+    def test_every_terminal_colour_and_all_code_can_be_read(self):
+        for name, dark, c in self.modes():
+            values = palette.terminal(dark)
+            for key in [f"{kind}{n}" for kind in ("regular", "bright") for n in range(8)]:
+                if dark and key == "regular0":  # Black: what lies behind a colour, as in htop.
+                    continue
+                with self.subTest(theme=name, dark=dark, terminal=key):
+                    self.assertGreaterEqual(palette.contrast("#" + values[key], "#" + values["background"]), 4.45)
+            for what, colour in palette.code(dark).items():
+                for surface in ("paper", "panel"):
+                    with self.subTest(theme=name, dark=dark, code=what, on=surface):
+                        self.assertGreaterEqual(palette.contrast(colour, c[surface]), 4.5)
+
     def test_a_theme_reaches_the_terminal_and_search_and_goes_back(self):
         standard = dict(palette.LIGHT), palette.NAV, palette.SANS
         self.assertTrue(palette.use("c64"))

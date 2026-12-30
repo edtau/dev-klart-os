@@ -137,7 +137,7 @@ class Window(Gtk.ApplicationWindow):
         make("marker", foreground=c["dim"])
         make("syntax", invisible=True)  # Shown again on the line being written.
         make("syntax-here", foreground=c["dim"])
-        make("check", foreground=c["mark"], family=palette.MONO, weight=Pango.Weight.BOLD)
+        make("check", foreground=palette.strong(c), family=palette.MONO, weight=Pango.Weight.BOLD)
         make("done", strikethrough=True, foreground=c["dim"])
         make("quote", style=Pango.Style.ITALIC, foreground=c["muted"], left_margin=44)
         make("code", family=palette.MONO, paragraph_background=c["panel"])

@@ -13,6 +13,8 @@ button, entry {
   background: alpha(@ink, 0.06); border: 1px solid transparent; color: @ink;
 }
 entry { background: alpha(@ink, 0.045); }
+/* What stands in an empty field: GTK's own grey is the same on every colour, and gone on many. */
+@define-color placeholder_text_color @muted;
 button.flat, .side button { border: 1px solid transparent; background: transparent; }
 button:hover, button.flat:hover, .side button:hover, row:hover { background: @sel; }
 button:active, button:checked, row:selected, treeview:selected { background: @sel; color: @ink; }
@@ -42,11 +44,11 @@ notebook tab:checked button, notebook tab:hover button, notebook tab button:focu
 .bar, .side, .status, .preview { background: @panel; color: @ink; }
 .bar { padding: 6px 9px; }
 .side { padding: 9px 0; }
-/* Side panels (KLART LUFT 2.0): quiet rows $row high. The current one has a soft accent tint, a
+/* Side panels (KLART LUFT 2.0): quiet rows $row high. The current one has the selection's soft tone, a
    thin accent line on its left edge and a little stronger text, the same in Utforskaren,
    Inställningar, Program and Kortkommandon, so where you are is plain to see. */
 .side button { padding: 0 14px; margin: 0 10px; border-width: 0; min-height: $row; }
-.side button.current { background: alpha(@accent, 0.12); box-shadow: inset 2px 0 @accent; }
+.side button.current { background: @sel; box-shadow: inset 2px 0 @accent; }
 /* A disk: its row keeps the side panel's margins, the name takes the room and ⏏ only its own width. */
 .side .drive-line { margin: 0 10px; }
 .side .drive-line button.drive { margin: 0; padding: 0 2px 0 14px; }
@@ -64,7 +66,7 @@ scrolledwindow.side-rows undershoot.top { background: linear-gradient(to bottom,
 .side list, .side scrolledwindow, .side viewport { background: transparent; }
 .side list row { margin: 0 10px; padding: 0 14px; min-height: $row; }
 .side list row:hover, .side button:hover, .side-foot button:hover { background: alpha(@ink, 0.05); }
-.side list row:selected { background: alpha(@accent, 0.12); box-shadow: inset 2px 0 @accent; color: @ink; }
+.side list row:selected { background: @sel; box-shadow: inset 2px 0 @accent; color: @ink; }
 .side list row:selected label { font-weight: 600; }
 .side list row:selected label.small { font-weight: normal; }
 .accent { color: @accent; }
@@ -81,10 +83,10 @@ treeview:selected { background-color: @sel; color: @ink; }
 .preview { padding: 9px; }
 /* The chosen picture or theme: filled, with its ✓; no frame. */
 button.current { background: @sel; }
-switch { border-radius: 0; background: @line; border: none; padding: 3px; }
+switch { border-radius: 0; background: alpha(@ink, 0.34); border: none; padding: 3px; }
 switch:checked { background: @mark; }
 switch image { color: transparent; }
-switch slider { border: 0; border-radius: 0; background: white; min-width: 16px; min-height: 16px; }
+switch slider { border: 0; border-radius: 0; background: @paper; min-width: 16px; min-height: 16px; }
 separator { background: alpha(@line, 0.5); min-height: 1px; }
 /* Scroll bars without a trough or a line beside them; the slider alone shows the place. */
 scrollbar, scrollbar trough { background: transparent; border: none; box-shadow: none; }
@@ -112,7 +114,7 @@ label.sok-hint { color: @dim; font-size: $text_heading; }
 button.hit label.hit-name { font-size: $text_reading; }
 button.hit label.hit-note { font-size: $text_body; color: @muted; }
 .sok button.hit { background: transparent; border-width: 0; min-height: $row; padding: 0 $space; margin: 0 $vspace; }
-.sok button.hit.current { background: alpha(@accent, 0.12); box-shadow: inset 2px 0 @accent; }
+.sok button.hit.current { background: @sel; box-shadow: inset 2px 0 @accent; }
 .sok .hits > label.small { padding: $vspace $content; }
 /* Retain a visible keyboard position with both palettes. */
 entry.editing { box-shadow: inset 0 -2px @mark; }
@@ -131,11 +133,12 @@ button.destructive-action { background: @danger; color: @paper; border-color: @d
 /* Förfining 3: what cannot be undone stands apart from Återställ and warns under the pointer. */
 .erase-group { margin-left: $risk_gap; }
 /* Avbryt beside a warning button: quiet and outlined, so the two can never be taken for each other. */
-dialog.confirm button.secondary { background: transparent; border: $border solid @line; color: @ink; }
-dialog.confirm button.secondary:hover { background: @sel; }
+.confirm button.secondary { background: transparent; border: $border solid @line; color: @ink; }
+.confirm button.secondary:hover { background: @sel; }
 headerbar.combined button.erase-word { color: @muted; }
-headerbar.combined button.erase:hover, headerbar.combined button.erase-word:hover { background: alpha(@danger, 0.12); color: @danger; }
-dialog.confirm, dialog.confirm .paper { background: @paper; }
+headerbar.combined button.erase:hover, headerbar.combined button.erase-word:hover { background: alpha(@danger, 0.16); color: @ink; }
+.confirm, .confirm .paper { background: @paper; }
+.confirm .paper { border-radius: 0 0 $radius $radius; }
 button.destructive-action:disabled { background: alpha(@danger, 0.35); color: alpha(@paper, 0.8); }
 /* Utforskaren's grid: calm cells, the selection a soft tint, square. */
 iconview.files { background: @paper; color: @ink; }
@@ -188,7 +191,7 @@ window.maximized:not(.veiled) headerbar.combined, window.fullscreen headerbar.co
    window's own surface (GTK paints the window under the content only), only × in it, or nothing
    where Avbryt closes. */
 headerbar.quiet, headerbar.quiet:backdrop { background: @paper; min-height: 14px; padding: 6px 6px 0; }
-window.csd.quiet-header.background { border-radius: $radius; }
+window.csd.quiet-header.background { border-radius: 0 0 $radius $radius; }
 
 /* AI: the first page, before any question. */
 .guide-title { font-size: $text_heading; font-weight: 600; color: @ink; }
@@ -243,7 +246,8 @@ label.code-text { font-family: "JetBrains Mono", monospace; font-size: $text_cap
 /* The one thing to do: filled in the accent. Everything beside it is quieter. */
 button.primary, button.suggested-action { background: @accent; border-color: @accent; color: @paper; }
 button.primary label, button.suggested-action label { color: @paper; font-weight: 600; }
-button.primary:hover, button.suggested-action:hover { background: @mark; border-color: @mark; }
+/* Under the pointer a step towards the text's colour, so the word on it only gets clearer. */
+button.primary:hover, button.suggested-action:hover { background: mix(@accent, @ink, 0.18); border-color: mix(@accent, @ink, 0.18); }
 button.quiet-action { background: transparent; color: @accent; }
 button.quiet-action:hover { background: @sel; }
 button.primary:focus { outline-color: @ink; }
@@ -273,7 +277,7 @@ flowbox.cards button.current { background: @sel; }
 /* Färgtema (KLART LUFT 2.0): a quiet list beside one large preview. */
 button.theme-row { background: transparent; border-width: 0; padding: 0 10px; min-height: $target; }
 button.theme-row:hover { background: alpha(@sel, 0.7); }
-button.theme-row.current { background: alpha(@accent, 0.12); box-shadow: inset 2px 0 @accent; }
+button.theme-row.current { background: @sel; box-shadow: inset 2px 0 @accent; }
 button.theme-row.current label { font-weight: 600; }
 label.theme-name { font-weight: 600; margin-top: 4px; }
 

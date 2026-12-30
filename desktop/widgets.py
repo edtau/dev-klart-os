@@ -168,7 +168,7 @@ window.glass button.theme-row:not(.current):not(:hover) { background: transparen
 window.glass row:selected, window.glass treeview:selected, window.glass row:hover { background: alpha(@sel, 0.95); }
 window.glass button:hover, window.glass headerbar.combined button:hover,
 window.glass .side button:hover, window.glass .side-foot button:hover { background: alpha(@ink, 0.07); }
-window.glass .side button.current, window.glass .side list row:selected { background: alpha(@accent, 0.14); }
+window.glass .side button.current, window.glass .side list row:selected { background: alpha(@sel, 0.95); }
 window.glass iconview.files:selected { background-color: alpha(@sel, 0.95); }
 window.glass separator { background: alpha(@line, 0.5); }
 window.glass .side separator, window.glass .side-foot separator { background: transparent; }
@@ -216,6 +216,10 @@ def style():
             (context.add_class if P["glass"] else context.remove_class)("glass")
     settings = Gtk.Settings.get_default()
     settings.set_property("gtk-enable-animations", P["motion"])
+    # What klart.css says nothing of (GTK's file chooser, a pop-up list) turns with the rest while
+    # KLART runs. Only when it differs: GTK reads its theme again.
+    if settings.get_property("gtk-application-prefer-dark-theme") != bool(P["dark"]):
+        settings.set_property("gtk-application-prefer-dark-theme", bool(P["dark"]))
     # Title bars GTK draws itself (Wayfire): minimise, maximise and close on the right. Only once:
     # setting it makes every header bar build its buttons again.
     layout = ":minimize,maximize,close"
@@ -740,34 +744,14 @@ def quiet_titlebar(window, close=True):
     return bar
 
 
-def message(owner, text, ask=False):
-    # KLART's own buttons, not GTK's: GTK words follow the language the program started with,
-    # and the language can change while the desktop runs.
-    dialog = Gtk.MessageDialog(transient_for=owner, modal=True, destroy_with_parent=True,
-        message_type=Gtk.MessageType.QUESTION if ask else Gtk.MessageType.ERROR,
-        buttons=Gtk.ButtonsType.NONE, text=T(text))
-    quiet_titlebar(dialog, close=False)
-    if ask:
-        dialog.add_button(T("Avbryt"), Gtk.ResponseType.CANCEL)
-        dialog.add_button("OK", Gtk.ResponseType.OK)
-        dialog.set_default_response(Gtk.ResponseType.OK)
-    else:
-        dialog.add_button(T("Stäng"), Gtk.ResponseType.CLOSE)
-    ok = dialog.run() == Gtk.ResponseType.OK
-    dialog.destroy()
-    return ok
-
-
-def confirm(owner, heading, text, action):
-    """A question before something that cannot be undone. The heading says what will happen, the
-    button says it again in words (Radera för alltid, never OK) in the warning colour, and Avbryt
-    has the focus, so Enter or Esc never erases anything by mistake. The two never sit together:
-    Avbryt is a quiet outlined button to the left, the warning button alone to the right, with the
-    window's width between them (design.DERIVED["risk_gap"] at the least)."""
-    dialog = Gtk.Dialog(transient_for=owner, modal=True, destroy_with_parent=True, title=T(action))
+def question(owner, title, heading, text=None):
+    """(dialog, page, buttons): one of KLART's own small windows for a question or a message, the
+    words on top and the buttons in a row under them. Not GTK's MessageDialog: that one keeps the
+    light or dark it had when the program started, whatever KLART has turned to since."""
+    dialog = Gtk.Dialog(transient_for=owner, modal=True, destroy_with_parent=True, title=title)
     mark(dialog, "confirm")
     dialog.set_resizable(False)
-    quiet_titlebar(dialog, close=False)  # Avbryt and Esc close; the title would only say it a third time.
+    quiet_titlebar(dialog, close=False)  # The buttons and Esc close; the title would only say it again.
     page = box(True, space=10, cls="paper")
     page.set_border_width(design.CONTENT)
     for words, cls in ((heading, "message-title"), (text, None)):
@@ -777,22 +761,55 @@ def confirm(owner, heading, text, action):
             line.set_max_width_chars(46)
     buttons = add(page, box(space=design.DERIVED["risk_gap"]))
     buttons.set_margin_top(design.VSPACE)
+    area = dialog.get_content_area()
+    area.set_border_width(0)
+    area.add(page)
+    return dialog, page, buttons
+
+
+def answered(dialog, page, first):
+    """Show it with the focus on the first button, whose outline shows only once the keyboard is
+    used. True when the answer is yes."""
+    page.show_all()
+    first.grab_focus()
+    dialog.set_focus_visible(False)
+    ok = dialog.run() == Gtk.ResponseType.OK
+    dialog.destroy()
+    return ok
+
+
+def message(owner, text, ask=False):
+    """What went wrong, or a question with a plain OK. KLART's own buttons, not GTK's: GTK's words
+    follow the language the program started with, and the language can change while it runs."""
+    dialog, page, buttons = question(owner, "KLART", None, T(text))
+    if not ask:
+        add(buttons, box(), True)
+        close = add(buttons, mark(Gtk.Button(label=T("Stäng")), "secondary"))
+        close.connect("clicked", lambda *_: dialog.response(Gtk.ResponseType.CLOSE))
+        return answered(dialog, page, close)
+    cancel = add(buttons, mark(Gtk.Button(label=T("Avbryt")), "secondary"))
+    add(buttons, box(), True)
+    yes = add(buttons, mark(Gtk.Button(label="OK"), "primary"))
+    cancel.connect("clicked", lambda *_: dialog.response(Gtk.ResponseType.CANCEL))
+    yes.connect("clicked", lambda *_: dialog.response(Gtk.ResponseType.OK))
+    return answered(dialog, page, yes)
+
+
+def confirm(owner, heading, text, action):
+    """A question before something that cannot be undone. The heading says what will happen, the
+    button says it again in words (Radera för alltid, never OK) in the warning colour, and Avbryt
+    has the focus, so Enter or Esc never erases anything by mistake. The two never sit together:
+    Avbryt is a quiet outlined button to the left, the warning button alone to the right, with the
+    window's width between them (design.DERIVED["risk_gap"] at the least)."""
+    dialog, page, buttons = question(owner, T(action), heading, text)
     cancel = add(buttons, mark(Gtk.Button(label=T("Avbryt")), "secondary"))
     add(buttons, box(), True)
     erase = add(buttons, mark(Gtk.Button(label=T(action)), "destructive-action"))
     erase.get_accessible().set_name(T(action) + ". " + T("Det går inte att ångra."))
     cancel.connect("clicked", lambda *_: dialog.response(Gtk.ResponseType.CANCEL))
     erase.connect("clicked", lambda *_: dialog.response(Gtk.ResponseType.OK))
-    area = dialog.get_content_area()
-    area.set_border_width(0)
-    area.add(page)
-    page.show_all()
-    cancel.grab_focus()
     dialog.set_default_response(Gtk.ResponseType.CANCEL)  # Enter anywhere in the dialog: Avbryt.
-    dialog.set_focus_visible(False)  # Avbryt has the focus; its outline only once the keyboard is used.
-    ok = dialog.run() == Gtk.ResponseType.OK
-    dialog.destroy()
-    return ok
+    return answered(dialog, page, cancel)
 
 
 def launch(owner, *args):
@@ -820,6 +837,10 @@ def wallpaper():
     return path if path.is_file() else HERE / "gryning.png"
 
 
+def side_width(roomy=False):
+    return design.sidebar(roomy, palette.SANS == palette.MONO)
+
+
 class SidePanel(Gtk.Box):
     """A side panel exactly $sidebar wide in every window: Utforskaren's places, Inställningar,
     Program, Kortkommandon and the pages in Anteckningar line up, whatever the words in it.
@@ -834,9 +855,8 @@ class SidePanel(Gtk.Box):
     # A row of panels asks for the width at a given height (width-for-height), a window for the
     # plain width: both answers are the same. On a sheet (Sheet) the panel grows with its text.
     def do_get_preferred_width(self):
-        if self.get_toplevel().get_style_context().has_class("roomy"):
-            return design.SIDEBAR_ROOMY, design.SIDEBAR_ROOMY
-        return design.SIDEBAR, design.SIDEBAR
+        width = side_width(self.get_toplevel().get_style_context().has_class("roomy"))
+        return width, width
 
     def do_get_preferred_width_for_height(self, _height):
         return self.do_get_preferred_width()

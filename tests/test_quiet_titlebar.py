@@ -17,9 +17,14 @@ class QuietTitlebar(unittest.TestCase):
         for name in ("welcome.py", "gamemessage.py", "quicklook.py"):
             self.assertRegex(source(name), r"quiet_titlebar\((win|self)\)", name)
         widgets = source("widgets.py")
-        for func in ("confirm", "message"):
+        for func, needed in (("question", "quiet_titlebar(dialog, close=False)"), ("confirm", "question(owner,"),
+                             ("message", "question(owner,")):
             body = re.search(r"\ndef %s\(.*?(?=\ndef )" % func, widgets, re.S).group(0)
-            self.assertIn("quiet_titlebar(dialog, close=False)", body, func)
+            self.assertIn(needed, body, func)
+        # GTK's own message window keeps the light or dark the program started with: white, with
+        # white words on its button, once KLART had turned dark.
+        for path in DESKTOP.glob("*.py"):
+            self.assertNotIn("Gtk.MessageDialog(", path.read_text(encoding="utf-8"), path.name)
 
     def test_only_close_and_no_title_text(self):
         helper = re.search(r"\ndef quiet_titlebar\(.*?(?=\ndef )", source("widgets.py"), re.S).group(0)

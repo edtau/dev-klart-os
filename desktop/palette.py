@@ -11,9 +11,9 @@ NAMES = ("paper", "ink", "line", "muted", "panel", "tabs", "sel", "accent", "dim
 # in it keeps WCAG AA on frosted glass over any backdrop). Dark keeps a light lake blue,
 # so text in the accent stays readable on the dark surfaces.
 LIGHT = dict(zip(NAMES, ("#ffffff", "#202a30", "#dce1e3", "#52616b", "#f6f8f8",
-                         "#edf0f1", "#dfeaed", "#4e6b7a", "#56656d", "#376472", "#d08770", "#b0503a")))
+                         "#edf0f1", "#dfeaed", "#4e6b7a", "#56656d", "#376472", "#cb7960", "#b0503a")))
 DARK = dict(zip(NAMES, ("#1c2226", "#ecf0f1", "#384349", "#b3c0c6", "#222b30",
-                        "#182025", "#344a52", "#b9dbe4", "#a6b3b8", "#97c5d1", "#d08770", "#c0614a")))
+                        "#182025", "#344a52", "#b9dbe4", "#a6b3b8", "#97c5d1", "#d08770", "#cb7c69")))
 # Frosted glass: how opaque each layer is. Wayfire blurs only what lies behind the window's own
 # area. Text sits on at least the window layer, which is opaque enough for WCAG AA (4.5:1) even
 # over a black or white backdrop; tests/test_palette.py checks it.
@@ -35,7 +35,7 @@ TERMINAL = {
     "background": "1c2226", "foreground": "dfe5e7",
     "regular0": "2a3439", "regular1": "d08770", "regular2": "a3be8c", "regular3": "ebcb8b",
     "regular4": "81a1c1", "regular5": "b48ead", "regular6": "88c0d0", "regular7": "d8dee0",
-    "bright0": "4c5a61", "bright1": "e0a08a", "bright2": "b8d0a2", "bright3": "f0d9a6",
+    "bright0": "87969d", "bright1": "e0a08a", "bright2": "b8d0a2", "bright3": "f0d9a6",
     "bright4": "97b7d4", "bright5": "c6a3c0", "bright6": "a3d3e0", "bright7": "f2f5f6",
     "selection-background": "344a52", "selection-foreground": "ecf0f1",
 }
@@ -77,33 +77,33 @@ THEMES = {
     # Commodore 64: the blue screen inside the light blue border, yellow and cyan as on the C64
     # (colodore's palette), the text made lighter than the C64's so it can be read for hours.
     "c64": {"name": "C64", "sans": MONO, "dark_only": True, "nav": "#5d5ad9", "frame": "#706deb", "flat": "#706deb",
-            "light": ("#2e2c9b", "#d4d2ff", "#4a48b8", "#b4b2f6", "#28268c", "#23217d", "#4644b4",
-                      "#edf171", "#b8b6f5", "#75cec8", "#c46c71", "#e8999d"),
+            "light": ("#2e2c9b", "#d4d2ff", "#4a48b8", "#bfbdf9", "#28268c", "#23217d", "#4240b0",
+                      "#edf171", "#b8b6f5", "#75cec8", "#c67075", "#e8999d"),
             "ansi": ("000000", "e8999d", "a9ff9f", "edf171", "b8b6ff", "d79ad8", "75cec8", "d4d2ff",
                      "4a4a4a", "f0b3b6", "c6ffbf", "f5f7a8", "d4d2ff", "e8bde9", "a6e6e1", "ffffff")},
     # Amiga Workbench 1.3: blue, white and orange.
     "amiga": {"name": "Amiga", "sans": MONO, "dark_only": True, "nav": "#003a75", "frame": "#ffffff", "flat": "#0055aa",
-              "light": ("#0055aa", "#ffffff", "#3a7cc0", "#d3e3f4", "#004a94", "#003f80", "#1f6fbf",
+              "light": ("#0055aa", "#ffffff", "#3a7cc0", "#d3e3f4", "#004a94", "#003f80", "#003266",
                         "#ffc285", "#bed3ea", "#ff8800", "#ff8800", "#ffc0b8"),
               "ansi": ("000022", "ff9d8f", "a8e6a0", "ffc285", "bcd6f5", "f0b0e0", "a8e0f0", "ffffff",
                        "4a6a90", "ffbfb5", "c6f2c0", "ffd9b0", "d8e8fa", "f7cdee", "c8eef8", "ffffff")},
     # Ögonvila: warm paper and ink, no pure white or black and little blue light, a little less
     # contrast than KLART's own but well above AA.
     "ogonvila": {"name": "Ögonvila", "mood": "Trötta ögon", "nav": "#6b5638", "frame": "#b3a58a", "flat": "#8c7a5c",
-                 "light": ("#f5efe1", "#3a332b", "#e3d9c4", "#6b604f", "#efe7d4", "#e9dfc9", "#e6dcc2",
-                           "#7a5c2e", "#675d4c", "#8a6a3a", "#c08040", "#a8503a"),
+                 "light": ("#f5efe1", "#3a332b", "#e3d9c4", "#6b604f", "#efe7d4", "#e9dfc9", "#e7ddc3",
+                           "#795c2e", "#675d4c", "#8a6a3a", "#b2763b", "#a44e39"),
                  "dark": ("#26221d", "#e8dfcd", "#3e372e", "#b8ab94", "#2c2721", "#221e19", "#45392a",
-                          "#e0b878", "#a99d88", "#d4a35a", "#d9a066", "#c27560")},
+                          "#e0b878", "#a99d88", "#d4a35a", "#d9a066", "#c57c68")},
     # Fokus: grey on grey and one colour, for what needs attention; nothing else draws the eye.
     "fokus": {"name": "Fokus", "mood": "När tankarna far iväg", "nav": "#222222", "frame": "#9a9a9a", "flat": "#3a3a3a",
-              "light": ("#fbfbfb", "#111111", "#e6e6e6", "#555555", "#f4f4f4", "#eeeeee", "#e8e8e8",
-                        "#b44a00", "#5e5e5e", "#b44a00", "#c26a00", "#a32a12"),
+              "light": ("#fbfbfb", "#111111", "#e6e6e6", "#555555", "#f4f4f4", "#eeeeee", "#e9e9e9",
+                        "#af4801", "#5e5e5e", "#b44a00", "#c26a00", "#a32a12"),
               "dark": ("#141414", "#eeeeee", "#2c2c2c", "#a8a8a8", "#1b1b1b", "#101010", "#333333",
-                       "#ffa64d", "#9a9a9a", "#ffa64d", "#e0943a", "#d0553a")},
+                       "#ffa64d", "#9a9a9a", "#ffa64d", "#e0943a", "#d36148")},
     # Lugn: soft sage and mist, low saturation, and no alarm red: warnings in soft amber.
     "lugn": {"name": "Lugn", "mood": "Mot stress och oro", "nav": "#3f5a4e", "frame": "#a3b5a8", "flat": "#6f8f80",
-             "light": ("#f6f8f4", "#2b3a33", "#dde5dc", "#56665d", "#eef3ec", "#e7eee5", "#dbe8dd",
-                       "#4a735e", "#5b6b62", "#6f8f9c", "#c49a5a", "#9c5e51"),
+             "light": ("#f6f8f4", "#2b3a33", "#dde5dc", "#56665d", "#eef3ec", "#e7eee5", "#dce9de",
+                       "#486e5b", "#5b6b62", "#6f8f9c", "#af823e", "#9a5d50"),
              "dark": ("#1d2420", "#e1e9e3", "#33403a", "#aebbb3", "#222b26", "#19201c", "#34483e",
                       "#9fcfb3", "#9fada5", "#a6bfd0", "#d6b27a", "#c88a7c")},
     # Dämpat: for when everything is too much. Warm grey with almost no colour and about half
@@ -111,22 +111,22 @@ THEMES = {
     # (Wilkins), saturation raises arousal, and red, the colour of anger, is left out.
     "dampat": {"name": "Dämpat", "mood": "När det blir för mycket", "nav": "#4a4844", "frame": "#a8a49c",
                "flat": "#7a7770",
-               "light": ("#e9e7e2", "#44423d", "#d6d3cc", "#5c5952", "#e3e0da", "#dddad3", "#d2cec5",
+               "light": ("#e9e7e2", "#44423d", "#d6d3cc", "#5c5952", "#e3e0da", "#dddad3", "#d5d1c8",
                          "#4c5a54", "#5f5c55", "#6f7f77", "#8a6a3a", "#85584a"),
-               "dark": ("#2a2927", "#c9c5bd", "#3c3a37", "#a19d95", "#302f2c", "#252422", "#45423e",
+               "dark": ("#2a2927", "#c9c5bd", "#3c3a37", "#aba79f", "#302f2c", "#252422", "#3f3c38",
                         "#9fb2a9", "#9b978f", "#8fa39a", "#c9a46a", "#c08b78")},
     # Ljusning: for grey, heavy days. Bright and clear, with sky blue and fresh green, the hues
     # people find most pleasant (Valdez & Mehrabian); brightness itself reads as good.
     "ljusning": {"name": "Ljusning", "mood": "För grå, tunga dagar", "nav": "#1f6f9a", "frame": "#a9d2e6",
                  "flat": "#5aa6c9",
-                 "light": ("#fffdf8", "#1f2a36", "#dce6ee", "#4b5a69", "#f3f8fb", "#eaf3f8", "#cfe8f2",
+                 "light": ("#fffdf8", "#1f2a36", "#dce6ee", "#4b5a69", "#f3f8fb", "#eaf3f8", "#d9edf2",
                            "#1f6f9a", "#56636f", "#2f9a6a", "#b26a00", "#b0413e"),
                  "dark": ("#17222c", "#e8f0f5", "#2b3a47", "#a9bac7", "#1c2934", "#141d26", "#28465a",
                           "#7cc4e8", "#9db0be", "#6fd3a0", "#f0b860", "#f08a80")},
     # Pigg: tired in the middle of the day. Cool white and a clear blue, crisp contrast: bright,
     # blue-rich light is what makes people more alert. For the day, not the evening.
     "pigg": {"name": "Pigg", "mood": "Trött mitt på dagen", "nav": "#0b4fb0", "frame": "#8fb4e6", "flat": "#2a6fd0",
-             "light": ("#f7fbff", "#0b1420", "#d3e0ee", "#3e5068", "#eaf2fb", "#e0ecf8", "#c6dcf5",
+             "light": ("#f7fbff", "#0b1420", "#d3e0ee", "#3e5068", "#eaf2fb", "#e0ecf8", "#d4e4f5",
                        "#0b5fd0", "#4a5b70", "#0b84e0", "#a85d00", "#c0262d"),
              "dark": ("#0d1522", "#f2f7ff", "#243249", "#a8b8d0", "#121c2c", "#0a111c", "#1d3a66",
                       "#6fb0ff", "#9aabc4", "#49a8ff", "#f5b04a", "#ff7b80")},
@@ -134,7 +134,7 @@ THEMES = {
     # screen's blue and brightness hold back melatonin. Dimmer screen and Läsläge help more.
     "kvallsvila": {"name": "Kvällsvila", "mood": "Inför sömnen", "dark_only": True, "nav": "#3a2a18",
                    "frame": "#5a4630", "flat": "#2a2016",
-                   "light": ("#1f1912", "#d2b07c", "#3a2f22", "#ad9573", "#261f17", "#1a140e", "#4a3a26",
+                   "light": ("#1f1912", "#d2b07c", "#3a2f22", "#ad9573", "#261f17", "#1a140e", "#3b2e1e",
                              "#dca456", "#a58e6c", "#d08f3c", "#d49a4c", "#cf7b5a"),
                    "ansi": ("1f1912", "d98a6a", "b5b46a", "dcb256", "c49a6c", "c98f7a", "a8a878", "d2b07c",
                             "6a5a44", "e6a184", "cccb86", "ecc878", "d8b48a", "deab98", "c2c298", "eedcbc")},
@@ -156,16 +156,16 @@ THEMES = {
     # After Rosé Pine Dawn and Moon (MIT), with text darkened in daylight for WCAG AA everywhere.
     "skymning": {"name": "Skymning", "nav": "#286983", "frame": "#cecacd", "flat": "#8f7fa6",
                "light": ("#faf4ed", "#4a4570", "#dfdad9", "#5f5a7d", "#f4ece5", "#ede3da", "#eadbd8",
-                         "#286983", "#625d7f", "#b4637a", "#c2801e", "#a24d65"),
-               "dark": ("#232136", "#e0def4", "#393552", "#a8a4c2", "#2a273f", "#1d1b2d", "#44415a",
+                         "#286983", "#625d7f", "#b4637a", "#b97a1d", "#a24d65"),
+               "dark": ("#232136", "#e0def4", "#393552", "#a8a4c2", "#2a273f", "#1d1b2d", "#3c3952",
                         "#c4a7e7", "#9995b4", "#ea9a97", "#f6c177", "#eb6f92")},
     # Skog: forest: cream paper with moss and fir green, a soft grey-green night, low saturation.
     # After Everforest (MIT), with ink and accents deepened so text keeps WCAG AA.
     "skog": {"name": "Skog", "nav": "#3b5a45", "frame": "#bdc3af", "flat": "#6f8270",
                "light": ("#fdf6e3", "#3f4a50", "#e0dcc7", "#56636a", "#f4f0d9", "#ece8d0", "#e2e6c8",
-                         "#2a7055", "#5a666c", "#6f8c00", "#b8860b", "#c03a38"),
-               "dark": ("#2d353b", "#d8cdb2", "#475258", "#a8b3aa", "#343f44", "#262d32", "#425047",
-                        "#a7c080", "#a0aba3", "#83c092", "#dbbc7f", "#e67e80")},
+                         "#2a7055", "#5a666c", "#6f8c00", "#b1810b", "#c03a38"),
+               "dark": ("#2d353b", "#d8cdb2", "#475258", "#afb7ab", "#343f44", "#262d32", "#3b4947",
+                        "#a7c080", "#a0aba3", "#83c092", "#dbbc7f", "#e99092")},
     # Nordljus: something new, a winter night with aurora green and violet.
     "nordljus": {"name": "Nordljus", "nav": "#2a2160", "frame": "#3a4470", "flat": "#1b2550",
                  "light": ("#f5f7ff", "#1b2240", "#dfe4f5", "#4c5677", "#eef1fb", "#e6eaf7", "#dfe6fb",
@@ -215,6 +215,11 @@ def use(name):
             values.update(zip([f"regular{i}" for i in range(8)] + [f"bright{i}" for i in range(8)], theme["ansi"]))
         values.update({"background": c["paper"][1:], "foreground": c["ink"][1:],
                        "selection-background": c["sel"][1:], "selection-foreground": c["ink"][1:]})
+        # Every colour a program writes in can be read on this theme's paper, the grey too: many
+        # write their quieter lines in it. Black stays black: it is what lies behind a colour.
+        for name in [f"{kind}{n}" for kind in ("regular", "bright") for n in range(8)]:
+            if name != "regular0" or luminance(c["paper"]) > .3:
+                values[name] = readable("#" + values[name], c["paper"])[1:]
         g[key] = values
     return True
 
@@ -249,6 +254,17 @@ def contrast(a, b):
     """WCAG contrast ratio of two colours, 1 to 21."""
     high, low = sorted((luminance(a), luminance(b)), reverse=True)
     return (high + 0.05) / (low + 0.05)
+
+
+def readable(colour, *surfaces, need=4.5):
+    """The colour as it is where it keeps need:1 on every surface; else as little lighter or darker
+    as that takes, in the same hue."""
+    end = "#000000" if luminance(surfaces[0]) > .3 else "#ffffff"
+    for step in range(101):
+        found = mix(colour, end, step / 100)
+        if min(contrast(found, surface) for surface in surfaces) >= need:
+            return found
+    return end
 
 
 # The darkest and the lightest a backdrop can be: what the contrast guard assumes when it does not
@@ -353,7 +369,7 @@ def fuzzel_args(dark, prompt, placeholder="", tint=None, glass=False):
         "--text-color", hex8(c["ink"]),
         "--prompt-color", hex8(c["muted"]),
         "--input-color", hex8(c["ink"]),
-        "--match-color", hex8(c["mark"]),
+        "--match-color", hex8(strong(c)),
         "--selection-color", hex8(c["sel"]),
         "--selection-text-color", hex8(c["ink"]),
         "--selection-match-color", hex8(c["accent"]),
@@ -407,11 +423,24 @@ CODE_LIGHT = {"comment": "#7a878e", "keyword": "#274e5b", "string": "#4f7a3a", "
 CODE_DARK = {"comment": "#7f8c92", "keyword": "#97c5d1", "string": "#a3be8c", "number": "#d6a77a",
              "type": "#b48ead", "function": "#81a1c1", "preprocessor": "#ebcb8b", "error": "#d08770"}
 GEANY = {False: "klart.conf", True: "klart-mork.conf"}
+# Where a theme brings its own sixteen colours (C64, Amiga, Kvällsvila), code is written in them.
+_CODE_ANSI = {"keyword": "bright6", "string": "regular2", "number": "regular3", "type": "regular5",
+              "function": "regular4", "preprocessor": "bright3", "error": "regular1"}
+
+
+def code(dark):
+    """The colours of code in the theme in use, each one readable on the page and on the line the
+    cursor is on. Comments are quieter than the rest, never too faint to read."""
+    c, found = colors(dark), dict(CODE_DARK if dark else CODE_LIGHT)
+    if "ansi" in THEMES.get(THEME, {}):
+        own = terminal(dark)
+        found.update({name: "#" + own[key] for name, key in _CODE_ANSI.items()}, comment=c["dim"])
+    return {name: readable(value, c["paper"], c["panel"]) for name, value in found.items()}
 
 
 def geany_scheme(dark):
     """A Geany colour scheme (~/.config/geany/colorschemes format) from the palette."""
-    c, k = colors(dark), (CODE_DARK if dark else CODE_LIGHT)
+    c, k = colors(dark), code(dark)
     bg = c["paper"]
 
     def style(fg, bold=False, italic=False, back=bg):
@@ -465,10 +494,15 @@ def geany_scheme(dark):
 GTK4_MARK = "/* KLART: generated from desktop/palette.py. Remove this line to keep your own changes. */"
 
 
+def strong(c):
+    """The mark where text can be read in it and on it, else the accent, which always can."""
+    return c["mark"] if contrast(c["mark"], c["paper"]) >= 4.5 else c["accent"]
+
+
 def _gtk4_names(c, dark):
     """libadwaita's colour variables (1.6 and later), KLART's values."""
     return {
-        "accent-color": c["mark"], "accent-bg-color": c["mark"] if dark else c["accent"],
+        "accent-color": strong(c), "accent-bg-color": strong(c) if dark else c["accent"],
         "accent-fg-color": c["paper"],
         "window-bg-color": c["paper"], "window-fg-color": c["ink"],
         "view-bg-color": c["paper"], "view-fg-color": c["ink"],
@@ -501,8 +535,8 @@ def window_controls(c, glyph):
 def gtk4_plain(c, dark):
     """GTK 4 programs without libadwaita (Ljud, pavucontrol) use GTK's own theme: its named colours
     in KLART's values, KLART's tab line and square corners."""
-    accent = c["mark"] if dark else c["accent"]
-    names = {"accent_color": c["mark"], "accent_bg_color": accent, "accent_fg_color": c["paper"],
+    accent = strong(c) if dark else c["accent"]
+    names = {"accent_color": strong(c), "accent_bg_color": accent, "accent_fg_color": c["paper"],
              "window_bg_color": c["panel"], "window_fg_color": c["ink"], "view_bg_color": c["paper"],
              "view_fg_color": c["ink"], "headerbar_bg_color": c["tabs"], "headerbar_fg_color": c["ink"],
              "popover_bg_color": c["paper"], "popover_fg_color": c["ink"], "dialog_bg_color": c["panel"],
@@ -589,6 +623,7 @@ def gtk4_css(dark, tint=None, glass=False):
 
 # VSCodium: two colour themes from the same palette, shipped as a built-in extension.
 CODIUM = {False: "KLART Dag", True: "KLART Natt"}
+CODIUM_SCOPES = tuple(f"[{name}]" for name in CODIUM.values())  # As settings.json names one theme.
 _CODIUM_GROUPS = {
     "paper": "editor.background editorGutter.background tab.activeBackground input.background dropdown.background "
              "editorWidget.background quickInput.background terminal.background",
@@ -619,7 +654,7 @@ CODIUM_NO_LINES = ("sideBar.border", "panel.border", "tab.border", "input.border
 
 def codium_theme(dark):
     """A VSCodium colour theme: KLART's surfaces, quiet syntax colours (the same as Geany's)."""
-    c, k = colors(dark), (CODE_DARK if dark else CODE_LIGHT)
+    c, k = colors(dark), code(dark)
     ui = {key: c[token] for token, keys in _CODIUM_GROUPS.items() for key in keys.split()}
     # KLART LUGNT: the parts are told apart by their surfaces, not by lines between them. The
     # indent guides stay (they help to read code) and so does the keyboard's focus border.
@@ -656,6 +691,17 @@ def codium_theme(dark):
     return {"name": CODIUM[dark], "type": "dark" if dark else "light", "colors": ui,
             "tokenColors": [{"scope": scope.split(", "), "settings": {"foreground": fg, "fontStyle": style}}
                             for scope, fg, style in scopes]}
+
+
+def codium_custom():
+    """The colour theme in VSCodium: (its colours, its code), each under the name of KLART's own
+    day and night there, for settings.json. The extension that comes with KLART has KLART's own
+    colours only; without a theme there is nothing to add. VSCodium follows the file while it runs."""
+    if not THEME:
+        return {}, {}
+    themes = {scope: codium_theme(dark) for scope, dark in zip(CODIUM_SCOPES, CODIUM)}
+    return ({name: theme["colors"] for name, theme in themes.items()},
+            {name: {"textMateRules": theme["tokenColors"]} for name, theme in themes.items()})
 
 
 def codium_extension():

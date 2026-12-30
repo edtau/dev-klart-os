@@ -68,6 +68,12 @@ READ = 1080     # Anteckningar, AI and Flow: text and few controls.
 COLUMN = 880    # Rows with a name to the left and a control to the right, however wide their page is.
 ROOMY = 1.15    # The text on the sheet: a step larger, for a screen that stands further away.
 SIDEBAR_ROOMY = round(SIDEBAR * ROOMY)  # 212: the side panel's words need the same step.
+
+
+def sidebar(roomy=False, wide=False):
+    """The side panel's width. wide: a theme whose typeface has letters of one width (C64, Amiga)
+    needs a step more for the same words."""
+    return round((SIDEBAR_ROOMY if roomy else SIDEBAR) * (1.12 if wide else 1))
 PROGRAM = 132   # A program in Alla program, at the least: its name and what it is, in columns.
 SEARCH = 640    # Sök: room for a file's name and the folder it lives in.
 HITS = 8        # The rows it shows at once. The arrows reach the rest.

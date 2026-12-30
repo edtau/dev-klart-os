@@ -43,14 +43,16 @@ def rows(container, found, act, width=40):
     """One line per finding, the important first, with KLART's button where it can do it itself."""
     for item in sorted(found, key=lambda item: not item.important):
         row = add(container, box(space=10, cls="setting"))
-        if item.important:  # A small dot in the warning colour, not a heavy black bullet.
-            dot = add(row, label("●", "important", raw=True))
-            dot.set_valign(Gtk.Align.START)
-            dot.set_margin_top(4)
-            dot.get_accessible().set_name(T("Viktigt"))
         column = add(row, box(True, space=2), True)
         column.set_valign(Gtk.Align.CENTER)
-        text = add(column, label(item.text, raw=True))
+        line = add(column, box(space=10))
+        text = label(item.text, raw=True)
+        if item.important:  # A small dot in the warning colour, not a heavy black bullet.
+            dot = add(line, label("●", "important", raw=True))
+            dot.get_accessible().set_name(T("Viktigt"))
+            for part in (dot, text):  # On the text's own first line, beside a button or not.
+                part.set_valign(Gtk.Align.BASELINE)
+        add(line, text, True)
         text.set_line_wrap(True)
         text.set_max_width_chars(width)
         if item.details:  # What takes the memory, the slowest services: under the line, quieter.

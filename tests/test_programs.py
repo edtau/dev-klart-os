@@ -170,6 +170,25 @@ class VSCodium(unittest.TestCase):
         first = __import__("json").loads(M["codium_settings"]({"dark": False}, ""))
         self.assertIs(first["editor.unicodeHighlight.nonBasicASCII"], False)  # å, ä, ö are letters.
 
+    def test_a_colour_theme_reaches_vscodium_and_leaves_with_it(self):
+        import json
+        settings, own = M["codium_settings"], {"[Solarized Light]": {"editor.background": "#fdf6e3"}, "focusBorder": "#123456"}
+        self.addCleanup(palette.use, "")
+        palette.use("skog")
+        first = json.loads(settings({"dark": True}, json.dumps({"workbench.colorCustomizations": own})))
+        colours = first["workbench.colorCustomizations"]
+        self.assertEqual(colours["[KLART Dag]"]["editor.background"], palette.LIGHT["paper"])
+        self.assertEqual(colours["[KLART Natt]"]["editor.background"], palette.DARK["paper"])
+        self.assertEqual({key: colours[key] for key in own}, own)  # The person's own stay.
+        rules = first["editor.tokenColorCustomizations"]["[KLART Natt]"]["textMateRules"]
+        self.assertIn(palette.code(True)["comment"], [rule["settings"]["foreground"] for rule in rules])
+        palette.use("")
+        back = json.loads(settings({"dark": True}, json.dumps(first)))
+        self.assertEqual(back["workbench.colorCustomizations"], own)
+        self.assertNotIn("editor.tokenColorCustomizations", back)
+        palette.use("c64")
+        self.assertNotIn("workbench.colorCustomizations", json.loads(settings({"dark": True, "app_theme": False}, "")))
+
     def test_klart_and_its_gtk_theme_are_square(self):
         import re
         import design

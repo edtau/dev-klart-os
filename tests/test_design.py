@@ -42,7 +42,10 @@ class Tokens(unittest.TestCase):
         self.assertIn("border-radius: 5px;", css)
         widgets = (ROOT / "desktop/widgets.py").read_text()
         self.assertIn('design.css((HERE / "klart.css").read_text())', widgets)
-        self.assertIn("return design.SIDEBAR, design.SIDEBAR", widgets)
+        self.assertIn("return width, width", widgets)
+        self.assertEqual(design.sidebar(), design.SIDEBAR)
+        self.assertEqual(design.sidebar(roomy=True), design.SIDEBAR_ROOMY)
+        self.assertGreater(design.sidebar(wide=True), design.SIDEBAR)  # C64 and Amiga: wider letters.
         for name in ("folder.py", "settingspage.py", "programspage.py", "keyspage.py"):
             code = (ROOT / "desktop" / name).read_text()
             self.assertRegex(code, r"side_panel\(side, win=(self\.)?win\)", name)
@@ -205,12 +208,14 @@ class Trash(unittest.TestCase):
         # Avbryt quiet to the left, the warning alone to the right, the window's width between.
         self.assertLess(question.index('"secondary"'), question.index("add(buttons, box(), True)"))
         self.assertLess(question.index("add(buttons, box(), True)"), question.index('"destructive-action"'))
-        self.assertIn("box(space=design.DERIVED[\"risk_gap\"])", question)
-        self.assertIn("dialog.confirm button.secondary { background: transparent; border: $border solid @line;", css)
+        self.assertIn("box(space=design.DERIVED[\"risk_gap\"])", (ROOT / "desktop/widgets.py").read_text())
+        self.assertIn(".confirm button.secondary { background: transparent; border: $border solid @line;", css)
         # Avbryt has the focus and Enter means Avbryt; Esc closes without erasing.
-        self.assertIn("cancel.grab_focus()", question)
+        self.assertIn("return answered(dialog, page, cancel)", question)
         self.assertIn("dialog.set_default_response(Gtk.ResponseType.CANCEL)", question)
-        self.assertIn("ok = dialog.run() == Gtk.ResponseType.OK", question)
+        shown = widgets[widgets.index("def answered("):widgets.index("def message(")]
+        self.assertIn("first.grab_focus()", shown)
+        self.assertIn("ok = dialog.run() == Gtk.ResponseType.OK", shown)
 
     def test_the_ai_says_what_to_do_when_it_cannot_start(self):
         """A failed start or download shows the way forward as buttons, not only a sentence."""
