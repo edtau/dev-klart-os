@@ -87,7 +87,7 @@ Skicka gärna hela filen till Claude efteråt, så blir fynden nästa steg.
 - [ ] Anteckningar (Super + N): ny sida, bockrutor med Ctrl + L, rubriker med Ctrl + 1/2/3 →
 - [ ] AI (Super + A): modellen hämtas, och ett svar kommer. Svarstid: →
 - [ ] AI: Skriva, Kod och Bild i rubriken (Ctrl + 1/2/3), bifoga ett dokument →
-- [ ] AI → Datorn (Ctrl + 4): fråga något om KLART eller Debian, till exempel "hur uppdaterar jag?" →
+- [ ] AI → Datorn (Ctrl + 4): fråga något om KLART OS, till exempel "hur uppdaterar jag?" →
 - [ ] Inställningar → AI → Mät: processor eller grafik? →
 - [ ] Spel: ett retrospel startar från Spel-mappen →
 - [ ] KLART Flow (Program → Hämta fler): Spela ger ljud, paus är tyst, Finjustera visar reglagen →
@@ -110,6 +110,8 @@ Skicka gärna hela filen till Claude efteråt, så blir fynden nästa steg.
 - [ ] Sök "Installera KLART OS" och installera på en disk som får raderas →
 - [ ] Datorn startar från disken utan USB-minnet →
 - [ ] Lösenord vid inloggning och Super + L låser →
+- [ ] Installera ett program: KLART:s eget lösenordsfönster frågar, och ett fel lösenord går att rätta →
+- [ ] Startmenyn på USB-minnet säger KLART OS, och Ctrl + Alt + F2 likaså →
 - [ ] Viloläge: locket stängs och öppnas, eller Ström … → Vänteläge →
 - [ ] Batteriet visas och laddar (bärbar dator) →
 - [ ] Stäng av, Starta om och Logga ut fungerar, och Logga ut stannar vid ett osparat dokument →

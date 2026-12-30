@@ -38,7 +38,7 @@ SIZES = {
 GUIDE = {"skriva": "Skriv, förbättra, översätt eller sammanfatta text.",
          "kod": "Förklara kod, få ett exempel eller hitta felet i ett felmeddelande.",
          "bild": "Bifoga en bild: AI beskriver den, läser av text och svarar på frågor.",
-         "datorn": "Frågor om KLART, Debian och den här datorn: uppdatera, installera, nätverk, fel."}
+         "datorn": "Frågor om KLART OS och den här datorn: uppdatera, installera, nätverk, fel."}
 WHAT = {"skriva": "skriva", "kod": "kod", "bild": "bilder", "datorn": "frågor om datorn"}
 
 

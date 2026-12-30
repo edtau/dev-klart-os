@@ -211,11 +211,6 @@ def collect(proc=Path("/proc"), sysfs=Path("/sys"), home=None, run=subprocess.ru
         facts["uptime_h"] = round(float((proc / "uptime").read_text().split()[0]) / 3600, 1)
     except (OSError, ValueError, IndexError):
         facts["uptime_h"] = 0.0
-    try:
-        facts["os"] = next(line.split("=", 1)[1].strip('"') for line in Path("/etc/os-release").read_text().splitlines()
-                           if line.startswith("PRETTY_NAME="))
-    except (OSError, StopIteration):
-        facts["os"] = "Linux"
     facts["klart"] = _run(run, ["dpkg-query", "-W", "-f=${Version}", "klart-desktop"]).strip() or "?"
     facts["boot_s"] = _boot(_run(run, ["systemd-analyze", "time"]))
     blame = _run(run, ["systemd-analyze", "blame", "--no-pager"]).splitlines()
@@ -328,7 +323,7 @@ def findings(f):
 def report(f, found):
     """The facts and findings as plain text, without names of people, files, networks or the computer."""
     lines = [T("Hälsorapport från KLART OS"), "",
-             f"KLART OS {f.get('klart', '?')} · {f.get('os', 'Linux')} · Linux {f.get('kernel', '?')}",
+             f"KLART OS {f.get('klart', '?')} · Linux {f.get('kernel', '?')}",
              T("Processor: {cpu}, {cores} kärnor, AVX2 {avx2}", cpu=f.get("cpu", "?"), cores=f.get("cores", "?"),
                avx2=T("ja") if f.get("avx2") else T("nej")),
              T("Grafik: {gpus}", gpus="; ".join(f.get("gpus") or ["?"])),
@@ -347,7 +342,7 @@ def report(f, found):
         lines.append(T("Fördröjer starten: {units}", units=", ".join(f"{unit} {_n(took)} s" for unit, took in f["delay"])))
     if f.get("installed"):
         kind, days = f["installed"]
-        how = T("KLART:s installation") if kind == "KLART" else T("Debians installationsprogram")
+        how = T("KLART:s installation") if kind == "KLART" else T("Avancerad installation")
         lines.append(T("Installerad med {how}, för {days} dagar sedan", how=how, days=days) if days else
                      T("Installerad med {how} i dag", how=how))
     if f.get("temp_c") is not None:

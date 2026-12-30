@@ -641,7 +641,6 @@ class Settings(Gtk.Box):
         healthsettings.fill(self)
         self.section("Om datorn")
         self.row("KLART OS", label(version(), raw=True))
-        self.row("Grundsystem", label(GLib.get_os_info("PRETTY_NAME") or "Linux"))
         self.row("Ledigt i hemmappen", label(lang.gigabytes(shutil.disk_usage(HOME).free / 1e9), raw=True))
         # Read when the page opens: a look in /proc, nothing to press.
         self.row("Skrivbordets minne", label(self.measure(), raw=True))

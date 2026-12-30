@@ -15,7 +15,7 @@ lägger sitt eget skrivbord ovanpå: paketet `klart-desktop`.
 - Vilka filer ett paket har: `dpkg -L PAKET`. Vilket paket äger en fil: `dpkg -S /sökväg/till/fil`.
 - Program till vardags installeras enklast i KLART under Utforskaren → Program, som installerar och tar bort med ett klick.
 
-## Uppgradera Debian
+## Uppgradera systemet
 
 - Alla uppdateringar: `sudo apt update` och sedan `sudo apt upgrade`. `sudo apt full-upgrade` får också ta bort paket när det behövs, till exempel vid byte av kärna.
 - Säkerhetsuppdateringar installeras automatiskt en gång om dygnet av unattended-upgrades i KLART (`/etc/apt/apt.conf.d/52klart-auto-upgrades`), utan automatisk omstart. Inställningar → System visar när de körde senast och om en omstart behövs.

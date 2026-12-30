@@ -38,11 +38,12 @@ Gäller KLART OS 0.5 Alfa 20. Uppdateras med varje utgåva. Det som provas autom
 - De minsta AI-modellerna gör fel, särskilt på svenska.
 - Ollama (`klart-ollama`) uppdateras med en ny ISO, inte genom uppdateringskanalen.
 - Utforskaren saknar massomdöpning, som Thunar hade.
-- KLART:s installationsprogram tar alltid en hel disk och krypterar inte. För att behålla Windows eller kryptera, använd Debians installationsprogram i startmenyn. Secure Boot måste vara avstängt.
+- KLART:s installationsprogram tar alltid en hel disk och krypterar inte. För att behålla Windows eller kryptera, välj Avancerad installation i startmenyn. Den har kvar Debians namn och utseende. Secure Boot måste vara avstängt.
 - ModemManager ingår inte, så mobilt bredband via inbyggt modem eller USB-modem fungerar inte. Wi-Fi, kabel och delning från telefonen fungerar.
 - Nätverksskrivare läggs inte till av sig själva (cups-browsed startar inte). Lägg till skrivaren under Inställningar → Skrivare.
 - Ljust och mörkt byter direkt i KLART:s egna program, men program som Firefox, VSCodium och LibreOffice byter först när de startas om.
 - På engelska är KLART:s egna fönster, installationen, dialogerna, Labwcs menyer och KLART:s kommandon i terminalen (`klart`, `klart-update`, `klart-ai`, `klart matning`, `klart fråga`) översatta, och ett prov i CI läser varje fönster på båda språken. Väljer du English i installationen är KLART på engelska från första inloggningen. Program från Debian följer språket om de har en engelsk översättning; Firefox och LibreOffice kan behöva startas om. Dokumentationen, testlistan och KLART-hjälpens kunskap finns bara på svenska, så i engelskt läge visar KLART-hjälpen bara kommandon och tangenter ur den. Byts språket medan sessionen körs följer redan öppna program från Debian med först vid nästa inloggning.
+- Datorn heter KLART OS överallt där namnet visas, men `ID` i `/etc/os-release` är fortfarande `debian`. Säkerhetsuppdateringarna och andra programs installationer väljer paket efter det.
 - VSCodium uppdateras med nya ISO-versioner, inte av `klart-update`. Program kan bara ta bort program som installerats från butiken, inte de som följer med KLART. Utan pkexec (till exempel i en utvecklingsmiljö) installerar Program i en terminal i stället.
 - Läsläget kräver att skärmen tillåter färgjustering (wlr-gamma-control). Det fungerar inte i virtuella maskiner utan riktig grafik.
 - Anteckningar visar Markdown med formatering men utan fri placering som i OneNote. Bilder visas i sidan men kan inte flyttas eller skalas där. Sidor sorteras på namn.

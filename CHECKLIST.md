@@ -325,7 +325,7 @@ Provet på en HP Pavilion med 13-tums skärm visade för liten text, en kolumn s
 - [x] Automatiska säkerhetsuppdateringar: unattended-upgrades med Debians säkerhetskällor, en gång om dygnet, ingen automatisk omstart, avstängt i livesystemet. Inställningar → System visar senaste körning och om omstart behövs. `tests/test_catalog.py` (SecurityUpdates).
 - [x] Program installerar och tar bort i fönstret: `klart-program` via pkexec (lösenord en gång), bara butikens nycklar, apt får aldrig ta bort något vid installation och borttagning stoppas om apt vill ta mer än programmets egna paket. Förlopp i raden. `tests/test_catalog.py` (Helper).
 - [x] Systemmappskorten har en svag symbol var, Inställningar har en reglage-glyf i stället för solen.
-- [ ] Prova installera och ta bort GIMP på en installerad KLART och kontrollera lösenordsrutan från lxpolkit.
+- [ ] Prova installera och ta bort GIMP på en installerad KLART och kontrollera KLART:s lösenordsfönster.
 - [ ] Kontrollera att unattended-upgrades kör på en installerad dator efter ett dygn.
 - [x] Datorns hälsa: kontroll utan root och nät, förslag med säkra knappar, rapport utan namn på personer, filer eller diskar, Fråga AI i en egen tråd med egna regler, prompt för Claude. `tests/test_health.py`, `tests/gui_probe.py`, `tests/ai_session.py`.
 - [x] Rund knapp på Hem när något kan bli bättre, Dölj som minns tills något nytt dyker upp. `tests/test_health.py` (RoundButton), `tests/gui_probe.py`.
@@ -425,6 +425,10 @@ Provet på en HP Pavilion med 13-tums skärm visade för liten text, en kolumn s
 - [x] Sökningen i Inställningar bygger raderna en gång, inte för varje bokstav (68 ms till under 1), och Debians paketlista läses bara när den ändrats.
 - [x] Ett AI-svar följs bara när slutet syns, så att det går att läsa längre upp medan det kommer. `tests/ai_probe.py`.
 - [x] Regeln för frostat glas går att läsa för Wayfire: bara KLART:s fönster får glas, och runt andra program suddas inget ut. `tests/logout.sh`.
+- [x] Program visar alla program på datorn på en gång, utan att rulla, i ett nytt fönster och på en stor skärm, och börjar alltid där. Anteckningar och AI är med. `tests/program_probe.py`, `tests/test_catalog.py`.
+- [x] KLART frågar själv efter lösenordet (polkit): `desktop/auth.py` och `desktop/authwindow.py`. lxpolkit startas bara om det inte går. `tests/test_auth.py`, `tests/auth_probe.py` (riktig polkit och PAM).
+- [x] Datorn heter KLART OS i startmenyn, vid inloggningen, i os-release och i gränssnittet; säkerhetsuppdateringarna hittar som förut. `tests/test_namn.py`, `.github/workflows/desktop.yml`.
+- [ ] Den avancerade installationen har kvar Debians namn och logotyp.
 - [ ] En egen fönstermeny vid högerklick på rubriken under Wayfire, som bara Labwc har i dag.
 - [ ] Prova på riktig hårdvara: Logga ut med osparat arbete i LibreOffice och VSCodium.
 - [ ] Prova på riktig hårdvara: en mapp med många foton och `klart matning` före och efter.

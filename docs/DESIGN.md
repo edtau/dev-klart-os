@@ -261,6 +261,20 @@ Sidopanelen har ingen rubrik; den aktiva raden har en svag accentton, en tunn ac
 fetare text. Systemmappar och egna mappar ritas med samma tunna, monokroma mapp, 40 px, med namnet
 centrerat under. Inga färgade kort.
 
+**Program** visar alla program på datorn på en gång, i ett nytt fönster utan att rulla: namnet och ett
+eller två ord om vad det är, i raka kolumner, med kategorin i accentfärgen till vänster. Inget behöver
+klickas fram, och det som kan installeras står inte emellan utan under Hämta fler. En kategori eller en
+sökning är en lista där varje program har en mening. `tests/program_probe.py` mäter att allt ryms.
+
+**Lösenordsfönstret** (`desktop/authwindow.py`) är KLART:s eget, så att det som skyddar datorn ser ut
+som resten av den. Rubriken säger vad som kommer att hända (”Installera GIMP”), inte att en
+autentisering krävs. Ett fält, Avbryt till vänster och Fortsätt till höger. Ett fel lösenord sägs på
+en rad som redan har sin plats, så att inget flyttar sig.
+
+**Namnet** är KLART OS överallt där datorn säger vad den kör: startmenyn, inloggningen, Inställningar
+och andra programs rapporter (`packaging/namn`, `scripts/boot-menu`). Gränssnittet nämner aldrig
+systemet under; dokumentationen säger öppet att KLART OS bygger på Debian.
+
 **Skrivbord** i Inställningar håller isär tre val: **Utseende** (ljust, mörkt eller efter klockan)
 först, sedan **Färgtema** och sist **Bakgrund**. Det som hör till fönstren ligger i **Fönster**:
 **Alt + Tab** och **Fönstrens yta** (färgning, frostat glas, genomskinlig terminal), där en tyst rad
