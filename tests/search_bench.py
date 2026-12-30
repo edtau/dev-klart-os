@@ -5,7 +5,6 @@ percentile. Run with an ephemeral directory only.
 from pathlib import Path
 import sys
 import tempfile
-import time
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "desktop"))
@@ -23,16 +22,20 @@ def main():
             folder.mkdir(parents=True, exist_ok=True)
             (folder / f"fil {n} åäö.txt").touch()
         index = home / ".cache/index"
-        start = time.perf_counter()
-        lines, dirs = findex.scan(findex.roots([], home))
-        findex.write(index, lines)
-        print(f"BENCH index build {findex.count(lines)} names in {len(dirs)} folders: "
-              f"{(time.perf_counter() - start) * 1000:.0f} ms")
+
+        def whole():
+            lines, dirs = findex.scan(findex.roots([], home))
+            findex.write(index, lines)
+            return lines, dirs
+        med, p95, (lines, dirs) = matning.timed(whole)
+        print(f"BENCH index build {findex.count(lines)} names in {len(dirs)} folders: median {med:.0f} ms, P95 {p95:.0f} ms")
         (dirs[-1] / "ny.txt").touch()
-        start = time.perf_counter()
-        lines, _new, _gone = findex.update(findex.lines_of(index), {dirs[-1]}, [home])
-        findex.write(index, lines)
-        print(f"BENCH index after one new name: {(time.perf_counter() - start) * 1000:.0f} ms")
+
+        def changed():
+            lines, _new, _gone = findex.update(findex.lines_of(index), {dirs[-1]}, [home])
+            findex.write(index, lines)
+        med, p95, _none = matning.timed(changed)
+        print(f"BENCH index after one new name: median {med:.0f} ms, P95 {p95:.0f} ms")
         med, p95, (items, files) = matning.timed(lambda: entries.gather(index, home, "sv"))
         print(f"BENCH Sök reads everything: median {med:.1f} ms, P95 {p95:.1f} ms, {len(items)} entries, {len(files)} files")
         letter = matning.typed(Search(items, files).find, ("fil 77", "terminal", "projekt 3 fil", "termnal"))
