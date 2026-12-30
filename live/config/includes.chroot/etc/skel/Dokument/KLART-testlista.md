@@ -68,7 +68,7 @@ Skicka gärna hela filen till Claude efteråt, så blir fynden nästa steg.
 ## 6. Inställningar (Super + I)
 
 - [ ] Skriv för att söka bland inställningarna →
-- [ ] Färgtema: listan till vänster och förhandsbilden till höger. Prova några teman →
+- [ ] Färgtema: listan till vänster och förhandsbilden till höger. Flytta fönstret och prova några teman: det står kvar →
 - [ ] Ljust och mörkt efter klockan, och mörkt läge direkt →
 - [ ] Bakgrund: välj ett paket. Bilden byts till kväll och natt av sig själv, och Följ färgtemat byter bild med temat →
 - [ ] Genomskinlig terminal på och av →

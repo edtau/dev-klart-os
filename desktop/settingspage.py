@@ -149,7 +149,7 @@ class Settings(Gtk.Box):
 
     def reset(self, key):
         if self.win.app.change(**{key: DEFAULTS[key]}):
-            GLib.idle_add(self.select, self.current)
+            GLib.idle_add(self.again)
 
     def section(self, name):
         self.subsection = name
@@ -351,7 +351,7 @@ class Settings(Gtk.Box):
         widget.set_active_id(str(P[key]))
         kind = type(P[key])
         widget.connect("changed", lambda w: self.win.app.change(**{key: kind(w.get_active_id())})
-                       and GLib.idle_add(self.select, self.current))
+                       and GLib.idle_add(self.again))
         self.row(text, widget, key)
         return widget
 
@@ -429,15 +429,34 @@ class Settings(Gtk.Box):
         return False
 
     def again(self, place=None, tries=20):
-        """The same page built anew after a choice that changes other rows, at the same place in it."""
+        """The same page built anew after a choice that changes other rows, at the same place in it,
+        and with the keyboard on the same control."""
         adjustment = self.sw.get_vadjustment()
         if place is None:
-            place = adjustment.get_value()
+            place, name = adjustment.get_value(), self.in_use()
             self.select(self.current)
+            self.use(name, self.content)
         if adjustment.get_upper() - adjustment.get_page_size() < place and tries:
             GLib.timeout_add(25, self.again, place, tries - 1)  # Until the page has its height.
         else:
             adjustment.set_value(place)
+        return False
+
+    def in_use(self):
+        """The control on the page that has the keyboard, by its name for a screen reader."""
+        focus = self.win.get_focus()
+        if focus is None or not focus.is_ancestor(self.content):
+            return None
+        return (focus.get_ancestor(Gtk.ComboBox) or focus).get_accessible().get_name()
+
+    def use(self, name, among):
+        """The keyboard to the control with that name. False when the page has none."""
+        for widget in among.get_children() if name else ():
+            if widget.get_accessible().get_name() == name and isinstance(widget, (Gtk.Button, Gtk.ComboBox, Gtk.Switch, Gtk.Scale)):
+                widget.grab_focus()
+                return True
+            if isinstance(widget, Gtk.Container) and self.use(name, widget):
+                return True
         return False
 
     def select(self, title):
@@ -659,7 +678,7 @@ class Settings(Gtk.Box):
 
     def private(self, app):
         if self.win.app.change(private_apps=[a for a in P["private_apps"] if a != app]):
-            self.select("Skrivbord")
+            self.again()  # In Fönster, where the row was.
 
     def index_status(self):
         if self.current != "Filer" or self.index_label.get_parent() is None:
@@ -692,11 +711,11 @@ class Settings(Gtk.Box):
         picker.destroy()
         if folder and folder.isprintable() and folder not in P["index_folders"]:
             if self.win.app.change(index_folders=[*P["index_folders"], folder]):
-                self.select("Filer")
+                self.again()
 
     def drop_folder(self, folder):
         if self.win.app.change(index_folders=[f for f in P["index_folders"] if f != folder]):
-            self.select("Filer")
+            self.again()
 
     def measure(self):
         """The desktop's memory now and at most, for the System section."""
