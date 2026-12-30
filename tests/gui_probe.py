@@ -825,6 +825,12 @@ def check():
     headings = [c.get_text() for c in settings.content.get_children() if c.get_visible() and getattr(c, "section", None)]
     assert headings == ["Fönster"], headings
     frame("installningar-sok")
+    # One more letter shows other rows; none is built again (wpctl was asked twice for every letter).
+    rows = settings.content.get_children()
+    settings.searched("frostat")
+    assert settings.content.get_children() == rows and not settings.nothing.get_visible()
+    settings.searched("finns inte alls")
+    assert settings.nothing.get_visible() and not any(c.get_visible() and hasattr(c, "words") for c in rows)
     settings.searched("vulkan grafik")  # The AI section's rows are found too, without starting Ollama.
     assert any(c.get_visible() and hasattr(c, "words") for c in settings.content.get_children()) or \
         settings.content.get_children()[-1].get_text() == "Ingen inställning heter så."

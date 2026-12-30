@@ -361,11 +361,15 @@ class Settings(Gtk.Box):
 
     def searched(self, text):
         self.query = text.strip()
-        self.select(SEARCH if self.query else self.chosen)
+        if self.query and self.current == SEARCH:
+            self.filter_rows()  # Another letter: the same rows, others of them shown.
+        else:
+            self.select(SEARCH if self.query else self.chosen)
 
     def build_search(self):
-        """Every section's rows, then only those whose words match; the sections' names above."""
-        add(self.content, label(T("Sökning: {query}", query=self.query), "title", raw=True))
+        """Every section's rows, once for a search, with the sections' names above. filter_rows()
+        shows those whose words match, for every letter."""
+        self.search_title = add(self.content, label("", "title", raw=True))
         self.searching = True
         try:
             for title in SECTIONS:
@@ -375,11 +379,13 @@ class Settings(Gtk.Box):
                 self.build(title)
         finally:
             self.searching = False
+        self.nothing = add(self.content, label("Ingen inställning heter så.", "small"))
 
     def filter_rows(self):
+        self.search_title.set_text(T("Sökning: {query}", query=self.query))
         words = self.query.casefold().split()
         heading, any_shown, found = None, False, 0
-        for child in self.content.get_children()[1:]:
+        for child in self.content.get_children()[1:-1]:
             if getattr(child, "section", None):
                 if heading is not None:
                     heading.set_visible(any_shown)
@@ -391,8 +397,7 @@ class Settings(Gtk.Box):
             found += shown
         if heading is not None:
             heading.set_visible(any_shown)
-        if not found:
-            add(self.content, label(T("Ingen inställning heter så."), "small", raw=True)).show()
+        self.nothing.set_visible(not found)
         return found
 
     def open_named(self, name, heading=""):
