@@ -1,15 +1,81 @@
 #!/usr/bin/python3
 """KLART launch actions. Only explicit menu entries can launch a program."""
-from pathlib import Path
 import os
+import sys
+
+# KLART Terminal, or foot where it is missing (both take the same options).
+TERM = "klart-terminal" if os.path.exists("/usr/bin/klart-terminal") else "foot"
+PAGES = ("files", "settings", "apps", "trash", "keys", "welcome", "notes", "ai")  # The desktop opens these.
+WITH_ARGUMENT = ("files", "settings", "ai", "notes", "appearance", "warm")
+
+
+def command(args):
+    """The action and its one argument: "klart settings natverk" opens Nätverk. Anything else
+    unknown, or nothing at all, opens search."""
+    if len(args) == 2 and args[0] in WITH_ARGUMENT:
+        return args
+    return args[:1] if len(args) == 1 else ["search"]
+
+
+def quiet(command):
+    """Run it without its output and wait: the exit code. As subprocess, which takes longer to
+    load than the desktop needs to answer."""
+    nowhere = [(os.POSIX_SPAWN_OPEN, fd, os.devnull, os.O_WRONLY, 0) for fd in (1, 2)]
+    child = os.posix_spawnp(command[0], command, os.environ, file_actions=nowhere)
+    return os.waitstatus_to_exitcode(os.waitpid(child, 0)[1])
+
+
+def desktop_call(name, *arguments):
+    """An action in the running desktop, over D-Bus (desktop/ui.py)."""
+    return ["busctl", "--user", "--timeout=2", "call", "se.klart.Workspace", "/se/klart/Workspace",
+            "org.gtk.Actions", "Activate", "sava{sv}", name, *arguments]
+
+
+def ask_desktop(*args, run=quiet):
+    """Open a window in the running desktop. Takes a fraction of the time of a second Python with
+    GTK. False when no desktop answers."""
+    token = os.environ.get("XDG_ACTIVATION_TOKEN", "")
+    platform = ["1", "activation-token", "s", token] if token else ["0"]
+    try:
+        return run(desktop_call("open", "1", "as", str(len(args)), *args, *platform)) == 0
+    except OSError:
+        return False
+
+
+def page(action, rest):
+    """What the desktop needs to know about the window: it has its own folder, so a place is given
+    in full, and AI gets the folder a request's file is in."""
+    if action == "ai":
+        return [os.getcwd(), *rest[:1]]
+    if action in ("files", "notes"):
+        return [os.path.abspath(os.path.expanduser(rest[0]))] if rest else []
+    return list(rest[:1]) if action == "settings" else []
+
+
+def at_once(action, *rest):
+    """The windows opened all day, before anything more of Python is loaded: a third of the time to
+    a window was this command getting ready. True when it is done. main() takes the rest, and
+    these too when no desktop answers."""
+    if action == "shortcuts":
+        action = "keys"  # Utforskaren's tab Kortkommandon.
+    if action == "terminal":
+        try:  # The picture for Alt + Tab first, as in main(). The shell leaves it and ends.
+            quiet(["sh", "-c", '"$@" &', "sh", *desktop_call("capture", "0", "0")])
+        except OSError:
+            pass
+        os.execvp(TERM, [TERM, *rest])
+    return action in PAGES and ask_desktop(action, *page(action, rest))
+
+
+if __name__ == "__main__" and at_once(*command(sys.argv[1:])):
+    sys.exit(0)
+
+from pathlib import Path
 import re
 import subprocess
-import sys
 import tempfile
 
 SEP = "  ·  "  # Same as findex.SEP: name first, then what it is.
-# KLART Terminal, or foot where it is missing (both take the same options).
-TERM = "klart-terminal" if os.path.exists("/usr/bin/klart-terminal") else "foot"
 SETTINGS = {
     "Nätverk" + SEP + "systemverktyg": ("nm-connection-editor",),
     "Wi-Fi" + SEP + "inställning": ("klart", "settings", "Nätverk"),
@@ -311,8 +377,7 @@ def shelf(name, run=subprocess.run, start=None):
     With start (subprocess.Popen or detached), it is sent and the launcher goes on at once."""
     if name not in SHELF:
         raise ValueError(name)
-    command = ["busctl", "--user", "--timeout=2", "call", "se.klart.Workspace", "/se/klart/Workspace",
-               "org.gtk.Actions", "Activate", "sava{sv}", name, "0", "0"]
+    command = desktop_call(name, "0", "0")
     try:
         if start is not None:
             return start(command, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
@@ -334,39 +399,13 @@ def set_look(key, value, prefs=None, run=subprocess.run):
         return 2
     if value == "toggle":
         value = "auto" if (prefs or preferences())["warm"] == "on" else "on"
-    done = run(["busctl", "--user", "--timeout=2", "call", "se.klart.Workspace", "/se/klart/Workspace",
-                "org.gtk.Actions", "Activate", "sava{sv}", key, "1", "s", value, "0"],
+    done = run(desktop_call(key, "1", "s", value, "0"),
                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=3).returncode == 0
     if not done:  # No desktop: store it for the next session.
         from model import Preferences
         import xdg
         Preferences(xdg.preferences()).change(**{key: value})
     return 0
-
-
-def ask_desktop(*args, run=subprocess.run):
-    """Open a page of Utforskaren in the running desktop over D-Bus (desktop/ui.py, action open).
-    Takes a fraction of the time of a second Python with GTK. False when no desktop answers."""
-    token = os.environ.get("XDG_ACTIVATION_TOKEN", "")
-    platform = ["1", "activation-token", "s", token] if token else ["0"]
-    try:
-        return run(["busctl", "--user", "--timeout=2", "call", "se.klart.Workspace", "/se/klart/Workspace",
-                    "org.gtk.Actions", "Activate", "sava{sv}", "open", "1", "as", str(len(args)), *args, *platform],
-                   stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=3).returncode == 0
-    except (OSError, subprocess.TimeoutExpired):
-        return False
-
-
-def separate():
-    """Anteckningar and AI as programs of their own (desktop/restore.py): after an error in the
-    desktop with one of them open in it, or always, if Inställningar says so."""
-    try:
-        sys.path.insert(0, "/usr/share/klart")
-        import restore
-        import xdg
-        return restore.separate(xdg.state(), xdg.preferences())
-    except (ImportError, OSError):
-        return False
 
 
 def hand_over(command):
@@ -394,20 +433,10 @@ def main(action, *rest):
         action = "keys"  # Utforskaren's tab Kortkommandon.
     if action in ("meny", "menu"):
         return desktop_menu()
-    if action in ("desktop", "files", "settings", "apps", "trash", "keys", "welcome"):
-        extra = list(rest[:1]) if action in ("files", "settings") else []
-        if action == "files" and extra:
-            extra = [os.path.abspath(os.path.expanduser(extra[0]))]  # The desktop has its own folder.
-        if action != "desktop" and ask_desktop(action, *extra):
-            return 0
-        return hand_over(["/usr/bin/python3", "-B", "/usr/share/klart/ui.py", action, *extra])
-    if action in ("notes", "ai"):
-        # Anteckningar and AI open in the running desktop, as Utforskaren does: a third of the
-        # time of a new Python with GTK. AI gets the folder a request's file is in.
-        page = [os.path.abspath(os.path.expanduser(rest[0]))] if action == "notes" and rest[:1] else []
-        extra = [os.getcwd(), *rest[:1]] if action == "ai" else page
-        if not separate() and ask_desktop(action, *extra):
-            return 0
+    if action in PAGES and ask_desktop(action, *page(action, rest)):
+        return 0
+    if action in PAGES[:-2] or action == "desktop":  # Anteckningar and AI are programs of their own.
+        return hand_over(["/usr/bin/python3", "-B", "/usr/share/klart/ui.py", action, *page(action, rest)])
     if action in LOOKS and len(rest) == 1:
         sys.path.insert(0, "/usr/share/klart")
         return set_look(action, rest[0])
@@ -424,13 +453,11 @@ def main(action, *rest):
             args = ["-c", "1c2226"]
         return subprocess.call(["swaylock", *args])
     picture = None
-    if action in ("terminal", "notes", "writer", "calc", "impress", "search", "ai"):
+    if action in ("notes", "writer", "calc", "impress", "search", "ai"):
         # Picture the window in use while nothing covers it yet, for Alt + Tab. The launcher does
         # not wait for it (a third of Sök's time): a new window takes far longer to appear than
         # the picture. Sök makes its list meanwhile, and fuzzel waits for the picture.
         picture = shelf("capture", start=subprocess.Popen if action == "search" else detached)
-    if action == "terminal":
-        os.execvp(TERM, [TERM, *rest])
     if action in ("scratch", "notes", "writer", "calc", "impress", "search"):
         sys.path.insert(0, "/usr/share/klart")
     if action == "ai":
@@ -564,17 +591,6 @@ def software_glass():
     subprocess.run(["pkill", "-u", str(os.getuid()), "-x", "labwc"], check=False)
     print(T("Skärm 1 startar om med frostat glas."))
     return 0
-
-
-WITH_ARGUMENT = ("files", "settings", "ai", "notes", "appearance", "warm")
-
-
-def command(args):
-    """The action and its one argument: "klart settings natverk" opens Nätverk. Anything else
-    unknown, or nothing at all, opens search."""
-    if len(args) == 2 and args[0] in WITH_ARGUMENT:
-        return args
-    return args[:1] if len(args) == 1 else ["search"]
 
 
 if __name__ == "__main__":

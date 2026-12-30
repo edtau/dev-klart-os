@@ -197,7 +197,7 @@ class Session(Gtk.Application):
         # klart files, settings, apps, trash and keys: the launcher asks the running desktop
         # directly, instead of starting a second Python with GTK only to pass the command on.
         item = Gio.SimpleAction.new("open", GLib.VariantType.new("as"))
-        item.connect("activate", lambda _a, value: self.open_view(value.unpack()))
+        item.connect("activate", lambda _a, value: self.asked(value.unpack()))
         self.add_action(item)
         for name, action in (("switch", lambda v: self.desktop.switch(1 if v.get_int32() > 0 else -1)),
                              ("window", lambda v: self.desktop.number(v.get_int32()))):
@@ -570,12 +570,21 @@ class Session(Gtk.Application):
         Logga ut is Labwc's own; the rest go through klart, as Labwc's menu does."""
         if command is None:
             subprocess.Popen(["labwc", "--exit"])
-        elif command[1] in ("notes", "ai") and restore.separate(xdg.state(), xdg.preferences()):
-            subprocess.Popen(list(command), start_new_session=True)  # Programs of their own.
         elif command[1] in ("files", "settings", "apps", "notes", "ai", "welcome"):
-            self.open_view(list(command[1:]))
+            self.asked(list(command[1:]))
         else:
             subprocess.Popen(list(command), start_new_session=True)
+
+    def asked(self, args):
+        """A window from the menu, a shortcut or a program (klart), here in this process. Anteckningar
+        and AI are programs of their own after an error with one of them open, or always, if
+        Inställningar says so (restore.separate)."""
+        if not args or args[0] not in restore.KINDS or not restore.separate(xdg.state(), xdg.preferences()):
+            return self.open_view(args)
+        own = {"notes": ["notesapp.py", *args[1:2]], "ai": ["aiwindow.py", *args[2:3]]}[args[0]]
+        subprocess.Popen([sys.executable, "-B", str(HERE / own[0]), *own[1:]], start_new_session=True,
+                         cwd=args[1] if args[0] == "ai" and args[1:] else None)
+        return 0
 
     def open_view(self, args):
         """Utforskaren, or one of its pages: files [FOLDER], settings [NAME], apps, trash, keys.

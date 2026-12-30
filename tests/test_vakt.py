@@ -116,10 +116,11 @@ class Isolation(unittest.TestCase):
             self.assertFalse(restore.isolated(state, Path(tmp) / "saknas"))
 
     def test_every_way_in_asks_first(self):
-        klart = (ROOT / "live/config/includes.chroot/usr/local/bin/klart").read_text()
-        self.assertIn("if not separate() and ask_desktop(action, *extra):", klart)
         ui = (ROOT / "desktop/ui.py").read_text()
-        self.assertIn('elif command[1] in ("notes", "ai") and restore.separate(xdg.state(), xdg.preferences()):', ui)
+        self.assertIn("item.connect(\"activate\", lambda _a, value: self.asked(value.unpack()))", ui, "klart notes and klart ai")
+        menu = ui[ui.index("def desktop_command("):ui.index("def asked(")]
+        self.assertIn("self.asked(list(command[1:]))", menu, "the desktop's menu")
+        self.assertIn("restore.separate(xdg.state(), xdg.preferences())", ui[ui.index("def asked("):ui.index("def open_view(")])
         self.assertIn("restore.isolate(xdg.state())", ui)
         self.assertIn('subprocess.Popen(["klart", kind], start_new_session=True)', ui)
         page = (ROOT / "desktop/settingspage.py").read_text()

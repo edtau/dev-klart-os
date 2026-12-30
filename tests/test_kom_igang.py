@@ -1,5 +1,6 @@
 """Kom igång: the first start's sheet can always be found again, and the desktop itself stays empty."""
 from pathlib import Path
+import runpy
 import sys
 import unittest
 
@@ -21,7 +22,7 @@ class Found(unittest.TestCase):
     def test_sok_finds_it_by_help_too(self):
         text = KLART.read_text()
         self.assertIn('"Kom igång" + SEP + "hjälp": ("klart", "welcome")', text)
-        self.assertIn('if action != "desktop" and ask_desktop(action, *extra):', text, "the desktop opens it, at once")
+        self.assertIn("welcome", runpy.run_path(str(KLART))["PAGES"], "the desktop opens it, at once")
 
     def test_kortkommandon_opens_it(self):
         page = (ROOT / "desktop/keyspage.py").read_text()

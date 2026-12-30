@@ -110,17 +110,26 @@ class Workspace(unittest.TestCase):
                 self.assertEqual(launch(action), 0)
             launch("files", "Dokument")
             launch("desktop")
+            asked_at_once, asked[:] = list(asked), []
+            for args in (["files"], ["settings"], ["apps"], ["trash"], ["shortcuts"], ["files", "Dokument"]):
+                self.assertTrue(K["at_once"](*K["command"](args)), args)
+            self.assertFalse(K["at_once"]("search"))
+            self.assertFalse(K["at_once"]("desktop"))
+        self.assertEqual(asked, asked_at_once, "the short way asks for the same as main()")
         self.assertEqual(asked[:5], [("files",), ("settings",), ("apps",), ("trash",), ("keys",)])
         self.assertEqual(asked[5], ("files", str(Path.cwd() / "Dokument")))
         call.assert_called_once_with(["/usr/bin/python3", "-B", "/usr/share/klart/ui.py", "desktop"])
-        run = Mock(return_value=Mock(returncode=0))
+        run = Mock(return_value=0)
         with patch.dict("os.environ", {"XDG_ACTIVATION_TOKEN": "t1"}):
             self.assertTrue(K["ask_desktop"]("files", "/tmp", run=run))
         command = run.call_args[0][0]
         self.assertEqual(command[command.index("Activate"):], ["Activate", "sava{sv}", "open", "1", "as", "2", "files", "/tmp",
                                                                "1", "activation-token", "s", "t1"])
         self.assertFalse(K["ask_desktop"]("files", run=Mock(side_effect=OSError)))
-        self.assertFalse(K["ask_desktop"]("files", run=Mock(return_value=Mock(returncode=1))))
+        self.assertFalse(K["ask_desktop"]("files", run=Mock(return_value=1)))
+        self.assertEqual([K["quiet"](["sh", "-c", f"echo x; exit {code}"]) for code in (0, 3)], [0, 3])
+        with self.assertRaises(OSError):
+            K["quiet"](["finns-inte-alls"])
         ui = (ROOT / "desktop/ui.py").read_text()
         self.assertIn('Gio.SimpleAction.new("open", GLib.VariantType.new("as"))', ui)
 
@@ -165,7 +174,8 @@ class Workspace(unittest.TestCase):
         self.assertIn("terminal", actions)
         self.assertNotIn("layout", actions)
         for action in actions:
-            self.assertIn(f'"{action}"', source[source.index("def main("):], action)
+            self.assertTrue(action in launcher["PAGES"] or f'"{action}"' in source[source.index("def main("):]
+                            or f'"{action}"' in source[source.index("def at_once("):source.index("SEP =")], action)
         self.assertTrue(callable(launcher["main"]))
 
     def test_gtk_settings_follow_klart_and_keep_the_users_own_lines(self):
