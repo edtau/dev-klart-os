@@ -187,6 +187,11 @@ class Refinement3(unittest.TestCase):
 
 
 class Trash(unittest.TestCase):
+    def test_a_list_in_a_side_panel_is_the_panel(self):
+        """The pages in Anteckningar were white strips on the panel wherever there is no glass."""
+        css = (ROOT / "desktop/klart.css").read_text()
+        self.assertRegex(css, r"\.side list row \{[^}]*background: transparent;")
+
     def test_erasing_for_good_stands_apart_from_restoring(self):
         code = (ROOT / "desktop/trashpage.py").read_text()
         # Its own symbol, apart from Återställ, and a question that names the action.
