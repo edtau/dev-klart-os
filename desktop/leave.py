@@ -2,8 +2,8 @@
 they have. A window that stays has something to say, most often whether to save: then nothing ends,
 and that window comes to the front. No GTK, so the rules can be tested anywhere.
 
-Wayfire has no command for this, and it dies at once when it is asked to end (SIGTERM), with every
-window still open. Labwc ends in order. Closing the windows first makes the two alike.
+Neither Wayfire nor Labwc asks the windows anything when it ends (SIGTERM): their programs lose the
+screen at once, with whatever was not saved. So the windows are closed first.
 """
 import os
 from pathlib import Path

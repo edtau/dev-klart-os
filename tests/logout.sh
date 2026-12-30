@@ -13,7 +13,14 @@ printf '#!/bin/sh\necho LABWC >> "%s"\n' "$log" > "$HOME/bin/labwc"
 chmod +x "$HOME/bin/fuzzel" "$HOME/bin/labwc"
 : > "$log"
 
-fail() { echo "FAIL $1"; cat "$HOME"/.local/state/klart/*.log "$log" 2>/dev/null | tail -40; exit 1; }
+fail() {
+    echo "FAIL $1"
+    ps -u "$(id -u)" -o pid,ppid,etimes,stat,args
+    grep -v '^EE .*compound-option' "$HOME/.local/state/klart/wayfire.log" | tail -15
+    tail -20 "$HOME/.local/state/klart/session.log"
+    cat "$log"
+    exit 1
+}
 wait_for() {  # wait_for SECONDS WHAT COMMAND …
     seconds=$1 what=$2; shift 2
     n=0
