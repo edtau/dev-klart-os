@@ -55,12 +55,12 @@ class OpenWith(Gtk.Dialog):
         for title, rows in ((None, fitting), ("Andra program", others)):
             if title and rows:
                 line = Gtk.ListBoxRow(selectable=False, activatable=False, can_focus=False)
-                line.add(label(title, "small"))
+                line.add(self.padded(label(title, "small")))
                 self.list.add(line)
             for name, app in rows:
                 row = Gtk.ListBoxRow()
                 row.app = app
-                inner = box(space=10)
+                inner = self.padded(box(space=10))
                 add(inner, label(name, raw=True, limit=44), True)
                 if usual is not None and app.equal(usual):
                     add(inner, label("Används nu", "small"))
@@ -86,6 +86,14 @@ class OpenWith(Gtk.Dialog):
         if first is not None:
             self.list.select_row(first)
             first.grab_focus()
+
+    @staticmethod
+    def padded(inner):
+        """As tall as a row in KLART's other lists, with air at both ends."""
+        inner.set_size_request(-1, design.TARGET)
+        inner.set_margin_start(design.SPACE)
+        inner.set_margin_end(design.SPACE)
+        return inner
 
     def answered(self, _dialog, answer):
         row = self.list.get_selected_row()

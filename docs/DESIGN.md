@@ -223,7 +223,7 @@ många linjer stör ögonen. Det gäller allt nytt gränssnitt.
 - Det som bara behövs ibland syns först under pekaren eller tangentbordet: flikens ×, Återställ
   bredvid en ändrad inställning, stjärna och spela i spelbiblioteket.
 - Hellre ett ord i accentfärgen än en låda (Installera, Bifoga, svarets åtgärder, hälsans förslag).
-- Fönstermenyn (högerklick på namnlisten) har Minimera, Fyll skärmen, Helskärm och Alltid överst på
+- Fönstermenyn (högerklick på namnlisten) är Labwcs, och under Wayfire KLART:s egen, utan Alltid överst. Den har Minimera, Fyll skärmen, Helskärm och Alltid överst på
   svenska, med tangenterna.
 
 ## KLART LUFT 2.0

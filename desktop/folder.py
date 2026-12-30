@@ -4,7 +4,7 @@ import os
 from pathlib import Path
 
 # widgets first: it selects GTK 3 before gi loads it.
-from widgets import T, HOME, P, add, box, button, clicked, label, launch, launch_context, loosely, mark, menu, message, place_titles, places, run_async, scroll, side_panel
+from widgets import T, HOME, P, add, box, button, label, launch, launch_context, loosely, mark, menu, message, place_titles, places, run_async, scroll, side_panel
 from gi.repository import Gtk, Gdk, GdkPixbuf, Gio, GLib, Pango
 import design
 import icons
@@ -548,13 +548,14 @@ class Folder(Gtk.Box):
         same = P["sort"] == field
         self.win.app.change(sort=field, sort_reverse=not P["sort_reverse"] if same else field != "name")
 
-    def sort_menu(self):
-        """Sortera …: a menu of its own, where the first one was. The choice in use has a tick."""
-        rows = [(T(title) + ("  ✓" if P["sort"] == field else ""), lambda f=field: self.sort(f) if P["sort"] != f else None)
-                for field, title in zip(SORT, ("Namn", "Storlek", "Ändrad"))]
-        turned = lambda: self.win.app.change(sort_reverse=not P["sort_reverse"])
-        return menu(self.view(), [*rows, None, (T("Omvänd ordning") + ("  ✓" if P["sort_reverse"] else ""), turned)],
-                    clicked())
+    def sort_rows(self):
+        """Sortera, a menu beside the first one. The choice in use has a tick."""
+        def row(title, chosen, action):
+            return T(title) + ("  ✓" if chosen else ""), action
+        fields = [row(title, P["sort"] == field, lambda f=field: P["sort"] != f and self.sort(f))
+                  for field, title in zip(SORT, ("Namn", "Storlek", "Ändrad"))]
+        return [*fields, None, row("Omvänd ordning", P["sort_reverse"],
+                                   lambda: self.win.app.change(sort_reverse=not P["sort_reverse"]))]
 
     def render(self):
         if not self.alive:
@@ -891,7 +892,7 @@ class Folder(Gtk.Box):
                  lambda: self.win.app.change(view="list" if P["view"] == "grid" else "grid")),
                 ("Dölj dolda filer" if P["hidden"] else "Visa dolda filer",
                  lambda: self.win.app.change(hidden=not P["hidden"])),
-                ("Sortera …", self.sort_menu),
+                ("Sortera", self.sort_rows()),
                 ("Inställningar", self.win.settings)]
         return out
 

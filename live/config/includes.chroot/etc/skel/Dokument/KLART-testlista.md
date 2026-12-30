@@ -43,7 +43,7 @@ Skicka gärna hela filen till Claude efteråt, så blir fynden nästa steg.
 
 ## 4. Fönster och tangenter
 
-- [ ] Rubriken: dra flyttar fönstret, dubbelklick fyller skärmen, högerklick visar fönstermenyn (bara i Labwc) →
+- [ ] Rubriken: dra flyttar fönstret, dubbelklick fyller skärmen, högerklick visar fönstermenyn i KLART:s fönster →
 - [ ] Högerklick på skrivbordet visar menyn med Sök, Program och Inställningar. Byt bakgrund öppnar rätt ställe i Inställningar →
 - [ ] Minimera, Maximera och Stäng till höger i rubriken →
 - [ ] Stor skärm: Maximera ger ett ark i mitten med dis runt om, dubbelklick på diset går tillbaka →

@@ -36,8 +36,8 @@ CLOCK = re.compile(r"([01]\d|2[0-3]):[0-5]\d")
 CHOICES = {"appearance": ("auto", "light", "dark"), "warm": ("auto", "on", "off"), "view": ("grid", "list"),
            "language": lang.CODES, "ai_gpu": ("auto", "off"), "theme": ("", *palette.THEMES),
            "pack": wallpapers.PACK_CHOICES, "phase": wallpapers.PHASES, "sort": ("name", "size", "modified")}
-DIGITS = re.compile(r"([0-9]+)")
-SWEDISH = str.maketrans("åä", "äå")  # In Unicode ä comes before å.
+DIGITS, ACCENTS = re.compile("[0-9]+"), re.compile("[\u0300-\u036f]")
+SWEDISH = str.maketrans("åäö", "{|}")  # The three signs after z in ASCII. In Unicode ä comes before å.
 WARM = (3400, 4000, 4500, 5000)
 
 
@@ -46,9 +46,9 @@ def natural(name):
     that order. Plain text order puts ä before å and 10 before 2."""
     text = name.casefold()
     if not text.isascii():
-        text = "".join(c if c in "åäö" else unicodedata.normalize("NFD", c)[0]
-                       for c in unicodedata.normalize("NFC", text)).translate(SWEDISH)
-    return [(0, int(part), "") if part.isdecimal() else (1, 0, part) for part in DIGITS.split(text) if part]
+        text = unicodedata.normalize("NFC", text).translate(SWEDISH)
+        text = ACCENTS.sub("", unicodedata.normalize("NFD", text))
+    return DIGITS.sub(lambda number: number[0].zfill(20), text)
 
 
 def valid(key, value):

@@ -154,10 +154,13 @@ def names():
 
 BY_NAME = ["Sida 2", "Sida 10", "Ål", "Ärta", "Öl"]
 assert pump(lambda: names() == BY_NAME), names()
-folder.sort_menu()
-assert rows(menus()[0]) == ["Namn  ✓", "Storlek", "Ändrad", "Omvänd ordning"], rows(menus()[0])
-next(item for item in menus()[0].get_children() if item.get_label() == "Storlek").activate()
-menus()[0].deactivate()
+# All of it from the keyboard: the menu, two rows up to Sortera, in to its own menu, and Storlek.
+folder.view().grab_focus()
+pump(window.is_active)
+folder.unselect_all()
+step = ("-s", "120", "-k")
+press("-k", "Menu", "-s", "400", *step, "Up", *step, "Up", *step, "Right", "-s", "300", *step, "Down", *step, "Return")
+assert [title for title, _run in filter(None, folder.sort_rows())] == ["Namn", "Storlek  ✓", "Ändrad", "Omvänd ordning  ✓"]
 assert pump(lambda: names() == ["Sida 2", "Ärta", "Öl", "Sida 10", "Ål"]), names()  # The largest first.
 folder.sort("modified")
 assert names() == ["Sida 10", "Öl", "Sida 2", "Ål", "Ärta"], names()  # The latest first.

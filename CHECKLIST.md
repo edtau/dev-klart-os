@@ -425,7 +425,10 @@ Provet på en HP Pavilion med 13-tums skärm visade för liten text, en kolumn s
 - [x] Sökningen i Inställningar bygger raderna en gång, inte för varje bokstav (68 ms till under 1), och Debians paketlista läses bara när den ändrats.
 - [x] Ett AI-svar följs bara när slutet syns, så att det går att läsa längre upp medan det kommer. `tests/ai_probe.py`.
 - [x] Regeln för frostat glas går att läsa för Wayfire: bara KLART:s fönster får glas, och runt andra program suddas inget ut. `tests/logout.sh`.
-- [ ] En egen fönstermeny vid högerklick på rubriken under Wayfire, som bara Labwc har i dag.
+- [x] En egen fönstermeny vid högerklick på rubriken under Wayfire, i KLART:s fönster. `tests/menu_probe.py`, `tests/logout.sh`.
+- [x] Utforskaren: Öppna med … (en gång eller alltid, och när inget program öppnar filen), Snabbvisning och Sortera i menyerna. Ordningen gäller rutnätet och listan och kommer ihåg till nästa fönster; Sida 2 före Sida 10, och å, ä, ö sist. `tests/menu_probe.py`, `tests/test_workspace.py`.
+- [x] Anteckningsböcker byter namn och tas bort från bokens namn, med mus och tangentbord. `tests/menu_probe.py`.
+- [x] Inställningar har åtta avsnitt utan dubbletter: Program, Efter hur du mår, Lås, Ström och det ena Bluetooth är borta. Skrivbordets meny har Snabbanteckning och Kortkommandon.
 - [ ] Prova på riktig hårdvara: Logga ut med osparat arbete i LibreOffice och VSCodium.
 - [ ] Prova på riktig hårdvara: en mapp med många foton och `klart matning` före och efter.
 - [ ] Prova arket på den riktiga 32-tumsskärmen: diset med frostat glas i Wayfire, textens storlek, två skärmar.

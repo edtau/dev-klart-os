@@ -668,12 +668,10 @@ def run_async(work, done, failed):
     POOL.submit(work).add_done_callback(lambda future: GLib.idle_add(finish, future))
 
 
-def menu(owner, entries, event=None, at=None):
-    """A menu of (title, action) rows, open. None is a little space, never a line; a row whose action
-    is None is dimmed. After a click it opens at the pointer (event). From the keyboard it opens under
-    the widget it is about (at), or in the owner's upper corner. It leaves memory once it has closed."""
+def menu_rows(entries):
+    """(title, action) rows. None is a little space, never a line; a row whose action is None is
+    dimmed, and one whose action is a list opens those rows beside it."""
     shown = Gtk.Menu(reserve_toggle_size=False)  # No empty column for ticks: there are none.
-    shown.attach_to_widget(owner, None)
     for entry in entries:
         if entry is None:
             shown.append(mark(Gtk.SeparatorMenuItem(), "space"))
@@ -681,10 +679,21 @@ def menu(owner, entries, event=None, at=None):
         title, action = entry
         item = Gtk.MenuItem(label=T(title))
         item.set_sensitive(action is not None)
-        if action is not None:
+        if isinstance(action, list):
+            item.set_submenu(menu_rows(action))
+        elif action is not None:
             item.connect("activate", lambda _i, run=action: run())
         shown.append(item)
     shown.show_all()
+    return shown
+
+
+def menu(owner, entries, event=None, at=None):
+    """A menu, open (menu_rows). After a click it opens at the pointer (event). From the keyboard it
+    opens under the widget it is about (at), or in the owner's upper corner. It leaves memory once it
+    has closed."""
+    shown = menu_rows(entries)
+    shown.attach_to_widget(owner, None)
     # The chosen row runs right after the menu has closed: gone when both are done.
     shown.connect("deactivate", lambda closed: GLib.idle_add(closed.destroy))
     if event is not None:
@@ -694,12 +703,6 @@ def menu(owner, entries, event=None, at=None):
     else:
         shown.popup_at_widget(owner, Gdk.Gravity.NORTH_EAST, Gdk.Gravity.NORTH_EAST, None)
     return shown
-
-
-def clicked():
-    """The click that is being answered, for a menu that follows from one; None after a key."""
-    event = Gtk.get_current_event()
-    return event if event is not None and event.type in (Gdk.EventType.BUTTON_PRESS, Gdk.EventType.BUTTON_RELEASE) else None
 
 
 def quiet_titlebar(window, close=True):

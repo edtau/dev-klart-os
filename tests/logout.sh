@@ -104,10 +104,26 @@ wait_for 10 "Utforskaren did not open" sh -c 'wlrctl toplevel list | grep -q Utf
 sleep 3
 grim "$HOME/glas.png"
 wlrctl toplevel list
-# The title bar's menu: is there one on Wayfire?
+# The title bar's menu: Wayfire has none, so KLART shows its own (widgets.CombinedHeader).
 wlrctl pointer move -5000 -5000; wlrctl pointer move 300 "${TITLE_Y:-42}"; sleep .3
 wlrctl pointer click right; sleep 1
 grim "$HOME/meny.png"
+cmp -s "$HOME/glas.png" "$HOME/meny.png" && fail "a right-click on the header shows nothing"
+wlrctl pointer move 40 40; sleep .3; wlrctl pointer click left; sleep 1.5  # Maximera, its second row.
+grim "$HOME/maximerat.png"
+wtype -M logo -k Down -m logo; sleep 1
+# A menu beside another one: right-click beside the files, then Sortera.
+wlrctl pointer move -5000 -5000; wlrctl pointer move 900 600; sleep .3
+wlrctl pointer click right; sleep 1
+wlrctl pointer move 40 -50; sleep .3; wlrctl pointer click left; sleep 1
+grim "$HOME/sortera.png"
+wtype -k Escape -s 200 -k Escape; sleep .5
+# The same from the keyboard alone: the menu, up to Sortera, in to its own menu, and Storlek.
+wtype -k Right -s 200 -k Escape -s 200 -k Menu -s 500 -k Up -s 150 -k Up -s 150 -k Right -s 400 -k Down -s 150 -k Return
+sleep 1
+grim "$HOME/tangenter.png"
+grep '"sort' "$HOME/.config/klart/preferences.json" || echo "SORT not changed from the keyboard"
+wtype -k Escape -s 200 -k Escape; sleep .5
 # Another program's see-through window: not KLART's, so nothing is blurred behind it.
 cat > "$HOME/annat.py" <<'PY'
 import gi
