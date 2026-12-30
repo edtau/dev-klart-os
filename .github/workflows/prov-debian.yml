@@ -14,23 +14,12 @@ jobs:
           set +e; export DEBIAN_FRONTEND=noninteractive
           apt-get update -qq
           mkdir /d && cd /d
-          for p in live-build lxpolkit grub2-common grub-common grub-efi-amd64-signed live-config live-config-systemd unattended-upgrades lsb-release firefox-esr base-files polkitd login desktop-base libreoffice-common libreoffice-core; do apt-get download $p 2>&1 | grep ^E; done
-          for f in *.deb; do dpkg-deb -x "$f" "x-${f%%_*}"; done
-          echo "=== lxpolkit"; dpkg-deb -f lxpolkit_*.deb Depends Version
-          echo "=== polkit"; dpkg-deb -f polkitd_*.deb Version; find x-polkitd -name '*helper*' -o -name '*.socket'; ls -l x-polkitd/usr/lib/polkit-1 2>/dev/null
-          echo "=== os-release"; ls -l x-base-files/etc/os-release; cat x-base-files/usr/lib/os-release; cat x-base-files/etc/issue
-          echo "=== lsb"; cat x-lsb-release/usr/bin/lsb_release
-          echo "=== uu"; grep -v '^//' x-unattended-upgrades/usr/share/unattended-upgrades/50unattended-upgrades* | grep -v '^$' | head -30
-          grep -n "lsb_release\|os-release\|distro_id\|get_distro" x-unattended-upgrades/usr/bin/unattended-upgrade | head -20
-          echo "=== firefox"; grep -rIl -i debian x-firefox-esr --include='*' | grep -v /doc/ | head; find x-firefox-esr -path '*distribution*' -type f -exec sh -c 'echo "-- $1"; cat "$1"' _ {} \;
-          grep -rI -i debian x-firefox-esr/etc x-firefox-esr/usr/lib/firefox-esr x-firefox-esr/usr/share/firefox-esr 2>/dev/null | cut -c1-200 | head -20
-          echo "=== live-config"; grep -rn "autologin\|issue\|motd" x-live-config*/usr/lib/live x-live-config*/lib 2>/dev/null | cut -c1-220 | head -30
-          grep -rn "Debian Live user\|LIVE_HOSTNAME\|_FULLNAME" x-live-config*/ 2>/dev/null | cut -c1-200 | head -20
-          echo "=== grub default"; find x-grub* -path '*default*' | head; grep -rn "DISTRIBUTOR" x-grub2-common x-grub-common | grep -v Binary | cut -c1-240 | head -40
-          for f in grub-pc grub-efi-amd64; do apt-get download $f >/dev/null 2>&1; dpkg-deb -e ${f}_*.deb c-$f; grep -n "bootloader_id\|bootloader-id\|DISTRIBUTOR\|config_item" c-$f/postinst | head -20; done
-          echo "=== live-build"; dpkg-deb -f live-build_*.deb Version; cd x-live-build/usr/share/live/build/bootloaders; find . -type f | xargs ls -l
-          for f in $(find . -type f -name '*.cfg*' -o -type f -name '*.txt' -o -type f -name '*.svg*'); do echo "FILE $f"; case $f in *.svg*) head -c 9000 "$f";; *) cat "$f";; esac; echo; done
-      - run: |
-          set +e; cd /d/x-live-build/usr/lib/live/build; ls | head -100; echo ==== ; cat binary_grub_cfg binary_syslinux binary_grub-efi 2>/dev/null | head -700
-      - run: |
-          set +e; cd /d; apt-get install -y -qq --no-install-recommends lxpolkit >/dev/null 2>&1; ldd /usr/bin/lxpolkit | grep -i gtk; cat x-live-build/usr/share/live/build/functions/*.sh 2>/dev/null | grep -n "splash\|bootloaders\|@LB_\|MENUTITLE\|DISTRI" | head -40
+          for p in live-build live-config live-config-systemd grub-common grub2-common grub-efi-amd64 polkitd libgtk-3-common desktop-file-utils lxsession-data; do apt-get download $p 2>&1 | grep ^E; done
+          for f in *.deb; do dpkg-deb -x "$f" "x-${f%%_*}"; dpkg-deb -e "$f" "c-${f%%_*}"; done
+          echo "=== splash"; cat x-live-build/usr/lib/live/build/binary_bootloader_splash
+          echo "=== getty"; grep -rn "getty" x-live-config* | cut -c1-240 | head -20
+          echo "=== config_item"; sed -n 295,320p c-grub-efi-amd64/postinst; sed -n 700,790p c-grub-efi-amd64/postinst
+          echo "=== mkconfig"; grep -n "default/grub" x-grub-common/usr/sbin/grub-mkconfig x-grub2-common/usr/sbin/* | head; sed -n 25,40p x-grub-common/etc/grub.d/05_debian_theme; sed -n 175,215p x-grub-common/etc/grub.d/05_debian_theme
+          echo "=== polkitd postinst"; cat c-polkitd/postinst | head -60; ls -lR x-polkitd/usr/share/locale 2>/dev/null | grep -c mo; ls x-polkitd/usr/share/locale | tr '\n' ' '; find x-lxsession-data -name '*.mo' | grep -i sv
+          echo "=== d-i"; grep -rn "Debian" x-live-build/usr/lib/live/build/binary_* x-live-build/usr/lib/live/build/installer_* | cut -c1-200 | head -20
+          echo "=== defaults"; grep -n "FAILSAFE\|LB_ISO_\|ISO_APPL\|_TIMEOUT" x-live-build/usr/share/live/build/functions/*.sh | cut -c1-240 | head -30
