@@ -519,6 +519,12 @@ class CombinedHeader(Gtk.EventBox):
         self.place.set_text(place.strip())
         self.app.set_text(("·  " + app.strip()) if app.strip() else "")
 
+    def translate(self):
+        """GTK's Minimera, Maximera and Stäng built again, with their names in the new language."""
+        self.bar.set_show_close_button(False)
+        self.bar.set_show_close_button(True)
+        self.symbol()
+
     def maximise_button(self):
         """GTK's own Maximera in the header, or None. It is a new one after every change of state."""
         found = []

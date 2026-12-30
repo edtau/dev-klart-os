@@ -859,15 +859,15 @@ def check():
     lugn = next(row for row in rows if "Lugn" in row.get_accessible().get_name())
     assert any(isinstance(w, Gtk.Label) and "stress" in w.get_text().casefold() for w in walk(lugn)), "no feeling on the row"
     def rebuilt(old):
-        """A new colour theme opens every Utforskaren window again with its tabs: the new one with
-        Inställningar in it."""
-        wait(lambda: old not in app.get_windows(), "windows rebuilt for the theme")
-        new = next(w for w in app.get_windows() if isinstance(w, explorer.Explorer)
-                   and any(p.kind == "settings" for p in w.tabs.get_children()))
-        page = next(p for p in new.tabs.get_children() if p.kind == "settings")
-        new.tabs.set_current_page(new.tabs.page_num(page))
-        page.select("Skrivbord")
-        return new, page
+        """A new colour theme in the windows that are open: the same window, tab and section, the
+        same place in it, and the theme in use marked in the list."""
+        def marked():
+            return [w.get_accessible().get_name() for w in walk(settings.content) if isinstance(w, Gtk.Button)
+                    and w.get_style_context().has_class("theme-row") and w.get_style_context().has_class("current")]
+        name = palette.THEMES.get(ui.P["theme"], {}).get("name", "KLART")
+        wait(lambda: len(marked()) == 1 and name in marked()[0], f"{name} marked in the list")
+        assert old in app.get_windows() and old.current() is settings and settings.current == "Skrivbord"
+        return old, settings
     assert app.use_pack("tema")
     lugn.clicked()
     wait(lambda: ui.P["theme"] == "lugn", "a feeling picks a palette")
@@ -883,6 +883,31 @@ def check():
     assert any(w.get_text().startswith("Kvällsvila är alltid mörkt") for w in walk(settings.content) if isinstance(w, Gtk.Label))
     assert app.change(theme="") and app.use_wallpaper("")
     win, settings = rebuilt(win)
+    # Chosen from the keyboard, far down the page: the page and the keyboard stay where they were.
+    def row_of(name):
+        return next(w for w in walk(settings.content) if isinstance(w, Gtk.Button) and w.get_style_context().has_class("theme-row")
+                    and name in w.get_accessible().get_name())
+    adjustment = settings.sw.get_vadjustment()
+    row_of("Skog").grab_focus()
+    adjustment.set_value(180)
+    row_of("Skog").clicked()
+    win, settings = rebuilt(win)
+    until = time.monotonic() + 0.3
+    wait(lambda: time.monotonic() > until, "the page laid out")
+    assert adjustment.get_value() == 180, f"the page moved from 180 to {adjustment.get_value()}"
+    assert win.get_focus() is row_of("Skog"), win.get_focus()
+    warm = next(w for w in walk(settings.content) if isinstance(w, Gtk.ComboBoxText)
+                and w.get_accessible().get_name() == "Varmare färger")
+    adjustment.set_value(adjustment.get_upper())
+    low = adjustment.get_value()
+    warm.set_active_id("off")
+    wait(lambda: warm.get_parent() is None, "Läsläge without its rows")
+    until = time.monotonic() + 0.3
+    wait(lambda: time.monotonic() > until, "the page laid out")
+    assert adjustment.get_value() > low / 2, f"a choice moved the page from {low} to {adjustment.get_value()}"
+    assert app.change(theme="", warm="auto")
+    win, settings = rebuilt(win)
+    adjustment.set_value(0)
     print("PASS Färgtema: light and dark first, one list with both previews, a feeling picks openly")
     assert not settings.open_named("finns inte") and settings.current == "Skrivbord"
     # Sök's Datorns hälsa: its section and heading are named, so only that section is built.
@@ -915,8 +940,12 @@ def check():
     settings.select("System")
     assert len(language_choices()) == 1, "no language under System"
     print("PASS Språk under System")
+    open_windows, tab = app.get_windows(), win.tabs.get_current_page()
     assert app.change(language="en")
     wait(lambda: any(w.get_title() and "Explorer" in w.get_title() for w in app.get_windows()), "English windows")
+    assert app.get_windows() == open_windows, "a new language opened a new window"
+    assert win.tabs.get_current_page() == tab and win.current().current == "System", "the language is chosen in System"
+    assert win.plus.get_tooltip_text().startswith("New tab")
     english = next(w for w in app.get_windows() if isinstance(w, explorer.Explorer))
     english.page("apps")
     assert english.current().links["all"].get_accessible().get_name() == "All programs"
@@ -925,7 +954,7 @@ def check():
     frame("english")
     assert app.change(language="sv")
     wait(lambda: any(w.get_title() and "Utforskaren" in w.get_title() for w in app.get_windows()), "Swedish windows")
-    print("PASS English and back, every window rebuilt with its tabs")
+    print("PASS English and back, in the same windows with their tabs")
     # Kortkommandon: at the foot of every side panel, a tab beside the others, every section in it.
     import shortcuts
     swedish = next(w for w in app.get_windows() if isinstance(w, explorer.Explorer))

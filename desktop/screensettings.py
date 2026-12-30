@@ -111,7 +111,7 @@ def changed(page, holder, name, confirm=True, **values):
         holder.layout = layout
         screens.save(xdg.config(), layout, plans)
         write_wayfire()
-        GLib.idle_add(page.select, page.current)
+        GLib.idle_add(page.again)
 
     if not confirm:
         run_async(lambda: apply(calls), lambda _r: kept(), lambda _e: None)
@@ -127,7 +127,7 @@ def undo(page, holder, back, before):
         for call in screens.commands(back, outputs):
             subprocess.run(call, capture_output=True, timeout=5)
     holder.layout = before
-    run_async(work, lambda _r: GLib.idle_add(page.select, page.current), lambda _e: None)
+    run_async(work, lambda _r: GLib.idle_add(page.again), lambda _e: None)
 
 
 def write_wayfire():

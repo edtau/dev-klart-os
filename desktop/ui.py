@@ -338,7 +338,7 @@ class Session(Gtk.Application):
             if "language" in updates:
                 lang.use(P["language"])
                 lang.follow_gettext(P["language"])
-            GLib.idle_add(self.rebuild_windows)
+            GLib.idle_add(self.renew_windows, "language" in updates)
         if updates.keys() & {"dark", "app_theme", "tint", "wallpaper", "pack", "phase", "flat", "glass", "theme"}:
             self.theme_programs()
         if "scale" in updates:
@@ -455,28 +455,14 @@ class Session(Gtk.Application):
                 subprocess.run(call, capture_output=True, timeout=5)
         run_async(work, lambda _done: None, lambda _err: None)
 
-    def rebuild_windows(self):
-        """A new language or colour theme: every Utforskaren window opens again with the same
-        tabs, in it."""
+    def renew_windows(self, language):
+        """A new language or colour theme, in the windows that are open. Never a new window in their
+        place: it would open in the middle of the screen, as every new window does, and under Wayland
+        no program can put it back where the old one was."""
         from explorer import Explorer
-        for old in [w for w in self.get_windows() if isinstance(w, Explorer)]:
-            pages = [(page.kind, getattr(getattr(page, "history", None), "path", HOME))
-                     for page in old.tabs.get_children()]
-            current = old.tabs.get_current_page()
-            width, height = old.get_size()
-            new = Explorer(self)
-            if old.is_maximized():
-                new.maximize()  # Not its size: a window as large as the screen, but not maximised.
-                new.klart_sheet.whole = old.klart_sheet.whole
-            else:
-                new.resize(width, height)
-            for kind, path in pages:
-                new.page(kind, path)
-            new.tabs.set_current_page(current)
-            new.show_all()
-            new.present()
-            old.destroy()
-            self.remember(new)
+        for win in [w for w in self.get_windows() if isinstance(w, Explorer)]:
+            win.translate() if language else win.recolour()
+        self.tidy_soon()  # The rows and pages that were replaced.
         return False
 
     def remember(self, win):
@@ -489,6 +475,9 @@ class Session(Gtk.Application):
         than this one."""
         if win is self.last:
             self.last = None
+        self.tidy_soon()
+
+    def tidy_soon(self):
         if not self.tidying:
             self.tidying = True
             GLib.idle_add(self.tidy, priority=GLib.PRIORITY_LOW)
