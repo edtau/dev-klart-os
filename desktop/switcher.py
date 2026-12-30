@@ -204,6 +204,18 @@ class Switcher:
         self.capture()
         return self.order.show(target)
 
+    def go(self, window):
+        """A window chosen in Sök, whose panel has just closed: a picture of the one in front, and then
+        forward, once the compositor has taken the keyboard back from the panel."""
+        if window is self.front():
+            return
+        finish = self.capture_soon()
+
+        def bring():
+            finish()
+            return self.bring(window)
+        GLib.timeout_add(ACTIVATE_MS, bring)
+
     def held(self):
         """Is Alt still down? Only true once the row has the keyboard, so it is up to date."""
         if not self.panel.is_active():

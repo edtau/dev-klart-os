@@ -161,6 +161,38 @@ with patch.object(app, "asked") as asked:
 assert "klockan" not in memory.read_text(), "a question is never remembered"
 print("PASS Enter opens with the usual program, Ctrl + Enter shows the folder, a file that has gone is said, ? asks the AI")
 
+# ---------------------------------------------------------------- what is open already
+app.desktop = ui.Switcher()
+desk = app.desktop
+other = [subprocess.Popen(["foot", "--title", name, "sleep", "60"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+         for name in ("Budget 2026.txt - Provprogram",)]
+assert pump(lambda: any(w.get_name() == "Budget 2026.txt - Provprogram" for w in desk.windows())), "the other window"
+front.present()
+assert pump(lambda: desk.front() is not None and "Budget" not in desk.front().get_name(), 3), desk.front()
+(ROOT / "opened").unlink()
+app.open_view(["search"])
+assert pump(lambda: panel.active and not panel.loading)
+panel.entry.set_text("budget 2026")
+assert rows() == ["Budget 2026.txt"], rows()  # One row for the file and its window.
+assert panel.rows[0].note.get_text().startswith("öppen  ·  Super + "), panel.rows[0].note.get_text()
+frame("oppen")
+press("-k", "Return")
+assert pump(lambda: desk.front() is not None and "Budget 2026" in desk.front().get_name(), 3), "Enter goes to the window"
+assert not (ROOT / "opened").exists(), "and does not open the file again"
+assert app.change(titles=False)
+app.open_view(["search"])
+assert pump(lambda: panel.active and not panel.loading)
+panel.entry.set_text("budget 2026")
+assert panel.rows[0].note.get_text() == "Dokument/Ekonomi", "window titles kept to themselves"
+panel.close()
+app.change(titles=True)
+for proc in other:
+    proc.terminate()
+app.desktop = None
+front.present()
+pump(front.is_active, 3)
+print("PASS an open file is one row, and Enter goes to its window instead of opening it again")
+
 # ---------------------------------------------------------------- settings, once more, and in reserve
 assert app.change(search_memory=False) and not memory.exists(), "off: nothing is kept"
 app.open_view(["search"])

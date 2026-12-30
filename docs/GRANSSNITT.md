@@ -52,6 +52,7 @@ Använd Ctrl eller Skift när du klickar för att välja flera objekt. Kopiering
 - Ett skrivfel i ett ord på fyra bokstäver eller fler gör ingenting: `bugdet` hittar Budget.
 - Program hittas på sina vanliga namn: `word` ger Writer, `excel` ger Calc och `blåtand` ger Bluetooth. Orden står i `desktop/entries.py`.
 - Dokument kommer före bilder, och bilder före källkod. Det som är nytt, och det som ligger nära hemmappen, kommer före det andra.
+- Är filen redan öppen står det `öppen` och fönstrets Super + siffra, och **Enter** går dit i stället för att öppna den igen. Andra fönster hittas på sin titel. Titlarna sparas aldrig, och visas inte om **Inställningar → Fönster → Visa fönstertitlar** är av.
 - Det du brukar öppna kommer först. Namnen på de senaste 200 ligger i `~/.local/state/klart/sok.json` med rättigheten 0600. Vad du skriver sparas aldrig. Stäng av det med **Inställningar → Filer → Minns vad du öppnar**, så tas filen bort.
 
 Svarar inte skrivbordet öppnas i stället den enklare sökningen i fuzzel, som KLART hade förut.

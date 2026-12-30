@@ -65,7 +65,8 @@ class Item:
 
 
 # How much a kind weighs when its name fits, and when only another word for it does.
-WEIGHT = {"program": (6, 4), "own": (6.5, 4.5), "setting": (4.5, 3.5), "tool": (3, 2)}
+# What is open and called what was typed comes first of all: going there costs nothing.
+WEIGHT = {"window": (7.5, 1), "program": (6, 4), "own": (6.5, 4.5), "setting": (4.5, 3.5), "tool": (3, 2)}
 
 
 class Files:
@@ -94,6 +95,20 @@ class Files:
 
     def __len__(self):
         return len(self.paths)
+
+    def shown_in(self, title):
+        """The file a window's title says it shows, or None. The same name in several folders is only
+        sure when the title names the folder too, as an editor does: main.dart - nara."""
+        if "." not in title:
+            return None
+        title = padded(title)
+        hits = [n for n, name in enumerate(self.names) if name in title]
+        hits = [n for n in hits if "." in self.paths[n].rpartition("/")[2]]  # Not a folder: its path ends with /.
+        longest = max((len(self.names[n]) for n in hits), default=0)
+        hits = [n for n in hits if len(self.names[n]) == longest]
+        if len(hits) > 1:
+            hits = [n for n in hits if padded(self.paths[n].rsplit("/", 2)[-2]) in title]
+        return self.paths[hits[0]] if len(hits) == 1 else None
 
     def weight(self, n):
         """What speaks for a file before a word has been compared: what it is, where, how new."""
@@ -192,8 +207,15 @@ def question(text):
 class Search:
     """The list to search in. items: programs, settings and notes in the order an empty search has."""
 
-    def __init__(self, items, files=None, memory=None):
-        self.items, self.files, self.memory = list(items), files, memory
+    def __init__(self, items, files=None, memory=None, windows=()):
+        """windows: a row for each open window (window_item)."""
+        self.items, self.files, self.memory = [*windows, *items], files, memory
+        self.open = {}  # {path: the window that shows it}
+        for window in windows if files else ():
+            path = files.shown_in(window.title)
+            if path:
+                self.open.setdefault(path, window)
+        self.shows = {window.key: path for path, window in self.open.items()}
         self.dots = []
         self.last = None  # (words, the files they fit): the next letter looks among those only.
 
@@ -210,7 +232,7 @@ class Search:
             found = self.loosely(whole.replace(" ", ""))
         rows, later, seen, same = [], [], set(), {}
         for _score, _order, item in sorted(found, key=lambda hit: (-hit[0], hit[1])):
-            item = item if isinstance(item, Item) else self.row(self.files, item)
+            item = self.as_open(item if isinstance(item, Item) else self.row(self.files, item))
             if item.key in seen:
                 continue
             seen.add(item.key)
@@ -220,13 +242,22 @@ class Search:
                 break
         return (rows + later)[:limit]
 
+    def as_open(self, item):
+        """A file that is open is one row, not two: its name, and where to go instead of opening it
+        again. Whichever of the window and the file was found."""
+        path = self.shows.get(item.key) if item.kind == "window" else item.path
+        window = self.open.get(path)
+        if window is None:
+            return item
+        return Item(path.rpartition("/")[2], window.note, window.command, "file", path=path)
+
     def start(self, limit):
         """Nothing typed: what was opened last, then KLART's own in their order."""
         recent = self.memory.recent() if self.memory else []
         byname = {item.key: item for item in self.items}
-        rows = [found for key in recent if (found := byname.get(key) or self.known(key))][:3]
+        rows = [self.as_open(found) for key in recent if (found := byname.get(key) or self.known(key))][:3]
         keys = {row.key for row in rows}
-        return (rows + [item for item in self.items if item.kind != "note" and item.key not in keys])[:limit]
+        return (rows + [item for item in self.items if item.kind != "window" and item.key not in keys])[:limit]
 
     def known(self, key):
         """The file or folder that was opened, if the index still has it."""
@@ -284,6 +315,8 @@ class Search:
             if fit is None or (fit[0] < 2 and not slips):
                 continue
             score = fit[0] + fits(whole, name, fit[1]) + files.weight(n)
+            if files.paths[n] in self.open:
+                score += 3
             if self.dots:
                 score += missing(self.dots, files.paths[n])
             found.append((score + self.usual(files.paths[n]), base + n, n))
@@ -334,6 +367,13 @@ class Search:
     @staticmethod
     def row(files, n):
         return file_item(files.paths[n], files.home)
+
+
+def window_item(place, title, program, number):
+    """The row for an open window: what it shows, and its Super + number. place: which one, for run()."""
+    from lang import T
+    note = T("öppen") + (f"  ·  Super + {number}" if number else "")
+    return Item(title, note, ("window", str(place)), "window", program)
 
 
 def file_item(path, home):

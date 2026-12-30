@@ -7,10 +7,15 @@ press goes back to the previous window.
 A window only needs is_minimized, is_skip_tasklist, get_class_ids and set_minimized, which
 libxfce4windowing provides.
 """
+import re
 
 # Small helper windows that float above the program in use. They get no number.
 EXEMPT = frozenset({"se.klart.Scratch", "lxpolkit", "lxsession"})
 NUMBERS = 9
+# KLART's own windows that there is one of: choosing the page, the note or the setting in Sök goes to
+# it already, so Sök does not list the window as well.
+ONE_OF = frozenset({"se.klart.Workspace", "se.klart.Notes", "se.klart.AI"})
+PARTS = re.compile(r"\s+[–—·-]\s+")
 
 
 def app_id(window):
@@ -24,6 +29,16 @@ def app_id(window):
 
 def normal(window):
     return not window.is_skip_tasklist() and app_id(window) not in EXEMPT
+
+
+def titled(name):
+    """(what the window shows, the program): "Budget.ods — LibreOffice Calc" -> its two halves. The
+    program is the last part, and empty when the name has only one."""
+    name = " ".join((name or "").split())
+    last = None
+    for last in PARTS.finditer(name):
+        pass
+    return (name[:last.start()], name[last.end():]) if last and last.start() else (name, "")
 
 
 def attempt(call, *args):

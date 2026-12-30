@@ -16,6 +16,7 @@ import findex  # noqa: E402
 import lang  # noqa: E402
 import search  # noqa: E402
 import search_truth as truth  # noqa: E402
+from windows import titled  # noqa: E402
 
 APPS = [(app_id, name[0], "", "", "") for app_id, name in catalog.NAMES.items()]
 
@@ -145,6 +146,53 @@ class Order(unittest.TestCase):
 
     def test_an_empty_search_starts_with_klart(self):
         self.assertEqual(titles(engine([]).find(""))[:3], ["Utforskaren", "Terminal", "Anteckningar"])
+
+
+class OpenWindows(unittest.TestCase):
+    """What is already open is gone to, not opened again."""
+
+    def find(self, text, names, paths=("Dokument/Ekonomi/Budget 2027.ods", "Dokument/Budget 2026.ods"), memory=None):
+        opened = [search.window_item(n, *titled(name), n + 1) for n, name in enumerate(names)]
+        base = engine(list(paths))
+        return search.Search(base.items, base.files, memory, opened).find(text)
+
+    def test_the_name_of_a_window_is_what_it_shows_and_the_program(self):
+        for name, parts in (("Budget 2027.ods — LibreOffice Calc", ("Budget 2027.ods", "LibreOffice Calc")),
+                            ("main.dart - nara - VSCodium", ("main.dart - nara", "VSCodium")),
+                            ("e@klart: ~  ·  Terminal", ("e@klart: ~", "Terminal")),
+                            ("Wi-Fi", ("Wi-Fi", "")), ("  ", ("", "")), (None, ("", "")), (" - x", ("- x", ""))):
+            self.assertEqual(titled(name), parts, name)
+
+    def test_an_open_file_is_one_row_that_goes_to_its_window(self):
+        found = self.find("bud", ["Nyheter — Mozilla Firefox", "Budget 2027.ods — LibreOffice Calc"])
+        self.assertEqual([(item.title, item.note, item.command) for item in found[:2]],
+                         [("Budget 2027.ods", "öppen  ·  Super + 2", ("window", "1")),
+                          ("Budget 2026.ods", "Dokument", ("xdg-open", "/home/e/Dokument/Budget 2026.ods"))])
+        self.assertEqual(found[0].path, "/home/e/Dokument/Ekonomi/Budget 2027.ods")  # Ctrl + Enter: its folder.
+        self.assertEqual(len([item for item in found if "2027" in item.title]), 1)
+        # Found by its folder too, where the window's title says nothing.
+        self.assertEqual(self.find("ekonomi", ["Budget 2027.ods — LibreOffice Calc"])[0].command, ("window", "0"))
+
+    def test_the_same_name_in_two_folders_is_never_guessed(self):
+        paths = ("Projekt/nara/main.dart", "Projekt/weather/main.dart")
+        found = self.find("main", ["main.dart - VSCodium"], paths)
+        self.assertEqual([(item.title, item.command[0]) for item in found[:3]],
+                         [("main.dart", "window"), ("main.dart", "xdg-open"), ("main.dart", "xdg-open")])
+        found = self.find("main", ["main.dart - weather - VSCodium"], paths)
+        self.assertEqual({item.path: item.command[0] for item in found},
+                         {"/home/e/Projekt/weather/main.dart": "window", "/home/e/Projekt/nara/main.dart": "xdg-open"})
+
+    def test_a_longer_name_is_not_taken_for_a_shorter(self):
+        found = self.find("rapport", ["Min rapport.odt — LibreOffice Writer"], ("a/rapport.odt", "a/Min rapport.odt"))
+        self.assertEqual({item.title: item.command[0] for item in found}, {"Min rapport.odt": "window", "rapport.odt": "xdg-open"})
+
+    def test_a_programs_name_starts_the_program(self):
+        found = self.find("firefox", ["Nyheter — Mozilla Firefox"])
+        self.assertEqual(found[0].command, ("program", "firefox-esr.desktop"))
+        self.assertIn(("window", "0"), [item.command for item in found[:3]])  # And its window is close by.
+
+    def test_an_empty_search_does_not_list_windows(self):
+        self.assertNotIn("window", [item.command[0] for item in self.find("", ["Nyheter — Mozilla Firefox"])])
 
 
 class Words(unittest.TestCase):

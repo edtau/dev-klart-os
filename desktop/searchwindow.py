@@ -17,6 +17,7 @@ import entries
 import findex
 import lang
 import search
+from windows import ONE_OF, app_id, titled
 
 RELEASE_S = 60  # The file names stay this long after the panel closed, for the next search.
 PICTURE_MS = 150  # The picture of the window in front is ready by then (Switcher.capture_soon).
@@ -62,6 +63,7 @@ class Panel:
         self.app, self.layer = app, Layer
         self.items, self.files, self.memory, self.engine = None, None, None, None
         self.found, self.top, self.selected = [], 0, 0
+        self.windows = []  # The open windows a row can go to, as they were when the panel opened.
         self.loading = self.pending = self.active = False
         self.release = 0
         self.window = Gtk.Window(title=T("Sök"))
@@ -116,7 +118,7 @@ class Panel:
         self.memory = search.Memory(search.memory_path(), P["search_memory"])
         if self.items is None:  # The first time: KLART's own at once, the programs in a moment.
             self.items = entries.items((), lang.current(), entries.is_live())
-        self.engine = search.Search(self.items, self.files, self.memory)
+        self.engine = search.Search(self.items, self.files, self.memory, self.open_windows())
         self.accent = colors()["accent"]
         self.entry.set_text("")
         self.search()
@@ -125,6 +127,20 @@ class Panel:
         self.window.show()
         self.entry.grab_focus()
         self.load()
+
+    def open_windows(self):
+        """A row for each open window, the latest used first. None when Inställningar → Fönster keeps
+        window titles to themselves."""
+        desk = self.app.desktop
+        every = desk.windows() if desk and P["titles"] else []
+        self.windows = [window for window in desk.order.used(every) if app_id(window) not in ONE_OF] if every else []
+        numbers = desk.order.numbered(every) if every else {}
+        rows = []
+        for place, window in enumerate(self.windows):
+            title, program = titled(window.get_name())
+            if title:
+                rows.append(search.window_item(place, title, program, numbers.get(window)))
+        return rows
 
     def place(self):
         """In the middle of the screen with every row in use. Fewer rows leave the field where it is."""
@@ -151,7 +167,7 @@ class Panel:
     def let_go(self):
         self.release = 0
         self.files = self.engine = self.memory = None
-        self.found = []
+        self.found, self.windows = [], []
         self.app.tidy_soon()
         return False
 
@@ -169,7 +185,7 @@ class Panel:
             if not self.is_open():
                 return  # Only the programs are kept: they are few.
             self.files = files
-            self.engine = search.Search(self.items, files, self.memory)
+            self.engine = search.Search(self.items, files, self.memory, self.open_windows())
             place = self.selected
             self.search()
             self.move_to(place)
@@ -256,7 +272,8 @@ class Panel:
             return
         item = self.found[n]
         path = item.path and item.path.rstrip("/")
-        if path and not GLib.file_test(path, GLib.FileTest.EXISTS):
+        window = item.command[0] == "window"
+        if path and not window and not GLib.file_test(path, GLib.FileTest.EXISTS):
             for row in self.rows:
                 row.hide()
             self.found = []
@@ -264,7 +281,8 @@ class Panel:
             self.window.resize(1, 1)
             return
         self.close()
-        if item.command[:2] != ("klart", "ai") or len(item.command) == 2:  # Never a question's words.
+        # Never a question's words, and never the title of a window: only a file it shows.
+        if not (item.command[:2] == ("klart", "ai") and item.command[2:]) and (path or not window):
             self.memory.note(item.key)
         if show and path:
             self.app.asked(["files", path.rpartition("/")[0] or "/"])
@@ -273,6 +291,9 @@ class Panel:
 
     def run(self, item):
         command = item.command
+        if command[0] == "window":
+            self.app.desktop.go(self.windows[int(command[1])])
+            return
         if command[0] == "klart" and command[1] in HERE_ONLY:
             place = [str(HOME)] if command[1] == "ai" and command[2:] else []
             self.app.asked([command[1], *place, *command[2:]])  # Takes its own picture for Alt + Tab.
