@@ -33,16 +33,14 @@ lang.follow_gettext(P["language"])  # GTK's own words (file dialogs, menus) in t
 CSS = Gtk.CssProvider()
 
 
-_TINT = {}
+_COLOURS = {}  # The picture last asked about, and its colours.
+COLOURS_FILE = xdg.cache() / "klart/bildens-farger.json"
 TINT_FILE = xdg.cache() / "klart/tint"
+_HINT = [...]  # What this program last wrote to TINT_FILE.
 
 
-def picture_colours(path):
-    """(average, darkest, lightest) colour of a picture, or None when it cannot be read. A wallpaper
-    pack's are known already; any other picture is decoded once, small."""
-    known = wallpapers.colours(path)
-    if known:
-        return tuple(known)
+def decoded_colours(path):
+    """(average, darkest, lightest) colour of a picture, or None when it cannot be read."""
     try:
         small = GdkPixbuf.Pixbuf.new_from_file_at_scale(str(path), 32, 18, False)
     except GLib.Error:
@@ -52,61 +50,52 @@ def picture_colours(path):
     return (palette.average(rows, n), *palette.extremes(rows, n))
 
 
-def wallpaper_tint():
-    """Average colour of the wallpaper, or None when the setting is off. Read once per picture."""
-    if not P["tint"]:
-        _TINT.clear()
-        try:
-            TINT_FILE.unlink()
-        except OSError:
-            pass
-        return None
-    if P["flat"]:
-        _TINT.clear()
-        _TINT[("flat",)] = palette.FLAT
-        try:
-            TINT_FILE.parent.mkdir(parents=True, exist_ok=True)
-            TINT_FILE.write_text(palette.FLAT)
-        except OSError:
-            pass
-        return palette.FLAT
-    path = wallpaper()
+def picture_colours(path):
+    """The same, without reading the picture more than once. Every program asks before its first
+    window, and a large photo takes longer to read than the rest of the start. A wallpaper pack's
+    colours are known already; another picture's are kept here, and in a file for the next program."""
+    known = wallpapers.colours(path)
+    if known:
+        return tuple(known)
     try:
-        key = (str(path), path.stat().st_mtime_ns)
+        key = (str(path), Path(path).stat().st_mtime_ns)
     except OSError:
         return None
-    if key not in _TINT:
-        _TINT.clear()
-        found = picture_colours(path)
-        _TINT[key] = found[0] if found else None
-        # Search (fuzzel, started by the klart command) reads the same hint from here.
+    if key not in _COLOURS:
+        _COLOURS.clear()
+        _COLOURS[key] = wallpapers.remembered(COLOURS_FILE, key)
+        if _COLOURS[key] is None:
+            _COLOURS[key] = decoded_colours(path)
+            if _COLOURS[key]:
+                wallpapers.remember(COLOURS_FILE, key, _COLOURS[key])
+    return _COLOURS[key]
+
+
+def wallpaper_tint():
+    """Average colour of the wallpaper, or None when the setting is off or it cannot be read."""
+    found = (palette.FLAT,) if P["flat"] else P["tint"] and picture_colours(wallpaper())
+    tint = found[0] if P["tint"] and found else None
+    if _HINT != [tint]:  # Search (fuzzel, started by the klart command) reads the same from here.
+        _HINT[0] = tint
         try:
-            TINT_FILE.parent.mkdir(parents=True, exist_ok=True)
-            TINT_FILE.write_text(_TINT[key] or "")
+            if tint:
+                TINT_FILE.parent.mkdir(parents=True, exist_ok=True)
+                TINT_FILE.write_text(tint)
+            else:
+                TINT_FILE.unlink(missing_ok=True)
         except OSError:
             pass
-    return _TINT[key]
-
-
-_EXTREMES = {}
+    return tint
 
 
 def wallpaper_extremes():
     """The darkest and lightest colour of what lies behind the windows, for the contrast guard
     (palette.guarded_alpha): the plain colour, the picture's, or black and white when the picture
-    cannot be read. Read once per picture, whether or not the windows take its colour."""
+    cannot be read. Whether or not the windows take its colour."""
     if P["flat"]:
         return (palette.FLAT,)
-    path = wallpaper()
-    try:
-        key = (str(path), path.stat().st_mtime_ns)
-    except OSError:
-        return palette.EXTREMES
-    if key not in _EXTREMES:
-        _EXTREMES.clear()
-        found = picture_colours(path)
-        _EXTREMES[key] = found[1:] if found else palette.EXTREMES
-    return _EXTREMES[key]
+    found = picture_colours(wallpaper())
+    return found[1:] if found else palette.EXTREMES
 
 
 def colors():

@@ -27,6 +27,34 @@ def webp_size(path):
     return (bits & 0x3FFF) + 1, (bits >> 14 & 0x3FFF) + 1
 
 
+class Remembered(TestCase):
+    """A picture of your own is read for its colours once, not twice by every program that starts."""
+
+    def test_the_colours_come_back_only_for_the_same_picture(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            file, key = Path(tmp) / "klart/farger.json", ("/home/klart/sjö.jpg", 17)
+            colours = ("#8fa3b0", "#0b1a26", "#f4efe2")
+            self.assertIsNone(wallpapers.remembered(file, key))
+            wallpapers.remember(file, key, colours)
+            self.assertEqual(wallpapers.remembered(file, key), colours)
+            self.assertIsNone(wallpapers.remembered(file, (key[0], 18)), "the file has been replaced")
+            self.assertIsNone(wallpapers.remembered(file, ("/home/klart/annan.jpg", 17)))
+            wallpapers.remember(file, ("/home/klart/annan.jpg", 3), colours)
+            self.assertIsNone(wallpapers.remembered(file, key), "only the latest picture is kept")
+
+    def test_a_broken_file_only_means_reading_the_picture(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            file, key = Path(tmp) / "farger.json", ("/a.jpg", 1)
+            right = {"picture": ["/a.jpg", 1], "colours": ["#000000", "#111111", "#222222"]}
+            for bad in ("", "[]", "null", "{", json.dumps({**right, "colours": ["#000000"]}), json.dumps({**right, "colours": 3}),
+                        json.dumps({**right, "colours": ["red; } * {", "#111111", "#222222"]})):
+                file.write_text(bad)
+                self.assertIsNone(wallpapers.remembered(file, key), bad)
+            file.write_text(json.dumps(right))
+            self.assertEqual(wallpapers.remembered(file, key), ("#000000", "#111111", "#222222"))
+            wallpapers.remember(Path("/proc/finns/inte.json"), key, right["colours"])  # Nothing to write: no error.
+
+
 class Packs(TestCase):
     """The packs that follow the day: a place for every colour theme, in four lights."""
 

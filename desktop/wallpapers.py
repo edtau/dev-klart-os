@@ -10,6 +10,7 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import re
 import shutil
 import tempfile
 from lang import T
@@ -73,6 +74,28 @@ def colours(path):
         except (OSError, ValueError):
             _COLOURS[path.parent] = {}
     return _COLOURS[path.parent].get(path.name)
+
+
+def remembered(file, key):
+    """The colours remember() wrote for this very picture (its path and when it was written), or None."""
+    try:
+        found = json.loads(Path(file).read_text(encoding="utf-8"))
+        same, colours = found["picture"] == list(key), found["colours"]
+    except (OSError, ValueError, KeyError, TypeError):
+        return None
+    right = isinstance(colours, list) and len(colours) == 3 and all(
+        isinstance(c, str) and re.fullmatch(r"#[0-9a-f]{6}", c) for c in colours)
+    return tuple(colours) if same and right else None
+
+
+def remember(file, key, colours):
+    """For the next program that starts. Only the latest picture: the one before is not asked for."""
+    try:
+        from model import write_atomic
+        Path(file).parent.mkdir(parents=True, exist_ok=True)
+        write_atomic(file, json.dumps({"picture": list(key), "colours": list(colours)}))
+    except OSError:
+        pass  # Then the next program reads the picture itself.
 
 
 def usable(path):

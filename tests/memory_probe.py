@@ -61,6 +61,29 @@ pump(1)
 kept = anonymous() - before
 check(kept < 8, f"a new background keeps {kept:.0f} MiB")
 
+# A picture of the person's own: read for its colours by the first program, and only once.
+import widgets  # noqa: E402
+own = Path(tempfile.mkdtemp()) / "eget.jpg"
+ui.GdkPixbuf.Pixbuf.new_from_file_at_scale(str(ui.HERE / "bakgrunder/skog-natt.webp"), 800, 450, False).savev(str(own), "jpeg", [], [])
+read, decode = [], widgets.decoded_colours
+widgets.decoded_colours = lambda path: (read.append(path), decode(path))[1]
+with_own = {"pack": "", "flat": False, "tint": True, "wallpaper": str(own)}
+usual = {key: ui.P[key] for key in with_own}
+ui.P.update(with_own)
+widgets.style()
+seen = widgets.wallpaper_tint(), widgets.wallpaper_extremes()
+check(len(read) == 1 and widgets.TINT_FILE.read_text() == seen[0], f"an own picture is read once for its colours: {len(read)}")
+widgets._COLOURS.clear()  # As in the next program that starts.
+check((widgets.wallpaper_tint(), widgets.wallpaper_extremes()) == seen and len(read) == 1, "and not again by the next program")
+ui.os.utime(own, ns=(1, 1))
+widgets.wallpaper_tint()
+check(len(read) == 2, "but again when the file is another")
+ui.P["tint"] = False
+check(widgets.wallpaper_tint() is None and not widgets.TINT_FILE.exists(), "no hint of a colour for Sök when it is off")
+widgets.decoded_colours = decode
+ui.P.update(usual)
+widgets.style()
+
 # Inställningar: built once when it opens, and again when one comes back to its tab.
 import settingspage  # noqa: E402
 built = []
