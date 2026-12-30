@@ -3,8 +3,8 @@
 As the design system (docs/DESIGN.md) asks: thin monochrome lines in the text colour, no fill,
 no Mac-blue folders. They follow light and dark through the same palette as the rest of KLART.
 """
-from pathlib import PurePath
 import html
+import os
 
 import palette
 from palette import colors
@@ -18,8 +18,13 @@ PREVIEWS_PER_FOLDER = 400  # And as many are kept in a tab, 27 MiB at most.
 PREVIEW_LIMIT = 40 * 1024 * 1024  # Larger files keep their symbol: reading them would be slow.
 
 
+def suffix(name):
+    """The extension with its dot. As PurePath's, in a tenth of the time: asked for every file shown."""
+    return os.path.splitext(name)[1]
+
+
 def is_photo(name, size):
-    return PurePath(name).suffix.lower() in PHOTOS and 0 < size <= PREVIEW_LIMIT
+    return suffix(name).lower() in PHOTOS and 0 < size <= PREVIEW_LIMIT
 
 
 def cover(width, height, box_w=None, box_h=None):
@@ -38,8 +43,10 @@ def caption(name, photo):
     everything else keeps its full name so files that differ only by type stay apart."""
     if not photo:
         return name
-    stem = PurePath(name).stem
-    return stem if stem and PurePath(name).suffix.lower() in PHOTOS else name
+    stem, end = os.path.splitext(name)
+    return stem if stem and end.lower() in PHOTOS else name
+
+
 SHORT = 4  # Longest extension written on a file picture.
 
 
@@ -47,8 +54,8 @@ def label(name, kind):
     """The few letters on a file picture: its extension in capitals, or nothing."""
     if kind != "file":
         return ""
-    suffix = PurePath(name).suffix[1:]
-    return suffix[:SHORT].upper() if suffix.isalnum() else ""
+    letters = suffix(name)[1:]
+    return letters[:SHORT].upper() if letters.isalnum() else ""
 
 
 def tint(dark):
