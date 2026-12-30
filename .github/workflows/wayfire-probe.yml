@@ -154,3 +154,51 @@ jobs:
           # X11 program has closed ("Restarting Xwayland (lazy)").
           grep -q "Starting Xwayland on" /tmp/wf.log
           echo "PASS Xwayland starts when the first X11 program connects"
+  logout:
+    # Logga ut (desktop/leave.py) in a real session: klart-session, Wayfire, klart-vakt and the desktop.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    container:
+      image: debian:trixie
+      options: --privileged
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: KLART's files and what the session needs
+        run: |
+          apt-get update -qq
+          DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+            wayfire python3-gi python3-gi-cairo gir1.2-gtk-3.0 gir1.2-gtklayershell-0.1 \
+            gir1.2-libxfce4windowing-0.0 gir1.2-vte-2.91 librsvg2-common webp-pixbuf-loader fonts-inter \
+            fonts-jetbrains-mono libgl1-mesa-dri libegl-mesa0 libgles2 dbus-daemon systemd xdg-user-dirs \
+            grim wtype wlrctl wlr-randr swaybg procps kmod python3-pil > /dev/null
+          cp -r desktop /usr/share/klart
+          cp live/config/includes.chroot/usr/local/bin/klart* /usr/local/bin/
+          cp -r live/config/includes.chroot/etc/xdg/labwc /etc/xdg/
+          modprobe vkms 2>/dev/null || nsenter -t 1 -m -- modprobe vkms 2>/dev/null || true
+          chmod 666 /dev/dri/* 2>/dev/null || true
+          useradd -m klart
+          install -d -o klart -m 700 /tmp/seat
+      - name: Logga ut on Wayfire
+        run: |
+          card=$(ls /dev/dri/card* 2>/dev/null | head -1); echo "card $card"
+          runuser -u klart -- env -i HOME=/home/klart PATH=/usr/local/bin:/usr/bin:/bin LANG=C.UTF-8 \
+            XDG_RUNTIME_DIR=/tmp/seat WLR_BACKENDS=headless WLR_LIBINPUT_NO_DEVICES=1 WLR_HEADLESS_OUTPUTS=1 \
+            WLR_RENDER_DRM_DEVICE=$card WLR_RENDERER=gles2 WLR_RENDERER_ALLOW_SOFTWARE=1 LIBGL_ALWAYS_SOFTWARE=1 \
+            dbus-run-session -- sh "$PWD/tests/logout.sh"
+      - name: The title bar's menu, for eyes
+        if: always()
+        run: |
+          python3 - <<'PY'
+          import base64, os
+          from PIL import Image
+          for name in ("fore", "efter"):
+              path = f"/home/klart/{name}.png"
+              if not os.path.exists(path):
+                  continue
+              Image.open(path).convert("RGB").save("/tmp/s.jpg", quality=80)
+              data = base64.b64encode(open("/tmp/s.jpg", "rb").read()).decode()
+              for i in range(0, len(data), 4000):
+                  print(f"SHOT_{name}.jpg", data[i:i + 4000])
+          PY
