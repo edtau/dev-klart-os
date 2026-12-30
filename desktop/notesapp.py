@@ -2,12 +2,13 @@
 
 Super + N opens it at the last page. Everything is saved while you write.
 """
+from itertools import islice
 from pathlib import Path
 import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 # widgets first: it selects GTK 3 before gi loads it.
-from widgets import T, HOME, P, CombinedHeader, HeaderSearch, Sheet, SidePanel, add, glass, box, button, follow, label, launch, mark, menu, message, Notice, scroll, use_style
+from widgets import T, HOME, P, CombinedHeader, HeaderSearch, Sheet, SidePanel, add, glass, box, button, confirm, follow, label, launch, mark, menu, message, Notice, run_async, scroll, use_style
 import design
 from gi.repository import Gtk, Gdk, GdkPixbuf, Gio, GLib, Pango
 import notes
@@ -17,6 +18,7 @@ import xdg
 LAST = xdg.config() / "klart/anteckningar-senast"
 OBJECT = "\ufffc"  # How GTK counts a picture in the text.
 PICTURE_WIDTH = 520
+ROWS = 30  # The side list grows by this many at a time: more than show in any window but the tallest.
 
 
 class Window(Gtk.ApplicationWindow):
@@ -26,6 +28,9 @@ class Window(Gtk.ApplicationWindow):
         self.set_default_size(1000, 660)
         self.base, self.notebook, self.section, self.page = base, None, None, None
         self.loading, self.save_timer, self.style_timer = False, 0, 0
+        self.dirty, self.state = False, "Sparad"  # Something to save, and what is said about it.
+        # The search on its way, Enter pressed before its answer, and what the lists show now.
+        self.looking, self.enter, self.listed, self.rest, self.shown_books = None, False, None, None, None
         page = box(True)
         Sheet(self, page, design.READ)
 
@@ -57,7 +62,7 @@ class Window(Gtk.ApplicationWindow):
         add(side, button("Ny sida · Ctrl + N", self.add_page, side=True))
         add(side, Gtk.Separator())
         self.list = Gtk.ListBox()
-        self.list.connect("row-activated", lambda _, row: self.open(row.path))
+        self.list.connect("row-activated", lambda _, row: hasattr(row, "note") and self.open(row.note))
         self.list.connect("button-press-event", lambda _l, event: event.button == 3 and self.page_menu(
             self.list.get_row_at_y(int(event.y)), event))
         add(side, scroll(self.list, Gtk.PolicyType.NEVER), True)
@@ -80,8 +85,12 @@ class Window(Gtk.ApplicationWindow):
         self.view.get_accessible().set_name(T("Anteckning"))
         mark(self.view, "note")
         self.text = self.view.get_buffer()
+        self.touched, self.fenced, self.counts = None, [], []  # What restyle() has to do, and each line's words.
+        self.written = self.text.create_mark("written", self.text.get_start_iter(), True)  # Its signs show.
         self.make_tags()
         follow(self.make_tags, self)
+        self.text.connect("insert-text", lambda _text, place, *_: self.touch(place, place))
+        self.text.connect("delete-range", lambda _text, start, end: self.touch(start, end))
         self.text.connect("changed", self.changed)
         self.text.connect("mark-set", lambda text, _where, mark: mark == text.get_insert() and self.show_syntax())
         self.view.connect("key-press-event", self.key)
@@ -92,10 +101,14 @@ class Window(Gtk.ApplicationWindow):
         self.status = Notice(page)
 
         self.connect("key-press-event", self.window_key)
-        self.connect("delete-event", lambda *_: (self.flush(), False)[1])
+        self.connect("delete-event", lambda *_: not self.kept())
+        self.connect("destroy", self.gone)
         self.connect("focus-in-event", lambda *_: self.refresh_lists())
         self.connect("size-allocate", self.narrow)
         self.show_all()
+
+    def gone(self, *_):
+        self.looking = self.rest = None  # Nothing comes to a window that has closed.
 
     def narrow(self, _window, area):
         wide = area.width >= 640  # A narrow window keeps the page; Ctrl+F finds the others.
@@ -132,38 +145,69 @@ class Window(Gtk.ApplicationWindow):
         make("link", foreground=c["accent"], underline=Pango.Underline.SINGLE)
         make("picture", foreground=c["dim"], scale=design.TYPE["caption"] / design.TYPE["reading"])
 
-    def restyle(self):
+    def touch(self, first, last):
+        """An edit from one place to another, before it is made: the first line it reaches, and how
+        many lines there are after its last, which the edit does not change."""
+        after = self.text.get_line_count() - 1 - last.get_line()
+        here = (first.get_line(), after)
+        self.touched = here if self.touched is None else tuple(map(min, self.touched, here))
+
+    def restyle(self, whole=False):
+        """The tags of the lines that were edited since the last time, or of the whole page. What an
+        edit does not reach keeps its tags: GTK moves them with the text. Only a ``` changes what
+        comes after it."""
         self.style_timer = 0
-        start, end = self.text.get_bounds()
+        lines = self.text.get_slice(*self.text.get_bounds(), True).replace(OBJECT, " ").split("\n")
+        fenced = notes.fences(lines)
+        first, after = self.touched or (0, 0)
+        self.touched = None
+        if whole or len(lines) != self.text.get_line_count():  # GTK also ends lines at rarer signs than \n.
+            first = after = 0
+        elif fenced[len(lines) - after:] != self.fenced[len(self.fenced) - after:]:
+            after = 0
+        last = len(lines) - after
+        self.counts[first:len(self.counts) - after] = [notes.words(line) for line in lines[first:last]]
+        self.fenced = fenced
+        offset = sum(map(len, lines[:first])) + first
+        start = self.text.get_iter_at_offset(offset)
+        end = self.text.get_iter_at_offset(offset + sum(map(len, lines[first:last])) + last - first - 1)
         self.text.remove_all_tags(start, end)
-        source = self.text.get_slice(start, end, True).replace(OBJECT, " ")
-        self.found, self.source = notes.spans(source), source
-        for tag, a, b in self.found:
-            self.text.apply_tag_by_name(tag, self.text.get_iter_at_offset(a), self.text.get_iter_at_offset(b))
-        self.here = None
-        self.show_syntax()
+        for line, code in zip(lines[first:last], fenced[first:last]):
+            for tag, a, b in notes.line_spans(line, code):
+                self.text.apply_tag_by_name(tag, self.text.get_iter_at_offset(offset + a),
+                                            self.text.get_iter_at_offset(offset + b))
+            offset += len(line) + 1
+        self.show_syntax(True)
+        self.update_meta()
         return False
 
-    def show_syntax(self, *_):
+    def show_syntax(self, changed=False):
         """Markdown signs show only on the line with the cursor; elsewhere the page reads as
         formatted text: headings without #, bold without **."""
-        found = getattr(self, "found", None)
-        if found is None or self.style_timer:
-            return  # Restyled shortly, with offsets that match the text.
+        if self.style_timer or self.loading or not self.fenced:
+            return  # Restyled shortly, with the lines as they are then.
         cursor = self.text.get_iter_at_mark(self.text.get_insert())
-        line = cursor.get_line()
-        if line == getattr(self, "here", None):
+        left = self.text.get_iter_at_mark(self.written)
+        if left.get_line() == cursor.get_line() and not changed:
             return
-        self.here = line
-        start, end = self.text.get_bounds()
-        self.text.remove_tag_by_name("syntax-here", start, end)
-        for tag, a, b in found:
+        self.dress(left.get_line(), "syntax-here", "syntax")
+        self.dress(cursor.get_line(), "syntax", "syntax-here")
+        cursor.set_line_offset(0)
+        self.text.move_mark(self.written, cursor)
+
+    def dress(self, number, old, new):
+        """One line's Markdown signs from hidden (syntax) to shown (syntax-here), or back."""
+        start = self.text.get_iter_at_line(number)
+        end = start.copy()
+        if not end.ends_line():
+            end.forward_to_line_end()
+        self.text.remove_tag_by_name(old, start, end)
+        line = self.text.get_slice(start, end, True).replace(OBJECT, " ")
+        offset = start.get_offset()
+        for tag, a, b in notes.line_spans(line, self.fenced[min(number, len(self.fenced) - 1)]):
             if tag == "syntax":
-                self.text.apply_tag_by_name("syntax", self.text.get_iter_at_offset(a), self.text.get_iter_at_offset(b))
-        for a, b in notes.visible_syntax(found, self.source, cursor.get_offset()):
-            first, last = self.text.get_iter_at_offset(a), self.text.get_iter_at_offset(b)
-            self.text.remove_tag_by_name("syntax", first, last)
-            self.text.apply_tag_by_name("syntax-here", first, last)
+                self.text.apply_tag_by_name(new, self.text.get_iter_at_offset(offset + a),
+                                            self.text.get_iter_at_offset(offset + b))
 
     # ------------------------------------------------------------------ navigation
     def start(self, target=None):
@@ -185,7 +229,8 @@ class Window(Gtk.ApplicationWindow):
         if page == self.page:
             self.view.grab_focus()
             return
-        self.flush()
+        if not self.kept():
+            return
         try:
             parts = page.relative_to(self.base).parts
         except ValueError:
@@ -204,11 +249,13 @@ class Window(Gtk.ApplicationWindow):
         for line, picture in reversed(notes.pictures(page, text)):
             self.show_picture(self.text.get_iter_at_line(line), picture)
         self.text.place_cursor(self.text.get_start_iter())
-        self.loading = False
-        self.restyle()
+        self.loading = self.dirty = False
+        self.state = "Sparad"
+        if self.style_timer:  # The page that was left.
+            GLib.source_remove(self.style_timer)
+        self.restyle(True)
         self.heading.set_text(notes.title(page))
         self.set_title(f"{notes.title(page)}  ·  {T('Anteckningar')}")
-        self.update_meta("Sparad")
         self.remember()
         self.view.grab_focus()
 
@@ -222,17 +269,30 @@ class Window(Gtk.ApplicationWindow):
     def refresh_lists(self, *_):
         if not self.notebook:
             return False
+        books, sections = notes.notebooks(self.base), notes.sections(self.notebook)
         self.books.handler_block(self.books_signal)
-        self.books.remove_all()
-        for book in notes.notebooks(self.base):
-            self.books.append(str(book), book.name)
-        self.books.append("ny", T("Ny anteckningsbok …"))
+        if books != self.shown_books:
+            self.shown_books = books
+            self.books.remove_all()
+            for book in books:
+                self.books.append(str(book), book.name)
+            self.books.append("ny", T("Ny anteckningsbok …"))
         self.books.set_active_id(str(self.notebook))
         self.books.handler_unblock(self.books_signal)
+        tabs = self.tabs.get_children()
+        if [tab.section for tab in tabs] != sections:
+            self.fill_sections(sections)
+        for tab in tabs:
+            if tab.section == self.section:  # Kept, so the keyboard stays on it.
+                tab.set_active(True)
+        self.fill_pages()
+        return False
+
+    def fill_sections(self, sections):
         for old in self.tabs.get_children():
             old.destroy()
         group = None
-        for section in notes.sections(self.notebook):
+        for section in sections:
             tab = Gtk.RadioButton.new_with_label_from_widget(group, section.name)
             tab.set_mode(False)
             mark(tab, "flat")
@@ -243,22 +303,48 @@ class Window(Gtk.ApplicationWindow):
             tab.connect("button-press-event", lambda w, e: e.button == 3 and self.section_menu(w, e))
             self.tabs.pack_start(tab, False, False, 0)
         self.tabs.show_all()
-        self.fill_pages()
-        return False
 
-    def fill_pages(self):
+    def fill_pages(self, *_):
+        """The pages of the section, or those that match the search. Every page is read for a search,
+        in a worker, so the window never waits for the disk; the list stays until the answer comes."""
+        query = self.search.get_text().strip()
+        if not query:
+            self.looking = None
+            self.show_pages([(page, "", "") for page in notes.pages(self.section)] if self.section else [])
+            return
+        wanted = self.looking = [query]
+
+        def found(hits):
+            if self.looking is wanted:  # Not after another letter, or once the window has closed.
+                self.looking = None
+                self.show_pages([(hit.page, notes.where(self.base, hit.page), hit.line) for hit in hits], query)
+                if self.enter:
+                    self.open_first_hit()
+        run_async(lambda: notes.search(self.base, query), found, lambda err: self.status.set_text(str(err)))
+
+    def show_pages(self, entries, query=""):
+        if self.listed == (entries, query):  # The same pages: only another one is open.
+            self.list.select_row(next((row for row in self.list.get_children()
+                                       if getattr(row, "note", None) == self.page), None))
+            return
+        self.listed = entries, query
         for old in self.list.get_children():
             old.destroy()
-        query = self.search.get_text().strip()
-        if query:
-            entries = [(hit.page, notes.where(self.base, hit.page), hit.line) for hit in notes.search(self.base, query)]
-            if not entries:
-                self.list.add(Gtk.Label(label=T("Inga träffar"), margin=16))
-        else:
-            entries = [(page, "", "") for page in notes.pages(self.section)] if self.section else []
-        for page, place, line in entries:
+        if query and not entries:
+            self.list.add(Gtk.Label(label=T("Inga träffar"), margin=16))
+            self.list.show_all()
+        self.rest = iter(entries)
+        if self.add_rows(self.rest):
+            GLib.idle_add(self.add_rows, self.rest)
+
+    def add_rows(self, rest):
+        """ROWS more in the side list: those that show at once, the others when nothing else waits."""
+        if rest is not self.rest:
+            return False  # Another list has taken its place.
+        added = 0
+        for page, place, line in islice(rest, ROWS):
             row = Gtk.ListBoxRow()
-            row.path = page
+            row.note = page
             lines = box(True, space=1)
             lines.set_margin_top(8)
             lines.set_margin_bottom(8)
@@ -268,9 +354,11 @@ class Window(Gtk.ApplicationWindow):
                     add(lines, label(extra, "small", 22))
             row.add(lines)
             self.list.add(row)
+            row.show_all()
             if page == self.page:
                 self.list.select_row(row)
-        self.list.show_all()
+            added += 1
+        return added == ROWS
 
     def open_section(self, section):
         if section == self.section:
@@ -296,9 +384,15 @@ class Window(Gtk.ApplicationWindow):
             self.open_section(sections[0])
 
     def open_first_hit(self, *_):
+        """Enter in the search. The answer may still be on its way, and then it waits for it."""
+        query = self.search.get_text().strip()
+        self.enter = bool(query) and (self.looking is not None or self.listed[1] != query)
+        if self.enter:
+            self.fill_pages()
+            return
         row = self.list.get_row_at_index(0)
-        if row is not None and hasattr(row, "path"):
-            self.open(row.path)
+        if hasattr(row, "note"):
+            self.open(row.note)
 
     # ------------------------------------------------------------------ changes
     def ask(self, title, initial):
@@ -359,7 +453,9 @@ class Window(Gtk.ApplicationWindow):
     def changed(self, _buffer):
         if self.loading:
             return
-        self.update_meta("Ändrad")
+        self.dirty = True
+        if self.state != "Ändrad":
+            self.update_meta("Ändrad")
         if self.save_timer:
             GLib.source_remove(self.save_timer)
         self.save_timer = GLib.timeout_add(600, self.flush)
@@ -374,21 +470,30 @@ class Window(Gtk.ApplicationWindow):
         if self.save_timer:
             GLib.source_remove(self.save_timer)
             self.save_timer = 0
-        if self.page and self.meta.get_text().startswith("Ändrad"):
+        if self.page and self.dirty:
             try:
                 notes.save(self.page, self.contents())
+                self.dirty = False
                 self.update_meta("Sparad")
             except OSError as err:
                 self.update_meta("Kunde inte spara")
                 self.status.set_text(str(err))
         return False
 
-    def update_meta(self, state):
-        if not self.page:
-            return
-        count = notes.words(self.contents())
-        self.meta.set_text(T(state) + "  ·  " + T("{n} ord", n=count))
-        self.status.set_text("")
+    def kept(self):
+        """Save, before the page leaves the window. When it cannot be saved (a full disk, a folder that
+        is gone), the person decides: nothing written disappears without a question."""
+        self.flush()
+        return not (self.page and self.dirty) or confirm(
+            self, T("Sidan kunde inte sparas"), T("Det du skrev försvinner om du lämnar den nu."), "Lämna ändå")
+
+    def update_meta(self, state=None):
+        """Under the page's name: whether it is saved, and its words as of the last restyle()."""
+        self.state = state or self.state
+        if self.page:
+            self.meta.set_text(T(self.state) + "  ·  " + T("{n} ord", n=sum(self.counts)))
+            if state:
+                self.status.set_text("")
 
     def remove(self, path, what):
         name = path.stem if path.is_file() else path.name
@@ -413,7 +518,7 @@ class Window(Gtk.ApplicationWindow):
 
     def page_menu(self, row, event=None):
         """A page in the list: a right-click on it (event), or Shift + F10 or the Menu key."""
-        path = getattr(row, "path", None)
+        path = getattr(row, "note", None)
         if path is None:
             return False
         menu(self.list, [("Öppna", lambda: self.open(path)),

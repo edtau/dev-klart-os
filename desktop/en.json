@@ -972,5 +972,8 @@
  "Från texten till sidlistan, och tillbaka": "From the text to the list of pages, and back",
  "Menyn för den markerade sidan eller avsnittet": "The menu for the selected page or section",
  "KLART Flow": "KLART Flow",
- "Spela eller pausa": "Play or pause"
+ "Spela eller pausa": "Play or pause",
+ "Sidan kunde inte sparas": "The page could not be saved",
+ "Det du skrev försvinner om du lämnar den nu.": "What you wrote will be lost if you leave it now.",
+ "Lämna ändå": "Leave anyway"
 }

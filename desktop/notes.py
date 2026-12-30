@@ -245,56 +245,58 @@ INLINE = (
 )
 
 
-def spans(text):
-    """(tag, start, end) character ranges to style. The Markdown stays in the text, quiet.
+def fences(lines):
+    """For each line, whether it starts inside a code block (``` to ```)."""
+    out, inside = [], False
+    for line in lines:
+        out.append(inside)
+        if line.startswith("```"):
+            inside = not inside
+    return out
+
+
+def line_spans(line, fenced=False):
+    """(tag, start, end) to style in one line. The Markdown stays in the text, quiet.
 
     Tags: h1 h2 h3, marker (list dashes and code fences, always shown, dimmed), syntax (the
     # ** * ` > and link signs: hidden except on the line being written, so the page reads as
     formatted text), check, done (ticked line), quote, code (inline and fenced), bold, italic,
     link, picture.
     """
-    out, offset, fenced = [], 0, False
-    for line in text.split("\n"):
-        end = offset + len(line)
-        if line.startswith("```"):
-            out.append(("code", offset, end))
-            out.append(("marker", offset, end))
-            fenced = not fenced
-        elif fenced:
-            out.append(("code", offset, end))
-        else:
-            heading, check = HEADING.match(line), CHECK.match(line)
-            if heading:
-                level = len(heading.group(1))
-                out.append((f"h{level}", offset, end))
-                out.append(("syntax", offset, offset + heading.end()))
-            elif check:
-                out.append(("check", offset, offset + check.end()))
-                if check.group(2) in "xX":
-                    out.append(("done", offset + check.end(), end))
-            elif BULLET.match(line):
-                out.append(("marker", offset, offset + BULLET.match(line).end()))
-            elif QUOTE.match(line):
-                out.append(("quote", offset, end))
-                out.append(("syntax", offset, offset + 2))
-            if IMAGE.fullmatch(line.strip()):
-                out.append(("picture", offset, end))
-            else:
-                for tag, pattern in INLINE:
-                    for match in pattern.finditer(line):
-                        out.append((tag, offset + match.start(2), offset + match.end(2)))
-                        out.append(("syntax", offset + match.start(1), offset + match.end(1)))
-                        out.append(("syntax", offset + match.start(3), offset + match.end(3)))
-        offset = end + 1
+    end = len(line)
+    if line.startswith("```"):
+        return [("code", 0, end), ("marker", 0, end)]
+    if fenced:
+        return [("code", 0, end)]
+    out = []
+    heading, check, bullet = HEADING.match(line), CHECK.match(line), BULLET.match(line)
+    if heading:
+        out += [(f"h{len(heading.group(1))}", 0, end), ("syntax", 0, heading.end())]
+    elif check:
+        out.append(("check", 0, check.end()))
+        if check.group(2) in "xX":
+            out.append(("done", check.end(), end))
+    elif bullet:
+        out.append(("marker", 0, bullet.end()))
+    elif QUOTE.match(line):
+        out += [("quote", 0, end), ("syntax", 0, 2)]
+    if IMAGE.fullmatch(line.strip()):
+        out.append(("picture", 0, end))
+        return out
+    for tag, pattern in INLINE:
+        for match in pattern.finditer(line):
+            out += [(tag, match.start(2), match.end(2)), ("syntax", match.start(1), match.end(1)),
+                    ("syntax", match.start(3), match.end(3))]
     return out
 
 
-def visible_syntax(found, text, cursor):
-    """The syntax ranges on the line holding the cursor: those show; the rest are hidden."""
-    start = text.rfind("\n", 0, cursor) + 1
-    end = text.find("\n", cursor)
-    end = len(text) if end < 0 else end
-    return [(a, b) for tag, a, b in found if tag == "syntax" and start <= a <= end]
+def spans(text):
+    """(tag, start, end) in the whole text: every line's, moved to where the line stands."""
+    out, offset, lines = [], 0, text.split("\n")
+    for line, fenced in zip(lines, fences(lines)):
+        out += [(tag, offset + start, offset + end) for tag, start, end in line_spans(line, fenced)]
+        offset += len(line) + 1
+    return out
 
 
 def continuation(line):

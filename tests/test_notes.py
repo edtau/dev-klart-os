@@ -102,12 +102,16 @@ class Formatting(unittest.TestCase):
         self.assertIn(("syntax", "**"), tags)
         self.assertIn(("syntax", "](https://x)"), tags)
 
-    def test_hidden_signs_show_on_the_cursor_line_only(self):
-        text = "# Titel\n**fet** text"
-        shown = notes.visible_syntax(notes.spans(text), text, len("# Ti"))
-        self.assertEqual([text[a:b] for a, b in shown], ["# "])
-        shown = notes.visible_syntax(notes.spans(text), text, len(text))
-        self.assertEqual([text[a:b] for a, b in shown], ["**", "**"])
+    def test_a_line_alone_says_the_same_as_in_the_page(self):
+        # Anteckningar formats only the lines that were edited: one line and where it stands is enough.
+        lines = ["# Titel", "**fet** text", "```", "# inte en rubrik", "```", "- [x] klar", "> citat"]
+        self.assertEqual(notes.fences(lines), [False, False, False, True, True, False, False])
+        self.assertEqual(notes.line_spans("# x", True), [("code", 0, 3)])
+        whole, offset = [], 0
+        for line, fenced in zip(lines, notes.fences(lines)):
+            whole += [(tag, offset + a, offset + b) for tag, a, b in notes.line_spans(line, fenced)]
+            offset += len(line) + 1
+        self.assertEqual(notes.spans("\n".join(lines)), whole)
 
     def test_offsets_cover_unicode_and_many_lines(self):
         text = "å\n## Rubrik med ö"
