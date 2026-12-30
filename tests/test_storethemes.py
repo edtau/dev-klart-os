@@ -1,7 +1,9 @@
 """The store's programs in KLART's look, without taking anyone's own choice away."""
 from pathlib import Path
+import os
 import sys
 import unittest
+from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "desktop"))
@@ -135,7 +137,14 @@ class QuietFirstStart(unittest.TestCase):
                          "Package: blender\nVersion: 4.3.2+dfsg-2\n")
         self.assertEqual(st.deb_version("audacity", status.name), (3, 7, 3))
         self.assertEqual(st.deb_version("gimp", status.name), None)
+        self.assertEqual(st.deb_version("blender", status.name), None)  # Named there, but not installed.
+        with patch.object(Path, "read_bytes", side_effect=AssertionError("the list was read again")):
+            self.assertEqual(st.deb_version("audacity", status.name), (3, 7, 3))  # Until dpkg changes it.
+        Path(status.name).write_text("Package: audacity\nStatus: deinstall ok config-files\nVersion: 3.7.3+dfsg-1\n")
+        os.utime(status.name, ns=(1, 1))
+        self.assertEqual(st.deb_version("audacity", status.name), None)  # Removed, its settings left.
         Path(status.name).unlink()
+        self.assertEqual(st.deb_version("audacity", status.name), None)
 
     def test_inkscape_welcome_off_until_inkscape_stores_its_own(self):
         import xml.etree.ElementTree as ET

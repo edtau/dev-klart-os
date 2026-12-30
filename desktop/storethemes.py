@@ -20,7 +20,9 @@ from pathlib import Path
 
 import catalog
 import palette
+from model import installed
 
+DPKG = "/var/lib/dpkg/status"
 MARK = "KLART"  # The name of KLART's theme or colour scheme in each program.
 
 
@@ -124,14 +126,9 @@ def audacity(existing, dark, version=None):
     return text
 
 
-def deb_version(package, status="/var/lib/dpkg/status"):
+def deb_version(package, status=DPKG):
     """(major, minor, micro) of an installed Debian package, or None: 3.7.3+dfsg-1 -> (3, 7, 3)."""
-    try:
-        text = Path(status).read_text(encoding="utf-8")
-    except OSError:
-        return None
-    found = re.search(rf"^Package: {re.escape(package)}\n(?:(?!\n\n).)*?^Version: (?:\d+:)?(\d+)\.(\d+)(?:\.(\d+))?",
-                      text, re.M | re.S)
+    found = re.match(r"(\d+)\.(\d+)(?:\.(\d+))?", installed(package, status))
     return (int(found[1]), int(found[2]), int(found[3] or 0)) if found else None
 
 
@@ -649,7 +646,7 @@ def unregister():
 
 
 def files(prefs, tint, config, data, which, blender_versions=(), mozilla=None, thunderbird=None,
-          status="/var/lib/dpkg/status"):
+          status=DPKG):
     """What KLART writes for the programs that are on this computer:
     (path, make) where make(existing text) returns the new text. config is ~/.config,
     data is ~/.local/share, which(command) tells whether a program is installed, mozilla is
@@ -705,11 +702,7 @@ def files(prefs, tint, config, data, which, blender_versions=(), mozilla=None, t
     return out
 
 
-def blender_versions(status="/var/lib/dpkg/status"):
+def blender_versions(status=DPKG):
     """Blender keeps its settings per version (~/.config/blender/4.3): the installed version from dpkg."""
-    try:
-        text = Path(status).read_text(encoding="utf-8")
-    except OSError:
-        return []
-    found = re.search(r"^Package: blender\n(?:(?!\n\n).)*?^Version: (?:\d+:)?(\d+\.\d+)", text, re.M | re.S)
-    return [found.group(1)] if found else []
+    found = deb_version("blender", status)
+    return [f"{found[0]}.{found[1]}"] if found else []

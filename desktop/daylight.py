@@ -40,13 +40,18 @@ def wants_dark(prefs, now):
     return prefs["appearance"] == "dark"
 
 
+def after(now, minute):
+    """The next time the clock shows this minute of the day."""
+    later = now.replace(hour=minute // 60, minute=minute % 60, second=0, microsecond=0)
+    return later if later > now else later + timedelta(days=1)
+
+
 def next_change(now, light_from, dark_from):
     """The next moment the auto appearance flips, for the settings page."""
-    for minute in range(1, 24 * 60 + 1):
-        later = (now + timedelta(minutes=minute)).replace(second=0, microsecond=0)
-        if dark_at(later, light_from, dark_from) != dark_at(now, light_from, dark_from):
-            return later
-    return None
+    light, dark = minutes(light_from), minutes(dark_from)
+    if light == dark:
+        return None
+    return after(now, light if dark_at(now, light_from, dark_from) else dark)
 
 
 def phase(now, light_from, dark_from):
@@ -63,10 +68,12 @@ def phase(now, light_from, dark_from):
 
 def next_phase(now, light_from, dark_from):
     """(when, phase): the next time the wallpaper changes."""
-    later = now
-    while phase(later, light_from, dark_from) == phase(now, light_from, dark_from):
-        later = (later + timedelta(minutes=1)).replace(second=0, microsecond=0)
-    return later, phase(later, light_from, dark_from)  # Even without a night, dawn follows evening.
+    light, dark = minutes(light_from), minutes(dark_from)
+    length = (dark - light) % 1440 or 1440
+    edge = min(EDGE, length // 3)
+    times = sorted(after(now, minute % 1440) for minute in (light, light + edge, light + length - edge, dark))
+    return next((later, phase(later, light_from, dark_from)) for later in times  # Even without a night, dawn
+                if phase(later, light_from, dark_from) != phase(now, light_from, dark_from))  # follows evening.
 
 
 def reading_light(prefs):

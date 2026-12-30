@@ -2,7 +2,6 @@
 from datetime import datetime
 from pathlib import Path
 import shutil
-import subprocess
 
 # widgets first: it selects GTK 3 before gi loads it.
 from widgets import T, HERE, HOME, P, Column, HeaderSearch, add, box, button, label, launch, mark, message, scroll, side_panel, wallpaper
@@ -19,7 +18,7 @@ import design
 import lang
 import findex
 import wallpapers
-from model import DEFAULTS, FOLDERS, SCALES, memory_snapshot, security_status
+from model import DEFAULTS, FOLDERS, SCALES, installed, memory_snapshot, security_status
 
 # The two previews in Färgtema, light above dark, beside the list in a window 900 wide.
 PREVIEW = (220, 138)
@@ -31,9 +30,8 @@ def version():
     """The installed klart-desktop, as KLART's own version text: 0.5.0~alpha20 -> 0.5 · Alfa 20,
     and a build from main with its number, 0.5.0~alpha20+b264 -> 0.5 · Alfa 20 · bygge 264, so an
     update shows."""
-    import health
     import re
-    raw = health._run(subprocess.run, ["dpkg-query", "-W", "-f=${Version}", "klart-desktop"]).strip()
+    raw = installed("klart-desktop")
     if not raw:
         try:
             raw = (HERE.parent / "packaging/VERSION").read_text().strip()

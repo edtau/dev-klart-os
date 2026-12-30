@@ -1,5 +1,6 @@
 """KLART file navigation and settings. This module does not import GTK."""
 import errno
+from functools import lru_cache
 import json
 import os
 from pathlib import Path
@@ -354,6 +355,27 @@ def retire_desktop(home, desktop, run):
         return False
     run(["xdg-user-dirs-update", "--set", "DESKTOP", str(home)])
     return True
+
+
+@lru_cache(maxsize=16)
+def _installed(package, status, _changed):
+    data = b"\n" + Path(status).read_bytes()
+    start = data.find(b"\nPackage: " + package.encode() + b"\n")
+    if start < 0:
+        return ""
+    end = data.find(b"\n\n", start + 1)
+    entry = data[start:end if end > 0 else len(data)].decode("utf-8", "replace")
+    version = re.search(r"^Version: (?:\d+:)?(\S+)", entry, re.M)
+    return version[1] if version and re.search(r"^Status: .* installed$", entry, re.M) else ""
+
+
+def installed(package, status="/var/lib/dpkg/status"):
+    """The version of an installed Debian package, without its epoch, or "". The list is several
+    megabytes, so it is read again only once dpkg has changed it."""
+    try:
+        return _installed(package, status, os.stat(status).st_mtime_ns)
+    except OSError:
+        return ""
 
 
 def memory_snapshot(path=Path("/proc/self/status")):

@@ -1,5 +1,5 @@
 """Light by day, dark by night, and the reading light."""
-from datetime import datetime
+from datetime import datetime, timedelta
 from pathlib import Path
 import runpy
 import sys
@@ -41,6 +41,18 @@ class Clock(unittest.TestCase):
         self.assertTrue(daylight.wants_dark(prefs(), at("22:00")))
         self.assertFalse(daylight.wants_dark(prefs(appearance="light"), at("22:00")))
         self.assertTrue(daylight.wants_dark(prefs(appearance="dark"), at("12:00")))
+
+    def test_the_next_change_is_the_first_minute_that_differs(self):
+        # Looked up directly, not by trying every minute of the day: the same answer at any time.
+        for light, dark in (("07:00", "19:00"), ("22:30", "05:00"), ("00:00", "23:30"), ("08:00", "08:30"), ("06:00", "06:00")):
+            for start in range(0, 1440, 17):
+                now = datetime(2026, 12, 20, start // 60, start % 60, 31)
+                tried = [now.replace(second=0) + timedelta(minutes=n) for n in range(1, 1441)]
+                here = daylight.phase(now, light, dark)
+                first = next(t for t in tried if daylight.phase(t, light, dark) != here)
+                self.assertEqual(daylight.next_phase(now, light, dark), (first, daylight.phase(first, light, dark)))
+                flips = [t for t in tried if daylight.dark_at(t, light, dark) != daylight.dark_at(now, light, dark)]
+                self.assertEqual(daylight.next_change(now, light, dark), flips[0] if flips else None)
 
     def test_next_change_and_what_the_page_says(self):
         self.assertEqual(daylight.next_change(at("12:10"), "07:00", "19:00"), at("19:00"))
