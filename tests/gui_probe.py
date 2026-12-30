@@ -540,14 +540,21 @@ def check():
     terminal = program("Terminal", "se.klart.Terminal.desktop", "Terminal")
     with patch.object(ui.Gio.AppInfo, "get_all", return_value=[terminal, editor]):
         apps = win.page("apps")
-    # Program opens calm: the list in focus, the search behind its symbol, and the header shows
-    # Program's own parts (not the folder's ← → from the tab before).
+    # Program opens with every program in view, the first in focus, the search behind its symbol, and
+    # the header shows Program's own parts (not the folder's ← → from the tab before).
+    in_view = [item.entry.name for item in apps.overview.items()]
+    assert apps.views.get_visible_child_name() == "all" and in_view == ["Anteckningar", "AI", "Terminal"], in_view
+    assert win.get_focus() is apps.overview.items()[0], win.get_focus()
     assert not apps.search.get_visible() and apps.finder.symbol.get_visible()
     assert win.header_parts[0].get_visible_child_name() == apps.header_name
     # Typing searches at once.
     win.key(win, Mock(keyval=Gdk.KEY_t, state=0))
     assert apps.search.get_visible() and apps.search.get_text() == "t", apps.search.get_text()
+    # A search is a list, with what can be installed too; without it every program is in view again.
+    wait(lambda: apps.views.get_visible_child_name() == "list", "a search is a list")
+    assert any(not row.entry.installed for row in apps.visible_rows())
     apps.search.emit("stop-search")
+    wait(lambda: apps.views.get_visible_child_name() == "all", "every program in view again")
     # Förfining 3: every side panel exactly as wide, whatever the words in it.
     wait(lambda: apps.sidebar.get_allocated_width() == design.SIDEBAR,
          f"Program's side panel {apps.sidebar.get_allocated_width()} != {design.SIDEBAR}")
@@ -558,6 +565,7 @@ def check():
     assert apps.numbers["games"].get_text() == "" and apps.numbers["all"].get_text() == ""  # No counters.
     assert apps.home.get_accessible().get_name() == "Hem"
     apps.pick("store")
+    assert apps.views.get_visible_child_name() == "list"
     assert apps.visible_rows() and all(not row.entry.installed for row in apps.visible_rows())
     # Installera once: while the helper works, neither the button, a click on the row, Enter nor a
     # list built anew starts it again; it is offered again only when the helper is done.
@@ -613,6 +621,12 @@ def check():
     for kind in ("trash", "keys", "apps"):
         win.page(kind)
         assert win.tabs.get_n_pages() == 3, (kind, win.tabs.get_n_pages())
+    # Program again, from a category and a search: every program in view, not where it was left.
+    again = win.current()
+    again.pick("games")
+    again.search.set_text("amiga")
+    assert win.page("apps") is again and again.category == "all" and not again.search.get_text()
+    assert again.views.get_visible_child_name() == "all" and win.get_focus() is again.overview.items()[0]
     print("PASS Inställningar, Program, Papperskorg and Kortkommandon share one tab; Ctrl gives another")
     win.close_page(win.current())
     assert win.tabs.get_n_pages() == 2

@@ -50,6 +50,10 @@ FIXED = {
 # for pavucontrol, the name and kind are that line's, so it is listed once. tests/test_catalog.py
 # checks the ISO's own list (ISO inventory) against this table.
 NAMES = {
+    "klart-anteckningar.desktop": ("Anteckningar", "böcker och sidor", "Skriv anteckningar i böcker, avsnitt och sidor.",
+                                   "Notes", "books and pages", "Write notes in books, sections and pages."),
+    "klart-ai.desktop": ("AI", "text, kod och bilder", "Fråga, skriv, koda och gör bilder på din egen dator.",
+                         "AI", "text, code, pictures", "Ask, write, code and make pictures on your own computer."),
     "klart-flow.desktop": ("KLART Flow", "fokusmusik", "Skapa och spela fokusmusik utan internet.",
                            "KLART Flow", "focus music", "Create and play focus music offline."),
     "firefox-esr.desktop": ("Firefox", "webbläsare", "Webben, med KLART:s utseende.",
@@ -104,12 +108,11 @@ NAMES = {
                          "Mednaffe", "emulator", "NES, Game Boy and PlayStation with Mednafen."),
     "stella.desktop": ("Stella", "Atari 2600", "Spela Atari 2600-spel.", "Stella", "Atari 2600", "Play Atari 2600 games."),
     "x64.desktop": ("Commodore 64", "emulator", "Spela C64-spel med VICE.", "Commodore 64", "emulator", "Play C64 games with VICE."),
-    "xvic.desktop": ("Commodore VIC-20", "emulator", "Spela VIC-20-spel med VICE.",
-                     "Commodore VIC-20", "emulator", "Play VIC-20 games with VICE."),
     "x128.desktop": ("Commodore 128", "emulator", "Spela C128-spel med VICE.", "Commodore 128", "emulator", "Play C128 games with VICE."),
-    "xcbm2.desktop": ("Commodore CBM-II", "emulator", "CBM-II med VICE.", "Commodore CBM-II", "emulator", "CBM-II with VICE."),
-    "xpet.desktop": ("Commodore PET", "emulator", "PET med VICE.", "Commodore PET", "emulator", "PET with VICE."),
-    "xplus4.desktop": ("Commodore Plus/4", "emulator", "Plus/4 med VICE.", "Commodore Plus/4", "emulator", "Plus/4 with VICE."),
+    "xvic.desktop": ("VIC-20", "Commodore", "Spela VIC-20-spel med VICE.", "VIC-20", "Commodore", "Play VIC-20 games with VICE."),
+    "xcbm2.desktop": ("CBM-II", "Commodore", "CBM-II med VICE.", "CBM-II", "Commodore", "CBM-II with VICE."),
+    "xpet.desktop": ("PET", "Commodore", "PET med VICE.", "PET", "Commodore", "PET with VICE."),
+    "xplus4.desktop": ("Plus/4", "Commodore", "Plus/4 med VICE.", "Plus/4", "Commodore", "Plus/4 with VICE."),
 }
 
 
@@ -130,6 +133,13 @@ def named(app_id, name, text, lang="sv"):
     if not entry:
         return name, text
     return both(lang, entry[0], entry[3]), both(lang, entry[2], entry[5])
+
+
+def kind(app_id, text="", lang="sv"):
+    """What a program is in a word or two, for Alla program: "webbläsare". Without a word of KLART's
+    own, the program's description (shortened there with …)."""
+    entry = NAMES.get(app_id)
+    return both(lang, entry[1], entry[4]) if entry else text
 
 
 def search_title(app_id, display, lang="sv", sep="  ·  "):
@@ -158,7 +168,10 @@ SWEDISH = {
 HIDDEN = {"org.codeberg.dnkl.footclient.desktop", "org.codeberg.dnkl.foot-server.desktop",
           "footclient.desktop", "foot-server.desktop", "org.codeberg.dnkl.foot.desktop", "foot.desktop",
           "qt5ct.desktop", "qt6ct.desktop"}
-# The raw system tools from Debian, each with its own look and words: Program lists them last in
+# KLART's own programs that have no menu entry, since the desktop opens them itself: (id, what
+# Utforskaren's app.asked opens). Alla program lists them beside the others.
+OWN = {"klart-anteckningar.desktop": "notes", "klart-ai.desktop": "ai"}
+# The raw system tools from the base system, each with its own look and words: Program lists them last in
 # System, marked as such, and Inställningar says so where a row opens one. By command.
 SYSTEM_TOOLS = {"pavucontrol", "wdisplays", "system-config-printer", "nm-connection-editor",
                 "blueman-manager", "blueman-adapters",
@@ -403,7 +416,8 @@ class Entry:
     key: str  # The .desktop id for installed programs, the offer key for the store.
     search: str
     offer: str = ""  # For a program the store installed: its offer key, so it can be removed again.
-    tool: bool = False  # One of Debian's raw system tools (SYSTEM_TOOLS): last in System, marked.
+    tool: bool = False  # One of the raw system tools (SYSTEM_TOOLS): last in System, marked.
+    kind: str = ""  # The program in a word or two, for Alla program.
 
 
 HERE = Path(__file__).resolve().parent
@@ -441,7 +455,7 @@ def entries(apps, have, lang="sv"):
                           " ".join((name, text or "", own, words, *NAMES.get(app_id, ()), title(cat, "sv"),
                                     title(cat, "en"), title(cat, lang), executable or "", "systemverktyg system tool" if tool else "")
                                    ).casefold(),
-                          by_command.get(command, ""), tool))
+                          by_command.get(command, ""), tool, kind(app_id, text or "", lang)))
     for offer in STORE:
         if offer.command in commands or have(offer.command) or not bundled(offer):
             continue
@@ -460,6 +474,16 @@ def matches(entry, query, category=None, store=False):
     if category and entry.category != category:
         return False
     return all(word in entry.search for word in query.casefold().split())
+
+
+def groups(rows):
+    """Alla program: the programs on the computer, by category: [(category, [entry, ...]), ...]. What
+    can be installed is under Hämta fler, so nothing stands between the programs that are here."""
+    found = {}
+    for row in rows:
+        if row.installed:
+            found.setdefault(row.category, []).append(row)
+    return list(found.items())
 
 
 def counts(rows, query=""):

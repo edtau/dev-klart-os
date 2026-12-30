@@ -1,16 +1,18 @@
-"""Program in Utforskaren: everything on the computer in categories, and a small store.
+"""Program in Utforskaren: everything on the computer at once, and a small store.
 
-KLART LUFT: a quiet side panel with the categories, one search field, and a list where each
-category has a plain heading. Programs that are not installed sit last in their category with
-an Installera button; the store is the same list, so there is one place to look.
+KLART LUFT: Program opens with every program on the computer in view, in columns, with the
+category's name beside them (Overview). A category, a search and Hämta fler are a list with what
+each program does. Programs that are not installed sit last there with an Installera button; the
+store is the same list, so there is one place to look.
 """
 import os
 import shutil
 
 # widgets first: it selects GTK 3 before gi loads it.
-from widgets import T, Column, HeaderSearch, add, box, button, label, launch_context, loosely, mark, message, scroll, side_panel
+from widgets import HOME, T, Column, HeaderSearch, add, box, button, label, launch_context, loosely, mark, message, scroll, side_panel
 from gi.repository import Gtk, Gio, GLib, Pango
 import catalog
+import design
 import lang
 
 ALL, STORE = "all", "store"
@@ -34,7 +36,80 @@ def installed_apps():
         categories = app.get_categories() if isinstance(app, Gio.DesktopAppInfo) else ""
         apps.append((app.get_id() or "", app.get_display_name(), app.get_description() or "",
                      categories or "", app.get_executable() or ""))
+    listed = {app[0] for app in apps}
+    apps += [(own, own, "", "", "klart") for own in catalog.OWN if own not in listed]
     return apps
+
+
+class Overview(Gtk.Grid):
+    """Alla program: every program on the computer in view at once, so none has to be clicked
+    forward. Name and kind, in as many columns as there is room for, one category after another.
+    One click or Enter opens a program, and the arrow keys go between them."""
+
+    def __init__(self, open_program):
+        super().__init__(column_homogeneous=False)
+        self.open_program, self.groups = open_program, []
+        self.shape, self.roomy = (4, True), False  # As in a new window; fit() knows better.
+        mark(self, "overview")
+
+    def fill(self, groups, titles):
+        """groups: [(category, [entry, ...]), ...]. titles: category -> its name."""
+        for old in self.get_children():
+            old.destroy()
+        self.groups = []
+        for key, entries in groups:
+            head = label(titles(key), "section", raw=True)
+            head.set_valign(Gtk.Align.START)
+            self.groups.append((head, [self.program(entry) for entry in entries]))
+        self.place()
+
+    def program(self, entry):
+        item = Gtk.Button()
+        item.entry = entry
+        words = box(True)
+        for text, cls in ((entry.name, "program-name"), (entry.kind, "small")):
+            add(words, label(text, cls, limit=1, raw=True))  # Asks for no width: as wide as its column.
+        item.add(words)
+        item.get_accessible().set_name(", ".join(filter(None, (entry.name, entry.kind))))
+        if entry.text and entry.text != entry.name:
+            item.set_tooltip_text(entry.text)
+        item.connect("clicked", lambda _b: self.open_program(entry))
+        return item
+
+    def place(self):
+        """Every program in its row and column. Again when the number of columns changes."""
+        for child in self.get_children():
+            self.remove(child)
+        across, beside = self.shape
+        wide = round(design.GROUP * (design.ROOMY if self.roomy else 1)) if beside else -1
+        row = 0
+        for number, (head, items) in enumerate(self.groups):
+            mark(head, "first", number == 0)
+            mark(head, "beside", beside)
+            head.set_size_request(wide, -1)
+            self.attach(head, 0, row, 1 if beside else across, 1)
+            row += not beside
+            for index, item in enumerate(items):
+                item.set_hexpand(True)
+                mark(item, "group-first", beside and number > 0 and index < across)
+                self.attach(item, index % across + beside, row + index // across, 1, 1)
+            row += (len(items) + across - 1) // across
+        self.show_all()
+
+    def fit(self, width, roomy):
+        """The page is this wide: True when the programs had to be placed anew."""
+        shape = design.programs(width, roomy)
+        if shape == self.shape:
+            return False
+        self.shape, self.roomy = shape, roomy
+        focus = self.get_focus_child()  # Moved, it would lose the keyboard.
+        self.place()
+        if focus is not None:
+            focus.grab_focus()
+        return True
+
+    def items(self):
+        return [item for _head, items in self.groups for item in items]
 
 
 class Programs(Gtk.Box):
@@ -86,8 +161,15 @@ class Programs(Gtk.Box):
         self.list.set_filter_func(loosely(self.visible, False))
         self.list.set_header_func(loosely(self.heading))
         self.list.connect("row-activated", lambda _l, row: self.act(row))
-        scroller = add(body, scroll(Column(self.list), Gtk.PolicyType.NEVER), True)
+        # Two views in one place: Alla program at once, and the list for everything else.
+        self.overview = Overview(self.start)
+        self.views = add(body, Gtk.Stack(transition_type=Gtk.StackTransitionType.NONE), True)
+        everything = scroll(self.overview, Gtk.PolicyType.NEVER)
+        self.overview.set_focus_vadjustment(everything.get_vadjustment())  # As the list below.
+        self.views.add_named(everything, ALL)
+        scroller = scroll(Column(self.list), Gtk.PolicyType.NEVER)
         self.list.set_adjustment(scroller.get_vadjustment())  # The arrow keys scroll to the row.
+        self.views.add_named(scroller, "list")
         self.search.connect("search-changed", lambda *_: self.refilter())
         self.search.connect("stop-search", lambda *_: (self.search.set_text(""), self.finder.close(),
                                                        self.list.grab_focus()))
@@ -141,6 +223,7 @@ class Programs(Gtk.Box):
             row.add(line)
             self.list.add(row)
         self.list.show_all()
+        self.overview.fill(catalog.groups(self.rows), lambda key: catalog.title(key, lang.current()))
         for key in BUSY:
             self.show_busy(key)
         self.count()
@@ -184,7 +267,7 @@ class Programs(Gtk.Box):
                                None if self.category in (ALL, STORE) else self.category, self.category == STORE)
 
     def heading(self, row, before):
-        """A plain category title above the first row of each category, in Alla and Hämta fler."""
+        """A plain category title above the first row of each category, in a search and Hämta fler."""
         if self.category not in (ALL, STORE) or (before is not None and before.entry.category == row.entry.category):
             row.set_header(None)
             return
@@ -206,6 +289,15 @@ class Programs(Gtk.Box):
         self.list.invalidate_filter()
         self.list.invalidate_headers()
         self.count()
+        self.show_view()
+
+    def at_once(self):
+        """Alla program without a search: everything in view. A search is a list, with what can be
+        installed among what is here."""
+        return self.category == ALL and not self.search.get_text().strip()
+
+    def show_view(self):
+        self.views.set_visible_child_name(ALL if self.at_once() else "list")
 
     def pick(self, key):
         self.category = key
@@ -224,6 +316,14 @@ class Programs(Gtk.Box):
         if not entry.installed:
             self.install(entry, row)
             return
+        self.start(entry)
+
+    def start(self, entry):
+        """Open a program on the computer."""
+        if entry.key in catalog.OWN and entry.key not in self.infos:
+            kind = catalog.OWN[entry.key]
+            self.win.app.asked([kind, str(HOME)] if kind == "ai" else [kind])  # AI has a folder of its own.
+            return
         app = self.infos.get(entry.key)
         if app is None:
             return
@@ -237,7 +337,7 @@ class Programs(Gtk.Box):
             return
         offer = catalog.BY_KEY[entry.key]
         prompt = (T("Installera {name}? Programmet finns redan på datorn.", name=offer.name) if offer.local
-                  else T("Installera {name}? Programmet hämtas från Debian.", name=offer.name))
+                  else T("Installera {name}? Programmet hämtas från internet.", name=offer.name))
         if not message(self.win, prompt, True) or offer.key in BUSY:
             return
         self.change("install", offer, row)
@@ -332,11 +432,14 @@ class Programs(Gtk.Box):
         self.finder.open()
 
     def ready(self):
-        """Program opening: the list in focus and the search behind its symbol. Typing a letter
-        searches straight away (Utforskaren hands it to finder.type), so "term" + Enter still
-        starts Terminal."""
-        rows = self.visible_rows()
-        (rows[0] if rows else self.list).grab_focus()
+        """Program opening, also when its tab was there already: every program in view, the first in
+        focus and the search behind its symbol. Typing a letter searches straight away (Utforskaren
+        hands it to finder.type), so "term" + Enter still starts Terminal."""
+        self.search.set_text("")
+        self.finder.close()
+        self.pick(ALL)
+        items = self.overview.items()
+        (items[0] if items else self.list).grab_focus()
 
     def first_match(self, _entry):
         rows = self.visible_rows()
@@ -354,7 +457,12 @@ class Programs(Gtk.Box):
         return False
 
     def layout_controls(self, _, area):
+        roomy = self.get_toplevel().get_style_context().has_class("roomy")
         narrow = area.width < 560
+        page = area.width - (0 if narrow else design.SIDEBAR_ROOMY if roomy else design.SIDEBAR)
+        if design.programs(page, roomy) != self.overview.shape:
+            # Not here, while GTK gives out sizes: the programs move to other columns.
+            GLib.idle_add(lambda: self.alive and self.overview.fit(page, roomy) and False)
         if self.sidebar.get_visible() == narrow:
             self.sidebar.set_visible(not narrow)
             self.picker.set_visible(narrow)

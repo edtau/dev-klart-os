@@ -57,6 +57,28 @@ class Once(unittest.TestCase):
 
 
 class Store(unittest.TestCase):
+    def test_alla_program_is_what_is_on_the_computer_in_category_order(self):
+        """Every program at once, with what it is in a word or two, and nothing that has to be
+        installed first."""
+        apps = [("firefox-esr.desktop", "Firefox ESR", "", "Network;WebBrowser;", "firefox-esr"),
+                ("libreoffice-writer.desktop", "LibreOffice Writer", "", "Office;", "libreoffice"),
+                ("eget.desktop", "Eget", "Ett eget program.", "Office;", "eget"),
+                *((own, own, "", "", "klart") for own in catalog.OWN)]
+        groups = catalog.groups(catalog.entries(apps, lambda c: False))
+        self.assertEqual([(key, [e.name for e in entries]) for key, entries in groups],
+                         [("office", ["Anteckningar", "Eget", "Writer"]), ("internet", ["Firefox"]), ("create", ["AI"])])
+        kinds = {e.name: e.kind for _key, entries in groups for e in entries}
+        self.assertEqual(kinds["Firefox"], "webbläsare")
+        self.assertEqual(kinds["Eget"], "Ett eget program.")  # Not one KLART knows: its own words.
+        english = catalog.groups(catalog.entries(apps, lambda c: False, "en"))
+        self.assertEqual(english[1][1][0].kind, "web browser")
+
+    def test_klarts_own_programs_open_in_the_desktop(self):
+        ui = (ROOT / "desktop/ui.py").read_text()
+        for app, page in catalog.OWN.items():
+            self.assertIn(app, catalog.NAMES)
+            self.assertIn(f'"{page}"', ui)
+
     def test_offers_are_debian_packages_in_known_categories(self):
         keys = [offer.key for offer in catalog.STORE]
         self.assertEqual(len(keys), len(set(keys)))
