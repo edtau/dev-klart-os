@@ -81,7 +81,7 @@ class Page(unittest.TestCase):
     def test_klarts_own_rows_replace_wdisplays(self):
         page = (ROOT / "desktop/settingspage.py").read_text()
         self.assertIn("own = not self.searching and screensettings.fill(self)", page)
-        self.assertIn('if not own:\n                app("Placering och upplösning", "wdisplays")', page)
+        self.assertIn('if not own:\n            self.app_row("Placering och upplösning", "wdisplays")', page)
         own = (ROOT / "desktop/screensettings.py").read_text()
         self.assertIn("GLib.timeout_add_seconds(1, tick)", own, "a new resolution goes back by itself")
         ui = (ROOT / "desktop/ui.py").read_text()

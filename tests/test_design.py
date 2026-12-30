@@ -279,7 +279,7 @@ class ThemePicker(unittest.TestCase):
         self.assertIn("for key in palette.PALETTES:", settings)
         self.assertNotIn('("Utseende och retro", palette.LOOKS)', settings)
         # Light or dark comes first, then the palette, then the picture and what the windows take.
-        skrivbord = settings[settings.index('if title == "Skrivbord":'):settings.index('section("Läsläge")')]
+        skrivbord = settings[settings.index("def build_desktop(self):"):settings.index('section("Läsläge")')]
         order = [skrivbord.index(f'section("{name}")') for name in ("Utseende", "Färgtema", "Bakgrund", "Fönstrens yta")]
         self.assertEqual(order, sorted(order))
         self.assertIn("tint.set_sensitive(not P[\"flat\"])", skrivbord)

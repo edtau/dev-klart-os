@@ -53,8 +53,8 @@ class Sound(unittest.TestCase):
 
     def test_ljud_shows_the_sliders_first_and_the_tool_for_details(self):
         settings = (ROOT / "desktop/settingspage.py").read_text()
-        ljud = settings[settings.index('elif title == "Ljud":'):settings.index('elif title == "Nätverk":')]
-        self.assertLess(ljud.index("self.sound_levels()"), ljud.index('app("In- och utgångar per program", "pavucontrol")'))
+        ljud = settings[settings.index("def build_sound(self):"):settings.index("def build_network(self):")]
+        self.assertLess(ljud.index("self.sound_levels()"), ljud.index('self.app_row("In- och utgångar per program", "pavucontrol")'))
         self.assertIn("GLib.timeout_add(120, self.apply_level, device)", settings)  # A drag: a few calls.
         self.assertIn('"sound.py"', (ROOT / "scripts/desktop-deb").read_text())
 

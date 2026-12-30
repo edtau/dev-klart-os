@@ -464,195 +464,199 @@ class Settings(Gtk.Box):
 
     def build(self, title):
         """One section's rows. Sök builds them all, in order, to find among them."""
-        section, app = self.section, self.app_row
-        if title == "Skrivbord":
-            # Three choices kept apart (KLART LUFT): light or dark first, then the palette, shown in
-            # both, then the picture behind the windows and what the windows take from it.
-            section("Utseende")
-            self.choice("Ljust och mörkt", "appearance",
-                        (("auto", "Efter klockan"), ("light", "Alltid ljust"), ("dark", "Alltid mörkt")))
-            if palette.dark_only(P["theme"]):
-                # Said where the choice is, never overridden in silence.
-                self.note("{name} är alltid mörkt. Valet här gäller när du byter färgtema.",
-                          name=T(palette.THEMES[P["theme"]]["name"]))
-            clock = [(f"{h:02d}:{m:02d}", lang.clock(h, m)) for h in range(24) for m in (0, 30)]
-            if P["appearance"] == "auto":
-                self.choice("Ljust från", "light_from", clock)
-                self.choice("Mörkt från", "dark_from", clock)
-                when = add(self.content, label(daylight.describe(P, datetime.now()), "small"))
-                when.set_line_wrap(True)
-            section("Färgtema")
-            self.theme_picker()
-            self.mood_choice()
-            self.note("Förslagen bygger på forskning om färg och känslor. Effekterna är små och kommer mest av "
-                      "ljushet och färgstyrka, så välj det som känns bra. Systemets egna fönster byter tema "
-                      "direkt, andra program när de startas om.")
-            section("Bakgrund")
-            self.wallpaper_choice()
-            plain = self.toggle("Enfärgad bakgrund", "flat", "En lugn färg ur färgtemat i stället för en bild.")
-            plain.connect("notify::state", lambda *_a: GLib.idle_add(self.again))  # The marks, and Fönstrens yta.
-            # What the windows take from the picture: only from a picture, and the glass only where
-            # Wayfire can blur behind the window.
-            section("Fönstrens yta")
-            tint = self.toggle("Låt bakgrunden färga fönstren", "tint",
-                               "Fönstren får en svag ton av bildens färger. Texten behåller sin kontrast."
-                               if not P["flat"] else "Gäller bara med en bild som bakgrund.")
-            tint.set_sensitive(not P["flat"])
-            self.toggle("Frostat glas", "glass", "Bilden syns suddigt bakom fönstren. Bara i Wayfire, och det "
-                        "kostar lite mer grafik. Texten ligger alltid på en yta som håller kontrasten.")
-            self.toggle("Genomskinlig terminal", "terminal_glass",
-                        "Terminalen släpper igenom en aning av det som ligger bakom.")
-            section("Läsläge")
-            self.choice("Varmare färger", "warm", (("auto", "När det är mörkt"), ("on", "Alltid"), ("off", "Av")))
-            if P["warm"] != "off":
-                self.choice("Värme", "warm_k", ((5000, "Lätt"), (4500, "Lagom"), (4000, "Varm"), (3400, "Mycket varm")))
-            note = add(self.content, label("Läsläget tonar skärmen gulare så att den blir lugnare för ögonen på "
-                                           "kvällen. Systemets egna fönster byter mellan ljust och mörkt direkt, "
-                                           "andra program när de startas om.", "small"))
-            note.set_line_wrap(True)
-            note.set_max_width_chars(52)
-            section("Rörelse")
-            self.toggle("Animationer", "motion")
-            section("Alt + Tab")
-            self.toggle("Visa bilder av fönstren", "thumbs")
-            self.toggle("Visa fönstertitlar", "titles")
-            private = P["private_apps"]
-            for app in private:
-                show = button("Visa bild", lambda a=app: self.private(a))
-                show.get_accessible().set_name(T("Visa bild för") + " " + app)
-                self.row(T("Aldrig bild: {app}", app=app), show)
-            note = add(self.content, label("Bilderna finns bara i arbetsminnet och raderas när sessionen låses. "
-                                          "Program på listan visar bara titel.", "small"))
-            note.set_line_wrap(True)
-            note.set_max_width_chars(46)
-        elif title == "Fönster":
-            note = add(self.content, label("Fönstren öppnas i sin egen storlek. Alt + Tab visar bilder av alla "
-                                          "fönster. Super och en siffra går direkt till ett fönster, numrerat "
-                                          "i den ordning fönstren öppnades.", "small"))
-            note.set_line_wrap(True)
-            note.set_max_width_chars(46)
-            section("Anteckningar och AI")
-            self.toggle("Som egna program", "separate", "De startar då var för sig, en aning långsammare, och ett "
-                        "fel i skrivbordet når dem aldrig.")
-            import restore
-            import xdg
-            if not P["separate"] and restore.isolated(xdg.state()):
-                self.note("Skrivbordet stannade av ett fel med något av dem öppet, så de öppnas som egna "
-                          "program tills KLART uppdateras.", 60)
-            section("Kortkommandon")
-            for name, keys in (("Byt fönster", "Alt + Tab"), ("Bakåt", "Alt + Shift + Tab"),
-                               ("Fönster 1–9", "Super + 1–9"), ("Minimera", "Super + M"),
-                               ("Helskärm", "Super + F"), ("Fyll skärmen / återställ", "Super + ↑ / ↓"),
-                               ("Halva skärmen", "Super + ← / →"), ("Stäng", "Alt + F4")):
-                self.row(name, label(keys, "accent"))
-        elif title == "Filer":
-            self.toggle("Visa dolda filer", "hidden")
-            self.toggle("Kompakta rader", "compact")
-            self.row("Hemmapp", label(str(HOME), "small", 22))
-            self.link_row("Papperskorg", lambda: self.win.link("trash"))
-            section("Sök med Super + Mellanslag")
-            self.toggle("Sök efter filnamn", "index_files")
-            folders = P["index_folders"]
-            for folder in folders:
-                drop = button("Ta bort", lambda f=folder: self.drop_folder(f))
-                drop.get_accessible().set_name(T("Ta bort") + " " + folder)
-                self.row(folder, drop)
-            if not folders:
-                self.row("Söker i", label("Hela hemmappen", "small"))
-            self.row("Fler mappar" if folders else "Bara vissa mappar",
-                     button("Lägg till …" if folders else "Välj …", self.add_folder))
-            # The index follows the folders by itself while the desktop runs: a status, no button.
-            self.index_label = label("", "small")
-            self.index_label.set_line_wrap(True)
-            self.index_label.set_max_width_chars(44)
-            self.index_label.set_xalign(1)
-            self.row("Filindex", self.index_label)
-            note = add(self.content, label("Bara filnamn sparas, aldrig innehåll. Dolda mappar, länkar, "
-                                          "node_modules och __pycache__ hoppas över.", "small"))
-            note.set_line_wrap(True)
-            note.set_max_width_chars(46)
-            self.index_status()
-        elif title == "Program":
-            self.toggle("Samma färger i andra program", "app_theme")
-            note = add(self.content, label("Starta om programmet efter ett temabyte. "
-                                          "Välj ljust eller mörkt läge under Skrivbord.", "small"))
-            note.set_line_wrap(True)
-            note.set_max_width_chars(46)
-            # The programs themselves are in Program, sorted by what they are for: not listed twice.
-            self.link_row("Alla program, i kategorier", lambda: self.win.link("apps"))
-        elif title == "Bildskärm":
-            # KLART's own rows through wlr-randr (screensettings.py); GDK's sizes where it cannot read.
-            import screensettings
-            own = not self.searching and screensettings.fill(self)
-            display = self.get_display()
-            for n in range(0 if own else display.get_n_monitors()):
-                mon = display.get_monitor(n)
-                geo = mon.get_geometry()
-                # GDK says "Unknown" for a screen that does not tell its name: then simply Skärm.
-                model = mon.get_model()
-                self.row(model if model and model != "Unknown" else "Skärm", label(f"{geo.width} × {geo.height}"))
-            if own and len(self.screens.outputs) > 1:
-                return  # Each screen has its own scale above.
-            scale = Gtk.ComboBoxText()
-            for percent in SCALES:
-                scale.append(str(percent), T("Automatisk") if not percent else f"{percent} %")
-            scale.set_active_id(str(P["scale"]))
-            scale.connect("changed", lambda combo: self.win.app.change(scale=int(combo.get_active_id())))
-            scale.get_accessible().set_name(T("Skala"))
-            self.row("Skala", scale)
-            note = add(self.content, label("Automatisk räknar ut skalan från skärmens storlek. En inbyggd "
-                                          "skärm får tätare bild än en fristående.", "small"))
-            note.set_line_wrap(True)
-            note.set_max_width_chars(46)
-            if not own:
-                app("Placering och upplösning", "wdisplays")
-        elif title == "AI":
-            aisettings.fill(self)
-        elif title == "Ljud":
-            self.sound_levels()
-            app("In- och utgångar per program", "pavucontrol")
-            app("Bluetooth-enheter", "blueman-manager")
-        elif title == "Nätverk":
-            if self.searching:  # Sök finds the page; the radio is asked only when it is open.
-                self.link_row("Wi-Fi", lambda: self.select("Nätverk"))
-            else:
-                import wifisettings
-                wifisettings.fill(self)
-            section("Mer")
-            app("VPN, fasta adresser och sparade nätverk", "nm-connection-editor")
-            app("Bluetooth-enheter", "blueman-manager")
-            app("Skrivare", "system-config-printer")
+        {"Skrivbord": self.build_desktop,
+         "Fönster": self.build_windows,
+         "Filer": self.build_files,
+         "Program": self.build_programs,
+         "Bildskärm": self.build_screen,
+         "AI": self.build_ai,
+         "Ljud": self.build_sound,
+         "Nätverk": self.build_network,
+         "System": self.build_system}[title]()
+
+    def build_desktop(self):
+        # Three choices kept apart (KLART LUFT): light or dark first, then the palette, shown in
+        # both, then the picture behind the windows and what the windows take from it.
+        self.section("Utseende")
+        self.choice("Ljust och mörkt", "appearance",
+                    (("auto", "Efter klockan"), ("light", "Alltid ljust"), ("dark", "Alltid mörkt")))
+        if palette.dark_only(P["theme"]):
+            # Said where the choice is, never overridden in silence.
+            self.note("{name} är alltid mörkt. Valet här gäller när du byter färgtema.",
+                      name=T(palette.THEMES[P["theme"]]["name"]))
+        clock = [(f"{h:02d}:{m:02d}", lang.clock(h, m)) for h in range(24) for m in (0, 30)]
+        if P["appearance"] == "auto":
+            self.choice("Ljust från", "light_from", clock)
+            self.choice("Mörkt från", "dark_from", clock)
+            when = add(self.content, label(daylight.describe(P, datetime.now()), "small"))
+            when.set_line_wrap(True)
+        self.section("Färgtema")
+        self.theme_picker()
+        self.mood_choice()
+        self.note("Förslagen bygger på forskning om färg och känslor. Effekterna är små och kommer mest av "
+                  "ljushet och färgstyrka, så välj det som känns bra. Systemets egna fönster byter tema "
+                  "direkt, andra program när de startas om.")
+        self.section("Bakgrund")
+        self.wallpaper_choice()
+        plain = self.toggle("Enfärgad bakgrund", "flat", "En lugn färg ur färgtemat i stället för en bild.")
+        plain.connect("notify::state", lambda *_a: GLib.idle_add(self.again))  # The marks, and Fönstrens yta.
+        # What the windows take from the picture: only from a picture, and the glass only where
+        # Wayfire can blur behind the window.
+        self.section("Fönstrens yta")
+        tint = self.toggle("Låt bakgrunden färga fönstren", "tint",
+                           "Fönstren får en svag ton av bildens färger. Texten behåller sin kontrast."
+                           if not P["flat"] else "Gäller bara med en bild som bakgrund.")
+        tint.set_sensitive(not P["flat"])
+        self.toggle("Frostat glas", "glass", "Bilden syns suddigt bakom fönstren. Bara i Wayfire, och det "
+                    "kostar lite mer grafik. Texten ligger alltid på en yta som håller kontrasten.")
+        self.toggle("Genomskinlig terminal", "terminal_glass",
+                    "Terminalen släpper igenom en aning av det som ligger bakom.")
+        self.section("Läsläge")
+        self.choice("Varmare färger", "warm", (("auto", "När det är mörkt"), ("on", "Alltid"), ("off", "Av")))
+        if P["warm"] != "off":
+            self.choice("Värme", "warm_k", ((5000, "Lätt"), (4500, "Lagom"), (4000, "Varm"), (3400, "Mycket varm")))
+        self.note("Läsläget tonar skärmen gulare så att den blir lugnare för ögonen på "
+                  "kvällen. Systemets egna fönster byter mellan ljust och mörkt direkt, "
+                  "andra program när de startas om.")
+        self.section("Rörelse")
+        self.toggle("Animationer", "motion")
+        self.section("Alt + Tab")
+        self.toggle("Visa bilder av fönstren", "thumbs")
+        self.toggle("Visa fönstertitlar", "titles")
+        for app in P["private_apps"]:
+            show = button("Visa bild", lambda a=app: self.private(a))
+            show.get_accessible().set_name(T("Visa bild för") + " " + app)
+            self.row(T("Aldrig bild: {app}", app=app), show)
+        self.note("Bilderna finns bara i arbetsminnet och raderas när sessionen låses. "
+                  "Program på listan visar bara titel.", 46)
+
+    def build_windows(self):
+        self.note("Fönstren öppnas i sin egen storlek. Alt + Tab visar bilder av alla "
+                  "fönster. Super och en siffra går direkt till ett fönster, numrerat "
+                  "i den ordning fönstren öppnades.", 46)
+        self.section("Anteckningar och AI")
+        self.toggle("Som egna program", "separate", "De startar då var för sig, en aning långsammare, och ett "
+                    "fel i skrivbordet når dem aldrig.")
+        import restore
+        import xdg
+        if not P["separate"] and restore.isolated(xdg.state()):
+            self.note("Skrivbordet stannade av ett fel med något av dem öppet, så de öppnas som egna "
+                      "program tills KLART uppdateras.", 60)
+        self.section("Kortkommandon")
+        for name, keys in (("Byt fönster", "Alt + Tab"), ("Bakåt", "Alt + Shift + Tab"),
+                           ("Fönster 1–9", "Super + 1–9"), ("Minimera", "Super + M"),
+                           ("Helskärm", "Super + F"), ("Fyll skärmen / återställ", "Super + ↑ / ↓"),
+                           ("Halva skärmen", "Super + ← / →"), ("Stäng", "Alt + F4")):
+            self.row(name, label(keys, "accent"))
+
+    def build_files(self):
+        self.toggle("Visa dolda filer", "hidden")
+        self.toggle("Kompakta rader", "compact")
+        self.row("Hemmapp", label(str(HOME), "small", 22))
+        self.link_row("Papperskorg", lambda: self.win.link("trash"))
+        self.section("Sök med Super + Mellanslag")
+        self.toggle("Sök efter filnamn", "index_files")
+        folders = P["index_folders"]
+        for folder in folders:
+            drop = button("Ta bort", lambda f=folder: self.drop_folder(f))
+            drop.get_accessible().set_name(T("Ta bort") + " " + folder)
+            self.row(folder, drop)
+        if not folders:
+            self.row("Söker i", label("Hela hemmappen", "small"))
+        self.row("Fler mappar" if folders else "Bara vissa mappar",
+                 button("Lägg till …" if folders else "Välj …", self.add_folder))
+        # The index follows the folders by itself while the desktop runs: a status, no button.
+        self.index_label = label("", "small")
+        self.index_label.set_line_wrap(True)
+        self.index_label.set_max_width_chars(44)
+        self.index_label.set_xalign(1)
+        self.row("Filindex", self.index_label)
+        self.note("Bara filnamn sparas, aldrig innehåll. Dolda mappar, länkar, "
+                  "node_modules och __pycache__ hoppas över.", 46)
+        self.index_status()
+
+    def build_programs(self):
+        self.toggle("Samma färger i andra program", "app_theme")
+        self.note("Starta om programmet efter ett temabyte. "
+                  "Välj ljust eller mörkt läge under Skrivbord.", 46)
+        # The programs themselves are in Program, sorted by what they are for: not listed twice.
+        self.link_row("Alla program, i kategorier", lambda: self.win.link("apps"))
+
+    def build_screen(self):
+        # KLART's own rows through wlr-randr (screensettings.py); GDK's sizes where it cannot read.
+        import screensettings
+        own = not self.searching and screensettings.fill(self)
+        display = self.get_display()
+        for n in range(0 if own else display.get_n_monitors()):
+            mon = display.get_monitor(n)
+            geo = mon.get_geometry()
+            # GDK says "Unknown" for a screen that does not tell its name: then simply Skärm.
+            model = mon.get_model()
+            self.row(model if model and model != "Unknown" else "Skärm", label(f"{geo.width} × {geo.height}"))
+        if own and len(self.screens.outputs) > 1:
+            return  # Each screen has its own scale above.
+        scale = Gtk.ComboBoxText()
+        for percent in SCALES:
+            scale.append(str(percent), T("Automatisk") if not percent else f"{percent} %")
+        scale.set_active_id(str(P["scale"]))
+        scale.connect("changed", lambda combo: self.win.app.change(scale=int(combo.get_active_id())))
+        scale.get_accessible().set_name(T("Skala"))
+        self.row("Skala", scale)
+        self.note("Automatisk räknar ut skalan från skärmens storlek. En inbyggd "
+                  "skärm får tätare bild än en fristående.", 46)
+        if not own:
+            self.app_row("Placering och upplösning", "wdisplays")
+
+    def build_ai(self):
+        aisettings.fill(self)
+
+    def build_sound(self):
+        self.sound_levels()
+        self.app_row("In- och utgångar per program", "pavucontrol")
+        self.app_row("Bluetooth-enheter", "blueman-manager")
+
+    def build_network(self):
+        if self.searching:  # Sök finds the page; the radio is asked only when it is open.
+            self.link_row("Wi-Fi", lambda: self.select("Nätverk"))
         else:
-            # The language is the computer's, not the desktop's look: first in System. The row is in
-            # the language in use, like everything else; the names in the list are each in its own
-            # language (Svenska, English), and Sök finds the row by either word, so whoever cannot
-            # read the language in use still finds the way back.
-            language = Gtk.ComboBoxText()
-            language.get_accessible().set_name(T("Språk"))
-            for code, name in lang.LANGUAGES:
-                language.append(code, name)
-            language.set_active_id(P["language"])
-            language.connect("changed", lambda w: w.get_active_id() != P["language"]
-                             and self.win.app.change(language=w.get_active_id()))
-            self.row("Språk", language).words += " språk language"
-            healthsettings.fill(self)
-            add(self.content, label("Om datorn", "section"))
-            self.row("KLART OS", label(version(), raw=True))
-            self.row("Grundsystem", label(GLib.get_os_info("PRETTY_NAME") or "Linux"))
-            self.row("Ledigt i hemmappen", label(lang.gigabytes(shutil.disk_usage(HOME).free / 1e9), raw=True))
-            # Read when the page opens: a look in /proc, nothing to press.
-            self.row("Skrivbordets minne", label(self.measure(), raw=True))
-            app("Diagnostik på begäran", termopts.terminal(), "top")
-            if Path("/run/live/medium").is_dir():
-                app("Installera KLART OS", "klart", "install")
-            app("Hårdvarukontroll", termopts.terminal(), "--hold", "klart-hardware")
-            # Debian's security updates install by themselves (52klart-auto-upgrades); said here, quietly.
-            status = security_status("/var/lib/apt/periodic/unattended-upgrades-stamp", "/run/reboot-required",
-                                     Path("/run/live/medium").is_dir())
-            self.row("Säkerhetsuppdateringar", label("  ·  ".join(T(text, **fields) for text, fields in status), raw=True))
-            app("Uppdateringsstatus", termopts.terminal(), "--hold", "/usr/sbin/klart-update", "status")
-            app("Lås sessionen", "klart", "lock")
-            app("Ström", "klart", "power")
+            import wifisettings
+            wifisettings.fill(self)
+        self.section("Mer")
+        self.app_row("VPN, fasta adresser och sparade nätverk", "nm-connection-editor")
+        self.app_row("Bluetooth-enheter", "blueman-manager")
+        self.app_row("Skrivare", "system-config-printer")
+
+    def build_system(self):
+        # The language is the computer's, not the desktop's look: first in System. The row is in
+        # the language in use, like everything else; the names in the list are each in its own
+        # language (Svenska, English), and Sök finds the row by either word, so whoever cannot
+        # read the language in use still finds the way back.
+        language = Gtk.ComboBoxText()
+        language.get_accessible().set_name(T("Språk"))
+        for code, name in lang.LANGUAGES:
+            language.append(code, name)
+        language.set_active_id(P["language"])
+        language.connect("changed", lambda w: w.get_active_id() != P["language"]
+                         and self.win.app.change(language=w.get_active_id()))
+        self.row("Språk", language).words += " språk language"
+        healthsettings.fill(self)
+        add(self.content, label("Om datorn", "section"))
+        self.row("KLART OS", label(version(), raw=True))
+        self.row("Grundsystem", label(GLib.get_os_info("PRETTY_NAME") or "Linux"))
+        self.row("Ledigt i hemmappen", label(lang.gigabytes(shutil.disk_usage(HOME).free / 1e9), raw=True))
+        # Read when the page opens: a look in /proc, nothing to press.
+        self.row("Skrivbordets minne", label(self.measure(), raw=True))
+        self.app_row("Diagnostik på begäran", termopts.terminal(), "top")
+        if Path("/run/live/medium").is_dir():
+            self.app_row("Installera KLART OS", "klart", "install")
+        self.app_row("Hårdvarukontroll", termopts.terminal(), "--hold", "klart-hardware")
+        # Debian's security updates install by themselves (52klart-auto-upgrades); said here, quietly.
+        status = security_status("/var/lib/apt/periodic/unattended-upgrades-stamp", "/run/reboot-required",
+                                 Path("/run/live/medium").is_dir())
+        self.row("Säkerhetsuppdateringar", label("  ·  ".join(T(text, **fields) for text, fields in status), raw=True))
+        self.app_row("Uppdateringsstatus", termopts.terminal(), "--hold", "/usr/sbin/klart-update", "status")
+        self.app_row("Lås sessionen", "klart", "lock")
+        self.app_row("Ström", "klart", "power")
 
     def private(self, app):
         if self.win.app.change(private_apps=[a for a in P["private_apps"] if a != app]):
