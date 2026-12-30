@@ -11,15 +11,15 @@ jobs:
     container: debian:trixie
     steps:
       - run: |
-          export DEBIAN_FRONTEND=noninteractive
+          set +e; export DEBIAN_FRONTEND=noninteractive
           apt-get update -qq
           mkdir /d && cd /d
-          apt-get download live-build lxpolkit grub2-common grub-common grub-efi-amd64-signed live-config live-config-systemd unattended-upgrades lsb-release-minimal firefox-esr base-files polkitd login desktop-base libreoffice-common libreoffice-core 2>&1 | tail -3 || true
+          for p in live-build lxpolkit grub2-common grub-common grub-efi-amd64-signed live-config live-config-systemd unattended-upgrades lsb-release firefox-esr base-files polkitd login desktop-base libreoffice-common libreoffice-core; do apt-get download $p 2>&1 | grep ^E; done
           for f in *.deb; do dpkg-deb -x "$f" "x-${f%%_*}"; done
           echo "=== lxpolkit"; dpkg-deb -f lxpolkit_*.deb Depends Version
           echo "=== polkit"; dpkg-deb -f polkitd_*.deb Version; find x-polkitd -name '*helper*' -o -name '*.socket'; ls -l x-polkitd/usr/lib/polkit-1 2>/dev/null
           echo "=== os-release"; ls -l x-base-files/etc/os-release; cat x-base-files/usr/lib/os-release; cat x-base-files/etc/issue
-          echo "=== lsb"; cat x-lsb-release-minimal/usr/bin/lsb_release
+          echo "=== lsb"; cat x-lsb-release/usr/bin/lsb_release
           echo "=== uu"; grep -v '^//' x-unattended-upgrades/usr/share/unattended-upgrades/50unattended-upgrades* | grep -v '^$' | head -30
           grep -n "lsb_release\|os-release\|distro_id\|get_distro" x-unattended-upgrades/usr/bin/unattended-upgrade | head -20
           echo "=== firefox"; grep -rIl -i debian x-firefox-esr --include='*' | grep -v /doc/ | head; find x-firefox-esr -path '*distribution*' -type f -exec sh -c 'echo "-- $1"; cat "$1"' _ {} \;
@@ -31,6 +31,6 @@ jobs:
           echo "=== live-build"; dpkg-deb -f live-build_*.deb Version; cd x-live-build/usr/share/live/build/bootloaders; find . -type f | xargs ls -l
           for f in $(find . -type f -name '*.cfg*' -o -type f -name '*.txt' -o -type f -name '*.svg*'); do echo "FILE $f"; case $f in *.svg*) head -c 9000 "$f";; *) cat "$f";; esac; echo; done
       - run: |
-          cd /d/x-live-build/usr/lib/live/build; ls | head -100; echo ==== ; cat binary_grub_cfg binary_syslinux binary_grub-efi 2>/dev/null | head -700
+          set +e; cd /d/x-live-build/usr/lib/live/build; ls | head -100; echo ==== ; cat binary_grub_cfg binary_syslinux binary_grub-efi 2>/dev/null | head -700
       - run: |
-          cd /d; apt-get install -y -qq --no-install-recommends lxpolkit >/dev/null 2>&1; ldd /usr/bin/lxpolkit | grep -i gtk; cat x-live-build/usr/share/live/build/functions/*.sh 2>/dev/null | grep -n "splash\|bootloaders\|@LB_\|MENUTITLE\|DISTRI" | head -40
+          set +e; cd /d; apt-get install -y -qq --no-install-recommends lxpolkit >/dev/null 2>&1; ldd /usr/bin/lxpolkit | grep -i gtk; cat x-live-build/usr/share/live/build/functions/*.sh 2>/dev/null | grep -n "splash\|bootloaders\|@LB_\|MENUTITLE\|DISTRI" | head -40
