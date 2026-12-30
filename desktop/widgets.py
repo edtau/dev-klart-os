@@ -575,15 +575,33 @@ class CombinedHeader(Gtk.EventBox):
             sheet.fill()  # Not on release: the window may be growing under a slow click.
 
     def pressed(self, _widget, event):
-        window = self.window
         if event.button == 1 and event.type == Gdk.EventType._2BUTTON_PRESS:
             self.press = None
             self.step()
         elif event.button == 1 and event.type == Gdk.EventType.BUTTON_PRESS:
             self.press = (event.x_root, event.y_root, event.time)
         elif event.button == 3:
-            window.get_window().show_window_menu(event)
+            self.window_menu(event)
         return False
+
+    def window_menu(self, event):
+        """Labwc has a menu for windows, with Alltid överst. Wayfire has none: there KLART shows what the
+        window can do by itself, with the same words and keys."""
+        window, sheet = self.window, getattr(self.window, "klart_sheet", None)
+        if os.environ.get("XDG_CURRENT_DESKTOP", "").lower() == "labwc":
+            window.get_window().show_window_menu(event)
+            return None
+        rows = [("Minimera   Super + M", window.iconify)]
+        if not window.is_maximized():
+            rows.append(("Maximera   Super + ↑", window.maximize))
+        else:
+            if sheet is not None and sheet.shown:
+                rows.append(("Fyll skärmen", sheet.fill))
+            rows.append(("Återställ   Super + ↓", window.unmaximize))
+        whole = window.get_window().get_state() & Gdk.WindowState.FULLSCREEN
+        rows.append(("Lämna helskärm   Super + F", window.unfullscreen) if whole else
+                    ("Helskärm   Super + F", window.fullscreen))
+        return menu(self, [*rows, None, ("Stäng   Alt + F4", window.close)], event)
 
     def dragged(self, _widget, event):
         """A move starts once the pointer has gone a little way, so a double-click still arrives."""
@@ -676,6 +694,12 @@ def menu(owner, entries, event=None, at=None):
     else:
         shown.popup_at_widget(owner, Gdk.Gravity.NORTH_EAST, Gdk.Gravity.NORTH_EAST, None)
     return shown
+
+
+def clicked():
+    """The click that is being answered, for a menu that follows from one; None after a key."""
+    event = Gtk.get_current_event()
+    return event if event is not None and event.type in (Gdk.EventType.BUTTON_PRESS, Gdk.EventType.BUTTON_RELEASE) else None
 
 
 def quiet_titlebar(window, close=True):

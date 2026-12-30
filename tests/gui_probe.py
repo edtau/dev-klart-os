@@ -289,7 +289,7 @@ def check():
     assert base is work.listing and len(base) == 2
     work.select_path(Gtk.TreePath.new_first())
     assert work.selected() == changed
-    work.sort(2)
+    work.sort("size")
     assert work.selected() == changed
     wait(lambda: len(work.store) == 1, "search")
     work.clear_search()
@@ -337,7 +337,7 @@ def check():
     assert work.view() is work.tree and set(work.selection()) == {changed, source_dir}
     app.change(view="grid")
     assert work.view() is work.grid and set(work.selection()) == {changed, source_dir}
-    work.sort(0)
+    work.sort("name")
     assert set(work.selection()) == {changed, source_dir}
     work.copy(work.selection())
     home.paste()

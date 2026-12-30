@@ -40,6 +40,7 @@ class Window(Gtk.ApplicationWindow):
         self.books = Gtk.ComboBoxText()
         self.books.get_accessible().set_name(T("Anteckningsbok"))
         self.books_signal = self.books.connect("changed", self.book_chosen)
+        self.books.connect("button-press-event", lambda _b, event: event.button == 3 and self.book_menu(event))
         tabs_scroll = Gtk.ScrolledWindow(propagate_natural_width=True)
         tabs_scroll.set_policy(Gtk.PolicyType.EXTERNAL, Gtk.PolicyType.NEVER)
         tabs_scroll.set_min_content_width(60)
@@ -513,6 +514,9 @@ class Window(Gtk.ApplicationWindow):
             self.page = self.section = None
             sections = notes.sections(self.notebook) or [notes.new_section(self.notebook, T("Allmänt"))]
             self.open_section(sections[0])
+        elif path == self.notebook:
+            self.page = self.section = self.notebook = None
+            self.start()  # The first notebook left, or a new one with the welcome page.
         else:
             self.refresh_lists()
 
@@ -529,22 +533,35 @@ class Window(Gtk.ApplicationWindow):
 
     def section_menu(self, tab, event=None):
         section = tab.section
-
-        def rename():
-            name = self.ask("Byt namn på avsnitt", section.name)
-            if name:
-                try:
-                    moved = notes.rename(section, name)
-                except (OSError, ValueError) as err:
-                    message(self, str(err))
-                    return
-                if self.section == section:
-                    self.flush()
-                    self.section, self.page = moved, moved / self.page.name if self.page else None
-                self.refresh_lists()
-        menu(self.tabs, [("Byt namn", rename), ("Ta bort avsnitt", lambda: self.remove(section, "avsnittet"))],
-             event, at=tab)
+        menu(self.tabs, [("Byt namn", lambda: self.rename_folder(section, "Byt namn på avsnitt")),
+                         ("Ta bort avsnitt", lambda: self.remove(section, "avsnittet"))], event, at=tab)
         return True
+
+    def book_menu(self, event=None):
+        """The notebook that is open: a right-click on its name, or Shift + F10 or the Menu key there."""
+        book = self.notebook
+        if book is None:
+            return False
+        menu(self.books, [("Byt namn", lambda: self.rename_folder(book, "Byt namn på anteckningsbok")),
+                          ("Ta bort anteckningsbok", lambda: self.remove(book, "anteckningsboken"))], event, at=self.books)
+        return True
+
+    def rename_folder(self, folder, question):
+        """A section or a notebook. The page that is open is saved first, and follows with it."""
+        name = self.ask(question, folder.name)
+        if not name:
+            return
+        self.flush()
+        try:
+            moved = notes.rename(folder, name)
+        except (OSError, ValueError) as err:
+            message(self, str(err))
+            return
+        if self.page and self.page.is_relative_to(folder):
+            self.page = moved / self.page.relative_to(folder)
+            self.section, self.notebook = self.page.parent, self.page.parent.parent
+            self.remember()
+        self.refresh_lists()
 
     # ------------------------------------------------------------------ editing
     def line_at_cursor(self):
@@ -700,6 +717,8 @@ class Window(Gtk.ApplicationWindow):
             self.view.grab_focus()
         elif (state, key) in ((0, Gdk.KEY_Menu), (shift, Gdk.KEY_F10)):  # The text and the name have GTK's own.
             focus = self.get_focus()
+            if focus is not None and focus.is_ancestor(self.books):
+                return self.book_menu()
             return self.section_menu(focus) if hasattr(focus, "section") else self.page_menu(focus)
         elif key == Gdk.KEY_Escape and self.view.has_focus():  # Tab writes in the text, so Esc leaves it.
             (self.list.get_selected_row() or self.list).grab_focus()

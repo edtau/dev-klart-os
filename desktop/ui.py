@@ -352,12 +352,12 @@ class Session(Gtk.Application):
                 self.desktop.forget()
         for win in self.get_windows():
             mark(win, "compact", P["compact"])
-            for page in pages(win) if updates.keys() & {"hidden", "dark", "view", "compact"} else ():
+            for page in pages(win) if updates.keys() & {"hidden", "dark", "view", "compact", "sort", "sort_reverse"} else ():
                 if type(page).__name__ != "Folder":
                     continue
                 if "hidden" in updates:
                     page.reload()
-                elif updates.keys() & {"dark", "compact"}:
+                elif updates.keys() & {"dark", "compact", "sort", "sort_reverse"}:
                     page.render()  # The pictures follow light and dark, and GTK's list keeps its rows' height.
                 if "view" in updates:
                     page.set_view()
