@@ -40,6 +40,10 @@ if grep -E 'Traceback|CRITICAL|Error:' evidence/memory.log; then exit 1; fi
 python3 -B tests/folder_probe.py > evidence/folder.log 2>&1 || { cat evidence/folder.log; exit 1; }
 grep -E '^(PASS|METRIC)' evidence/folder.log
 if grep -E 'Traceback|CRITICAL|Error:' evidence/folder.log; then exit 1; fi
+# The right-click menus from the keyboard, and that none of them stays in memory.
+python3 -B tests/menu_probe.py > evidence/menu.log 2>&1 || { cat evidence/menu.log; exit 1; }
+grep '^PASS' evidence/menu.log
+if grep -E 'Traceback|CRITICAL|Error:' evidence/menu.log; then exit 1; fi
 python3 -B tests/gui_scratch.py
 python3 -B tests/terminal_probe.py > evidence/terminal.log 2>&1 || { cat evidence/terminal.log; exit 1; }
 cat evidence/terminal.log

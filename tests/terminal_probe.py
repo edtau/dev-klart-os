@@ -100,6 +100,23 @@ assert launched[0] == ("cwd", str(HOME / "Projekt")) and launched[1][1][:2] == [
 page.term.unselect_all()
 print("PASS Förklara med AI sends the selection and the folder")
 
+# The Menu key opens the right-click menu, with a key at every row that has one. Shift + F10 is not
+# taken from the programs in the terminal.
+event = Gdk.Event.new(Gdk.EventType.KEY_PRESS)
+event.keyval, event.state = Gdk.KEY_F10, Gdk.ModifierType.SHIFT_MASK
+assert not win.shortcut(win, event)
+event.keyval, event.state = Gdk.KEY_Menu, Gdk.ModifierType(0)
+assert win.shortcut(win, event)
+shown = Gtk.Menu.get_for_attach_widget(page.term)[-1]
+rows = {item.get_label(): item.get_sensitive() for item in shown.get_children() if item.get_label()}
+assert list(rows) == ["Kopiera   Ctrl + Shift + C", "Klistra in   Ctrl + Shift + V", "Markera allt   Ctrl + Shift + A",
+                      "Sök   Ctrl + Shift + F", "Förklara med AI", "Ny flik   Ctrl + Shift + T",
+                      "Öppna mappen i Utforskaren"], rows
+assert not rows["Förklara med AI"] and rows["Ny flik   Ctrl + Shift + T"], "nothing is selected, so nothing to explain"
+shown.deactivate()
+shown = None
+print("PASS the terminal's menu from the keyboard")
+
 # Ctrl + click on a path: its folder in Utforskaren; a path that is not there does nothing.
 opened = []
 with patch.object(terminal.Gio.Subprocess, "new", side_effect=lambda argv, flags: opened.append(argv)):
