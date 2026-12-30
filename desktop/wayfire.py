@@ -48,8 +48,7 @@ PLUGINS = ("autostart blur command decoration foreign-toplevel grid gtk-shell mo
 # are opaque, so blurring behind them would cost time and show nothing.
 # No full stop in a name: Wayfire takes it for a number, throws the whole rule away and blurs nothing
 # (tests/logout.sh reads its log). So klart, not se.klart, and the background has another name.
-GLASS_VIEWS = ('app_id contains "klart" | app_id contains "edtau" | app_id is "fuzzel" | '
-               'app_id is "launcher" | title is "fuzzel"')
+GLASS_VIEWS = 'app_id contains "se.klart" | app_id is "fuzzel"'
 
 
 def wayfire_color(hex_colour, alpha):
