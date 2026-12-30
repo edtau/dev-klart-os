@@ -193,7 +193,7 @@ jobs:
           python3 - <<'PY'
           import base64, os
           from PIL import Image
-          for name in ("glas", "meny"):
+          for name in ("glas", "meny", "annat"):
               path = f"/home/klart/{name}.png"
               if not os.path.exists(path):
                   continue

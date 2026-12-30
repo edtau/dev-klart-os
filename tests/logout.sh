@@ -105,9 +105,26 @@ sleep 3
 grim "$HOME/glas.png"
 wlrctl toplevel list
 # The title bar's menu: is there one on Wayfire?
-wlrctl pointer move -5000 -5000; wlrctl pointer move 640 "${TITLE_Y:-30}"; sleep .3
+wlrctl pointer move -5000 -5000; wlrctl pointer move 300 "${TITLE_Y:-42}"; sleep .3
 wlrctl pointer click right; sleep 1
 grim "$HOME/meny.png"
+# Another program's see-through window: not KLART's, so nothing is blurred behind it.
+cat > "$HOME/annat.py" <<'PY'
+import gi
+gi.require_version("Gtk", "3.0")
+from gi.repository import Gtk
+window = Gtk.Window(title="Annat")
+window.set_visual(window.get_screen().get_rgba_visual())
+window.set_app_paintable(True)
+window.connect("draw", lambda _w, cr: (cr.set_operator(1), cr.set_source_rgba(1, 1, 1, .5), cr.paint()) and False)
+window.set_default_size(600, 300)
+window.show_all()
+Gtk.main()
+PY
+python3 "$HOME/annat.py" &
+wait_for 10 "the other window did not open" sh -c 'wlrctl toplevel list | grep -q Annat'
+sleep 2
+grim "$HOME/annat.png"
 klart logout
 wait_for 10 "the second session does not end" ended
 echo "PASS logging in again works, and out"
