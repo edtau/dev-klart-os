@@ -95,7 +95,7 @@ class GameMessage(Gtk.Window):
         mb = catalog.download_mb(offer.packages) if offer and offer.packages else None
         if mb:
             GLib.idle_add(self.show_size, first_sentence(self.err.text) + " " +
-                          T("Den hämtas från Debian, omkring {mb} MB.", mb=mb))
+                          T("Den hämtas från internet, omkring {mb} MB.", mb=mb))
 
     def show_size(self, text):
         if self.alive:  # apt can answer after the window was closed.

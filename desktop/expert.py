@@ -256,8 +256,9 @@ def computer(run=subprocess.run, root=Path("/"), env=os.environ):
     if version:
         lines.append(f"KLART OS: klart-desktop {version}")
     try:
-        release = dict(re.findall(r'^(\w+)="?([^"\n]*)"?$', (root / "etc/os-release").read_text(), re.M))
-        lines.append(f"System: {release.get('PRETTY_NAME', 'Debian')}")
+        # The base system's own file: /etc/os-release says KLART OS (packaging/namn).
+        release = dict(re.findall(r'^(\w+)="?([^"\n]*)"?$', (root / "usr/lib/os-release").read_text(), re.M))
+        lines.append(f"Bygger på: {release.get('PRETTY_NAME', 'Debian')}")
     except OSError:
         pass
     lines.append(f"Kärna: {platform.release()}")
@@ -317,6 +318,7 @@ SYSTEM = (
     "Du är KLART-hjälpen för KLART OS, som bygger på Debian 13. Svara kort, på samma språk som frågan. "
     "Använd bara underlaget mellan <<< och >>>: skriv av kommandon och tangenter exakt som de står där. "
     "Står svaret inte i underlaget, säg att du inte vet. Hitta aldrig på kommandon, menyer eller inställningar. "
+    "Kalla systemet KLART OS i svaret. "
     "Lägg kommandon i ett kodblock. Varna före kommandon som raderar filer eller diskar. "
     "Du kan inte köra något själv: personen gör det i terminalen."
 )
@@ -368,7 +370,7 @@ def material(question, run=subprocess.run, which=shutil.which, root=Path("/"), e
 
 NAMES = {"README": "Om KLART", "UPPDATERING": "Uppdatering", "INSTALLERA": "Installera", "AI": "AI",
          "FLUTTER": "Flutter", "BEGRANSNINGAR": "Begränsningar", "ANTECKNINGAR": "Anteckningar",
-         "GRANSSNITT": "Gränssnitt", "FARGTEMAN": "Färgteman", "debian": "Debian 13", "KLART": "KLART:s tangenter och program"}
+         "GRANSSNITT": "Gränssnitt", "FARGTEMAN": "Färgteman", "debian": "Systemet", "KLART": "KLART:s tangenter och program"}
 
 
 def tidy(line):

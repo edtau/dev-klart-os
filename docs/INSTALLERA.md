@@ -69,14 +69,14 @@ Disken får en liten BIOS-del, en EFI-del och resten som ext4 med en växlingsfi
 
 Startmenyn visas inte, eftersom disken bara har KLART OS: datorn startar efter en sekund. Tryck Esc (eller håll Shift) under den sekunden för att se menyn, till exempel för att välja en äldre kärna.
 
-**Avancerad installation.** Vill du behålla Windows, kryptera disken eller dela upp den själv: starta om från USB-minnet och välj installationsvalet (Install) i startmenyn. Det är Debians installationsprogram, som frågar efter språk, användare och disk.
+**Avancerad installation.** Vill du behålla Windows, kryptera disken eller dela upp den själv: starta om från USB-minnet och välj **Avancerad installation** i startmenyn. Det är installationsprogrammet från Debian, som KLART OS bygger på, och det har kvar sitt eget namn och utseende. Det frågar efter språk, användare och disk.
 
 KLART:s installation fungerar inte med Secure Boot påslaget. Den säger till innan något händer.
 
 ## 6. Efter installationen
 
 - Logga in med kontot du skapade. Skrivbordet startar direkt.
-- Debians säkerhetsuppdateringar installeras automatiskt. Övriga uppdateringar görs med `sudo apt update && sudo apt upgrade`.
+- Säkerhetsuppdateringar installeras automatiskt. Övriga uppdateringar görs med `sudo apt update && sudo apt upgrade`.
 - ISO:n har inga paketlistor med sig. Första gången du installerar ett program i **Program** hämtas de, så det tar någon minut extra och kräver internet.
 - Automatiska uppdateringar av KLART slås på enligt [uppdateringsguiden](UPPDATERING.md).
 - Spel läggs i `~/Spel`. ROM-filer för Commodore 64 och Kickstart för Amiga lägger du in själv.

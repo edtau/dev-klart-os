@@ -61,6 +61,8 @@ jobs:
             test -r /dev/kvm -a -w /dev/kvm || sudo chmod 666 /dev/kvm
             test -w /dev/kvm && echo "KVM available"
           fi
+      - name: The start menus as they look, BIOS and UEFI
+        run: python3 tests/boot_menu.py dist/klart-os-trixie-amd64.iso
       - name: Install with KLART's own installer and start the installed desktop
         run: python3 scripts/install-smoke --klart
       - name: Install with Debian's installer and start the installed desktop

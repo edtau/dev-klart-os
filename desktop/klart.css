@@ -202,6 +202,17 @@ list.programs label.section { margin-bottom: 2px; }
 list.programs button { padding: 4px 12px; background: transparent; color: @accent; }
 list.programs button:hover { background: @sel; }
 .side button label.small { color: @muted; }
+/* Alla program: names in columns, the category beside its programs in the same quiet heading. Air
+   between the categories, no lines and no boxes. */
+.overview { padding: $vspace $content; }
+.overview button { background: transparent; padding: 4px 9px; }
+.overview button:hover { background: @sel; }
+.overview label.program-name { font-weight: 500; }
+.overview button.group-first { margin-top: $vspace; }
+.overview label.section { margin-top: $section; padding-left: 9px; }
+.overview label.section.first { margin-top: 0; }
+.overview label.section.beside { margin-top: $overview_head; padding-left: 0; }
+.overview label.section.beside.first { margin-top: 5px; }
 
 /* Utforskaren, refined mockup: the path as quiet breadcrumbs, a title above the side panel. */
 .crumbs { padding: 0 10px; min-height: 30px; background: transparent; }

@@ -25,7 +25,7 @@ class DesktopPackage(TestCase):
             vendor = {"usr/share/klart/vendor/emu/emu/" + str(p.relative_to(ROOT / "vendor/emu/emu"))
                       for p in (ROOT / "vendor/emu/emu").rglob("*.py")} | {"usr/share/klart/vendor/emu/config.example.toml"}
             self.assertIn("usr/share/klart/vendor/emu/emu/ui/gtk.py", vendor)
-            self.assertEqual(paths, {*D["CONF"], *D["THEMES"], *D["EXTRA"], *("usr/share/klart/" + name for name in D["ASSETS"]), "DEBIAN/conffiles", "DEBIAN/control", "DEBIAN/postinst", "DEBIAN/prerm", "usr/bin/klart", "usr/bin/klart-session", "usr/bin/klart-vakt", *vendor,
+            self.assertEqual(paths, {*D["CONF"], *D["THEMES"], *D["EXTRA"], *("usr/share/klart/" + name for name in D["ASSETS"]), "DEBIAN/conffiles", "DEBIAN/control", "DEBIAN/postinst", "DEBIAN/prerm", "DEBIAN/postrm", "DEBIAN/triggers", "usr/bin/klart", "usr/bin/klart-session", "usr/bin/klart-vakt", *vendor,
                                  "usr/share/geany/colorschemes/klart.conf", "usr/share/geany/colorschemes/klart-mork.conf",
                                  *(D["CODIUM_THEME"] + "/" + name for name in ("package.json", "themes/dag.json", "themes/natt.json")),
                                  *("usr/share/klart/godot/" + name for name in ("godot.desktop", "godot.svg", "LOGO-LICENSE.txt")),
@@ -41,7 +41,7 @@ class DesktopPackage(TestCase):
             issue = (stage / "usr/share/klart/issue").read_text()
             self.assertIn("\\e]P01c2226", issue)
             self.assertIn("KLART OS", issue)
-            getty = (stage / "usr/lib/systemd/system/getty@tty1.service.d/00-klart.conf").read_text()
+            getty = (stage / "usr/lib/systemd/system/getty@.service.d/00-klart.conf").read_text()
             self.assertIn("--issue-file /usr/share/klart/issue", getty)
             self.assertIn("\nExecStart=\n", getty)  # Debian's own line is replaced, not doubled.
             # The live system's automatic login comes after this file and wins there.
@@ -62,7 +62,7 @@ class DesktopPackage(TestCase):
             # Compiled once on install, removed before the files go: python3 -B never writes them.
             self.assertIn("python3 -m compileall -q -j 0 /usr/share/klart", (stage / "DEBIAN/postinst").read_text())
             self.assertIn("-name __pycache__", (stage / "DEBIAN/prerm").read_text())
-            for script in ("postinst", "prerm"):
+            for script in ("postinst", "prerm", "postrm"):
                 self.assertEqual((stage / "DEBIAN" / script).stat().st_mode & 0o777, 0o755)
                 subprocess.run(["sh", "-n", stage / "DEBIAN" / script], check=True)
             self.assertEqual((stage / "usr/bin/klart").read_bytes(),

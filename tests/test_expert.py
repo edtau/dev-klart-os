@@ -66,7 +66,9 @@ class Computer(unittest.TestCase):
         tmp = tempfile.TemporaryDirectory()
         root = Path(tmp.name)
         (root / "etc/apt/sources.list.d").mkdir(parents=True)
-        (root / "etc/os-release").write_text('PRETTY_NAME="Debian GNU/Linux 13 (trixie)"\nID=debian\n')
+        (root / "usr/lib").mkdir(parents=True, exist_ok=True)
+        (root / "etc/os-release").write_text('PRETTY_NAME="KLART OS"\nID=debian\n')
+        (root / "usr/lib/os-release").write_text('PRETTY_NAME="Debian GNU/Linux 13 (trixie)"\nID=debian\n')
         (root / "etc/apt/sources.list").write_text(
             "# comment\ndeb https://deb.debian.org/debian/ trixie main contrib non-free-firmware\n"
             "deb [signed-by=/x.gpg] https://security.debian.org/debian-security trixie-security main\n")
@@ -164,7 +166,7 @@ class Prompt(unittest.TestCase):
             for group in groups:
                 self.assertTrue(any(word in lines for word in group), (question, lines))
             self.assertLessEqual(len(lines.splitlines()), 2 + 2 * 4)
-        self.assertIn("Debian 13 · Tjänster och systemd:", expert.quick("Vilken tjänst har misslyckats?"))
+        self.assertIn("Systemet · Tjänster och systemd:", expert.quick("Vilken tjänst har misslyckats?"))
         self.assertEqual(expert.quick("xyzzy plugh"), "")
         self.assertIn('turn["klart"]', (ROOT / "desktop/aiwindow.py").read_text())
 

@@ -71,6 +71,28 @@ jobs:
             test -x /usr/bin/libreoffice
             test -f /usr/share/themes/KLART/gtk-3.0/gtk.css
             test "$original" = "$EXPECTED"
+            # KLART OS by its own name, and apt still knows whose security updates to take.
+            grep -qx "PRETTY_NAME=\"KLART OS\"" /etc/os-release
+            test "$(lsb_release -ds) $(lsb_release -cs)" = "KLART OS trixie"
+            unattended-upgrade --dry-run --debug 2>&1 | grep -i "allowed origins" | tee /tmp/origins
+            grep -q "codename=trixie-security,label=Debian-Security" /tmp/origins
+            engine=/usr/share/firefox-esr/distribution/searchplugins/common/debsearch.xml
+            test -e /usr/share/firefox-esr && test ! -e $engine && test -e $engine.utan
+            # An update of the base system puts its own link back: KLART names the computer again.
+            apt-get install -y --reinstall base-files
+            grep -qx "PRETTY_NAME=\"KLART OS\"" /etc/os-release
+            grep -qx "PRETTY_NAME=\"Debian GNU/Linux 13 (trixie)\"" /usr/lib/os-release
+            dpkg-deb -f /test/previous/*.deb Version
+            # Back to the version before, as klart-update rollback does, and forward again.
+            dpkg --force-confold --install /test/previous/*.deb
+            test -s /etc/os-release
+            dpkg --force-confold --install /test/packages/*.deb
+            grep -qx "PRETTY_NAME=\"KLART OS\"" /etc/os-release
+            # Without KLART the computer is what it was.
+            apt-get remove -y klart-desktop
+            test "$(readlink /etc/os-release)" = ../usr/lib/os-release
+            test -e $engine
+            echo "PASS: the name, security updates, base-files, rollback and removal"
             echo "PASS: $original -> $updated"'
       - uses: actions/upload-artifact@v4
         # Evidence is also printed in the log. A full artifact quota must not hide a passing test.

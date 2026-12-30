@@ -13,6 +13,14 @@ import palette  # noqa: E402
 
 
 class Tokens(unittest.TestCase):
+    def test_alla_program_takes_the_columns_there_is_room_for(self):
+        # A new window (900 px, less the side panel), a sheet on a 32" screen, and narrow windows.
+        self.assertEqual(design.programs(900 - design.SIDEBAR), (4, True))
+        self.assertEqual(design.programs(design.WIDE - design.SIDEBAR_ROOMY, large=True), (6, True))
+        self.assertEqual(design.programs(480), (2, True))
+        self.assertEqual(design.programs(400), (2, False))  # The category above its programs.
+        self.assertEqual(design.programs(100), (1, False))
+
     def test_the_measures_of_the_specification(self):
         self.assertEqual(design.TOKENS, {"radius": 5, "border": 1, "header": 44, "sidebar": 184, "row": 36,
                                          "content": 28, "space": 16, "vspace": 12, "section": 28,

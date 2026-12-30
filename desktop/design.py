@@ -46,6 +46,7 @@ DERIVED = {
     "glyph_wide": TARGET - 2 * 6 - 2 * BORDER,     # 18
     "header_inner": HEADER - 2 * 6,                # 32: the header less its padding.
     "risk_gap": 3 * SPACE,                         # 48: what cannot be undone stands this far apart.
+    "overview_head": VSPACE + 4 + BORDER,          # 17: level with the name in the button beside it.
     "fade": ROW // 2,                              # 18: the fade at a scrolling side panel's edge.
 }
 
@@ -65,8 +66,21 @@ READ = 1080     # Anteckningar, AI and Flow: text and few controls.
 COLUMN = 880    # Rows with a name to the left and a control to the right, however wide their page is.
 ROOMY = 1.15    # The text on the sheet: a step larger, for a screen that stands further away.
 SIDEBAR_ROOMY = round(SIDEBAR * ROOMY)  # 212: the side panel's words need the same step.
+PROGRAM = 132   # A program in Alla program, at the least: its name and what it is, in columns.
+GROUP = 108     # The category's name to the left of its programs, "Film och musik" at the longest.
 CELL = 96       # A file or folder in the grid, with room for its name; CELL_ROOMY on a sheet.
 CELL_ROOMY = round(CELL * ROOMY)
+
+
+def programs(width, large=False):
+    """Alla program on a page this wide: (how many programs beside each other, whether the category
+    stands to the left of them). In a narrow window it stands above. large: the page is on a sheet."""
+    step = ROOMY if large else 1
+    room = width - 2 * CONTENT
+    beside = room >= (GROUP + 2 * PROGRAM) * step
+    if beside:
+        room -= GROUP * step
+    return max(1, int(room // (PROGRAM * step))), beside
 
 
 def sheet(width, height, widest):
