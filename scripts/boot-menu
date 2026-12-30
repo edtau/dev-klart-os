@@ -1,0 +1,128 @@
+#!/usr/bin/env python3
+"""The ISO's start menu in KLART's name, words and colours: scripts/boot-menu TEMPLATES config/bootloaders
+
+live-build brings its own menus for BIOS (syslinux) and UEFI (GRUB), in English and with Debian's
+name on the picture. This copies them with every title replaced (WORDS) and draws KLART's picture.
+The entries, their order and their kernels are live-build's, so what starts is the same. A title
+this list does not know stops the build: a new live-build never brings a strange word back unseen.
+"""
+from pathlib import Path
+import re
+import shutil
+import sys
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "desktop"))
+import palette  # noqa: E402
+
+# Titles without ^ (the key that chooses the row, where the menu has one). KLART's installation is
+# started from the desktop; the one in this menu keeps Windows, encrypts and partitions.
+WORDS = {
+    "Live system (@FLAVOUR@)": "^KLART OS",
+    "Live system (@FLAVOUR@ fail-safe mode)": "KLART OS, ^reservstart",
+    "Start installer": "^Avancerad installation",
+    "Start installer with speech synthesis": "Avancerad installation med ta^l",
+    "Advanced install options": "^Fler installationsval",
+    "Graphical installer": "^Grafisk installation",
+    "Graphical installer with dark theme": "Grafisk installation, mör^k",
+    "Text installer": "^Textinstallation",
+    "Text installer with dark theme": "Te^xtinstallation, mörk",
+    "Installer with speech synthesis": "Installation med ta^l",
+    "Install": "^Installera",
+    "Expert install": "^Expert",
+    "Automated install": "^Automatisk installation",
+    "Rescue mode": "^Räddningsläge",
+    "Back..": "Till^baka",
+    "Utilities": "^Verktyg",
+    "Memory Diagnostic Tool (@MEMTEST_VERSION@)": "^Minnestest",
+    "Hardware Detection Tool (HDT)": "Maskinvara (^HDT)",
+    "UEFI Firmware Settings": "Datorns inställningar (UEFI)",
+    "Verify integrity of the boot medium": "Kontrollera USB-minnet",
+    "Boot menu": "Startmeny",
+}
+# GRUB's rows for the live system are written by live-build itself, in English, where the template
+# says @LINUX_LIVE@. Here they stand in full, with the same kernel and options.
+GRUB_LIVE = """menuentry "KLART OS" --hotkey=k {
+	linux	@KERNEL_LIVE@ @APPEND_LIVE@
+	initrd	@INITRD_LIVE@
+}
+menuentry "KLART OS, reservstart" --hotkey=r {
+	linux	@KERNEL_LIVE@ @LB_BOOTAPPEND_LIVE_FAILSAFE@
+	initrd	@INITRD_LIVE@
+}"""
+TITLE = re.compile(r"""^(\s*(?:menu\ label|menu\ title)\s+)(.+?)()(\s*)$      # syslinux
+                       |^(\s*(?:menuentry|submenu)\s+)(['"])(.+?)\6(.*)$       # GRUB""", re.X)
+KEYS = "Enter startar raden. {} ändrar den."
+
+
+def words(title):
+    """KLART's title for one of live-build's, with ^ before the row's key. A bell in it stays: it
+    tells who does not see the menu that it is there."""
+    plain, bell = title.replace("^", "").rstrip("\a"), "\a" if title.endswith("\a") else ""
+    dots = " ..." if plain.endswith("...") else ""
+    plain = plain.removesuffix("...").strip() if dots else plain
+    if plain not in WORDS:
+        raise SystemExit(f"boot-menu: no word of KLART's for {title!r} (scripts/boot-menu, WORDS)")
+    return WORDS[plain] + dots + bell
+
+
+def translated(text):
+    """One menu file with KLART's titles. Comments, kernels and options are left as they are."""
+    out = []
+    for line in text.splitlines():
+        found = TITLE.match(line)
+        if not found:
+            out.append(line)
+        elif found[1]:
+            title = words(found[2])
+            out.append(found[1] + (title.replace("^", "") if "menu title" in found[1] else title))
+        else:
+            out.append(f'{found[5]}"{words(found[7]).replace("^", "")}"{found[8]}')
+    return "\n".join(out) + "\n"
+
+
+def swapped(text, pattern, new):
+    """text with pattern replaced: it has to be there."""
+    text, n = re.subn(pattern, lambda _m: new, text, flags=re.M)
+    if not n:
+        raise SystemExit(f"boot-menu: live-build's menu no longer has {pattern}")
+    return text
+
+
+def picture():
+    """The name on the desktop's dark paper, nothing else: the menu stands in the lower half. Drawn
+    in the image itself, which has Inter."""
+    c = palette.DARK
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" width="640" height="480" viewBox="0 0 640 480">'
+            f'<rect width="640" height="480" fill="{c["paper"]}"/>'
+            f'<text x="64" y="150" font-family="Inter, DejaVu Sans" font-size="34" font-weight="600" '
+            f'letter-spacing="1" fill="{c["ink"]}">KLART OS</text></svg>\n')
+
+
+def build(templates, out):
+    c = palette.DARK
+    argb = lambda key, alpha="ff": f"#{alpha}{c[key].lstrip('#')}"  # noqa: E731
+    for folder in ("grub-pc", "syslinux_common"):
+        shutil.copytree(templates / folder, out / folder, dirs_exist_ok=True)
+        for path in sorted((out / folder).glob("*.cfg*")):
+            text = translated(path.read_text(encoding="utf-8"))
+            if path.name == "grub.cfg":
+                text = swapped(text, r"^@LINUX_LIVE@$", GRUB_LIVE)
+            if path.name == "stdmenu.cfg":
+                text = swapped(text, r"(?<=^menu tabmsg ).*", KEYS.format("Tab"))
+                text = swapped(text, r"(?<=^menu color sel\t\t).*", f"* {argb('ink')} {argb('sel')} *")
+                text = swapped(text, r"(?<=^menu color hotsel\t).*", f"1;7;37;40 {argb('ink')} {argb('sel')} *")
+            # syslinux draws with the computer's own letters, which are code page 437.
+            path.write_text(text, encoding="cp437" if folder == "syslinux_common" else "utf-8")
+    theme = out / "grub-pc/live-theme/theme.txt"
+    text = theme.read_text(encoding="utf-8")
+    for pattern, new in ((r"^title-text:.*", 'title-text: ""'), (r"@KEYMAP_SHORT@", KEYS.format("E")),
+                         (r"@TIMEOUT_NOTIFICATION_LONG@", "KLART OS startar om %d sekunder"),
+                         (r"(?<!selected_)item_color = .*", f'item_color = "{c["muted"]}"'),
+                         (r"selected_item_color= .*", f'selected_item_color = "{c["ink"]}"')):
+        text = swapped(text, pattern, new)
+    theme.write_text(text, encoding="utf-8")
+    (out / "splash.svg").write_text(picture(), encoding="utf-8")
+
+
+if __name__ == "__main__":
+    build(Path(sys.argv[1]), Path(sys.argv[2]))

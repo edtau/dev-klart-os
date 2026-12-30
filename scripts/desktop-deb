@@ -18,7 +18,7 @@ CONF = ("etc/profile.d/klart.sh", "etc/xdg/labwc/autostart",
         "etc/systemd/system/apt-daily-upgrade.service.d/klart-live.conf")
 ASSETS = ("ui.py", "widgets.py", "folder.py", "settingspage.py", "explorer.py", "switcher.py", "windows.py",
           "display.py", "thumbs.py", "palette.py", "foot.ini", "trash.py", "trashpage.py", "notes.py", "notesapp.py", "daylight.py", "installer.py", "installerapp.py", "icons.py", "wayfire.py", "ai.py", "hf.py", "aiwindow.py", "aisettings.py", "health.py", "healthsettings.py", "terminal.py", "termopts.py", "terminal-bashrc", "shortcuts.py", "keyspage.py", "aiactions.py", "accel.py", "preview.py", "quicklook.py", "welcome.py",
-          "model.py", "design.py", "expert.py", "backdrop.py", "sound.py", "wifi.py", "wifisettings.py", "screens.py", "screensettings.py", "findex.py", "leave.py", "catalog.py", "programspage.py", "gamemessage.py", "lang.py", "en.json", "restore.py", "storethemes.py", "retro.py", "wallpapers.py", "matning.py", "xdg.py", "klart.css", "gryning.png",
+          "model.py", "design.py", "expert.py", "backdrop.py", "sound.py", "wifi.py", "wifisettings.py", "screens.py", "screensettings.py", "findex.py", "leave.py", "catalog.py", "programspage.py", "gamemessage.py", "lang.py", "en.json", "restore.py", "auth.py", "authwindow.py", "storethemes.py", "retro.py", "wallpapers.py", "matning.py", "xdg.py", "klart.css", "gryning.png",
           "kvall.jpg", "natt.jpg", "fjall.jpg",
           *(f"bakgrunder/{path.name}" for path in sorted((ROOT / "desktop/bakgrunder").iterdir())))
 THEMES = {f"usr/share/themes/KLART/gtk-3.0/{name}": name
@@ -33,7 +33,7 @@ EXTRA = ("usr/sbin/klart-update", "usr/sbin/klart-install", "usr/bin/klart-hardw
          "usr/bin/klart-matning", "usr/share/applications/klart-utforskaren.desktop", "usr/bin/klart-ai",
          "usr/bin/klart-terminal", "usr/share/applications/se.klart.Terminal.desktop",
          "usr/sbin/klart-program", "usr/share/polkit-1/actions/se.klart.program.policy",
-         "usr/lib/systemd/system/getty@tty1.service.d/00-klart.conf")
+         "usr/lib/systemd/system/getty@.service.d/00-klart.conf", "usr/lib/klart/namn")
 # KLART's programs start with python3 -B, which reads compiled files but never writes them:
 # compiled once here, the modules are not compiled again at every start of a window.
 POSTINST = """#!/bin/sh
@@ -41,11 +41,24 @@ set -e
 if [ "$1" = configure ] && command -v python3 > /dev/null; then
     python3 -m compileall -q -j 0 /usr/share/klart > /dev/null 2>&1 || true
 fi
+case "$1" in configure|triggered) /usr/lib/klart/namn ;; esac
 """
 PRERM = """#!/bin/sh
 set -e
 find /usr/share/klart -type d -name __pycache__ -prune -exec rm -rf {} + 2> /dev/null || true
 """
+# With KLART gone the computer says again what it is without it.
+POSTRM = """#!/bin/sh
+set -e
+if [ "$1" = remove ]; then
+    ln -sfn ../usr/lib/os-release /etc/os-release
+    file=/usr/share/firefox-esr/distribution/searchplugins/common/debsearch.xml
+    dpkg-divert --package klart-desktop --quiet --remove --rename --divert "$file.utan" "$file" || true
+fi
+"""
+# dpkg runs postinst again when the base system brings a new os-release (an update of base-files
+# puts its own link back at /etc/os-release).
+TRIGGERS = "interest-noawait /usr/lib/os-release\n"
 DEPENDS = ("hunspell-sv, firefox-esr-l10n-sv-se, ristretto, mpv, bluez, blueman, libspa-0.2-bluetooth, "
            "cups, cups-filters, system-config-printer, dpkg-repack, gpg, "
            "libreoffice-writer, libreoffice-calc, libreoffice-impress, libreoffice-l10n-sv, libreoffice-gtk3, libreoffice-style-sifr, "
@@ -176,7 +189,7 @@ def build(version, out):
             dest = root / target
             dest.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(ROOT / "packaging" / dest.name, dest)
-            dest.chmod(0o755 if dest.parent.name in ("bin","sbin") else 0o644)
+            dest.chmod(0o755 if dest.parent.name in ("bin", "sbin") or target == "usr/lib/klart/namn" else 0o644)
         # Godot 4 from the store: its menu entry and logo (CC BY 4.0), placed by klart-program.
         godot = root / "usr/share/klart/godot"
         godot.mkdir(parents=True)
@@ -194,9 +207,10 @@ def build(version, out):
         meta = root / "DEBIAN"
         meta.mkdir()
         (meta / "conffiles").write_text("".join("/" + p + "\n" for p in CONF))
-        for name, script in (("postinst", POSTINST), ("prerm", PRERM)):
+        for name, script in (("postinst", POSTINST), ("prerm", PRERM), ("postrm", POSTRM)):
             (meta / name).write_text(script)
             (meta / name).chmod(0o755)
+        (meta / "triggers").write_text(TRIGGERS)
         (meta / "control").write_text(f"""Package: klart-desktop
 Version: {version}
 Architecture: amd64
@@ -204,8 +218,8 @@ Section: x11
 Priority: optional
 Maintainer: KLART OS <edtau@users.noreply.github.com>
 Depends: {DEPENDS}
-Description: KLART OS desktop integration for Debian 13
- Labwc session, keyboard shortcuts, search and scratchpad.
+Description: KLART OS, the desktop
+ Session, windows, search, Utforskaren, Anteckningar and KLART's look for every program.
 """)
         subprocess.run(["dpkg-deb", "--build", "--root-owner-group", str(root), str(deb)], check=True)
     digest = hashlib.sha256(deb.read_bytes()).hexdigest()

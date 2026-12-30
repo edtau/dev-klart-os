@@ -1,0 +1,25 @@
+#!/bin/sh
+# KLART OS by its own name, wherever the computer says what it runs: the start, hostnamectl, the
+# programs' reports. Run by klart-desktop's postinst, and again when the base system changes.
+#
+# Only what a person reads changes. ID, VERSION_ID and VERSION_CODENAME stay the base system's:
+# apt's security updates and other programs' installers choose their packages by them.
+set -e
+home=https://github.com/edtau/dev-klart-os
+base=${1:-}  # A folder instead of /, for the tests.
+if [ -f "$base/usr/lib/os-release" ]; then
+    new="$base/etc/os-release.klart"
+    sed -e 's|^NAME=.*|NAME="KLART OS"|' \
+        -e 's|^PRETTY_NAME=.*|PRETTY_NAME="KLART OS"|' \
+        -e "s|^HOME_URL=.*|HOME_URL=\"$home\"|" \
+        -e "s|^SUPPORT_URL=.*|SUPPORT_URL=\"$home\"|" \
+        -e "s|^BUG_REPORT_URL=.*|BUG_REPORT_URL=\"$home/issues\"|" \
+        "$base/usr/lib/os-release" > "$new"
+    chmod 644 "$new"
+    mv -f "$new" "$base/etc/os-release"  # In one step: never without one. Before, a link to the base's.
+fi
+# Firefox came with a search among Debian's packages beside the web's search engines.
+if [ -z "$base" ]; then
+    file=/usr/share/firefox-esr/distribution/searchplugins/common/debsearch.xml
+    dpkg-divert --package klart-desktop --quiet --add --rename --divert "$file.utan" "$file" || true
+fi
