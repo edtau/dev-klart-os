@@ -3,6 +3,7 @@ from concurrent.futures import ThreadPoolExecutor
 import os
 from pathlib import Path
 import subprocess
+import weakref
 
 # Labwc draws KLART's title bars itself. Under Wayfire GTK draws them (headerbar in klart.css),
 # so they can be glass with the window and keep monochrome buttons on the right.
@@ -260,6 +261,18 @@ def follow(changed, window=None):
     if window is not None:
         window.connect("destroy", lambda *_: (monitor.cancel(), _WATCH.remove(monitor)))
     return monitor
+
+
+def loosely(method, otherwise=None):
+    """A method for GTK's set_..._func, without holding on to its object. Python's garbage collector
+    follows signals, but not these: a closed window would stay in memory for good. otherwise is
+    the answer when the object has gone."""
+    kept = weakref.WeakMethod(method)
+
+    def call(*args):
+        found = kept()
+        return found(*args) if found is not None else otherwise
+    return call
 
 
 def mark(widget, cls, enabled=True):

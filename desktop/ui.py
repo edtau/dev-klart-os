@@ -2,6 +2,7 @@
 """Native KLART workspace for Labwc. One user session, multiple independent windows."""
 import ctypes
 from datetime import datetime
+import gc
 import os  # noqa: F401  Tests reach the session environment through ui.os.
 from pathlib import Path
 import shutil
@@ -155,7 +156,8 @@ class Session(Gtk.Application):
     def __init__(self):
         super().__init__(application_id="se.klart.Workspace", flags=Gio.ApplicationFlags.HANDLES_COMMAND_LINE)
         self.last = self.copied = self.desktop = self.bg = self.indexer = self.sunset = self.backdrop = None
-        self.transferring = False
+        self.connect("window-removed", self.closed)
+        self.tidying = self.transferring = False
         self.health, self.health_facts, self.health_found = [], None, []  # The round button on Hem.
 
     def do_startup(self):
@@ -480,6 +482,21 @@ class Session(Gtk.Application):
     def remember(self, win):
         self.last = win
         return False
+
+    def closed(self, _app, win):
+        """A closed window leaves memory at once, and here: Python would otherwise get to it when it
+        likes, perhaps in a thread that reads a folder, and GTK allows its widgets no other thread
+        than this one."""
+        if win is self.last:
+            self.last = None
+        if not self.tidying:
+            self.tidying = True
+            GLib.idle_add(self.tidy, priority=GLib.PRIORITY_LOW)
+
+    def tidy(self):
+        self.tidying = False
+        gc.collect()
+        return give_back()
 
     def window(self, kind, path=HOME, before_show=None):
         from explorer import Explorer  # Loaded with the first window: the desktop alone stays small.

@@ -5,7 +5,7 @@ import os
 from pathlib import Path
 
 # widgets first: it selects GTK 3 before gi loads it.
-from widgets import T, HOME, P, add, box, button, label, launch, launch_context, mark, message, place_titles, places, run_async, scroll, side_panel
+from widgets import T, HOME, P, add, box, button, label, launch, launch_context, loosely, mark, message, place_titles, places, run_async, scroll, side_panel
 from gi.repository import Gtk, Gdk, GdkPixbuf, Gio, GLib, Pango
 import design
 import icons
@@ -117,7 +117,7 @@ class Folder(Gtk.Box):
         self.listing = Gtk.ListStore(str, int, str, str, str, str, GdkPixbuf.Pixbuf)
         self.store = self.listing.filter_new()
         self.needle = ""
-        self.store.set_visible_func(self.matches)
+        self.store.set_visible_func(loosely(self.matches, False))
         tree = self.tree = Gtk.TreeView(model=self.store, enable_search=False)
         name = Gtk.TreeViewColumn(T("Namn"))
         renderer = Gtk.CellRendererText(ellipsize=Pango.EllipsizeMode.MIDDLE)
@@ -150,7 +150,7 @@ class Folder(Gtk.Box):
                                      xalign=.5, wrap_mode=Pango.WrapMode.WORD_CHAR, wrap_width=design.CELL)
         grid.pack_end(words, False)
         grid.add_attribute(words, "weight", 1)
-        grid.set_cell_data_func(words, self.grid_caption, None)
+        grid.set_cell_data_func(words, loosely(self.grid_caption), None)
         self.photos = False
         grid.connect("style-updated", lambda *_: self.fit_cells())  # Larger text on a sheet (widgets.Sheet).
         grid.connect("item-activated", lambda _, pos: self.open_path(self.store[pos][4]))

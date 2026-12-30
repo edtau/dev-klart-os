@@ -40,6 +40,8 @@ class Window(Gtk.ApplicationWindow):
         tabs_scroll.set_min_content_width(60)
         self.tabs = box(space=2)
         tabs_scroll.add(self.tabs)
+        # GTK leaves these buttons when the window closes, and they held it in memory.
+        self.connect("destroy", lambda *_: self.tabs.destroy())
         plus = button("Nytt avsnitt · Ctrl + Shift + N", self.add_section, glyph="+")
         self.finder = HeaderSearch("Sök i alla", "Sök i alla anteckningar")
         self.search = self.finder.entry

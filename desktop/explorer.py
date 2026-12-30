@@ -61,6 +61,7 @@ class Explorer(Gtk.ApplicationWindow):
         Sheet(self, column, design.WIDE).show_all()
         plus = button("Ny flik · Ctrl + T", self.duplicate, glyph="+")
         self.tabs.set_action_widget(plus, Gtk.PackType.END)
+        self.connect("destroy", lambda *_: plus.destroy())  # GTK's Notebook does not, and it held the window.
         plus.show_all()
         self.tabs.connect("switch-page", self.switched)
         # One tab needs no tab bar (KLART LUFT): it appears with the second, Ctrl+T or "Öppna i ny flik".
