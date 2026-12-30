@@ -7,11 +7,15 @@ import sys
 TERM = "klart-terminal" if os.path.exists("/usr/bin/klart-terminal") else "foot"
 PAGES = ("files", "settings", "apps", "trash", "keys", "welcome", "notes", "ai")  # The desktop opens these.
 WITH_ARGUMENT = ("files", "settings", "ai", "notes", "appearance", "warm", "power")
+# Answered in the terminal, at the end of this file, whatever is written after them.
+TYPED = ("logg", "fonster", "glas", "matning", "fråga", "fraga", "ask")
 
 
 def command(args):
     """The action and its one argument: "klart settings natverk" opens Nätverk. Anything else
     unknown, or nothing at all, opens search."""
+    if args and args[0] in TYPED:
+        return args[:1]
     if len(args) == 2 and args[0] in WITH_ARGUMENT:
         return args
     return args[:1] if len(args) == 1 else ["search"]
