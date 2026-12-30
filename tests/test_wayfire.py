@@ -4,6 +4,7 @@ import sys
 import tempfile
 import unittest
 import xml.etree.ElementTree as ET
+import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -45,8 +46,13 @@ class Config(unittest.TestCase):
     def test_glass_only_behind_klart(self):
         glassy, opaque = parsed(wayfire.config(glass=True)), parsed(wayfire.config(glass=False))
         self.assertIn("blur", glassy["core"]["plugins"].split())
-        self.assertIn('app_id contains "se.klart"', glassy["blur"]["blur_by_default"])
-        self.assertNotIn("type is", glassy["blur"]["blur_by_default"])
+        rule = glassy["blur"]["blur_by_default"]
+        self.assertNotIn("type is", rule)
+        # Wayfire reads a full stop in a name as a number and then throws the whole rule away.
+        names = re.findall(r'"([^"]*)"', rule)
+        self.assertEqual([name for name in names if "." in name], [])
+        for own in ("se.klart.Workspace", "se.klart.Terminal", "se.klart.AI", "klart-switcher", "klart-flow", "se.edtau.Emu"):
+            self.assertTrue(any(f'contains "{part}"' in rule and part in own for part in names), own)
         self.assertEqual(opaque["blur"]["blur_by_default"], "none")
 
     def test_title_bars_in_klart_colours_and_monochrome_buttons(self):

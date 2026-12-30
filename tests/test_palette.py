@@ -175,7 +175,7 @@ class Gtk4(unittest.TestCase):
         self.assertNotIn("window.emu, window.emu .background { background-color: rgba(", opaque)
         import runpy
         wayfire = runpy.run_path(str(ROOT / "desktop/wayfire.py"))
-        self.assertIn('app_id is "se.edtau.Emu"', wayfire["GLASS_VIEWS"])
+        self.assertIn('app_id contains "edtau"', wayfire["GLASS_VIEWS"])
         # The names are emu's own, set in its GTK window (vendor/emu, tests/test_gtk_names.py).
         source = (ROOT / "vendor/emu/emu/ui/gtk.py").read_text()
         for name in ('add_css_class("emu")', '"count"', '"games"', '"favorite"', '"more"', '"play"'):

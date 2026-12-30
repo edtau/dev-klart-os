@@ -68,10 +68,10 @@ class Session(unittest.TestCase):
     def test_the_desktop_draws_its_own_background_and_keeps_swaybg_as_fallback(self):
         source = (ROOT / "desktop/ui.py").read_text()
         self.assertIn("class Backdrop:", source)
-        self.assertIn('Layer.set_namespace(win, "klart-bakgrund")', source)
+        self.assertIn('Layer.set_namespace(win, "bakgrund")', source)
         self.assertIn("Layer.Layer.BACKGROUND", source)
         self.assertIn('subprocess.Popen(["swaybg", *args])', source)  # Without layer-shell.
-        self.assertNotIn("se.klart", "klart-bakgrund")  # Wayfire blurs views whose app_id has se.klart.
+        self.assertNotIn("klart", "bakgrund")  # Wayfire blurs views whose app_id has klart in it.
 
     def test_cairo_for_python_comes_with_klart_and_with_ci(self):
         # The background is drawn with cairo: without python3-gi-cairo every frame failed in CI.

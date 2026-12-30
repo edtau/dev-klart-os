@@ -85,7 +85,7 @@ class Backdrop:
         for monitor in [m for m in monitors if m not in self.screens]:
             win = Gtk.Window()
             Layer.init_for_window(win)
-            Layer.set_namespace(win, "klart-bakgrund")  # Not se.klart: Wayfire blurs nothing here.
+            Layer.set_namespace(win, "bakgrund")  # Not klart: Wayfire blurs nothing here (GLASS_VIEWS).
             Layer.set_layer(win, Layer.Layer.BACKGROUND)
             Layer.set_monitor(win, monitor)
             for edge in (Layer.Edge.TOP, Layer.Edge.BOTTOM, Layer.Edge.LEFT, Layer.Edge.RIGHT):

@@ -69,18 +69,45 @@ wait_for 10 "the session does not end" ended
 sleep 4  # Long enough for klart-vakt to start the desktop again, if it thought it had failed.
 grep -q "slutkod 0" "$log" || fail "klart-session ended with an error"
 grep -q LABWC "$log" && fail "Labwc started after Logga ut"
-pgrep -u "$(id -u)" -f 'klart-vakt|ui.py desktop' > /dev/null && fail "the desktop is still running"
+ps -u "$(id -u)" -o stat,args | grep -v '^Z' | grep -q '[k]lart-vakt\|[u]i.py desktop' && fail "the desktop is still running"
 grep -q "startar om det" "$HOME/.local/state/klart/session.log" && fail "klart-vakt took it for a crash"
 echo "PASS Logga ut ends the session on Wayfire in order, and Labwc does not take its place"
 
-start  # And in again. The title bar's menu: is there one on Wayfire?
+start  # And in again. Frosted glass: stripes behind a KLART window must not be seen as stripes in it.
+grep "Failed to parse condition" "$HOME/.local/state/klart/wayfire.log" && fail "Wayfire cannot read a rule in wayfire.ini"
+cat > "$HOME/rander.py" <<'PY'
+import gi
+gi.require_version("Gtk", "3.0")
+from gi.repository import Gtk
+window = Gtk.Window(title="Ränder")
+area = Gtk.DrawingArea()
+
+
+def draw(widget, cr):
+    for x in range(0, widget.get_allocated_width(), 12):
+        cr.set_source_rgb(*((1, 1, 1) if x // 12 % 2 else (0, 0, 0)))
+        cr.rectangle(x, 0, 12, widget.get_allocated_height())
+        cr.fill()
+
+
+area.connect("draw", draw)
+window.add(area)
+window.fullscreen()
+window.show_all()
+Gtk.main()
+PY
+python3 "$HOME/rander.py" &
+wait_for 10 "the stripes did not open" sh -c 'wlrctl toplevel list | grep -q Ränder'
+sleep 1
 klart files
 wait_for 10 "Utforskaren did not open" sh -c 'wlrctl toplevel list | grep -q Utforskaren'
-sleep 2
-grim "$HOME/fore.png"
-wlrctl pointer move -5000 -5000; wlrctl pointer move 420 "${TITLE_Y:-24}"; sleep .3
+sleep 3
+grim "$HOME/glas.png"
+wlrctl toplevel list
+# The title bar's menu: is there one on Wayfire?
+wlrctl pointer move -5000 -5000; wlrctl pointer move 640 "${TITLE_Y:-30}"; sleep .3
 wlrctl pointer click right; sleep 1
-grim "$HOME/efter.png"
+grim "$HOME/meny.png"
 klart logout
 wait_for 10 "the second session does not end" ended
 echo "PASS logging in again works, and out"
