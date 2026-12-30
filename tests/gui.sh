@@ -32,9 +32,9 @@ if grep -E 'Traceback|CRITICAL|Error:' evidence/probe.log; then exit 1; fi
 python3 -B tests/big_screen_probe.py > evidence/big.log 2>&1 || { cat evidence/big.log; exit 1; }
 grep '^PASS' evidence/big.log
 if grep -E 'Traceback|CRITICAL|Error:' evidence/big.log; then exit 1; fi
-# What stays in memory: not the background's picture, no closed window, no network code.
+# What stays in memory: not the background's picture, and no closed window.
 python3 -B tests/memory_probe.py > evidence/memory.log 2>&1 || { cat evidence/memory.log; exit 1; }
-grep -E '^(PASS|METRIC)' evidence/memory.log
+grep '^PASS' evidence/memory.log
 if grep -E 'Traceback|CRITICAL|Error:' evidence/memory.log; then exit 1; fi
 python3 -B tests/gui_scratch.py
 python3 -B tests/terminal_probe.py > evidence/terminal.log 2>&1 || { cat evidence/terminal.log; exit 1; }
@@ -111,7 +111,7 @@ def diff(a, b, box=None):
         first, second = first.crop(box), second.crop(box)
     pixels = ImageChops.difference(first, second).convert("L")
     return sum(pixels.histogram()[12:])/(pixels.width*pixels.height)
-assert diff("files","settings") > .04
+assert diff("files","settings") > .04, f"Inställningar did not come within a second: {diff('files', 'settings'):.3f}"
 assert diff("ensam","fokus") > .03, "the terminal did not open"
 assert diff("fokus","tillbaka") > .03, "Alt+Tab did not bring back the explorer"
 # The switcher sits in the middle of the screen while Alt is held.

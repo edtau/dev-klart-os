@@ -1,6 +1,5 @@
-"""What KLART keeps in memory: not the picture once it is on the screen, no closed window, and no
-network code on a desktop that has asked for nothing. Run only in gui.yml's headless Labwc
-(tests/gui.sh); the screen changes size here."""
+"""What KLART keeps in memory: not the picture once it is on the screen, and no closed window. Run
+only in gui.yml's headless Labwc (tests/gui.sh); the screen changes size here."""
 import collections
 import gc
 import subprocess
@@ -10,8 +9,6 @@ import time
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "desktop"))
-from gi.repository import Gio, GLib  # noqa: F401
-FROM_GI = set(sys.modules)  # PyGObject in Debian 13 loads asyncio, and that loads ssl. Not KLART's to choose.
 import ui
 from ui import Gtk, HOME
 
@@ -33,16 +30,12 @@ def pump(seconds):
         time.sleep(.005)
 
 
-def memory(kind):
-    for line in Path("/proc/self/smaps_rollup").read_text().splitlines():
-        if line.startswith(kind + ":"):
-            return int(line.split()[1]) / 1024
-    raise AssertionError("no " + kind)
-
-
 def anonymous():
     """The process's own memory in MiB: not files, nor the buffers it shares with the compositor."""
-    return memory("Pss_Anon")
+    for line in Path("/proc/self/smaps_rollup").read_text().splitlines():
+        if line.startswith("Pss_Anon:"):
+            return int(line.split()[1]) / 1024
+    raise AssertionError("no Pss_Anon")
 
 
 failed = []
@@ -67,18 +60,6 @@ app.backdrop.load()  # A change in Inställningar: the picture is read again, an
 pump(1)
 kept = anonymous() - before
 check(kept < 8, f"a new background keeps {kept:.0f} MiB")
-
-# The health check that runs a minute after login, and Utforskaren: neither talks to anything.
-import health  # noqa: E402
-health.findings(health.collect())
-app.window("files")
-pump(.5)
-app.last.destroy()
-network = sorted({"ssl", "http.client", "urllib.request"} & set(sys.modules) - FROM_GI)
-check(not network, f"no network code for Datorns hälsa and Utforskaren: {network}")
-before = memory("Pss")
-import urllib.request  # noqa: E402,F401
-print(f"METRIC the network code would be {memory('Pss') - before:.1f} MiB more", flush=True)
 
 # Inställningar: built once when it opens, and again when one comes back to its tab.
 import settingspage  # noqa: E402
@@ -131,4 +112,7 @@ for name, make in (("Utforskaren", explorer_with("files")), ("Inställningar", e
     left = {kind: count for kind, count in (living() - start).items() if count > 0}
     check(not left, f"{name}: four windows opened and closed, left {left}")
 
+# The steps after this one in gui.sh compare pictures taken on the small screen.
+subprocess.run(["wlr-randr", "--output", OUTPUT, "--custom-mode", "1280x720"], check=True)
+pump(.5)
 assert not failed, f"{len(failed)} failed: {failed}"

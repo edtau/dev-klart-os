@@ -410,7 +410,7 @@ Provet på en HP Pavilion med 13-tums skärm visade för liten text, en kolumn s
 - [x] Anteckningar och AI följer ljust och mörkt medan de är öppna, och AI-fönstret stoppar inte klockan. `tests/gui_probe.py`.
 - [x] Skrivbordet behåller inte bakgrundsbilden när den är ritad: 82 till 49 MiB i vila i 2560 × 1440, och bakgrunden 104 MiB mindre på 4K med 150 %. `tests/memory_probe.py`.
 - [x] Stängda fönster lämnar minnet, städade i huvudtråden. GTK:s set_..._func får metoder genom `widgets.loosely`. `tests/memory_probe.py`.
-- [x] Inställningar byggs en gång när sidan öppnas, och Datorns hälsa laddar ingen nätverkskod. `tests/memory_probe.py`.
+- [x] Inställningar byggs en gång när sidan öppnas. `tests/memory_probe.py`.
 - [ ] Prova arket på den riktiga 32-tumsskärmen: diset med frostat glas i Wayfire, textens storlek, två skärmar.
 - [ ] Prova bakgrundspaketen på riktig hårdvara: ett helt dygn, frostat glas mot ljusa och mörka bilder, två skärmar.
 - [ ] Prova på riktig hårdvara: kontrastvakten med frostat glas i Wayfire, det aktiva fönstret, Super + Escape och spelbibliotekets knappar.
