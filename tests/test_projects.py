@@ -78,6 +78,19 @@ class InSok(unittest.TestCase):
         self.assertEqual([item.title for item in self.search.find("fortsätt nara") if item.kind == "project"], ["nara"])
         self.assertEqual([item.title for item in self.search.find("continue synopsis") if item.kind == "project"], ["En biljett"])
 
+    def test_the_word_is_told_in_the_language_of_the_interface(self):
+        import lang
+        import shortcuts
+        told = {"sv": "fortsätt", "en": "continue"}
+        for language, word in told.items():
+            lang.use(language)
+            try:
+                keys = [key for section in shortcuts.sections() for key, _what in section[1]]
+                self.assertIn(word, keys)
+                self.assertEqual(self.search.find(word)[0].kind, "project")
+            finally:
+                lang.use("sv")
+
     def test_nowhere_else(self):
         for text in ("", "fort", "biljett", "nara", "kapitel"):
             self.assertNotIn("project", [item.kind for item in self.search.find(text)], text)

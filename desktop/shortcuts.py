@@ -114,7 +114,7 @@ SECTIONS = [
 ]
 
 
-WORDS = {"Mellanslag", "Skriv", "Högerklick", "Menytangenten", "? fråga"}  # Keys written as words, in the interface language.
+WORDS = {"Mellanslag", "Skriv", "Högerklick", "Menytangenten", "? fråga", "fortsätt"}  # Keys written as words, in the interface language.
 
 
 def key_text(binding):
