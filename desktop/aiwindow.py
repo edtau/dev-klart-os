@@ -79,6 +79,8 @@ class Window(Gtk.ApplicationWindow):
         self.pages.add_named(self.guide_page(), "guide")
         self.scroller = scroll(self.view, Gtk.PolicyType.NEVER)
         self.pages.add_named(self.scroller, "chat")
+        self.following = True
+        self.scroller.get_vadjustment().connect("value-changed", self.scrolled)
 
         # Shown when the mode's model is not on this computer yet.
         self.offer = add(page, box(space=10, cls="bar"))
@@ -393,6 +395,20 @@ class Window(Gtk.ApplicationWindow):
         adj.set_value(adj.get_upper())
         return False
 
+    def scrolled(self, adj):
+        """Whether the end is in view. An answer is followed only from there: on an old computer it
+        takes minutes, and meanwhile the person may be reading further up."""
+        self.following = adj.get_value() + adj.get_page_size() >= adj.get_upper() - design.TARGET
+
+    def scroll_back(self, place, tries=20):
+        """To where the person was reading, once the text drawn anew has its height."""
+        adj = self.scroller.get_vadjustment()
+        if adj.get_upper() - adj.get_page_size() < place and tries:
+            GLib.timeout_add(25, self.scroll_back, place, tries - 1)
+        else:
+            adj.set_value(place)
+        return False
+
     def send(self):
         if self.busy:
             self.stop.set()
@@ -472,12 +488,14 @@ class Window(Gtk.ApplicationWindow):
             self.finish(mode, start, "")
             self.status.set_text(str(err))
         run_async(ask, done, failed)
+        self.following = True
         GLib.idle_add(self.scroll_down)
 
     def stream(self, mode, text):
         if mode == self.mode and self.busy:
             self.text.insert(self.text.get_end_iter(), text)
-            GLib.idle_add(self.scroll_down)
+            if self.following:
+                GLib.idle_add(self.scroll_down)
         return False
 
     def finish(self, mode, start, answer):
@@ -504,8 +522,9 @@ class Window(Gtk.ApplicationWindow):
             self.turns[mode].pop()  # Nothing came back: let the question be asked again.
         # A Datorn question keeps KLART's lines even without an answer: they are the answer then.
         if mode == self.mode:
+            at_end, place = self.following, self.scroller.get_vadjustment().get_value()
             self.render()
-            GLib.idle_add(self.scroll_down)
+            GLib.idle_add(self.scroll_down if at_end else lambda: self.scroll_back(place))
 
     def clear(self):
         if not self.busy:

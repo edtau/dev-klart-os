@@ -1038,12 +1038,10 @@ def check():
     found = subprocess.run(["pgrep", "-x", "swaybg"], capture_output=True, text=True).stdout.split()
     print(f"METRIC background: KLART {rss() - before} MiB more in the desktop, swaybg {rss(found[0]) if found else 0} MiB",
           flush=True)
-    menu = desktop.menu()
+    menu = desktop.menu(surface)
     labels = [item.get_label() for item in menu.get_children() if isinstance(item, Gtk.MenuItem) and item.get_label()]
     import backdrop
     assert labels == [title for title, _c in (e for e in backdrop.MENU if e)], labels
-    menu.attach_to_widget(surface, None)
-    menu.popup_at_widget(surface, Gdk.Gravity.CENTER, Gdk.Gravity.NORTH_WEST, None)
     frame("skrivbordsmeny")
     assert menu.get_visible(), "the desktop's menu did not open"
     settings_item = next(item for item in menu.get_children() if item.get_label() == "Inställningar")

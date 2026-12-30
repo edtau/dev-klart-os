@@ -48,6 +48,10 @@ if grep -E 'Traceback|CRITICAL|Error:' evidence/menu.log; then exit 1; fi
 python3 -B tests/notes_probe.py > evidence/notes.log 2>&1 || { cat evidence/notes.log; exit 1; }
 grep '^PASS' evidence/notes.log
 if grep -E 'Traceback|CRITICAL|Error:' evidence/notes.log; then exit 1; fi
+# An AI answer is followed from its end only.
+python3 -B tests/ai_probe.py > evidence/ai.log 2>&1 || { cat evidence/ai.log; exit 1; }
+grep '^PASS' evidence/ai.log
+if grep -E 'Traceback|CRITICAL|Error:' evidence/ai.log; then exit 1; fi
 python3 -B tests/gui_scratch.py
 python3 -B tests/terminal_probe.py > evidence/terminal.log 2>&1 || { cat evidence/terminal.log; exit 1; }
 cat evidence/terminal.log
