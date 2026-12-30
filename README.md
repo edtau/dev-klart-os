@@ -46,7 +46,7 @@ Välj Fokus, Driv, Balans, Skapa eller Vila och tryck på **Spela**. Prova att s
 - **Kortkommandon** längst ned i varje sidopanel, i sökningen och med Super + F1: en flik med alla tangenter KLART svarar på, grupperade som fönstren (Skrivbordet, Fönster, Sökningen, Utforskaren, Terminal, AI, Anteckningar). Listan provas mot Wayfire och Labwc, så ingen tangent saknas.
 - **Fråga AI från sökningen**: börja med `?` i Super + Mellanslag, så besvarar den lokala AI:n frågan i en egen tråd.
 - **Under svaret**: Kopiera, Spara som fil, Ny anteckning (i Anteckningar under AI → Svar) och Öppna i VSCodium när svaret har kod. Ctrl + Shift + C kopierar och Ctrl + S sparar.
-- **AI i Utforskaren**: Sammanfatta med AI och Fråga AI om filen på dokument. Sammanfattningen kan sparas bredvid dokumentet.
+- **AI i Utforskaren**: högerklicka på ett dokument och välj **AI**, sedan Sammanfatta eller Fråga om filen. Sammanfattningen kan sparas bredvid dokumentet.
 - **AI-fönstret visar var modellen körs** (processor eller grafik) och hur många token/s den svarar med.
 
 **Nytt i Alfa 17: KLART Terminal, Datorns hälsa och ett utseende i alla program.**
@@ -93,7 +93,7 @@ Också i Alfa 16 är KLART:s eget installationsprogram på svenska: välj disk, 
 
 [Bygge 14](docs/prov/14/README.md) införde inställningar för smala fönster, starkare kontrast vid Calcs formelrad och snabbare väg från sökfält till första filen. **Ctrl + F** filtrerar filerna, **Enter** öppnar första träffen och **↓** markerar den. [Jämför med bygge 12](docs/prov/12/README.md).
 
-I 0.4 tillkom Writer och Calc med svenska menyer, enfärgade symboler och valbart KLART-tema. Tryck **Super + Mellanslag** och skriv **Writer** eller **Calc**. Under **Inställningar → Program** finns temavalet. Starta om programmet efter ett byte. **System → Mät** visar minnesanvändningen för KLART-processen när du ber om det.
+I 0.4 tillkom Writer och Calc med svenska menyer, enfärgade symboler och valbart KLART-tema. Tryck **Super + Mellanslag** och skriv **Writer** eller **Calc**. **Samma färger i andra program** under **Inställningar → Skrivbord** är temavalet. Starta om programmet efter ett byte. **System → Mät** visar minnesanvändningen för KLART-processen när du ber om det.
 
 Utforskaren filtrerar befintliga rader när du skriver. [Provet med 2 000 filnamn](docs/prov/14/README.md) visar skillnaden mot [0.3](docs/prov/11/README.md).
 

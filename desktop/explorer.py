@@ -11,6 +11,7 @@ from keyspage import KeysPage
 
 # The pages that share one tab between them (Explorer.page): one tab for the system's places.
 SHARED = ("settings", "apps", "trash", "keys")
+NEW_TAB = "Ny flik · Ctrl + T"
 
 
 def typed(event):
@@ -59,7 +60,7 @@ class Explorer(Gtk.ApplicationWindow):
         self.tabs = Gtk.Notebook(scrollable=True, show_border=False)
         add(column, self.tabs, True)
         Sheet(self, column, design.WIDE).show_all()
-        plus = button("Ny flik · Ctrl + T", self.duplicate, glyph="+")
+        plus = self.plus = button(NEW_TAB, self.duplicate, glyph="+")
         self.tabs.set_action_widget(plus, Gtk.PackType.END)
         self.connect("destroy", lambda *_: plus.destroy())  # GTK's Notebook does not, and it held the window.
         plus.show_all()
@@ -139,6 +140,10 @@ class Explorer(Gtk.ApplicationWindow):
                     return page
             if not new_tab:
                 replaced = next((p for p in self.tabs.get_children() if p.kind in SHARED), None)
+        return self.put(kind, path, replaced)
+
+    def put(self, kind, path=HOME, replaced=None):
+        """A new tab with the place, last or where the tab it replaces stood."""
         if kind == "files":
             page, title = Folder(self, path), T("Hem")
         elif kind == "settings":
@@ -172,6 +177,36 @@ class Explorer(Gtk.ApplicationWindow):
         elif kind == "apps":
             page.ready()
         return page
+
+    def recolour(self):
+        """A new colour theme. The CSS and the glyphs follow by themselves (widgets.style). What is
+        left are the pictures in the folders, and Inställningar, which marks the theme in use; a tab
+        that is not in front is built again when it is (Settings.shown)."""
+        for page in self.tabs.get_children():
+            if isinstance(page, Folder):
+                page.render()
+        if isinstance(self.current(), Settings):
+            self.current().again()
+
+    def translate(self):
+        """A new language: every tab is built again in it, where it stands and showing the same."""
+        front = self.current()
+        for old in sorted(self.tabs.get_children(), key=lambda page: page is front):  # The one in front last.
+            if isinstance(old, Folder):
+                self.put(old.kind, old.history.path, old).history = old.history  # Bakåt and Framåt too.
+            elif isinstance(old, Settings):
+                section, place = old.chosen, old.sw.get_vadjustment().get_value()
+                new = self.put(old.kind, replaced=old)
+                new.select(section)
+                new.again(place)
+            elif isinstance(old, Programs):
+                category = old.category
+                self.put(old.kind, replaced=old).pick(category)
+            else:
+                self.put(old.kind, replaced=old)
+        self.plus.set_tooltip_text(T(NEW_TAB))
+        self.plus.get_accessible().set_name(T(NEW_TAB))
+        self.klart_header.translate()
 
     def link(self, kind):
         """A place in a side panel or a link row: page(), and with Ctrl held a tab of its own."""

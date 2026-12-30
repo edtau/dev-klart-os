@@ -43,7 +43,7 @@ Skicka gärna hela filen till Claude efteråt, så blir fynden nästa steg.
 
 ## 4. Fönster och tangenter
 
-- [ ] Rubriken: dra flyttar fönstret, dubbelklick fyller skärmen, högerklick visar fönstermenyn (bara i Labwc) →
+- [ ] Rubriken: dra flyttar fönstret, dubbelklick fyller skärmen, högerklick visar fönstermenyn i KLART:s fönster →
 - [ ] Högerklick på skrivbordet visar menyn med Sök, Program och Inställningar. Byt bakgrund öppnar rätt ställe i Inställningar →
 - [ ] Minimera, Maximera och Stäng till höger i rubriken →
 - [ ] Stor skärm: Maximera ger ett ark i mitten med dis runt om, dubbelklick på diset går tillbaka →
@@ -68,7 +68,7 @@ Skicka gärna hela filen till Claude efteråt, så blir fynden nästa steg.
 ## 6. Inställningar (Super + I)
 
 - [ ] Skriv för att söka bland inställningarna →
-- [ ] Färgtema: listan till vänster och förhandsbilden till höger. Prova några teman →
+- [ ] Färgtema: listan till vänster och förhandsbilden till höger. Flytta fönstret och prova några teman: det står kvar →
 - [ ] Ljust och mörkt efter klockan, och mörkt läge direkt →
 - [ ] Bakgrund: välj ett paket. Bilden byts till kväll och natt av sig själv, och Följ färgtemat byter bild med temat →
 - [ ] Genomskinlig terminal på och av →

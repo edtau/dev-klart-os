@@ -124,7 +124,7 @@ dpkg-query -W klart-desktop
 
 - [ ] Bekräfta version `0.4.0~alpha3`. Spara arbetet och starta om testgästen.
 - [ ] Logga in. Öppna den tidigare snabbanteckningen med **Super + S**. Kontrollera dina fönstertitlar och färgval.
-- [ ] Öppna Writer och Calc från **Inställningar → Program**. Prova att spara och öppna egna testfiler. Om något saknas, dokumentera felet och återgå till kopian av den avstängda maskinen.
+- [ ] Öppna Writer och Calc från **Program** i Utforskaren. Prova att spara och öppna egna testfiler. Om något saknas, dokumentera felet och återgå till kopian av den avstängda maskinen.
 
 Provet byggde de gamla paketen från källkoden till bygge 11 respektive 12 och uppgraderade dem i varsin ren Debian-container. I båda fallen kontrollerades en ändrad autostartfil, en anteckning med ÅÄÖ och egna inställningar för mörkt läge och fönstertitlar. En full uppgradering med grafisk omstart och återställning på disk återstår. En nyinstallation från ISO provas separat.
 

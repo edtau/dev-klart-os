@@ -9,7 +9,7 @@ from gi.repository import Gtk, Gdk, GdkPixbuf, Gio, GLib, Pango
 import design
 import icons
 import wallpapers
-from model import History, address_target, child, crumb_parts, read_folder, transfer
+from model import History, address_target, child, crumb_parts, natural, read_folder, transfer
 import healthsettings
 import termopts
 from ai import DOCUMENTS as AI_DOCUMENTS
@@ -20,6 +20,7 @@ ROLE_TITLES = {"documents": "Dokument", "pictures": "Bilder", "music": "Musik", 
                "projects": "Projekt", "games": "Spel"}
 
 
+SORT = {"name": 0, "size": 2, "modified": 3}  # The choice (model.DEFAULTS) and its place in a row of read_folder.
 CTRL, SHIFT, ALT = Gdk.ModifierType.CONTROL_MASK, Gdk.ModifierType.SHIFT_MASK, Gdk.ModifierType.MOD1_MASK
 
 
@@ -108,7 +109,7 @@ class Folder(Gtk.Box):
         # Ctrl + L turns it into the address field for typing; Esc brings the place back.
         self.place = Gtk.Stack(hhomogeneous=False, transition_type=Gtk.StackTransitionType.NONE)
         crumbs = Gtk.EventBox()
-        crumbs.connect("button-press-event", lambda *_: self.edit_address())
+        crumbs.connect("button-press-event", lambda _c, event: event.button == 1 and self.edit_address())
         # The parts and the name may be wider than a narrow window: then they scroll instead of
         # holding the window open.
         holder = Gtk.ScrolledWindow(hscrollbar_policy=Gtk.PolicyType.EXTERNAL,
@@ -176,10 +177,9 @@ class Folder(Gtk.Box):
         tree.append_column(self.sizecol)
         self.datecol = Gtk.TreeViewColumn(T("Ändrad"), Gtk.CellRendererText(), text=3)
         tree.append_column(self.datecol)
-        self.order = (0, False)
-        for col, field in zip(tree.get_columns(), (0, 2, 3)):
+        for col, field in zip(tree.get_columns(), SORT):
             col.set_clickable(True)
-            col.connect("clicked", lambda _, n=field: self.sort(n))
+            col.connect("clicked", lambda _, name=field: self.sort(name))
         tree.connect("row-activated", lambda _, pos, col: self.open_path(self.store[pos][4]))
         tree.connect("button-press-event", self.mouse)
         tree.get_selection().set_mode(Gtk.SelectionMode.MULTIPLE)
@@ -543,8 +543,19 @@ class Folder(Gtk.Box):
         run_async(fetch, loaded, failed)
 
     def sort(self, field):
-        self.order = (field, self.order[0] == field and not self.order[1])
-        self.render()
+        """By name, size or modified, in every folder from now on. Sizes and dates start with the
+        largest and the latest, which is what they are sorted for; the same choice again turns it round."""
+        same = P["sort"] == field
+        self.win.app.change(sort=field, sort_reverse=not P["sort_reverse"] if same else field != "name")
+
+    def sort_rows(self):
+        """Sortera, a menu beside the first one. The choice in use has a tick."""
+        def row(title, chosen, action):
+            return T(title) + ("  ✓" if chosen else ""), action
+        fields = [row(title, P["sort"] == field, lambda f=field: P["sort"] != f and self.sort(f))
+                  for field, title in zip(SORT, ("Namn", "Storlek", "Ändrad"))]
+        return [*fields, None, row("Omvänd ordning", P["sort_reverse"],
+                                   lambda: self.win.app.change(sort_reverse=not P["sort_reverse"]))]
 
     def render(self):
         if not self.alive:
@@ -559,10 +570,14 @@ class Folder(Gtk.Box):
         self.grid.set_model(None)
         self.listing.clear()
         rows = list(self.rows)
-        field, reverse = self.order
-        rows.sort(key=lambda r: r[field] if field else r[0].casefold(), reverse=reverse)
+        field, reverse = SORT[P["sort"]], P["sort_reverse"]
+        rows.sort(key=lambda r: natural(r[0]))
+        if field:
+            rows.sort(key=lambda r: r[field], reverse=reverse)  # The same size or time: by name.
+        elif reverse:
+            rows.reverse()
         rows.sort(key=lambda r: r[1] != "folder")
-        for col, n in zip(self.tree.get_columns(), (0, 2, 3)):
+        for col, n in zip(self.tree.get_columns(), SORT.values()):
             col.set_sort_indicator(n == field)
             col.set_sort_order(Gtk.SortType.DESCENDING if reverse else Gtk.SortType.ASCENDING)
         titles = place_titles() if self.history.path == HOME else {}
@@ -793,12 +808,21 @@ class Folder(Gtk.Box):
         if path.is_dir():
             self.load(path)
         else:
+            target = Gio.File.new_for_path(str(path))
             try:
-                target = Gio.File.new_for_path(str(path))
                 app = target.query_default_handler(None)
+            except GLib.Error:  # No program opens this kind: a choice, not an error.
+                self.open_with(path)
+                return
+            try:
                 app.launch([target], launch_context(app))
             except GLib.Error as err:
                 message(self.win, str(err))
+
+    def open_with(self, target):
+        """Another program than the one the file opens in by itself, once or from now on."""
+        import openwith
+        openwith.show(self.win, target)
 
     def mouse(self, widget, event):
         if event.button != 3:
@@ -834,13 +858,16 @@ class Folder(Gtk.Box):
             out.append(("Öppna", lambda: self.open_path(target.name)))
             if target.is_dir():
                 out.append(("Öppna i ny flik", lambda: self.win.page("files", target)))
+            else:
+                out += [("Öppna med …", lambda: self.open_with(target)),
+                        ("Snabbvisning   Mellanslag", self.quick_look)]
             out.append(("Byt namn   F2", lambda: self.rename(target)))
             if wallpapers.usable(target):
                 out.append(("Använd som bakgrund", lambda: self.win.app.use_wallpaper(target, self.win)))
             if target.is_file() and target.suffix.lower() in AI_DOCUMENTS:
                 # The local AI reads it: a summary saved beside it, or a question of your own.
-                out.append(("Sammanfatta med AI", lambda: launch(self.win, "klart", "ai", "sammanfatta:" + str(target))))
-                out.append(("Fråga AI om filen", lambda: launch(self.win, "klart", "ai", str(target))))
+                out.append(("AI", [("Sammanfatta", lambda: launch(self.win, "klart", "ai", "sammanfatta:" + str(target))),
+                                   ("Fråga om filen", lambda: launch(self.win, "klart", "ai", str(target)))]))
         out += [("Kopiera   Ctrl + C", lambda: self.copy(targets)),
                 ("Klipp ut   Ctrl + X", lambda: self.copy(targets, move=True)),
                 ("Flytta till papperskorgen   Delete", lambda: self.trash(targets))]
@@ -865,6 +892,7 @@ class Folder(Gtk.Box):
                  lambda: self.win.app.change(view="list" if P["view"] == "grid" else "grid")),
                 ("Dölj dolda filer" if P["hidden"] else "Visa dolda filer",
                  lambda: self.win.app.change(hidden=not P["hidden"])),
+                ("Sortera", self.sort_rows()),
                 ("Inställningar", self.win.settings)]
         return out
 

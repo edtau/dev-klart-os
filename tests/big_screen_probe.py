@@ -99,6 +99,13 @@ def corner(win):
     return 1280 - x, 720 - y
 
 
+def changed(win, **updates):
+    """A change in Inställningar, in the same window: a new one would open in the middle of the screen."""
+    assert app.change(**updates)
+    pump(.8)
+    assert app.get_windows() == [win], f"{updates}: another window, {len(app.get_windows())} in all"
+
+
 def button(win):
     """The middle of Maximera, in the window."""
     found = win.klart_header.maximise_button()
@@ -173,15 +180,10 @@ left, top = corner(win)
 x, y = button(win)
 click(left + x, top + y, times=2)
 wait(lambda: win.is_maximized() and not veiled(win) and place(win) == (0, 0, *big), "a double-click on Maximera does not fill the screen")
-# A new colour theme opens Utforskaren's windows again: still filled.
-app.change(theme="skog")
-wait(lambda: app.last is not win, "no new window after the theme")
-win = app.last
-wait(lambda: win.is_maximized() and place(win) == (0, 0, *big), f"not filled after a new theme: {place(win)}")
-app.change(theme="")
-wait(lambda: app.last is not win, "no new window after the theme")
-win = app.last
-pump(.5)
+# After a new colour theme: still filled.
+changed(win, theme="skog")
+assert win.is_maximized() and place(win) == (0, 0, *big), f"not filled after a new theme: {place(win)}"
+changed(win, theme="")
 win.unmaximize()
 wait(lambda: not win.is_maximized(), "still maximised")
 pump(.5)
@@ -191,15 +193,11 @@ click(left + x, top + y)
 wait(lambda: veiled(win) and place(win) == design.sheet(*big, design.WIDE), "one click on Maximera is not a sheet")
 print("PASS Maximera: the sheet, the whole screen, back; the header too, and a double-click on Maximera")
 
-# A new colour theme opens Utforskaren's windows again: still maximised, still a sheet.
-app.change(theme="skog")
-wait(lambda: app.last is not win, "no new window after the theme")
-win = app.last
-wait(lambda: win.is_maximized() and veiled(win) and place(win) == design.sheet(*big, design.WIDE),
-     f"after a new theme: maximised {win.is_maximized()}, the sheet at {place(win)}")
-app.change(theme="")
-wait(lambda: app.last is not win, "no new window after the theme")
-win = app.last
+# After a new colour theme: still maximised, still a sheet.
+changed(win, theme="skog")
+assert win.is_maximized() and veiled(win) and place(win) == design.sheet(*big, design.WIDE), \
+    f"after a new theme: maximised {win.is_maximized()}, the sheet at {place(win)}"
+changed(win, theme="")
 app.change(dark=True, appearance="dark")
 maximised(win, big, design.WIDE)
 home = win.page("files", HOME)

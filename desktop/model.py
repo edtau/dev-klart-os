@@ -6,6 +6,7 @@ import os
 from pathlib import Path
 import re
 import tempfile
+import unicodedata
 import lang  # Every language with a file next to lang.py: Svenska, English, …
 from lang import T
 import palette
@@ -24,7 +25,9 @@ DEFAULTS = dict(dark=False, app_theme=True, hidden=False, compact=False, titles=
                 separate=False,  # Anteckningar and AI as programs of their own, not in the desktop's process.
                 # The wallpaper pack ("" is one picture all day, "tema" the colour theme's own) and the
                 # time of the day it shows. The desktop keeps phase, as it keeps dark; others follow.
-                pack="", phase="dag")
+                pack="", phase="dag",
+                # The order in Utforskaren, in every window: name, size or modified, and the other way round.
+                sort="name", sort_reverse=False)
 FOLDERS = 32
 SCALES = (0, 100, 125, 150, 175, 200, 250, 300)  # Percent; 0 is automatic. Same as display.CHOICES.
 APP_ID = re.compile(r"[A-Za-z0-9._-]{1,128}")
@@ -32,8 +35,20 @@ MODEL_NAME = re.compile(r"[A-Za-z0-9._:/-]{0,160}")
 CLOCK = re.compile(r"([01]\d|2[0-3]):[0-5]\d")
 CHOICES = {"appearance": ("auto", "light", "dark"), "warm": ("auto", "on", "off"), "view": ("grid", "list"),
            "language": lang.CODES, "ai_gpu": ("auto", "off"), "theme": ("", *palette.THEMES),
-           "pack": wallpapers.PACK_CHOICES, "phase": wallpapers.PHASES}
+           "pack": wallpapers.PACK_CHOICES, "phase": wallpapers.PHASES, "sort": ("name", "size", "modified")}
+DIGITS, ACCENTS = re.compile("[0-9]+"), re.compile("[\u0300-\u036f]")
+SWEDISH = str.maketrans("åäö", "{|}")  # The three signs after z in ASCII. In Unicode ä comes before å.
 WARM = (3400, 4000, 4500, 5000)
+
+
+def natural(name):
+    """The key that sorts names as a person does: Sida 2 before Sida 10, é as e, and å, ä, ö last in
+    that order. Plain text order puts ä before å and 10 before 2."""
+    text = name.casefold()
+    if not text.isascii():
+        text = unicodedata.normalize("NFC", text).translate(SWEDISH)
+        text = ACCENTS.sub("", unicodedata.normalize("NFD", text))
+    return DIGITS.sub(lambda number: number[0].zfill(20), text)
 
 
 def valid(key, value):

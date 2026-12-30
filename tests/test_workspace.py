@@ -12,6 +12,14 @@ M = runpy.run_path(str(ROOT / "desktop/model.py"))
 
 
 class Workspace(unittest.TestCase):
+    def test_names_in_the_order_a_person_sorts_them(self):
+        names = ["Öl", "ärta", "Ål", "sida 10", "Sida 2", "Éclair", "eka", "zebra", "2024", "7", "bild9.png", "bild10.png"]
+        self.assertEqual(sorted(names, key=M["natural"]),
+                         ["7", "2024", "bild9.png", "bild10.png", "Éclair", "eka", "Sida 2", "sida 10", "zebra",
+                          "Ål", "ärta", "Öl"])
+        self.assertEqual(sorted(["A\u030al", "Ärta"], key=M["natural"]), ["A\u030al", "Ärta"])  # å in two parts, from a Mac.
+        self.assertEqual(M["natural"](""), "")
+
     def setUp(self):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)

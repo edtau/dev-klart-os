@@ -109,7 +109,7 @@ lägger sitt eget skrivbord ovanpå: paketet `klart-desktop`.
 
 ## Processer och prestanda
 
-- Vad som körs och använder processor och minne: `top` (Inställningar → Diagnostik).
+- Vad som körs och använder processor och minne: `top` (Inställningar → System → Processer och minne).
 - Avsluta ett program som hängt sig: `pkill PROGRAM`, eller `kill PID` (`kill -9 PID` bara om det inte hjälper).
 - Minne: `free -h`. Processor: `lscpu`. Hårdvaran i sammandrag: `klart-hardware`.
 - KLART:s mätning av minne, processor och starttid: `klart matning`.

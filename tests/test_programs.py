@@ -22,8 +22,8 @@ class Programs(unittest.TestCase):
         depends = {d.strip() for d in D["DEPENDS"].split(",")}
         self.assertTrue(set(NEW) - {"codium"} <= depends)
         source = (ROOT / "desktop/settingspage.py").read_text()
-        self.assertNotIn("PROGRAMS = (", source)  # Not listed twice: Settings opens Program.
-        self.assertIn('self.win.link("apps")', source)
+        self.assertNotIn("PROGRAMS = (", source)  # Not listed twice, and no section with one switch:
+        self.assertNotIn("def build_programs", source)  # Program is its own place in every side panel.
 
     def test_thunar_and_mousepad_are_gone_everywhere(self):
         for path in [*(ROOT / "desktop").glob("*.py"), ROOT / "live/config/includes.chroot/usr/local/bin/klart",

@@ -103,7 +103,7 @@ SECTIONS = [
         ("Ctrl + L", "Bockruta"),
         ("Tab / Shift + Tab", "Dra in och ut"),
         ("Esc", "Från texten till sidlistan, och tillbaka"),
-        ("Shift + F10", "Menyn för den markerade sidan eller avsnittet"),
+        ("Shift + F10", "Menyn för det markerade: sidan, avsnittet eller anteckningsboken"),
     ]),
     ("KLART Flow", [
         ("Mellanslag", "Spela eller pausa"),

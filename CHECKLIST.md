@@ -313,7 +313,7 @@ Provet på en HP Pavilion med 13-tums skärm visade för liten text, en kolumn s
 - [x] Program i Utforskaren: kategorier efter .desktop-filernas Categories, rubrik per kategori, sökning på svenska och engelska, Foot-hjälparna dolda. `tests/test_catalog.py`.
 - [x] Butik i samma lista: 13 program från Debian 13 main, ett per uppgift. apt körs i Foot med `--no-remove` och frågar själv innan. Namnen går som argument, aldrig in i skriptet. `tests/test_catalog.py`.
 - [x] VSCodium ersätter Geany: officiella paketet med fast SHA-256 i `packaging/VSCODIUM`, temat KLART Dag/Natt som inbyggt tillägg, inställningar som följer ljust och mörkt utan att röra egna val. Geany får inte finnas i ISO:n. `tests/test_programs.py`.
-- [x] Engelska: `desktop/lang.py` och `desktop/en.json`, valet Språk under System (Language på engelska), fönstren byggs om med samma flikar. Alla fasta texter i Utforskaren, Program, Papperskorg och Inställningar har engelsk text. `tests/test_lang.py`, `tests/gui_probe.py`.
+- [x] Engelska: `desktop/lang.py` och `desktop/en.json`, valet Språk under System (Language på engelska), flikarna byggs om i samma fönster. Alla fasta texter i Utforskaren, Program, Papperskorg och Inställningar har engelsk text. `tests/test_lang.py`, `tests/gui_probe.py`.
 - [x] Finputs: AI-fönstret säger ett startfel en gång, Inställningar → Program listar inte programmen en gång till, ingen dubbel förhandsvisning av bakgrunden.
 - [x] Mockups för Spel, AI och Utforskaren: emu får namngivna CSS-klasser (edtau/emu `klart-luft`), KLART:s GTK 4-stil ger listan utan kort och siffror och emulatormenyn bara på raden som används, frostat glas bakom spelbiblioteket. AI: centrerade flikar, stora kort med glyfer, fältet ”Vad vill du göra?”. Utforskaren: tunna glyfer i sidopanelen, namnen under korten. `tests/test_palette.py`, `tests/test_icons.py`.
 - [x] Förfinade mockups: brödsmulor (Hem › Dokument) i stället för sökvägen, flikraden bara med två flikar, rubriken Utforskaren i sidopanelen, lugna neutrala kort; AI med kort i rad och skicka-pil; spelbiblioteket med rubrik, meny och tunna linjer; luftigare sök. Inga rundade hörn, och KLART står bara där namnet behövs. `tests/test_crumbs.py`, `tests/test_icons.py`, `tests/test_palette.py`.
@@ -407,6 +407,8 @@ Provet på en HP Pavilion med 13-tums skärm visade för liten text, en kolumn s
 - [x] Maximerat på en stor skärm blir ett ark i mitten med dis runt om, större text och samlade rader; Super + F fyller skärmen och en laptop påverkas inte. `desktop/widgets.py` (Sheet, Column), `tests/big_screen_probe.py`, `tests/test_design.py`.
 - [x] Maximera en gång till på en stor skärm fyller hela skärmen, en tredje gång går tillbaka; dubbelklick på rubriken likaså, och dubbelklick på knappen fyller direkt. `desktop/widgets.py` (Sheet, CombinedHeader), `tests/big_screen_probe.py`.
 - [x] Ett maximerat fönster förblir maximerat, som ark eller fyllt, när färgtemat byts. `tests/big_screen_probe.py`.
+- [x] Ett fönster står kvar där det är när färgtema, språk eller något annat ändras, i Labwc och Wayfire. Ett nytt färgtema behåller också rullningen, det som är markerat och Bakåt. `desktop/explorer.py` (recolour, translate), `tests/stay_probe.py`.
+- [x] Ett val i Inställningar lämnar sidan där den var, med tangentbordet på samma val. `desktop/settingspage.py` (again), `tests/gui_probe.py`.
 - [x] Anteckningar och AI följer ljust och mörkt medan de är öppna, och AI-fönstret stoppar inte klockan. `tests/gui_probe.py`.
 - [x] Skrivbordet behåller inte bakgrundsbilden när den är ritad: 82 till 53 MiB i vila i 2560 × 1440 och 176 till 75 på 4K med 150 %. `tests/memory_probe.py`.
 - [x] Stängda fönster lämnar minnet, städade i huvudtråden. GTK:s set_..._func får metoder genom `widgets.loosely`. `tests/memory_probe.py`.
@@ -429,7 +431,10 @@ Provet på en HP Pavilion med 13-tums skärm visade för liten text, en kolumn s
 - [x] KLART frågar själv efter lösenordet (polkit): `desktop/auth.py` och `desktop/authwindow.py`. lxpolkit startas bara om det inte går. `tests/test_auth.py`, `tests/auth_probe.py` (riktig polkit och PAM).
 - [x] Datorn heter KLART OS i startmenyn, vid inloggningen, i os-release och i gränssnittet; säkerhetsuppdateringarna hittar som förut. `tests/test_namn.py`, `.github/workflows/desktop.yml`.
 - [ ] Den avancerade installationen har kvar Debians namn och logotyp.
-- [ ] En egen fönstermeny vid högerklick på rubriken under Wayfire, som bara Labwc har i dag.
+- [x] En egen fönstermeny vid högerklick på rubriken under Wayfire, i KLART:s fönster. `tests/menu_probe.py`, `tests/logout.sh`.
+- [x] Utforskaren: Öppna med … (en gång eller alltid, och när inget program öppnar filen), Snabbvisning och Sortera i menyerna. Ordningen gäller rutnätet och listan och kommer ihåg till nästa fönster; Sida 2 före Sida 10, och å, ä, ö sist. `tests/menu_probe.py`, `tests/test_workspace.py`.
+- [x] Anteckningsböcker byter namn och tas bort från bokens namn, med mus och tangentbord. `tests/menu_probe.py`.
+- [x] Inställningar har åtta avsnitt utan dubbletter: Program, Efter hur du mår, Lås, Ström och det ena Bluetooth är borta. Skrivbordets meny har Snabbanteckning och Kortkommandon.
 - [ ] Prova på riktig hårdvara: Logga ut med osparat arbete i LibreOffice och VSCodium.
 - [ ] Prova på riktig hårdvara: en mapp med många foton och `klart matning` före och efter.
 - [ ] Prova arket på den riktiga 32-tumsskärmen: diset med frostat glas i Wayfire, textens storlek, två skärmar.

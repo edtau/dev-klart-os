@@ -519,6 +519,12 @@ class CombinedHeader(Gtk.EventBox):
         self.place.set_text(place.strip())
         self.app.set_text(("·  " + app.strip()) if app.strip() else "")
 
+    def translate(self):
+        """GTK's Minimera, Maximera and Stäng built again, with their names in the new language."""
+        self.bar.set_show_close_button(False)
+        self.bar.set_show_close_button(True)
+        self.symbol()
+
     def maximise_button(self):
         """GTK's own Maximera in the header, or None. It is a new one after every change of state."""
         found = []
@@ -575,15 +581,33 @@ class CombinedHeader(Gtk.EventBox):
             sheet.fill()  # Not on release: the window may be growing under a slow click.
 
     def pressed(self, _widget, event):
-        window = self.window
         if event.button == 1 and event.type == Gdk.EventType._2BUTTON_PRESS:
             self.press = None
             self.step()
         elif event.button == 1 and event.type == Gdk.EventType.BUTTON_PRESS:
             self.press = (event.x_root, event.y_root, event.time)
         elif event.button == 3:
-            window.get_window().show_window_menu(event)
+            self.window_menu(event)
         return False
+
+    def window_menu(self, event):
+        """Labwc has a menu for windows, with Alltid överst. Wayfire has none: there KLART shows what the
+        window can do by itself, with the same words and keys."""
+        window, sheet = self.window, getattr(self.window, "klart_sheet", None)
+        if os.environ.get("XDG_CURRENT_DESKTOP", "").lower() == "labwc":
+            window.get_window().show_window_menu(event)
+            return None
+        rows = [("Minimera   Super + M", window.iconify)]
+        if not window.is_maximized():
+            rows.append(("Maximera   Super + ↑", window.maximize))
+        else:
+            if sheet is not None and sheet.shown:
+                rows.append(("Fyll skärmen", sheet.fill))
+            rows.append(("Återställ   Super + ↓", window.unmaximize))
+        whole = window.get_window().get_state() & Gdk.WindowState.FULLSCREEN
+        rows.append(("Lämna helskärm   Super + F", window.unfullscreen) if whole else
+                    ("Helskärm   Super + F", window.fullscreen))
+        return menu(self, [*rows, None, ("Stäng   Alt + F4", window.close)], event)
 
     def dragged(self, _widget, event):
         """A move starts once the pointer has gone a little way, so a double-click still arrives."""
@@ -650,12 +674,10 @@ def run_async(work, done, failed):
     POOL.submit(work).add_done_callback(lambda future: GLib.idle_add(finish, future))
 
 
-def menu(owner, entries, event=None, at=None):
-    """A menu of (title, action) rows, open. None is a little space, never a line; a row whose action
-    is None is dimmed. After a click it opens at the pointer (event). From the keyboard it opens under
-    the widget it is about (at), or in the owner's upper corner. It leaves memory once it has closed."""
+def menu_rows(entries):
+    """(title, action) rows. None is a little space, never a line; a row whose action is None is
+    dimmed, and one whose action is a list opens those rows beside it."""
     shown = Gtk.Menu(reserve_toggle_size=False)  # No empty column for ticks: there are none.
-    shown.attach_to_widget(owner, None)
     for entry in entries:
         if entry is None:
             shown.append(mark(Gtk.SeparatorMenuItem(), "space"))
@@ -663,10 +685,21 @@ def menu(owner, entries, event=None, at=None):
         title, action = entry
         item = Gtk.MenuItem(label=T(title))
         item.set_sensitive(action is not None)
-        if action is not None:
+        if isinstance(action, list):
+            item.set_submenu(menu_rows(action))
+        elif action is not None:
             item.connect("activate", lambda _i, run=action: run())
         shown.append(item)
     shown.show_all()
+    return shown
+
+
+def menu(owner, entries, event=None, at=None):
+    """A menu, open (menu_rows). After a click it opens at the pointer (event). From the keyboard it
+    opens under the widget it is about (at), or in the owner's upper corner. It leaves memory once it
+    has closed."""
+    shown = menu_rows(entries)
+    shown.attach_to_widget(owner, None)
     # The chosen row runs right after the menu has closed: gone when both are done.
     shown.connect("deactivate", lambda closed: GLib.idle_add(closed.destroy))
     if event is not None:
@@ -676,6 +709,13 @@ def menu(owner, entries, event=None, at=None):
     else:
         shown.popup_at_widget(owner, Gdk.Gravity.NORTH_EAST, Gdk.Gravity.NORTH_EAST, None)
     return shown
+
+
+def close_menus():
+    """GTK lets no window close while a menu is open in the program, so Logga ut closes them first."""
+    for window in Gtk.Window.list_toplevels():
+        if isinstance(window.get_child(), Gtk.Menu):
+            window.get_child().cancel()
 
 
 def quiet_titlebar(window, close=True):

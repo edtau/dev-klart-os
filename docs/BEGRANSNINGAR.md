@@ -48,7 +48,7 @@ Gäller KLART OS 0.5 Alfa 20. Uppdateras med varje utgåva. Det som provas autom
 - Läsläget kräver att skärmen tillåter färgjustering (wlr-gamma-control). Det fungerar inte i virtuella maskiner utan riktig grafik.
 - Anteckningar visar Markdown med formatering men utan fri placering som i OneNote. Bilder visas i sidan men kan inte flyttas eller skalas där. Sidor sorteras på namn.
 - Papperskorgen visar filer från hemdisken och från monterade USB-diskar. Filer i papperskorgen på en disk som inte är ansluten visas inte.
-- Fönstermenyn vid högerklick på rubriken (Minimera, Maximera, Helskärm, Alltid överst) finns bara i Labwc. Wayfire har ingen, så där gäller tangenterna och knapparna.
+- Wayfire har ingen fönstermeny. KLART:s egna fönster visar en egen vid högerklick på rubriken, utan Alltid överst. Andra program har ingen under Wayfire.
 - Logga ut ber varje fönster att stängas och avbryts om ett ligger kvar efter fem sekunder. Stäng av och Starta om frågar inte fönstren.
 - Frostat glas kräver en grafikdrivrutin. Utan en startar KLART med Labwc, ogenomskinligt; `klart glas` ger glas ändå, ritat av processorn och därför långsamt. Program som ritar sina fönster med X11 får en enkel fönsterlist från Wayfire, ännu inte i KLART:s färger.
 - Program med GTK 4 som redan är öppna byter till KLART:s ljusa eller mörka färger först när de startas om.

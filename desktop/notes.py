@@ -13,7 +13,7 @@ from pathlib import Path
 import re
 import lang
 from lang import T
-from model import write_atomic
+from model import natural, write_atomic
 
 EXTENSIONS = (".md", ".txt")
 PICTURES = ".bilder"
@@ -79,7 +79,7 @@ def folders(path):
         found = [p for p in path.iterdir() if p.is_dir() and not p.name.startswith(".") and not p.is_symlink()]
     except OSError:
         return []
-    return sorted(found, key=lambda p: p.name.casefold())
+    return sorted(found, key=lambda p: natural(p.name))
 
 
 def notebooks(base):
@@ -96,7 +96,7 @@ def pages(section):
                  and not p.name.startswith(".")]
     except OSError:
         return []
-    return sorted(found, key=lambda p: p.stem.casefold())
+    return sorted(found, key=lambda p: natural(p.stem))
 
 
 def title(page):
@@ -219,8 +219,8 @@ def search(base, query, limit=200):
                         break
                 hits.append(Hit(page, line, all(w in name for w in words)))
                 if len(hits) >= limit:
-                    return sorted(hits, key=lambda h: (not h.in_title, h.page.stem.casefold()))
-    return sorted(hits, key=lambda h: (not h.in_title, h.page.stem.casefold()))
+                    return sorted(hits, key=lambda h: (not h.in_title, natural(h.page.stem)))
+    return sorted(hits, key=lambda h: (not h.in_title, natural(h.page.stem)))
 
 
 def where(base, page):
