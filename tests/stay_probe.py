@@ -10,6 +10,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "desktop"))
 import ui
 from ui import Gtk, HOME
+import xdg
 from model import DEFAULTS
 
 assert HOME == Path("/home/klart") and ui.os.getuid() != 0 and ui.os.environ.get("WLR_BACKENDS") == "headless"
@@ -31,6 +32,23 @@ def pump(seconds):
         time.sleep(.01)
 
 
+def aside(win, kind):
+    """The window away from the middle. Wayfire takes no shortcuts from wtype, so there it opens again,
+    in the corner. The first change of theme writes KLART's own wayfire.ini back, with the middle."""
+    if ui.os.environ.get("XDG_CURRENT_DESKTOP") != "wayfire":
+        subprocess.run(["wtype", "-M", "logo", "-k", "Left", "-m", "logo"], check=True)
+        pump(1)
+        return win
+    win.destroy()
+    ini = xdg.config() / "klart/wayfire.ini"
+    assert ini.read_text().count("mode = center") == 1
+    ini.write_text(ini.read_text().replace("mode = center", "mode = cascade"))
+    pump(1)
+    win = app.window(kind)
+    pump(1)
+    return win
+
+
 def corner(win):
     """Where the window's surface is on the screen: Wayland says only where the pointer is in it."""
     device = win.get_display().get_default_seat().get_pointer()
@@ -47,15 +65,14 @@ for n in range(200):
 for kind in ("settings", "files"):
     win = app.window(kind)
     pump(1)
+    middle = corner(win)
+    win = aside(win, kind)
     if kind == "files":
         win.current().load(folder)
         pump(.6)
-    middle, size = corner(win), win.get_size()
-    subprocess.run(["wtype", "-M", "logo", "-k", "Left", "-m", "logo"], check=True)
-    pump(1)
     moved = corner(win), win.get_size()
-    print(f"{kind}: {middle} {size} in the middle, {moved} to the left", flush=True)
-    assert moved != (middle, size), "Super + ← does not move the window"
+    print(f"{kind}: {middle} in the middle, {moved} aside", flush=True)
+    assert moved[0] != middle, "the window is still in the middle"
     page = win.current()
     adjustment = (page.grid if kind == "files" else page.sw).get_vadjustment()
     if kind == "files":
