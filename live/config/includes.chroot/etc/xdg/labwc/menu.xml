@@ -14,8 +14,7 @@
     <item label="Kom igång"><action name="Execute" command="klart welcome"/></item>
     <separator/>
     <item label="Lås"><action name="Execute" command="klart lock"/></item>
-    <item label="Logga ut"><action name="Exit"/></item>
-    <item label="Stäng av …"><action name="Execute" command="klart power"/></item>
+    <item label="Ström …"><action name="Execute" command="klart power"/></item>
   </menu>
   <!-- KLART LUGNT: the title bar has only Stäng. The rest is here, on a right-click on the title. -->
   <menu id="client-menu">

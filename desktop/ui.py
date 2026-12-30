@@ -40,6 +40,7 @@ import xdg
 import switcher  # noqa: F401  Tests read switcher constants through ui.switcher.
 from switcher import Switcher
 from model import codium_settings, geany_settings, retire_desktop, seed, write_gtk_settings, write_ini
+from windows import attempt
 from widgets import HERE, HOME, P, T, PREFS, glass_active, mark, message, run_async, style, wallpaper, wallpaper_tint, use_style
 
 
@@ -69,7 +70,6 @@ class Backdrop:
             raise OSError("no layer-shell")
         self.layer, self.run = Layer, run
         self.screens = {}
-        self.labwc = os.environ.get("XDG_CURRENT_DESKTOP", "").lower() == "labwc"
         display_ = Gdk.Display.get_default()
         display_.connect("monitor-added", lambda *_a: self.place())
         display_.connect("monitor-removed", lambda *_a: self.place())
@@ -138,7 +138,7 @@ class Backdrop:
     def menu(self):
         menu = Gtk.Menu(reserve_toggle_size=False)  # No empty column for ticks: there are none.
         mark(menu, "desktop-menu")
-        for entry in backdrop.entries(self.labwc):
+        for entry in backdrop.MENU:
             if entry is None:
                 menu.append(mark(Gtk.SeparatorMenuItem(), "space"))
                 continue
@@ -170,7 +170,7 @@ class Session(Gtk.Application):
         super().__init__(application_id="se.klart.Workspace", flags=Gio.ApplicationFlags.HANDLES_COMMAND_LINE)
         self.last = self.copied = self.desktop = self.bg = self.indexer = self.sunset = self.backdrop = None
         self.connect("window-removed", self.closed)
-        self.tidying = self.transferring = False
+        self.tidying = self.transferring = self.leaving = False
         self.health, self.health_facts, self.health_found = [], None, []  # The round button on Hem.
 
     def do_startup(self):
@@ -185,7 +185,7 @@ class Session(Gtk.Application):
         # Reachable over D-Bus as org.gtk.Actions on /se/klart/Workspace, so Labwc's key
         # bindings, the launcher and the lock reach the switcher without starting GTK.
         for name, action in (("capture", lambda _v: self.desktop.capture()),
-                             ("forget", lambda _v: self.desktop.forget())):
+                             ("forget", lambda _v: self.desktop.forget()), ("leave", lambda _v: self.leave())):
             item = Gio.SimpleAction.new(name, None)
             item.connect("activate", lambda _a, value, run=action: self.desktop and run(value))
             self.add_action(item)
@@ -567,13 +567,22 @@ class Session(Gtk.Application):
 
     def desktop_command(self, command):
         """An entry in the desktop's menu. Utforskaren and its pages open here, in this process;
-        Logga ut is Labwc's own; the rest go through klart, as Labwc's menu does."""
-        if command is None:
-            subprocess.Popen(["labwc", "--exit"])
-        elif command[1] in ("files", "settings", "apps", "notes", "ai", "welcome"):
+        the rest go through klart, as Labwc's menu does."""
+        if command[1] in ("files", "settings", "apps", "notes", "ai", "welcome"):
             self.asked(list(command[1:]))
         else:
             subprocess.Popen(list(command), start_new_session=True)
+
+    def leave(self):
+        """Logga ut in Ström, once it is confirmed (klart logout)."""
+        import leave
+        leave.Leave(self.desktop.windows, lambda window: attempt(window.close, Gtk.get_current_event_time()),
+                    self.end, self.desktop.order.show, GLib.timeout_add).start()
+
+    def end(self):
+        """The desktop ends in order first, so klart-vakt does not start it again, then the session."""
+        self.leaving = True
+        self.quit()
 
     def asked(self, args):
         """A window from the menu, a shortcut or a program (klart), here in this process. Anteckningar
@@ -678,4 +687,9 @@ def __getattr__(name):
     raise AttributeError(name)
 
 if __name__ == "__main__":
-    sys.exit(Session().run(sys.argv))
+    session = Session()
+    code = session.run(sys.argv)
+    if session.leaving:  # Logga ut: the desktop has ended in order, and now the session does.
+        import leave
+        leave.end()
+    sys.exit(code)

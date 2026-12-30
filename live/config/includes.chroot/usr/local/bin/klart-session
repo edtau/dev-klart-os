@@ -4,6 +4,9 @@
 state="${XDG_STATE_HOME:-$HOME/.local/state}/klart"
 config="${XDG_CONFIG_HOME:-$HOME/.config}/klart"
 mkdir -p "$state" "$config"
+# Logga ut (desktop/leave.py) leaves this file: the session ended because someone asked for it.
+ended="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/klart-utloggad"
+rm -f "$ended"
 # The desktop's language (Inställningar → System, lang.py): programs that use gettext follow LANGUAGE.
 # Always set: an English system (LANGUAGE=en from the installation) with KLART in Swedish
 # would otherwise give English programs on a Swedish desktop.
@@ -30,6 +33,9 @@ if [ "${KLART_COMPOSITOR:-}" != labwc ] && [ ! -e "$config/labwc" ] && command -
     started=$(date +%s)
     wayfire -c "$config/wayfire.ini" >"$state/wayfire.log" 2>&1
     code=$?
+    if [ -e "$ended" ]; then
+        exit 0
+    fi
     # A session that ran for a while ended on purpose. A quick end means Wayfire could not draw.
     if [ $(( $(date +%s) - started )) -ge 20 ]; then
         exit "$code"

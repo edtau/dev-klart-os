@@ -27,7 +27,7 @@ sudo klart-update apply
 sudo klart-update status
 ```
 
-Logga ut och in igen efter uppdateringen. Sedan uppdaterar datorn sig själv en gång om dygnet, eller direkt med `sudo klart-update apply`.
+Logga ut och in igen efter uppdateringen: Super + Esc, **Ström …**, **Logga ut**. KLART ber varje program att stänga sitt fönster först. Frågar något om att spara stannar utloggningen där. Sedan uppdaterar datorn sig själv en gång om dygnet, eller direkt med `sudo klart-update apply`.
 
 Uppdateringen gäller KLART:s eget paket. Debians program, som Firefox och LibreOffice, uppdateras av Debians säkerhetsuppdateringar. Ett nytt Debianprogram som bara läggs till i en ny ISO kommer inte med i uppdateringen.
 

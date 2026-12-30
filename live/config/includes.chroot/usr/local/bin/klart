@@ -113,8 +113,8 @@ CORE = {
 # Short, to be read at a glance. That ? asks the AI stands on the AI line below the field, and in
 # Kortkommandon (Super + F1).
 PLACEHOLDER = {"search": "Program, filer och inställningar", "settings": "Välj inställning", "power": ""}
-POWER = {"Vänteläge": ("systemctl", "suspend"), "Starta om": ("systemctl", "reboot"),
-         "Stäng av": ("systemctl", "poweroff")}
+POWER = {"Vänteläge": ("systemctl", "suspend"), "Logga ut": ("klart", "logout"),
+         "Starta om": ("systemctl", "reboot"), "Stäng av": ("systemctl", "poweroff")}
 
 
 _T = [None]
@@ -414,18 +414,33 @@ def hand_over(command):
     os.execv(command[0], command)
 
 
-def desktop_menu(run=subprocess.call, env=os.environ):
+def sure(label):
+    """Every choice in Ström is asked about once more, with Avbryt first."""
+    return choose([T("Avbryt"), label], T("Bekräfta")) == label
+
+
+def logout(ask=quiet):
+    """klart logout: the desktop closes the windows first (desktop/leave.py). Without a desktop
+    there is nobody to ask them, and the session ends at once."""
+    if not sure(T("Logga ut")):
+        return 0
+    try:
+        if ask(desktop_call("leave", "0", "0")) == 0:
+            return 0
+    except OSError:
+        pass
+    import leave
+    return leave.end()
+
+
+def desktop_menu(run=subprocess.call):
     """klart meny (Super + Escape): the desktop's menu from the keyboard, the same entries as a
     right-click on the desktop (desktop/backdrop.py), chosen like Sök."""
     sys.path.insert(0, "/usr/share/klart")
     import backdrop
-    labwc = env.get("XDG_CURRENT_DESKTOP", "").lower() == "labwc"
-    entries = {T(title): command for title, command in (e for e in backdrop.entries(labwc) if e)}
+    entries = {T(title): command for title, command in (e for e in backdrop.MENU if e)}
     label = choose(entries, T("Meny"))
-    if not label:
-        return 0
-    command = entries[label]
-    return run(["labwc", "--exit"] if command is None else list(command))
+    return run(list(entries[label])) if label else 0
 
 
 def main(action, *rest):
@@ -433,6 +448,8 @@ def main(action, *rest):
         action = "keys"  # Utforskaren's tab Kortkommandon.
     if action in ("meny", "menu"):
         return desktop_menu()
+    if action == "logout":
+        return logout()
     if action in PAGES and ask_desktop(action, *page(action, rest)):
         return 0
     if action in PAGES[:-2] or action == "desktop":  # Anteckningar and AI are programs of their own.
@@ -497,9 +514,9 @@ def main(action, *rest):
         program_style(apps[label].get_executable())
         apps[label].launch([], None)
         return 0
-    if action == "power" and choose([T("Avbryt"), label], T("Bekräfta")) != label:
-        return 0
     command = entries[label]
+    if action == "power" and command != POWER["Logga ut"] and not sure(label):  # klart logout asks itself.
+        return 0
     if command[0] in ("xdg-open", "klart-spela") and not Path(command[1]).is_file():
         choose([T("Filen finns inte längre")], T("Sök"))
         return 0

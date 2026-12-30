@@ -110,7 +110,7 @@ Skicka gärna hela filen till Claude efteråt, så blir fynden nästa steg.
 - [ ] Sök "Installera KLART OS" och installera på en disk som får raderas →
 - [ ] Datorn startar från disken utan USB-minnet →
 - [ ] Lösenord vid inloggning och Super + L låser →
-- [ ] Viloläge: locket stängs och öppnas, eller Stäng av … → Vila →
+- [ ] Viloläge: locket stängs och öppnas, eller Ström … → Vänteläge →
 - [ ] Batteriet visas och laddar (bärbar dator) →
 - [ ] Stäng av och Starta om fungerar →
 - [ ] Minne efter start (`free -h` i terminalen): →

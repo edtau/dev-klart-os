@@ -771,7 +771,7 @@ class SidePanel(Gtk.Box):
 
 
 def side_panel(side, win=None):
-    """A side panel whose rows scroll, with Kortkommandon, Lås and Stäng av pinned at its foot:
+    """A side panel whose rows scroll, with Kortkommandon, Lås and Ström pinned at its foot:
     always in view, the same in every tab, so the keys can be looked up and the computer locked or
     shut down from Utforskaren. With its window, Kortkommandon opens as a tab beside the others."""
     column = SidePanel()
@@ -781,7 +781,7 @@ def side_panel(side, win=None):
     foot = add(column, box(True, cls="side-foot"))
     add(foot, Gtk.Separator())
     for title, icon, action in (("Kortkommandon", "keys", "shortcuts"), ("Lås", "lock", "lock"),
-                                ("Stäng av …", "power", "power")):
+                                ("Ström …", "power", "power")):
         if action == "shortcuts" and win is not None:
             add(foot, button(title, lambda: win.link("keys"), side=True, icon=icon))
         else:

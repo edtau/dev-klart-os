@@ -6,7 +6,7 @@ on the desktop opens this menu, in Wayfire and Labwc alike. Labwc's own menu on 
 """
 
 # (label, command) in order; None is a little space, never a line. Labels are Swedish, shown
-# through T(). "Logga ut" is Labwc's own action: there is no such command under Wayfire.
+# through T(). Ström holds Vänteläge, Logga ut, Starta om and Stäng av (klart power).
 MENU = (
     ("Sök …", ("klart", "search")),
     ("Utforskaren", ("klart", "files")),
@@ -20,14 +20,8 @@ MENU = (
     ("Kom igång", ("klart", "welcome")),
     None,
     ("Lås", ("klart", "lock")),
-    ("Logga ut", None),
-    ("Stäng av …", ("klart", "power")),
+    ("Ström …", ("klart", "power")),
 )
-
-
-def entries(labwc):
-    """The menu for this session: "Logga ut" only where Labwc can do it."""
-    return [entry for entry in MENU if entry is None or entry[1] is not None or labwc]
 
 
 def cover(width, height, screen_width, screen_height):

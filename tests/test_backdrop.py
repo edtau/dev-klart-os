@@ -32,10 +32,10 @@ class Menu(unittest.TestCase):
         self.assertIn("Inställningar", titles)
         self.assertIn("Byt bakgrund …", titles)
 
-    def test_logga_ut_only_where_labwc_can(self):
-        self.assertIn(("Logga ut", None), backdrop.entries(labwc=True))
-        self.assertNotIn(("Logga ut", None), backdrop.entries(labwc=False))
-        self.assertTrue(all(entry is None or entry[1] for entry in backdrop.entries(labwc=False)))
+    def test_strom_comes_last_and_every_entry_has_a_command(self):
+        # Vänteläge, Logga ut, Starta om and Stäng av are behind it, the same in Wayfire and Labwc.
+        self.assertEqual(backdrop.MENU[-1], ("Ström …", ("klart", "power")))
+        self.assertTrue(all(entry is None or entry[1] for entry in backdrop.MENU))
 
     def test_every_entry_in_english(self):
         english = json.loads((ROOT / "desktop/en.json").read_text(encoding="utf-8"))
@@ -105,19 +105,15 @@ class Keyboard(unittest.TestCase):
             shown.append((list(entries), title))
             return "Inställningar"
         launcher["desktop_menu"].__globals__["choose"] = choose
-        self.assertIsNone(launcher["desktop_menu"](run=ran.append, env={"XDG_CURRENT_DESKTOP": "wayfire"}))
+        self.assertIsNone(launcher["desktop_menu"](run=ran.append))
         self.assertEqual(ran, [["klart", "settings"]])
         entries, title = shown[0]
         self.assertEqual(title, "Meny")
         self.assertEqual(entries[:3], ["Sök …", "Utforskaren", "Program"])
-        self.assertNotIn("Logga ut", entries)  # Wayfire has no such command.
 
-    def test_logga_ut_in_labwc_and_nothing_when_closed(self):
+    def test_nothing_runs_when_it_is_closed(self):
         launcher = self.launcher()
         ran = []
-        launcher["desktop_menu"].__globals__["choose"] = lambda entries, title, **_kw: "Logga ut"
-        launcher["desktop_menu"](run=ran.append, env={"XDG_CURRENT_DESKTOP": "labwc"})
-        self.assertEqual(ran, [["labwc", "--exit"]])
         launcher["desktop_menu"].__globals__["choose"] = lambda entries, title, **_kw: None
-        self.assertEqual(launcher["desktop_menu"](run=ran.append, env={}), 0)
-        self.assertEqual(len(ran), 1)
+        self.assertEqual(launcher["desktop_menu"](run=ran.append), 0)
+        self.assertEqual(ran, [])

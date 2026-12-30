@@ -485,7 +485,7 @@ def check():
                 found += names(child)
         return found
     for panel in (settings.sidebar, win.tabs.get_nth_page(0).sidebar):
-        assert names(panel)[-2:] == ["Lås", "Stäng av …"], names(panel)[-3:]
+        assert names(panel)[-2:] == ["Lås", "Ström …"], names(panel)[-3:]
     print("PASS Lås and Stäng av in the side panels")
     # A disk's name fits beside ⏏ in the side panel (it showed as "KLA…" on an FX 8350).
     import widgets
@@ -1025,7 +1025,7 @@ def check():
     menu = desktop.menu()
     labels = [item.get_label() for item in menu.get_children() if isinstance(item, Gtk.MenuItem) and item.get_label()]
     import backdrop
-    assert labels == [title for title, _c in (e for e in backdrop.entries(False) if e)], labels
+    assert labels == [title for title, _c in (e for e in backdrop.MENU if e)], labels
     menu.attach_to_widget(surface, None)
     menu.popup_at_widget(surface, Gdk.Gravity.CENTER, Gdk.Gravity.NORTH_WEST, None)
     frame("skrivbordsmeny")
