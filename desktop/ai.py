@@ -17,8 +17,6 @@ import re
 import shutil
 import subprocess
 import time
-import urllib.error
-import urllib.request
 import zipfile
 import lang
 from lang import T
@@ -184,14 +182,17 @@ class Unavailable(Exception):
 class Ollama:
     def __init__(self, base=HOST, opener=None):
         self.base = base.rstrip("/")
-        self.open = opener or urllib.request.urlopen
+        self.open = opener
 
     def request(self, path, body=None, timeout=10, method=None):
+        # Not at the top: with ssl it is 5 MiB, and Datorns hälsa uses this module on every desktop.
+        import urllib.error
+        import urllib.request
         data = None if body is None else json.dumps(body).encode()
         req = urllib.request.Request(self.base + path, data=data, method=method,
                                      headers={"Content-Type": "application/json"})
         try:
-            return self.open(req, timeout=timeout)
+            return (self.open or urllib.request.urlopen)(req, timeout=timeout)
         except urllib.error.HTTPError as err:
             try:
                 detail = json.loads(err.read() or b"{}").get("error", "")

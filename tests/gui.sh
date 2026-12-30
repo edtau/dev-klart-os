@@ -32,6 +32,10 @@ if grep -E 'Traceback|CRITICAL|Error:' evidence/probe.log; then exit 1; fi
 python3 -B tests/big_screen_probe.py > evidence/big.log 2>&1 || { cat evidence/big.log; exit 1; }
 grep '^PASS' evidence/big.log
 if grep -E 'Traceback|CRITICAL|Error:' evidence/big.log; then exit 1; fi
+# What stays in memory: not the background's picture, no closed window, no network code.
+python3 -B tests/memory_probe.py > evidence/memory.log 2>&1 || { cat evidence/memory.log; exit 1; }
+grep '^PASS' evidence/memory.log
+if grep -E 'Traceback|CRITICAL|Error:' evidence/memory.log; then exit 1; fi
 python3 -B tests/gui_scratch.py
 python3 -B tests/terminal_probe.py > evidence/terminal.log 2>&1 || { cat evidence/terminal.log; exit 1; }
 cat evidence/terminal.log
