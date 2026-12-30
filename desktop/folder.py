@@ -66,6 +66,33 @@ class Folder(Gtk.Box):
         self.serial, self.monitor, self.timer, self.rows = 0, None, 0, []
         self.alive = True
         self.connect("destroy", self.dispose_page)
+        self.build_header()
+        body = add(self, box(), True)
+        self.build_side(body)
+        # Display name, weight, description, date, original filename, search key, picture, and the
+        # name below the picture in the grid.
+        self.listing = Gtk.ListStore(str, int, str, str, str, str, GdkPixbuf.Pixbuf, str)
+        self.store = self.listing.filter_new()
+        self.needle = ""
+        self.store.set_visible_func(loosely(self.matches, False))
+        self.pictures = icons.Pictures(icons.render_svg)
+        self.previews = {}  # (name, size, mtime) -> pixbuf of the photo itself.
+        self.views = add(body, Gtk.Stack(transition_type=Gtk.StackTransitionType.NONE), True)
+        # The full-width date column must not set the minimum width of every tab.
+        self.views.add_named(scroll(self.build_list(), Gtk.PolicyType.AUTOMATIC), "list")
+        self.views.add_named(self.build_grid(), "grid")
+        self.views.show_all()
+        self.views.set_visible_child_name(P["view"])
+        # KLART LUFT: no status bar. This line appears only when it has something to say:
+        # a message, a search result or what is selected, never a bare item count.
+        self.status = add(self, box(space=12, cls="status"))
+        self.count = add(self.status, label("", limit=55), True)
+        self.status.set_no_show_all(True)
+        self.count.show()
+        self.connect("size-allocate", self.resize_controls)
+        self.load(path)
+
+    def build_header(self):
         # KLART LUFT 2.0: no toolbar of its own. Utforskaren's combined header shows these three
         # parts while this tab is in front (Explorer.header): ← → to the left, the place and the
         # program's name in the middle, and search, Mer and the window controls to the right.
@@ -114,9 +141,10 @@ class Folder(Gtk.Box):
         self.search.connect("key-press-event", self.search_key)
         self.search.connect("focus-out-event", lambda *_: self.search.get_text() or self.show_search(False) or False)
         self.more = add(end, button("Mer", self.menu, icon="more"))
-        body = add(self, box(), True)
+
+    def build_side(self, body):
         side = box(True, cls="side")
-        self.sidebar = add(body, side_panel(side, win=win))
+        self.sidebar = add(body, side_panel(side, win=self.win))
         self.links = {}
         download = GLib.get_user_special_dir(GLib.UserDirectory.DIRECTORY_DOWNLOAD)
         for title, folder in places():
@@ -130,15 +158,11 @@ class Folder(Gtk.Box):
                                             "mount-added", "mount-removed")]
         self.fill_drives()
         add(side, Gtk.Separator())
-        add(side, button("Program", lambda: win.link("apps"), side=True, icon="programs"))
-        add(side, button("Papperskorg", lambda: win.link("trash"), side=True, icon="trash"))
-        add(side, button("Inställningar", lambda: win.link("settings"), side=True, icon="settings"))
-        # Display name, weight, description, date, original filename, search key, picture, and the
-        # name below the picture in the grid.
-        self.listing = Gtk.ListStore(str, int, str, str, str, str, GdkPixbuf.Pixbuf, str)
-        self.store = self.listing.filter_new()
-        self.needle = ""
-        self.store.set_visible_func(loosely(self.matches, False))
+        add(side, button("Program", lambda: self.win.link("apps"), side=True, icon="programs"))
+        add(side, button("Papperskorg", lambda: self.win.link("trash"), side=True, icon="trash"))
+        add(side, button("Inställningar", lambda: self.win.link("settings"), side=True, icon="settings"))
+
+    def build_list(self):
         tree = self.tree = Gtk.TreeView(model=self.store, enable_search=False)
         name = Gtk.TreeViewColumn(T("Namn"))
         renderer = Gtk.CellRendererText(ellipsize=Pango.EllipsizeMode.MIDDLE)
@@ -158,6 +182,11 @@ class Folder(Gtk.Box):
             col.connect("clicked", lambda _, n=field: self.sort(n))
         tree.connect("row-activated", lambda _, pos, col: self.open_path(self.store[pos][4]))
         tree.connect("button-press-event", self.mouse)
+        tree.get_selection().set_mode(Gtk.SelectionMode.MULTIPLE)
+        tree.get_selection().connect("changed", lambda *_: self.update_count())
+        return tree
+
+    def build_grid(self):
         # The grid: KLART's quiet folder and file pictures with the name below.
         grid = self.grid = Files(model=self.store, pixbuf_column=6, item_width=design.CELL,
                                         item_padding=6, row_spacing=6, column_spacing=6, margin=12,
@@ -177,8 +206,6 @@ class Folder(Gtk.Box):
         grid.connect("item-activated", lambda _, pos: self.open_path(self.store[pos][4]))
         grid.connect("button-press-event", self.mouse)
         grid.connect("selection-changed", lambda *_: self.update_count())
-        self.pictures = icons.Pictures(icons.render_svg)
-        self.previews = {}  # (name, size, mtime) -> pixbuf of the photo itself.
         # Home in the grid: the folders everyone has under Systemmappar, the user's own below, all
         # with the same thin folder and the name centred beneath it (KLART LUFT 2.0).
         self.tiles = Gtk.ListStore(str, str, GdkPixbuf.Pixbuf)  # Title, filename, folder picture.
@@ -198,22 +225,7 @@ class Folder(Gtk.Box):
         # The grid scrolls by itself, as a Scrollable directly in its window: an IconView inside a
         # viewport took the whole Utforskaren down on the first keyboard navigation in the VM.
         add(page, scroll(grid, Gtk.PolicyType.NEVER), True)
-        self.views = add(body, Gtk.Stack(transition_type=Gtk.StackTransitionType.NONE), True)
-        # The full-width date column must not set the minimum width of every tab.
-        self.views.add_named(scroll(tree, Gtk.PolicyType.AUTOMATIC), "list")
-        self.views.add_named(page, "grid")
-        self.views.show_all()
-        self.views.set_visible_child_name(P["view"])
-        # KLART LUFT: no status bar. This line appears only when it has something to say:
-        # a message, a search result or what is selected, never a bare item count.
-        self.status = add(self, box(space=12, cls="status"))
-        self.count = add(self.status, label("", limit=55), True)
-        self.status.set_no_show_all(True)
-        self.count.show()
-        tree.get_selection().set_mode(Gtk.SelectionMode.MULTIPLE)
-        tree.get_selection().connect("changed", lambda *_: self.update_count())
-        self.connect("size-allocate", self.resize_controls)
-        self.load(path)
+        return page
 
     def fit_cells(self):
         """Room for the names: a cell takes the same step as the text when the window is a sheet."""

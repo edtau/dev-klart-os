@@ -411,6 +411,12 @@ Provet på en HP Pavilion med 13-tums skärm visade för liten text, en kolumn s
 - [x] Skrivbordet behåller inte bakgrundsbilden när den är ritad: 82 till 53 MiB i vila i 2560 × 1440 och 176 till 75 på 4K med 150 %. `tests/memory_probe.py`.
 - [x] Stängda fönster lämnar minnet, städade i huvudtråden. GTK:s set_..._func får metoder genom `widgets.loosely`. `tests/memory_probe.py`.
 - [x] Inställningar byggs en gång när sidan öppnas. `tests/memory_probe.py`.
+- [x] Stora mappar: 5 000 filer stoppar rutnätet 0,35 s i stället för 1,3 och listan 0,1 i stället för 0,4. `desktop/folder.py` (Files), `tests/folder_probe.py`.
+- [x] Miniatyrer tar 69 KiB i stället för 152, en flik behåller högst 400, och minnet lämnas tillbaka när fönstret stängs, också det som lästs i trådar (one_heap). `tests/folder_probe.py`.
+- [x] `klart` ber skrivbordet öppna fönstret innan resten av Python laddas: KLART:s fönster kommer 18 ms tidigare. `tests/test_workspace.py`, `tests/open_bench.py`.
+- [x] Bakgrundsbildens färger räknas ut en gång per bild och sparas till nästa program: Terminal startar 80 ms snabbare med en bild som inte hör till ett paket. `tests/test_wallpapers.py`, `tests/memory_probe.py`.
+- [x] Inställningars avsnitt, mappsidans delar och Utforskarens tangenter har egna metoder och tabeller i stället för tre långa funktioner.
+- [ ] Prova på riktig hårdvara: en mapp med många foton och `klart matning` före och efter.
 - [ ] Prova arket på den riktiga 32-tumsskärmen: diset med frostat glas i Wayfire, textens storlek, två skärmar.
 - [ ] Prova bakgrundspaketen på riktig hårdvara: ett helt dygn, frostat glas mot ljusa och mörka bilder, två skärmar.
 - [ ] Prova på riktig hårdvara: kontrastvakten med frostat glas i Wayfire, det aktiva fönstret, Super + Escape och spelbibliotekets knappar.

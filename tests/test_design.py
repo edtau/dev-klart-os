@@ -37,7 +37,7 @@ class Tokens(unittest.TestCase):
         self.assertIn("return design.SIDEBAR, design.SIDEBAR", widgets)
         for name in ("folder.py", "settingspage.py", "programspage.py", "keyspage.py"):
             code = (ROOT / "desktop" / name).read_text()
-            self.assertIn("side_panel(side, win=win)", code, name)
+            self.assertRegex(code, r"side_panel\(side, win=(self\.)?win\)", name)
             self.assertNotRegex(code, r"side_panel\(side, \d+", name)
 
     def test_the_package_carries_the_tokens(self):
