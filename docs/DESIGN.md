@@ -309,3 +309,15 @@ platsen i dygnets fyra ljus, från vänster till höger, så att inget behöver 
   linjer. Inga människor, ingen text, inga märken.
 - Det temat lovar gäller bilden också: Glöd är nästan utan blått och mörk även på dagen, Vass och
   Horisont är nästan utan färg. `tests/test_wallpapers.py` kontrollerar det.
+
+## Läsbart i alla teman
+
+Varje färgtema ska gå att läsa överallt, inte bara på fönstrets yta. Det mäts på riktiga fönster av
+`tests/readable_probe.py`: varje ord i vila, under pekaren och på en vald rad, i alla teman, ljust och
+mörkt. Kravet är WCAG AA: 4,5:1 för text och 3:1 för symboler, prickar och reglage.
+
+- Raden du står på har en enda färg, `@sel`, och både `@muted` och `@accent` ska gå att läsa på den.
+- Under pekaren blir en ifylld knapp tydligare, aldrig svagare: ett steg mot textens färg.
+- Tystare text är tystare genom sin färg (`@muted`), aldrig genom att tonas bort.
+- Andra program får färgerna till sina knappar, fält och listor i `applications/chrome.css` (GTK 3) och
+  `palette.gtk4_plain` (GTK 4). Namnen på färgerna räcker inte: Adwaita har sina egna inskrivna.

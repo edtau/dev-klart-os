@@ -313,6 +313,15 @@ class Choices(unittest.TestCase):
         kept = st.inkscape(st.INKSCAPE_EMPTY.replace("</inkscape>", '<group id="tools" x="1" /></inkscape>'), False)
         self.assertIn('<group id="tools" x="1" />', kept)
 
+    def test_pencil2d_opens_with_room_to_draw(self):
+        first = st.pencil2d("")
+        raw = bytes(int(part, 16) for part in first.split("(")[1].split(")")[0].split("\\x")[1:])
+        self.assertEqual(raw[:8], bytes.fromhex("01d9d0cb00010000"))  # What Qt looks for, and version 1.0.
+        self.assertEqual(int.from_bytes(raw[16:20], "big") + 1, 1180)
+        self.assertEqual(len(raw), 46)
+        own = "[General]\nFps=24\n"
+        self.assertEqual(st.pencil2d(own), own)  # Only before the first start.
+
     def test_blender_version_from_dpkg(self):
         import tempfile
         with tempfile.NamedTemporaryFile("w", delete=False) as f:

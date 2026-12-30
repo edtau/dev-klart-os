@@ -16,6 +16,7 @@ returns the text to write in a file KLART owns.
 """
 import configparser
 import re
+import struct
 from pathlib import Path
 
 import catalog
@@ -645,6 +646,18 @@ def unregister():
 '''
 
 
+def pencil2d(existing, size=(1180, 680)):
+    """Pencil2D's settings before its first start: only how large its window is. Its own choice is as
+    narrow as its panels, which left a strip of a few pixels to draw on. After that it keeps its own.
+    The number is Qt's saveGeometry, version 1.0: a mark, the version, the window with and without its
+    frame as left, top, right and bottom, the screen, and neither maximised nor full screen."""
+    if existing.strip():
+        return existing
+    place = (0, 0, size[0] - 1, size[1] - 1)
+    raw = struct.pack(">IHH8iiBB", 0x1D9D0CB, 1, 0, *place, *place, 0, 0, 0)
+    return "[General]\nWindowGeometry=@ByteArray(" + "".join(f"\\x{byte:x}" for byte in raw) + ")\n"
+
+
 def files(prefs, tint, config, data, which, blender_versions=(), mozilla=None, thunderbird=None,
           status=DPKG):
     """What KLART writes for the programs that are on this computer:
@@ -685,6 +698,8 @@ def files(prefs, tint, config, data, which, blender_versions=(), mozilla=None, t
         out.append((config / "inkscape/preferences.xml", lambda old: inkscape(old, dark)))
     if which("pitivi"):
         out.append((config / "pitivi/pitivi.conf", lambda old: pitivi(old, dark)))
+    if which("pencil2d"):
+        out.append((config / "Pencil/Pencil.conf", pencil2d))
     if which("mypaint"):
         out.append((config / "mypaint/settings.json", lambda old: mypaint(old, dark)))
     for kind in ("qt5ct", "qt6ct"):

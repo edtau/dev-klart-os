@@ -28,7 +28,7 @@ Gäller KLART OS 0.5 Alfa 20. Uppdateras med varje utgåva. Det som provas autom
 - NES, SNES, Game Boy och Game Boy Advance körs i Mednafen. Famicom Disk System kräver BIOS-filen `disksys.rom` i `~/.mednafen/firmware`.
 - PlayStation (den första) körs också i Mednafen. Den kräver konsolens BIOS (`scph5500.bin`, `scph5501.bin` eller `scph5502.bin`, samma region som skivan) i `~/.mednafen/firmware`. Skivor öppnas som `.cue`, `.ccd` eller `.toc`. CHD och PBP stöds inte än.
 - Commodore 64 kräver egna ROM-filer. Amiga startar med den fria AROS-ROM:en. Många spel kräver en riktig Kickstart.
-- Spelfönstret använder libadwaita och följer inte KLART:s tema.
+- Spelfönstret använder libadwaita. Det tar temats färger, men knapparnas form är libadwaitas egen.
 - Pencil2D är ett Qt-program. Det tar färger och typsnitt från KLART-temat genom `QT_QPA_PLATFORMTHEME=gtk3`, men knappar och menyer ser inte exakt ut som i GTK-programmen.
 - Synfig Studio finns inte i Debian 13 och ingår därför inte. Pencil2D används för animering.
 - Lokal AI räknar på processorn, eller på grafikkortet där Vulkan finns och Mät visar att det går fortare. NPU:er används inte än, och att skapa bilder ingår inte. Se [Lokal AI](AI.md).
@@ -41,7 +41,7 @@ Gäller KLART OS 0.5 Alfa 20. Uppdateras med varje utgåva. Det som provas autom
 - KLART:s installationsprogram tar alltid en hel disk och krypterar inte. För att behålla Windows eller kryptera, välj Avancerad installation i startmenyn. Den har kvar Debians namn och utseende. Secure Boot måste vara avstängt.
 - ModemManager ingår inte, så mobilt bredband via inbyggt modem eller USB-modem fungerar inte. Wi-Fi, kabel och delning från telefonen fungerar.
 - Nätverksskrivare läggs inte till av sig själva (cups-browsed startar inte). Lägg till skrivaren under Inställningar → Skrivare.
-- Ljust och mörkt byter direkt i KLART:s egna program, men program som Firefox, VSCodium och LibreOffice byter först när de startas om.
+- Ljust, mörkt och färgtema byter direkt i KLART:s egna program och i VSCodium. Firefox, LibreOffice och andra program byter först när de startas om. LibreOffice väljer ljusa eller mörka symboler när det startas från KLART; är det redan igång behåller det sina.
 - På engelska är KLART:s egna fönster, installationen, dialogerna, Labwcs menyer och KLART:s kommandon i terminalen (`klart`, `klart-update`, `klart-ai`, `klart matning`, `klart fråga`) översatta, och ett prov i CI läser varje fönster på båda språken. Väljer du English i installationen är KLART på engelska från första inloggningen. Program från Debian följer språket om de har en engelsk översättning; Firefox och LibreOffice kan behöva startas om. Dokumentationen, testlistan och KLART-hjälpens kunskap finns bara på svenska, så i engelskt läge visar KLART-hjälpen bara kommandon och tangenter ur den. Byts språket medan sessionen körs följer redan öppna program från Debian med först vid nästa inloggning.
 - Datorn heter KLART OS överallt där namnet visas, men `ID` i `/etc/os-release` är fortfarande `debian`. Säkerhetsuppdateringarna och andra programs installationer väljer paket efter det.
 - VSCodium uppdateras med nya ISO-versioner, inte av `klart-update`. Program kan bara ta bort program som installerats från butiken, inte de som följer med KLART. Utan pkexec (till exempel i en utvecklingsmiljö) installerar Program i en terminal i stället.
