@@ -397,24 +397,23 @@ class Settings(Gtk.Box):
             add(self.content, label(T("Ingen inställning heter så."), "small", raw=True)).show()
         return found
 
-    def open_named(self, name):
-        """A section by name, also typed without å, ä and ö: "klart settings natverk". Or a heading
-        inside one, scrolled to the top: "klart settings fargtema" (Sök: stress, sömn …)."""
+    def open_named(self, name, heading=""):
+        """A section by name, also typed without å, ä and ö: "klart settings natverk", and a heading
+        in it, scrolled to the top: "klart settings skrivbord fargtema". A heading alone is looked for
+        in every section, which builds them one by one."""
         def plain(text):
             return text.casefold().translate(str.maketrans("åäö", "aao"))
-        for title in self.links:
-            if plain(title) == plain(name):
-                self.select(title)
-                return True
         before = self.chosen
-        for title in SECTIONS:
+        section = next((title for title in SECTIONS if plain(title) == plain(name)), None)
+        for title in (section,) if section else SECTIONS:
             self.select(title)
             for child in self.content.get_children():
-                if plain(getattr(child, "inner", None) or "\0") == plain(name):
+                if plain(getattr(child, "inner", None) or "\0") == plain(heading if section else name):
                     GLib.idle_add(self.scroll_to, child, 20)
                     return True
-        self.select(before)  # Nothing by that name: back where it was.
-        return False
+        if not section:
+            self.select(before)  # Nothing by that name: back where it was.
+        return section is not None
 
     def scroll_to(self, child, tries):
         """Once the page has its size: child at the top, with a little air above it."""
@@ -476,7 +475,7 @@ class Settings(Gtk.Box):
 
     def build_desktop(self):
         # Three choices kept apart (KLART LUFT): light or dark first, then the palette, shown in
-        # both, then the picture behind the windows and what the windows take from it.
+        # both, then the picture behind the windows. What belongs to a window is in Fönster.
         self.section("Utseende")
         self.choice("Ljust och mörkt", "appearance",
                     (("auto", "Efter klockan"), ("light", "Alltid ljust"), ("dark", "Alltid mörkt")))
@@ -499,7 +498,30 @@ class Settings(Gtk.Box):
         self.section("Bakgrund")
         self.wallpaper_choice()
         plain = self.toggle("Enfärgad bakgrund", "flat", "En lugn färg ur färgtemat i stället för en bild.")
-        plain.connect("notify::state", lambda *_a: GLib.idle_add(self.again))  # The marks, and Fönstrens yta.
+        plain.connect("notify::state", lambda *_a: GLib.idle_add(self.again))  # The marks.
+        self.section("Läsläge")
+        self.choice("Varmare färger", "warm", (("auto", "När det är mörkt"), ("on", "Alltid"), ("off", "Av")))
+        if P["warm"] != "off":
+            self.choice("Värme", "warm_k", ((5000, "Lätt"), (4500, "Lagom"), (4000, "Varm"), (3400, "Mycket varm")))
+        self.note("Läsläget tonar skärmen gulare så att den blir lugnare för ögonen på "
+                  "kvällen. Systemets egna fönster byter mellan ljust och mörkt direkt, "
+                  "andra program när de startas om.")
+        self.section("Rörelse")
+        self.toggle("Animationer", "motion")
+
+    def build_windows(self):
+        self.note("Fönstren öppnas i sin egen storlek. Alt + Tab visar bilder av alla "
+                  "fönster. Super och en siffra går direkt till ett fönster, numrerat "
+                  "i den ordning fönstren öppnades.", 46)
+        self.section("Alt + Tab")
+        self.toggle("Visa bilder av fönstren", "thumbs")
+        self.toggle("Visa fönstertitlar", "titles")
+        for app in P["private_apps"]:
+            show = button("Visa bild", lambda a=app: self.private(a))
+            show.get_accessible().set_name(T("Visa bild för") + " " + app)
+            self.row(T("Aldrig bild: {app}", app=app), show)
+        self.note("Bilderna finns bara i arbetsminnet och raderas när sessionen låses. "
+                  "Program på listan visar bara titel.", 46)
         # What the windows take from the picture: only from a picture, and the glass only where
         # Wayfire can blur behind the window.
         self.section("Fönstrens yta")
@@ -511,29 +533,6 @@ class Settings(Gtk.Box):
                     "kostar lite mer grafik. Texten ligger alltid på en yta som håller kontrasten.")
         self.toggle("Genomskinlig terminal", "terminal_glass",
                     "Terminalen släpper igenom en aning av det som ligger bakom.")
-        self.section("Läsläge")
-        self.choice("Varmare färger", "warm", (("auto", "När det är mörkt"), ("on", "Alltid"), ("off", "Av")))
-        if P["warm"] != "off":
-            self.choice("Värme", "warm_k", ((5000, "Lätt"), (4500, "Lagom"), (4000, "Varm"), (3400, "Mycket varm")))
-        self.note("Läsläget tonar skärmen gulare så att den blir lugnare för ögonen på "
-                  "kvällen. Systemets egna fönster byter mellan ljust och mörkt direkt, "
-                  "andra program när de startas om.")
-        self.section("Rörelse")
-        self.toggle("Animationer", "motion")
-        self.section("Alt + Tab")
-        self.toggle("Visa bilder av fönstren", "thumbs")
-        self.toggle("Visa fönstertitlar", "titles")
-        for app in P["private_apps"]:
-            show = button("Visa bild", lambda a=app: self.private(a))
-            show.get_accessible().set_name(T("Visa bild för") + " " + app)
-            self.row(T("Aldrig bild: {app}", app=app), show)
-        self.note("Bilderna finns bara i arbetsminnet och raderas när sessionen låses. "
-                  "Program på listan visar bara titel.", 46)
-
-    def build_windows(self):
-        self.note("Fönstren öppnas i sin egen storlek. Alt + Tab visar bilder av alla "
-                  "fönster. Super och en siffra går direkt till ett fönster, numrerat "
-                  "i den ordning fönstren öppnades.", 46)
         self.section("Anteckningar och AI")
         self.toggle("Som egna program", "separate", "De startar då var för sig, en aning långsammare, och ett "
                     "fel i skrivbordet når dem aldrig.")
@@ -542,12 +541,9 @@ class Settings(Gtk.Box):
         if not P["separate"] and restore.isolated(xdg.state()):
             self.note("Skrivbordet stannade av ett fel med något av dem öppet, så de öppnas som egna "
                       "program tills KLART uppdateras.", 60)
+        # The keys themselves are in Kortkommandon (Super + F1): not listed twice.
         self.section("Kortkommandon")
-        for name, keys in (("Byt fönster", "Alt + Tab"), ("Bakåt", "Alt + Shift + Tab"),
-                           ("Fönster 1–9", "Super + 1–9"), ("Minimera", "Super + M"),
-                           ("Helskärm", "Super + F"), ("Fyll skärmen / återställ", "Super + ↑ / ↓"),
-                           ("Halva skärmen", "Super + ← / →"), ("Stäng", "Alt + F4")):
-            self.row(name, label(keys, "accent"))
+        self.link_row("Alla kortkommandon", lambda: self.win.link("keys"))
 
     def build_files(self):
         self.toggle("Visa dolda filer", "hidden")
@@ -640,7 +636,7 @@ class Settings(Gtk.Box):
                          and self.win.app.change(language=w.get_active_id()))
         self.row("Språk", language).words += " språk language"
         healthsettings.fill(self)
-        add(self.content, label("Om datorn", "section"))
+        self.section("Om datorn")
         self.row("KLART OS", label(version(), raw=True))
         self.row("Grundsystem", label(GLib.get_os_info("PRETTY_NAME") or "Linux"))
         self.row("Ledigt i hemmappen", label(lang.gigabytes(shutil.disk_usage(HOME).free / 1e9), raw=True))

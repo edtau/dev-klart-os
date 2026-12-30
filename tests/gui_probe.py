@@ -823,7 +823,7 @@ def check():
     assert "Frostat glas" in [first_text(r) for r in shown], [first_text(r) for r in shown]
     assert all("glas" in r.words for r in shown)
     headings = [c.get_text() for c in settings.content.get_children() if c.get_visible() and getattr(c, "section", None)]
-    assert headings == ["Skrivbord"], headings
+    assert headings == ["Fönster"], headings
     frame("installningar-sok")
     settings.searched("vulkan grafik")  # The AI section's rows are found too, without starting Ollama.
     assert any(c.get_visible() and hasattr(c, "words") for c in settings.content.get_children()) or \
@@ -834,7 +834,7 @@ def check():
     # one list beside the palette in light and in dark, following the row under the pointer.
     assert settings.open_named("färgtema") and settings.current == "Skrivbord"
     order = [c.inner for c in settings.content.get_children() if getattr(c, "inner", None)]
-    assert order[:4] == ["Utseende", "Färgtema", "Bakgrund", "Fönstrens yta"], order
+    assert order[:4] == ["Utseende", "Färgtema", "Bakgrund", "Läsläge"], order
     for part in (settings.theme_preview, settings.theme_preview_dark):
         assert part.image.get_pixbuf().get_width() == settingspage.PREVIEW[0] and part.get_parent().get_visible()
     rows = [w for w in walk(settings.content) if isinstance(w, Gtk.Button) and w.get_style_context().has_class("theme-row")]
@@ -881,6 +881,16 @@ def check():
     win, settings = rebuilt(win)
     print("PASS Färgtema: light and dark first, one list with both previews, a feeling picks openly")
     assert not settings.open_named("finns inte") and settings.current == "Skrivbord"
+    # Sök's Datorns hälsa: its section and heading are named, so only that section is built.
+    built, build = [], type(settings).build
+    with patch.object(type(settings), "build", lambda page, title: (built.append(title), build(page, title))):
+        assert settings.open_named("system", "datorns halsa") and settings.current == "System"
+    assert built == ["System"], built
+    # What belongs to a window is in Fönster, and the keys only in Kortkommandon.
+    settings.select("Fönster")
+    order = [c.inner for c in settings.content.get_children() if getattr(c, "inner", None)]
+    assert order == ["Alt + Tab", "Fönstrens yta", "Anteckningar och AI", "Kortkommandon"], order
+    settings.select("Skrivbord")
     settings.select("System")
     # Changed from the standard: a quiet dot and Återställ on the same line.
     assert app.change(flat=True)

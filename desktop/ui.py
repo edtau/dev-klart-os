@@ -596,7 +596,7 @@ class Session(Gtk.Application):
         return 0
 
     def open_view(self, args):
-        """Utforskaren, or one of its pages: files [FOLDER], settings [NAME], apps, trash, keys.
+        """Utforskaren, or one of its pages: files [FOLDER], settings [SECTION [HEADING]], apps, trash, keys.
         And Anteckningar (notes [PAGE]) and AI (ai FOLDER [REQUEST]), opened in this process too."""
         mode = args[0] if args else "files"
         # The picture of the window in front, before a KLART window covers it. grim takes it while
@@ -616,7 +616,7 @@ class Session(Gtk.Application):
             else:
                 page = self.window(mode, before_show=picture).page(mode)
             if mode == "settings" and len(args) > 1 and hasattr(page, "open_named"):
-                page.open_named(args[1])
+                page.open_named(*args[1:3])
         elif mode in ("notes", "ai"):
             self.program(mode, args[1:], picture)
         elif mode == "welcome":  # Kom igång: the first start's sheet, one at a time.

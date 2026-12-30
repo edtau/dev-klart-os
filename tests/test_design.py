@@ -278,11 +278,14 @@ class ThemePicker(unittest.TestCase):
         self.assertIn("def theme_picker(self):", settings)
         self.assertIn("for key in palette.PALETTES:", settings)
         self.assertNotIn('("Utseende och retro", palette.LOOKS)', settings)
-        # Light or dark comes first, then the palette, then the picture and what the windows take.
+        # Light or dark comes first, then the palette, then the picture. What the windows take from
+        # it is with the other choices for windows, in Fönster.
         skrivbord = settings[settings.index("def build_desktop(self):"):settings.index('section("Läsläge")')]
-        order = [skrivbord.index(f'section("{name}")') for name in ("Utseende", "Färgtema", "Bakgrund", "Fönstrens yta")]
+        order = [skrivbord.index(f'section("{name}")') for name in ("Utseende", "Färgtema", "Bakgrund")]
         self.assertEqual(order, sorted(order))
-        self.assertIn("tint.set_sensitive(not P[\"flat\"])", skrivbord)
+        windows = settings[settings.index("def build_windows(self):"):settings.index("def build_files(self):")]
+        self.assertIn('section("Fönstrens yta")', windows)
+        self.assertIn("tint.set_sensitive(not P[\"flat\"])", windows)
         for key in ("c64", "amiga", "kvallsvila"):
             self.assertTrue(palette.dark_only(key))
         self.assertFalse(palette.dark_only("grafit"))

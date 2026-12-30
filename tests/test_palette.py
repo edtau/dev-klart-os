@@ -390,7 +390,7 @@ class Themes(unittest.TestCase):
         self.assertIn("def theme_button(self, key):", settings)
         # Sök finds them by feeling ("stress", "sömn") and opens Inställningar at Färgtema.
         klart = (ROOT / "live/config/includes.chroot/usr/local/bin/klart").read_text()
-        self.assertIn('("klart", "settings", "färgtema")', klart)
+        self.assertIn('("klart", "settings", "Skrivbord", "Färgtema")', klart)
         line = klart[klart.index('"Färgtema" + SEP'):].split("\n")[0]
         for word in ("stress", "oro", "trött", "nedstämd", "fokus", "sömn"):
             self.assertIn(word, line)

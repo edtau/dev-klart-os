@@ -199,14 +199,15 @@ class SystemTools(unittest.TestCase):
         apps = [("org.pulseaudio.pavucontrol.desktop", "Volume Control", "", "AudioVideo;Audio;Mixer;", "/usr/bin/pavucontrol"),
                 ("network.cycles.wdisplays.desktop", "wdisplays", "", "Settings;HardwareSettings;", "/usr/bin/wdisplays"),
                 ("blueman-manager.desktop", "Bluetooth Manager", "", "Settings;HardwareSettings;", "/usr/bin/blueman-manager"),
+                ("xarchiver.desktop", "Xarchiver", "", "Utility;Archiving;", "/usr/bin/xarchiver"),
                 ("qt5ct.desktop", "Qt5 Settings", "", "Settings;DesktopSettings;Qt;", "/usr/bin/qt5ct"),
                 ("firefox-esr.desktop", "Firefox", "", "Network;WebBrowser;", "/usr/bin/firefox-esr")]
         rows = [r for r in catalog.entries(apps, lambda c: False) if r.installed]
         names = [r.name for r in rows]
         self.assertNotIn("Qt-färger", names)
         system = [r for r in rows if r.category == "system"]
-        self.assertEqual([r.name for r in system], ["Bluetooth", "Ljud", "Skärmar"])
-        self.assertEqual([r.tool for r in system], [False, True, True])
+        self.assertEqual([r.name for r in system], ["Xarchiver", "Bluetooth", "Ljud", "Skärmar"])
+        self.assertEqual([r.tool for r in system], [False, True, True, True])
         self.assertIn("systemverktyg", system[1].search)
         self.assertEqual(catalog.search_title("network.cycles.wdisplays.desktop", "x"), "Skärmar  ·  systemverktyg")
         self.assertEqual(catalog.search_title("network.cycles.wdisplays.desktop", "x", "en"), "Displays  ·  system tool")

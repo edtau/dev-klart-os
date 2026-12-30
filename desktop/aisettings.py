@@ -26,7 +26,7 @@ def fill(page):
 
     # The choice first, so it is seen without scrolling in a window on a 1280 × 720 screen; what
     # the computer has, and what the AI can use, below it.
-    add(page.content, label("Modeller", "section"))
+    page.section("Modeller")
     states = {}
     for mode, key, title in (("skriva", "ai_text", "Skriva och bilder"), ("kod", "ai_code", "Kod")):
         choice = Gtk.ComboBoxText()
@@ -58,7 +58,7 @@ def fill(page):
         state.bar.set_size_request(120, -1)
         state.bar.set_no_show_all(True)
 
-    add(page.content, label("Den här datorn", "section"))
+    page.section("Den här datorn")
     page.row("Arbetsminne", label(f"{lang.decimal(hw.ram_gb)} GB", raw=True))
     page.row("Processor", label(T("{n} kärnor", n=hw.cores) + ("" if hw.avx2 else " · " + T("utan AVX2")), raw=True))
     page.row("Ledigt utrymme", label(ai.size_text(hw.free_gb)))
@@ -69,7 +69,7 @@ def fill(page):
         note(page, "Livesystem: modeller hamnar i arbetsminnet och försvinner vid omstart.")
     graphics(page, client, advice)
 
-    add(page.content, label("Hämtade modeller", "section"))
+    page.section("Hämtade modeller")
     page.downloaded = add(page.content, box(True, space=4))
     note(page, "Modellerna sparas i ~/.ollama. Svaren stannar på datorn.")
     page.content.show_all()
@@ -91,7 +91,7 @@ def unavailable(states, err):
 def graphics(page, client, advice):
     """Grafik och NPU: each card with Vulkan and whether the AI uses it, each NPU, and Mät, which
     asks the same short question on the processor and the graphics card and keeps the faster."""
-    add(page.content, label("Grafik och NPU", "section"))
+    page.section("Grafik och NPU")
     found, chips = accel.cards(), accel.npus()
     page.ai_cards = []
     for card in found:

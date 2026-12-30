@@ -100,7 +100,7 @@ Fönstren öppnas i sin egen storlek, där de täcker minst. Inget fönster flyt
 
 **Super + 1–9** går direkt till ett fönster. Fönstren numreras i den ordning de öppnades, som i ett aktivitetsfält, och numret står under bilden i Alt + Tab. Ett fönster behåller sitt nummer tills det stängs. **Super + ← / →** lägger fönstret på en skärmhalva, **Super + F** ger helskärm och **Super + M** minimerar.
 
-Bilden tas när ett fönster har kommit fram och igen precis innan KLART byter bort det. Ingenting spelar in skärmen löpande. Labwc 0.8 kan inte kopiera ett enskilt fönster, så bilden visar skärmen när fönstret var framme. Bilderna finns bara i arbetsminnet och raderas när sessionen låses. Under **Inställningar → Skrivbord** kan du stänga av bilderna och dölja titlarna. KeePassXC visar aldrig bild.
+Bilden tas när ett fönster har kommit fram och igen precis innan KLART byter bort det. Ingenting spelar in skärmen löpande. Labwc 0.8 kan inte kopiera ett enskilt fönster, så bilden visar skärmen när fönstret var framme. Bilderna finns bara i arbetsminnet och raderas när sessionen låses. Under **Inställningar → Fönster** kan du stänga av bilderna och dölja titlarna. KeePassXC visar aldrig bild.
 
 ## Skala och typsnitt
 

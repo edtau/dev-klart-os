@@ -49,7 +49,7 @@ def page(action, rest):
         return [os.getcwd(), *rest[:1]]
     if action in ("files", "notes"):
         return [os.path.abspath(os.path.expanduser(rest[0]))] if rest else []
-    return list(rest[:1]) if action == "settings" else []
+    return list(rest[:2]) if action == "settings" else []  # A section, and a heading in it.
 
 
 def at_once(action, *rest):
@@ -77,21 +77,34 @@ import tempfile
 
 SEP = "  ·  "  # Same as findex.SEP: name first, then what it is.
 SETTINGS = {
-    "Nätverk" + SEP + "systemverktyg": ("nm-connection-editor",),
+    # Every section of Inställningar (settingspage.SECTIONS), with what is in it, so that it is found
+    # by that too. KLART's own come before Debian's tools: Ljud is KLART's volume first.
+    "Skrivbord" + SEP + "inställning: utseende, läsläge och animationer": ("klart", "settings", "Skrivbord"),
+    "Fönster" + SEP + "inställning: Alt + Tab och frostat glas": ("klart", "settings", "Fönster"),
+    "Filer" + SEP + "inställning: dolda filer och vad Sök hittar": ("klart", "settings", "Filer"),
+    "Program" + SEP + "inställning: samma färger i andra program": ("klart", "settings", "Program"),
+    "AI" + SEP + "inställning: modeller och grafik": ("klart", "settings", "AI"),
+    "Bildskärm" + SEP + "inställning: upplösning, placering och skala": ("klart", "settings", "Bildskärm"),
+    "Ljud" + SEP + "inställning: volym": ("klart", "settings", "Ljud"),
+    "Nätverk" + SEP + "inställning: Wi-Fi, VPN och skrivare": ("klart", "settings", "Nätverk"),
     "Wi-Fi" + SEP + "inställning": ("klart", "settings", "Nätverk"),
-    "Ljud" + SEP + "systemverktyg": ("pavucontrol",),
-    "Bluetooth" + SEP + "inställning": ("blueman-manager",),
-    "Skrivare" + SEP + "systemverktyg": ("system-config-printer",),
+    "System" + SEP + "inställning: version och uppdateringar": ("klart", "settings", "System"),
+    "Språk" + SEP + "inställning: svenska eller engelska": ("klart", "settings", "System"),
+    "Datorns hälsa" + SEP + "inställning: minne, disk, värme och fel": ("klart", "settings", "System", "Datorns hälsa"),
     # Debian's raw tools say so, as in Program and Inställningar (catalog.SYSTEM_TOOLS).
+    "Nätverk" + SEP + "systemverktyg": ("nm-connection-editor",),
+    "Ljud" + SEP + "systemverktyg": ("pavucontrol",),
+    "Bluetooth" + SEP + "systemverktyg": ("blueman-manager",),
+    "Skrivare" + SEP + "systemverktyg": ("system-config-printer",),
     "Hårdvara" + SEP + "systemverktyg": (TERM, "--hold", "klart-hardware"),
     "Diagnostik" + SEP + "systemverktyg": (TERM, "top"),
     "Mörkt läge" + SEP + "utseende": ("klart", "appearance", "dark"),
     "Ljust läge" + SEP + "utseende": ("klart", "appearance", "light"),
     "Ljust och mörkt efter klockan" + SEP + "utseende": ("klart", "appearance", "auto"),
     "Läsläge" + SEP + "varmare färger, på eller av": ("klart", "warm", "toggle"),
-    "Bakgrund" + SEP + "följer dygnet och färgtemat": ("klart", "settings", "bakgrund"),
+    "Bakgrund" + SEP + "följer dygnet och färgtemat": ("klart", "settings", "Skrivbord", "Bakgrund"),
     # The themes for a feeling (docs/FARGTEMAN.md): found by what you feel, not only by name.
-    "Färgtema" + SEP + "efter hur du mår: stress, oro, trött, nedstämd, fokus, sömn": ("klart", "settings", "färgtema"),
+    "Färgtema" + SEP + "efter hur du mår: stress, oro, trött, nedstämd, fokus, sömn": ("klart", "settings", "Skrivbord", "Färgtema"),
 }
 LOOKS = {"appearance": ("auto", "light", "dark"), "warm": ("auto", "on", "off", "toggle")}
 # KLART's own entries, in the order an empty search shows them.
@@ -107,6 +120,8 @@ CORE = {
     "Ristretto" + SEP + "bilder": ("ristretto",),
     "mpv" + SEP + "film och musik": ("mpv", "--player-operation-mode=pseudo-gui", "--idle=yes"),
     "Inställningar": ("klart", "settings"),
+    "Program" + SEP + "alla, och fler att hämta": ("klart", "apps"),
+    "Papperskorg": ("klart", "trash"),
     "Kortkommandon": ("klart", "shortcuts"),
     "Kom igång" + SEP + "hjälp": ("klart", "welcome"),
 }

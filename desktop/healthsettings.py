@@ -20,7 +20,7 @@ def gather(chosen):
 
 
 def fill(page):
-    add(page.content, label("Datorns hälsa", "section"))
+    page.section("Datorns hälsa")
     note = add(page.content, label("KLART tittar på minne, disk, uppstart, värme och fel, och tänder en rund "
                                    "knapp på Hem när något kan bli bättre. Rapporten stannar på datorn tills du "
                                    "själv kopierar den.", "small"))

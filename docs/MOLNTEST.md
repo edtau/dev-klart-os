@@ -18,7 +18,7 @@ Gästen har 3 GiB RAM, två virtuella processorer och standard-VGA. Utan tillgä
 
 I version 0.5 Alfa 8 och senare öppnar du **Utforskaren** och sedan **Terminal** i knappraden. Utforskaren hamnar som en bild i kolumnen. **Byt fönster** tar fram den igen.
 
-Stäng av **Visa fönstertitlar** under **Inställningar → Skrivbord**. Minimera igen och kontrollera att knappen nu visar ett nummer.
+Stäng av **Visa fönstertitlar** under **Inställningar → Fönster**. Minimera igen och kontrollera att knappen nu visar ett nummer.
 
 Välj **Inställningar → Program** och öppna Writer. Skriv en rad med ÅÄÖ och spara till en tillfällig fil i hemmappen. Stäng Writer, byt färgläge och öppna filen igen. Prova sedan Calc med `21` i A1 och `=A1*2` i B1. Resultatet ska bli 42. Använd bara testdata i live-läget.
 

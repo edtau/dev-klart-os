@@ -80,8 +80,8 @@ NAMES = {
                                            "Sound", "system tool", "Volume, speakers and microphone for each program."),
     "nm-connection-editor.desktop": ("Nätverk", "systemverktyg", "Wi-Fi, VPN och fasta adresser i detalj.",
                                      "Network", "system tool", "Wi-Fi, VPN and fixed addresses in detail."),
-    "blueman-manager.desktop": ("Bluetooth", "inställning", "Para ihop hörlurar, möss och tangentbord.",
-                                "Bluetooth", "setting", "Pair headphones, mice and keyboards."),
+    "blueman-manager.desktop": ("Bluetooth", "systemverktyg", "Para ihop hörlurar, möss och tangentbord.",
+                                "Bluetooth", "system tool", "Pair headphones, mice and keyboards."),
     "blueman-adapters.desktop": ("Bluetooth-adaptrar", "systemverktyg", "Datorns Bluetooth-delar.",
                                  "Bluetooth adapters", "system tool", "The computer's Bluetooth parts."),
     "system-config-printer.desktop": ("Skrivare", "systemverktyg", "Lägg till och välj skrivare.",
@@ -160,7 +160,8 @@ HIDDEN = {"org.codeberg.dnkl.footclient.desktop", "org.codeberg.dnkl.foot-server
           "qt5ct.desktop", "qt6ct.desktop"}
 # The raw system tools from Debian, each with its own look and words: Program lists them last in
 # System, marked as such, and Inställningar says so where a row opens one. By command.
-SYSTEM_TOOLS = {"pavucontrol", "wdisplays", "system-config-printer", "nm-connection-editor", "blueman-adapters",
+SYSTEM_TOOLS = {"pavucontrol", "wdisplays", "system-config-printer", "nm-connection-editor",
+                "blueman-manager", "blueman-adapters",
                 "qt5ct", "qt6ct", "top", "htop", "klart-hardware"}
 
 

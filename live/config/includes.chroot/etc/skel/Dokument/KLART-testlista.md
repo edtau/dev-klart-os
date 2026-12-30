@@ -38,7 +38,7 @@ Skicka gärna hela filen till Claude efteråt, så blir fynden nästa steg.
 
 - [ ] Fönstren är en aning genomskinliga, med suddig bakgrund bakom →
 - [ ] Texten är lika lätt att läsa som utan glas →
-- [ ] Inställningar → Skrivbord → Frostat glas av och på byter direkt →
+- [ ] Inställningar → Fönster → Frostat glas av och på byter direkt →
 - [ ] Det känns lika snabbt med glas som utan →
 
 ## 4. Fönster och tangenter

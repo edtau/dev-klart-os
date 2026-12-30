@@ -948,5 +948,18 @@
  "kväll": "evening",
  "natt": "night",
  "Äng": "Meadow",
- "Installeras i terminalen …": "Installing in the terminal …"
+ "Installeras i terminalen …": "Installing in the terminal …",
+ "inställning: utseende, läsläge och animationer": "setting: appearance, reading light and animations",
+ "inställning: Alt + Tab och frostat glas": "setting: Alt + Tab and frosted glass",
+ "inställning: dolda filer och vad Sök hittar": "setting: hidden files and what Search finds",
+ "inställning: samma färger i andra program": "setting: the same colours in other programs",
+ "inställning: modeller och grafik": "setting: models and graphics",
+ "inställning: upplösning, placering och skala": "setting: resolution, position and scale",
+ "inställning: volym": "setting: volume",
+ "inställning: Wi-Fi, VPN och skrivare": "setting: Wi-Fi, VPN and printers",
+ "inställning: version och uppdateringar": "setting: version and updates",
+ "inställning: svenska eller engelska": "setting: Swedish or English",
+ "inställning: minne, disk, värme och fel": "setting: memory, disk, heat and errors",
+ "alla, och fler att hämta": "all of them, and more to get",
+ "Alla kortkommandon": "All shortcuts"
 }
