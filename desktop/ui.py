@@ -41,7 +41,7 @@ import switcher  # noqa: F401  Tests read switcher constants through ui.switcher
 from switcher import Switcher
 from model import codium_settings, geany_settings, retire_desktop, seed, write_gtk_settings, write_ini
 from windows import attempt
-from widgets import HERE, HOME, P, T, PREFS, glass_active, mark, message, run_async, style, wallpaper, wallpaper_tint, use_style
+from widgets import HERE, HOME, P, T, PREFS, glass_active, mark, menu, message, run_async, style, wallpaper, wallpaper_tint, use_style
 
 
 def give_back():
@@ -135,26 +135,13 @@ class Backdrop:
         GLib.idle_add(give_back)  # Once GTK has let go of the picture too.
         return False
 
-    def menu(self):
-        menu = Gtk.Menu(reserve_toggle_size=False)  # No empty column for ticks: there are none.
-        mark(menu, "desktop-menu")
-        for entry in backdrop.MENU:
-            if entry is None:
-                menu.append(mark(Gtk.SeparatorMenuItem(), "space"))
-                continue
-            title, command = entry
-            item = Gtk.MenuItem(label=T(title))
-            item.connect("activate", lambda _i, c=command: self.run(c))
-            menu.append(item)
-        menu.show_all()
-        return menu
+    def menu(self, win, event=None):
+        return menu(win, [entry and (entry[0], lambda c=entry[1]: self.run(c)) for entry in backdrop.MENU], event)
 
     def click(self, win, event):
         if event.button != Gdk.BUTTON_SECONDARY:
             return False
-        menu = self.menu()
-        menu.attach_to_widget(win, None)
-        menu.popup_at_pointer(event)
+        self.menu(win, event)
         return True
 
 

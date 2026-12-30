@@ -262,8 +262,9 @@ fetare text. Systemmappar och egna mappar ritas med samma tunna, monokroma mapp,
 centrerat under. Inga färgade kort.
 
 **Skrivbord** i Inställningar håller isär tre val: **Utseende** (ljust, mörkt eller efter klockan)
-först, sedan **Färgtema** och sist **Bakgrund** med **Fönstrens yta** (färgning, frostat glas,
-genomskinlig terminal), där en tyst rad under varje val säger vad det gör och när det gäller.
+först, sedan **Färgtema** och sist **Bakgrund**. Det som hör till fönstren ligger i **Fönster**:
+**Alt + Tab** och **Fönstrens yta** (färgning, frostat glas, genomskinlig terminal), där en tyst rad
+under varje val säger vad det gör och när det gäller.
 
 **Färgtema** är en enda lista med varje palett en gång till vänster, och paletten i ljust och mörkt
 under varandra till höger, så att bilderna syns bredvid den långa listan i ett fönster som är 900 brett. Bilderna följer raden under pekaren eller tangentbordet; ett klick väljer.

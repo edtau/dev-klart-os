@@ -10,7 +10,7 @@ import tempfile
 import threading
 
 from widgets import (T, CombinedHeader, Notice, Sheet, SidePanel, add, box, button, colors, follow,
-                     glass, label, mark, run_async, scroll, use_style)
+                     glass, label, mark, menu, run_async, scroll, use_style)
 from gi.repository import Gdk, GLib, Gtk
 import design
 import icons
@@ -312,15 +312,8 @@ class Window(Gtk.ApplicationWindow):
         if not self.saved:
             self.notice(T("Välj Spara favorit för att lägga en mix här."))
             return
-        menu = Gtk.Menu()
-        menu.attach_to_widget(self.library, None)
-        for i, m in enumerate(self.saved, 1):
-            item = Gtk.MenuItem.new_with_label(f"{i}.  {T(MODES[m.mode])} · {m.tempo} BPM · {m.seed:08X}")
-            item.connect("activate", lambda _, m=m: self.recall(m))
-            menu.append(item)
-        menu.show_all()
-        menu.connect("deactivate", lambda *_: GLib.idle_add(menu.destroy))
-        menu.popup_at_widget(self.library, Gdk.Gravity.SOUTH_WEST, Gdk.Gravity.NORTH_WEST, None)
+        menu(self.library, [(f"{i}.  {T(MODES[m.mode])} · {m.tempo} BPM · {m.seed:08X}", lambda m=m: self.recall(m))
+                            for i, m in enumerate(self.saved, 1)], at=self.library)
 
     def recall(self, mix):
         self.apply(mix)

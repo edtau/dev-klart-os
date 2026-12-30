@@ -4,7 +4,7 @@ import os
 from pathlib import Path
 
 # widgets first: it selects GTK 3 before gi loads it.
-from widgets import T, HOME, P, add, box, button, label, launch, launch_context, loosely, mark, message, place_titles, places, run_async, scroll, side_panel
+from widgets import T, HOME, P, add, box, button, label, launch, launch_context, loosely, mark, menu, message, place_titles, places, run_async, scroll, side_panel
 from gi.repository import Gtk, Gdk, GdkPixbuf, Gio, GLib, Pango
 import design
 import icons
@@ -824,18 +824,7 @@ class Folder(Gtk.Box):
     def menu(self, event=None, targets=None):
         """A right-click on files or folders: only what can be done with them. On empty space, from
         Mer or with the Menu key and nothing marked: what can be done in this folder."""
-        targets = [] if targets is None else targets
-        menu = Gtk.Menu()
-        menu.attach_to_widget(self.view(), None)
-        for title, action in (self.item_actions(targets) if targets else self.folder_actions()):
-            entry = Gtk.MenuItem(label=T(title))
-            entry.connect("activate", lambda _e, run=action: run())
-            menu.append(entry)
-        menu.show_all()
-        if event:
-            menu.popup_at_pointer(event)
-        else:
-            menu.popup_at_widget(self.view(), Gdk.Gravity.NORTH_EAST, Gdk.Gravity.NORTH_EAST, None)
+        return menu(self.view(), self.item_actions(targets) if targets else self.folder_actions(), event)
 
     def item_actions(self, targets):
         """(title, action) for marked files and folders."""
@@ -863,12 +852,12 @@ class Folder(Gtk.Box):
         if self.win.app.copied:
             out.append(("Klistra in   Ctrl + V", self.paste))
         out += [("Ny mapp   Ctrl + Shift + N", self.mkdir),
-                ("Markera alla   Ctrl + A", self.select_all)]
+                ("Markera allt   Ctrl + A", self.select_all)]
         if not self.search.get_visible():
             out.append(("Sök här   Ctrl + F", self.find))
         out += [("Öppna terminal här   Ctrl + Alt + T", self.terminal_here),
                 ("Ny flik   Ctrl + T", self.win.duplicate),
-                ("Uppdatera   F5", self.reload)]
+                ("Läs om mappen   F5", self.reload)]
         if not self.sidebar.get_visible():
             out += [(title, lambda p=folder: self.load(p)) for title, folder in places()]
             out += [("Program", lambda: self.win.page("apps")), ("Papperskorg", lambda: self.win.page("trash"))]

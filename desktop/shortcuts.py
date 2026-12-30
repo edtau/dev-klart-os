@@ -60,10 +60,14 @@ SECTIONS = [
         ("Ctrl + H", "Visa dolda filer"),
         ("Ctrl + T", "Ny flik"),
         ("Ctrl + W", "Stäng fliken"),
-        ("Ctrl + Tab", "Nästa flik"),
+        ("Ctrl + Tab", "Nästa flik. Med Shift den föregående"),
         ("Ctrl + N", "Nytt fönster"),
         ("Ctrl + ,", "Inställningar"),
         ("F5", "Läs om mappen"),
+    ]),
+    ("Papperskorgen", [
+        ("Enter", "Återställ det markerade"),
+        ("Delete", "Radera för alltid"),
     ]),
     ("Terminal", [
         ("Ctrl + Shift + C / V", "Kopiera och klistra in"),
@@ -74,7 +78,7 @@ SECTIONS = [
         ("Ctrl + + / − / 0", "Större, mindre, normal text"),
         ("Ctrl + Shift + F", "Sök i det terminalen har visat"),
         ("Ctrl + klick", "Öppna en länk, eller en sökväg i Utforskaren"),
-        ("Högerklick", "Förklara det markerade med AI"),
+        ("Menytangenten", "Samma meny som vid högerklick: kopiera, klistra in och förklara med AI"),
     ]),
     ("Inställningar", [
         ("Ctrl + ,", "Öppna Inställningar"),
@@ -85,7 +89,9 @@ SECTIONS = [
         ("Enter", "Skicka"),
         ("Shift + Enter", "Ny rad"),
         ("Ctrl + O", "Bifoga ett dokument eller en bild"),
-        ("Ctrl + N", "Nytt samtal"),
+        ("Ctrl + N", "Ny konversation"),
+        ("Ctrl + Shift + C", "Kopiera svaret"),
+        ("Ctrl + S", "Spara svaret som fil"),
         ("Esc", "Avbryt svaret"),
     ]),
     ("Anteckningar", [
@@ -96,11 +102,16 @@ SECTIONS = [
         ("Ctrl + 1 / 2 / 3", "Rubrik"),
         ("Ctrl + L", "Bockruta"),
         ("Tab / Shift + Tab", "Dra in och ut"),
+        ("Esc", "Från texten till sidlistan, och tillbaka"),
+        ("Shift + F10", "Menyn för den markerade sidan eller avsnittet"),
+    ]),
+    ("KLART Flow", [
+        ("Mellanslag", "Spela eller pausa"),
     ]),
 ]
 
 
-WORDS = {"Mellanslag", "Skriv", "Högerklick", "? fråga"}  # Keys written as words, in the interface language.
+WORDS = {"Mellanslag", "Skriv", "Högerklick", "Menytangenten", "? fråga"}  # Keys written as words, in the interface language.
 
 
 def key_text(binding):

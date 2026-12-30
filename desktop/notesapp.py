@@ -7,7 +7,7 @@ import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 # widgets first: it selects GTK 3 before gi loads it.
-from widgets import T, HOME, P, CombinedHeader, HeaderSearch, Sheet, SidePanel, add, glass, box, button, follow, label, launch, mark, message, Notice, scroll, use_style
+from widgets import T, HOME, P, CombinedHeader, HeaderSearch, Sheet, SidePanel, add, glass, box, button, follow, label, launch, mark, menu, message, Notice, scroll, use_style
 import design
 from gi.repository import Gtk, Gdk, GdkPixbuf, Gio, GLib, Pango
 import notes
@@ -58,7 +58,9 @@ class Window(Gtk.ApplicationWindow):
         add(side, Gtk.Separator())
         self.list = Gtk.ListBox()
         self.list.connect("row-activated", lambda _, row: self.open(row.path))
-        self.list.connect("button-press-event", self.list_menu)
+        self.list.connect("button-press-event", lambda _l, event: event.button == 3 and self.page_menu(
+            self.list.get_row_at_y(int(event.y)), event))
+        self.list.connect("popup-menu", lambda _l: self.page_menu(self.list.get_focus_child()))
         add(side, scroll(self.list, Gtk.PolicyType.NEVER), True)
 
         editor = add(body, box(True, cls="reading"), True)
@@ -238,7 +240,8 @@ class Window(Gtk.ApplicationWindow):
             group = group or tab
             tab.set_active(section == self.section)
             tab.connect("toggled", lambda t, s=section: t.get_active() and self.open_section(s))
-            tab.connect("button-press-event", lambda w, e, s=section: self.section_menu(e, s))
+            tab.connect("button-press-event", lambda w, e, s=section: e.button == 3 and self.section_menu(w, s, e))
+            tab.connect("popup-menu", lambda w, s=section: self.section_menu(w, s))
             self.tabs.pack_start(tab, False, False, 0)
         self.tabs.show_all()
         self.fill_pages()
@@ -409,30 +412,18 @@ class Window(Gtk.ApplicationWindow):
         else:
             self.refresh_lists()
 
-    def list_menu(self, _list, event):
-        if event.button != 3:
+    def page_menu(self, row, event=None):
+        """A page in the list: a right-click on it (event), or Shift + F10 or the Menu key."""
+        path = getattr(row, "path", None)
+        if path is None:
             return False
-        row = self.list.get_row_at_y(int(event.y))
-        if row is None or not hasattr(row, "path"):
-            return False
-        menu = Gtk.Menu()
-        for title, action in (("Öppna", lambda: self.open(row.path)),
-                              ("Byt namn", lambda: (self.open(row.path), self.heading.grab_focus())),
-                              ("Visa i Utforskaren", lambda: launch(self, "klart", "files", str(row.path.parent))),
-                              ("Ta bort sida", lambda: self.remove(row.path, "sidan"))):
-            item = Gtk.MenuItem(label=T(title))
-            item.connect("activate", lambda _i, a=action: a())
-            menu.append(item)
-        menu.attach_to_widget(self.list, None)
-        menu.show_all()
-        menu.popup_at_pointer(event)
+        menu(self.list, [("Öppna", lambda: self.open(path)),
+                         ("Byt namn", lambda: (self.open(path), self.heading.grab_focus())),
+                         ("Visa i Utforskaren", lambda: launch(self, "klart", "files", str(path.parent))),
+                         ("Ta bort sida", lambda: self.remove(path, "sidan"))], event, at=row)
         return True
 
-    def section_menu(self, event, section):
-        if event.button != 3:
-            return False
-        menu = Gtk.Menu()
-
+    def section_menu(self, tab, section, event=None):
         def rename():
             name = self.ask("Byt namn på avsnitt", section.name)
             if name:
@@ -445,13 +436,8 @@ class Window(Gtk.ApplicationWindow):
                     self.flush()
                     self.section, self.page = moved, moved / self.page.name if self.page else None
                 self.refresh_lists()
-        for title, action in (("Byt namn", rename), ("Ta bort avsnitt", lambda: self.remove(section, "avsnittet"))):
-            item = Gtk.MenuItem(label=T(title))
-            item.connect("activate", lambda _i, a=action: a())
-            menu.append(item)
-        menu.attach_to_widget(self.tabs, None)
-        menu.show_all()
-        menu.popup_at_pointer(event)
+        menu(self.tabs, [("Byt namn", rename), ("Ta bort avsnitt", lambda: self.remove(section, "avsnittet"))],
+             event, at=tab)
         return True
 
     # ------------------------------------------------------------------ editing
@@ -605,6 +591,10 @@ class Window(Gtk.ApplicationWindow):
             self.flush()
         elif key == Gdk.KEY_Escape and self.search.has_focus():
             self.search.set_text("")
+            self.view.grab_focus()
+        elif key == Gdk.KEY_Escape and self.view.has_focus():  # Tab writes in the text, so Esc leaves it.
+            (self.list.get_selected_row() or self.list).grab_focus()
+        elif key == Gdk.KEY_Escape and self.list.get_focus_child():
             self.view.grab_focus()
         else:
             return False

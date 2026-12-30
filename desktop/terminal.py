@@ -17,7 +17,7 @@ from urllib.parse import unquote, urlparse
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 # widgets first: it selects GTK 3 before gi loads it.
-from widgets import T, P, CombinedHeader, Sheet, add, box, button, follow, glass, label, mark, message, use_style, wallpaper_extremes
+from widgets import T, P, CombinedHeader, Sheet, add, box, button, follow, glass, label, mark, menu, message, use_style, wallpaper_extremes
 import gi
 gi.require_version("Vte", "2.91")
 from gi.repository import Gtk, Gdk, Gio, GLib, Pango, Vte
@@ -397,6 +397,9 @@ class Window(Gtk.ApplicationWindow):
             if key in actions:
                 actions[key]()
                 return True
+        if key == Gdk.KEY_Menu:
+            self.menu(page)
+            return True
         if ctrl and key in (Gdk.KEY_Page_Down, Gdk.KEY_Page_Up):
             self.tabs.set_current_page((self.tabs.get_current_page() + (1 if key == Gdk.KEY_Page_Down else -1))
                                        % self.tabs.get_n_pages())
@@ -412,30 +415,21 @@ class Window(Gtk.ApplicationWindow):
             return True
         return False
 
-    def menu(self, page, event):
-        menu = Gtk.Menu()
+    def menu(self, page, event=None):
+        """On a right-click, or with the Menu key. Shift + F10 is left to the programs in the terminal."""
         term = page.term
-        items = [("Kopiera", term.get_has_selection(), lambda: term.copy_clipboard_format(Vte.Format.TEXT)),
-                 ("Klistra in", True, term.paste_clipboard),
-                 ("Markera allt", True, term.select_all),
-                 ("Sök   Ctrl + Shift + F", True, page.open_find),
-                 (None, True, None),
-                 ("Förklara med AI", term.get_has_selection(), page.explain),
-                 (None, True, None),
-                 ("Ny flik", True, lambda: self.tab(page.folder())),
-                 ("Öppna mappen i Utforskaren", True,
-                  lambda: Gio.Subprocess.new(["klart", "files", page.folder()], Gio.SubprocessFlags.NONE))]
-        for title, enabled, action in items:
-            if title is None:
-                menu.append(Gtk.SeparatorMenuItem())
-                continue
-            item = Gtk.MenuItem(label=T(title))
-            item.set_sensitive(enabled)
-            item.connect("activate", lambda _i, a=action: a())
-            menu.append(item)
-        menu.show_all()
-        menu.attach_to_widget(term, None)
-        menu.popup_at_pointer(event)
+        marked = term.get_has_selection()
+        return menu(term, [
+            ("Kopiera   Ctrl + Shift + C", (lambda: term.copy_clipboard_format(Vte.Format.TEXT)) if marked else None),
+            ("Klistra in   Ctrl + Shift + V", term.paste_clipboard),
+            ("Markera allt   Ctrl + Shift + A", term.select_all),
+            ("Sök   Ctrl + Shift + F", page.open_find),
+            None,
+            ("Förklara med AI", page.explain if marked else None),
+            None,
+            ("Ny flik   Ctrl + Shift + T", lambda: self.tab(page.folder())),
+            ("Öppna mappen i Utforskaren",
+             lambda: Gio.Subprocess.new(["klart", "files", page.folder()], Gio.SubprocessFlags.NONE))], event)
 
     def restyle(self):
         mark(self, "see-through", P["terminal_glass"] and not self.sheet.shown)

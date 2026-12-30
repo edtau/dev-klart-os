@@ -650,6 +650,34 @@ def run_async(work, done, failed):
     POOL.submit(work).add_done_callback(lambda future: GLib.idle_add(finish, future))
 
 
+def menu(owner, entries, event=None, at=None):
+    """A menu of (title, action) rows, open. None is a little space, never a line; a row whose action
+    is None is dimmed. After a click it opens at the pointer (event). From the keyboard it opens under
+    the widget it is about (at), or in the owner's upper corner. It leaves memory once it has closed."""
+    shown = Gtk.Menu(reserve_toggle_size=False)  # No empty column for ticks: there are none.
+    shown.attach_to_widget(owner, None)
+    for entry in entries:
+        if entry is None:
+            shown.append(mark(Gtk.SeparatorMenuItem(), "space"))
+            continue
+        title, action = entry
+        item = Gtk.MenuItem(label=T(title))
+        item.set_sensitive(action is not None)
+        if action is not None:
+            item.connect("activate", lambda _i, run=action: run())
+        shown.append(item)
+    shown.show_all()
+    # The chosen row runs right after the menu has closed: gone when both are done.
+    shown.connect("deactivate", lambda closed: GLib.idle_add(closed.destroy))
+    if event is not None:
+        shown.popup_at_pointer(event)
+    elif at is not None:
+        shown.popup_at_widget(at, Gdk.Gravity.SOUTH_WEST, Gdk.Gravity.NORTH_WEST, None)
+    else:
+        shown.popup_at_widget(owner, Gdk.Gravity.NORTH_EAST, Gdk.Gravity.NORTH_EAST, None)
+    return shown
+
+
 def quiet_titlebar(window, close=True):
     """A small window's own header: no title row of its own, since the heading inside already says
     what the window is (Välkomstbladet, spelbeskedet, Snabbvisning, Radera för alltid). Only × when
