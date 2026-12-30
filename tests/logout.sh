@@ -118,12 +118,14 @@ wlrctl pointer click right; sleep 1
 wlrctl pointer move 40 -50; sleep .3; wlrctl pointer click left; sleep 1
 grim "$HOME/sortera.png"
 wtype -k Escape -s 200 -k Escape; sleep .5
-# The same from the keyboard alone: the menu, up to Sortera, in to its own menu, and Storlek.
-wtype -k Right -s 200 -k Escape -s 200 -k Menu -s 500 -k Up -s 150 -k Up -s 150 -k Right -s 400 -k Down -s 150 -k Return
+# The same from the keyboard alone: the menu, up to Sortera, in to its own menu, and up to Omvänd ordning.
+# GTK's key bindings miss the last key wtype is asked for, so there is one more.
+wlrctl pointer move -5000 -5000; sleep .3
+wtype -k Shift_L -s 300 -k Menu -s 500 -k Up -s 150 -k Up -s 600 -k Return -s 400 -k Up -s 150 -k Return -k Shift_R
 sleep 1
 grim "$HOME/tangenter.png"
-grep '"sort' "$HOME/.config/klart/preferences.json" || echo "SORT not changed from the keyboard"
-wtype -k Escape -s 200 -k Escape; sleep .5
+grep -q '"sort_reverse": true' "$HOME/.config/klart/preferences.json" || fail "Sortera is not reached from the keyboard"
+echo "PASS the window's menu, and Sortera with the mouse and the keyboard, on Wayfire"
 # Another program's see-through window: not KLART's, so nothing is blurred behind it.
 cat > "$HOME/annat.py" <<'PY'
 import gi

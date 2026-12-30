@@ -18,16 +18,16 @@ Tryck **Super + E** för ett nytt fönster. Öppna en mapp med Enter eller dubbe
 | Sök i aktuell mapp | Ctrl + F, Enter för första träffen, ↓ för att välja eller Esc för att rensa |
 | Bakåt, framåt, upp en nivå | Alt + ←, Alt + →, Alt + ↑ |
 | Skapa mapp eller byt namn | Ctrl + Skift + N eller F2 |
-| Markera alla objekt i fillistan | Ctrl + A |
+| Markera allt i mappen | Ctrl + A |
 | Kopiera eller flytta filer och mappar | Ctrl + C eller Ctrl + X, sedan Ctrl + V |
 | Flytta till papperskorgen efter bekräftelse | Delete |
 | Visa eller dölj dolda filer | Ctrl + H |
-| Uppdatera listan | F5 |
+| Läs om mappen | F5 |
 | Menyn för det markerade, eller för mappen när inget är markerat | Shift + F10 eller menytangenten |
 
-Mappar har fetstil och texten **Mapp**. Symboliska länkar har texten **Länk**. För vanliga filer visas storleken. **Mer** innehåller bland annat **Ny mapp** och **Uppdatera**. I smala fönster hittar du även platserna från det dolda sidofältet där. Under 440 pixlar delar sökning och adress på samma yta. **Ctrl + L** visar sökvägen, **Esc** avbryter redigering. [Exempel](prov/14/narrow-search.jpg).
+Mappar har fetstil och texten **Mapp**. Symboliska länkar har texten **Länk**. För vanliga filer visas storleken. **Mer** innehåller bland annat **Ny mapp**, **Sortera** och **Läs om mappen**. I smala fönster hittar du även platserna från det dolda sidofältet där. Under 440 pixlar delar sökning och adress på samma yta. **Ctrl + L** visar sökvägen, **Esc** avbryter redigering. [Exempel](prov/14/narrow-search.jpg).
 
-Klicka på kolumnnamn för att sortera. Högerklicka på en fil eller mapp för det man kan göra med den: öppna, byta namn, kopiera, klippa ut eller flytta till papperskorgen. Högerklicka på en tom yta för det man gör i mappen: klistra in, ny mapp, terminal här och visning. **Program** öppnar en sökbar lista. Skriv ett namn och tryck Enter för att starta den första träffen. **Fler filåtgärder i Thunar** hanterar bland annat kopiering av katalogträd. Papperskorgen öppnas också i Thunar.
+Sortera efter namn, storlek eller ändrad under **Mer → Sortera**, i rutnätet som i listan. Ordningen gäller alla mappar och finns kvar nästa gång. I listan går det också att klicka på kolumnnamnen. Namn sorteras som en person gör det: Sida 2 före Sida 10, och å, ä, ö sist. Högerklicka på en fil eller mapp för det man kan göra med den: öppna, öppna med ett annat program (en gång eller alltid), titta på den i Snabbvisning, byta namn, kopiera, klippa ut eller flytta till papperskorgen. Högerklicka på en tom yta för det man gör i mappen: klistra in, ny mapp, terminal här och visning. **Program** öppnar en sökbar lista. Skriv ett namn och tryck Enter för att starta den första träffen. **Fler filåtgärder i Thunar** hanterar bland annat kopiering av katalogträd. Papperskorgen öppnas också i Thunar.
 
 Använd Ctrl eller Skift när du klickar för att välja flera objekt. Kopiering och flytt fungerar mellan KLART-fönster. Ett befintligt mål ger ett fel. Ett misslyckat försök att använda papperskorgen övergår aldrig till permanent radering. Sökningen i en mapp filtrerar filnamnen i den mappen. Använd **Super + Mellanslag** för systemets globala sökning.
 
@@ -38,7 +38,7 @@ Använd Ctrl eller Skift när du klickar för att välja flera objekt. Kopiering
 **Super + I** öppnar Inställningar i senast använda utforskarfönster. **Ctrl + komma** fungerar i Utforskaren. Inställningsfliken återanvänds i samma fönster. Välj **Till filer** för att gå till en mapp. I ett [smalt fönster](prov/14/smal.jpg) finns kategorierna i listan högst upp.
 
 - **Skrivbord** har femton bakgrundspaket som följer dygnet, fyra bilder som är likadana hela dygnet (Gryning, Kväll, Natt och Fjäll), val av egen bild, enfärgat läge, ljus eller mörk färgskala, animationer och minimerade fönster.
-- **Fönster** förklarar fokusläget och visar tangentguiden.
+- **Fönster** har Alt + Tab, fönstrens yta med frostat glas och om Anteckningar och AI ska köras som egna program.
 - **Filer** styr radavstånd, dolda filer och filsökningen för **Super + Mellanslag**. Där kan du stänga av filnamnssökningen, begränsa den till valda mappar och uppdatera indexet direkt.
 - **Program** i Utforskaren visar allt som finns på datorn sorterat i kategorier: Kontor, Internet, Skapa, Programmera, Film och musik, Spel och System. Varje kategori har en rubrik och en egen plats i sidopanelen, och sökningen gäller alla. Sist i varje kategori ligger program som kan hämtas från Debian med **Installera**; **Hämta fler** visar bara dem. Installationen sker i raden med förlopp efter att lösenordet angetts en gång; program från butiken kan tas bort på samma sätt. Temavalet **Samma färger i andra program** finns under **Inställningar → Skrivbord**.
 - **Papperskorg** öppnas i en egen flik. Enter återställer markerade filer till sin mapp, Delete raderar dem för alltid efter en fråga, och **Töm papperskorgen** tömmer allt.

@@ -55,8 +55,9 @@ def rows(menu):
 
 
 def press(*keys):
-    """Real keys, through the compositor to the window in front, as from a keyboard."""
-    sent = subprocess.Popen(["wtype", *keys])
+    """Real keys, through the compositor to the window in front, as from a keyboard. wtype makes up a
+    keyboard of the keys it is asked for, and GTK's key bindings miss the last of them: one more."""
+    sent = subprocess.Popen(["wtype", *keys, "-k", "Shift_R"])
     assert pump(lambda: sent.poll() is not None), "wtype did not finish"
     assert sent.returncode == 0
 
@@ -75,8 +76,11 @@ for section, pages in (("Allmänt", ("Ett", "Två")), ("Resor", ("Rom",))):
     for page in pages:
         (base / "Bok" / section / f"{page}.md").write_text(f"# {page}\n\nEn rad.\n")
 notes = notesapp.show(app, base, [str(base / "Bok/Allmänt/Ett.md")])
-press("-k", "Right")  # The first key also gives a session without a keyboard one.
-assert pump(lambda: notes.view.has_focus()), "the text does not have the keyboard"
+for _ in range(3):  # The first key gives a session without a keyboard one, and may be lost on the way.
+    press("-k", "Right")
+    if pump(lambda: notes.view.has_focus(), 1):
+        break
+assert notes.view.has_focus(), "the text does not have the keyboard"
 press("-k", "Escape")
 assert pump(lambda: notes.list.get_focus_child() is not None), "Esc does not go from the text to the list of pages"
 press(*MENU)
@@ -154,13 +158,17 @@ def names():
 
 BY_NAME = ["Sida 2", "Sida 10", "Ål", "Ärta", "Öl"]
 assert pump(lambda: names() == BY_NAME), names()
-# All of it from the keyboard: the menu, two rows up to Sortera, in to its own menu, and Storlek.
+# All of it from the keyboard: the menu, two rows up to Sortera, in to its own menu, and up to its last row.
 folder.view().grab_focus()
 pump(window.is_active)
 folder.unselect_all()
-step = ("-s", "120", "-k")
-press("-k", "Menu", "-s", "400", *step, "Up", *step, "Up", *step, "Right", "-s", "300", *step, "Down", *step, "Return")
-assert [title for title, _run in filter(None, folder.sort_rows())] == ["Namn", "Storlek  ✓", "Ändrad", "Omvänd ordning  ✓"]
+step = ("-s", "150", "-k")
+press("-k", "Shift_L", "-s", "300", "-k", "Menu", "-s", "300", *step, "Up", *step, "Up",
+      "-s", "500", "-k", "Return", "-s", "300", *step, "Up", *step, "Return")
+assert pump(lambda: names() == BY_NAME[::-1]), "Omvänd ordning is not reached from the keyboard"
+assert [title for title, _run in filter(None, folder.sort_rows())] == ["Namn  ✓", "Storlek", "Ändrad", "Omvänd ordning  ✓"]
+app.change(sort_reverse=False)
+folder.sort("size")
 assert pump(lambda: names() == ["Sida 2", "Ärta", "Öl", "Sida 10", "Ål"]), names()  # The largest first.
 folder.sort("modified")
 assert names() == ["Sida 10", "Öl", "Sida 2", "Ål", "Ärta"], names()  # The latest first.

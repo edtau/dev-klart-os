@@ -150,7 +150,7 @@ def check():
     home.select_path(Gtk.TreePath.new_from_indices([home.names().index("Läs mig.txt")]))
     on_file = [title for title, _a in home.item_actions(home.selection())]
     in_folder = [title for title, _a in home.folder_actions()]
-    assert on_file[:2] == ["Öppna", "Byt namn   F2"] and "Ny mapp   Ctrl + Shift + N" not in on_file, on_file
+    assert on_file[:5] == ["Öppna", "Öppna med …", "Snabbvisning   Mellanslag", "Byt namn   F2", "AI"] and "Ny mapp   Ctrl + Shift + N" not in on_file, on_file
     assert not any(t.startswith(("Kopiera", "Byt namn", "Öppna  ")) for t in in_folder), in_folder
     assert "Inställningar" not in on_file and "Ny mapp   Ctrl + Shift + N" in in_folder, (on_file, in_folder)
     assert len(on_file) <= 8 and len(in_folder) <= 12, (len(on_file), len(in_folder))

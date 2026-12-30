@@ -866,8 +866,8 @@ class Folder(Gtk.Box):
                 out.append(("Använd som bakgrund", lambda: self.win.app.use_wallpaper(target, self.win)))
             if target.is_file() and target.suffix.lower() in AI_DOCUMENTS:
                 # The local AI reads it: a summary saved beside it, or a question of your own.
-                out.append(("Sammanfatta med AI", lambda: launch(self.win, "klart", "ai", "sammanfatta:" + str(target))))
-                out.append(("Fråga AI om filen", lambda: launch(self.win, "klart", "ai", str(target))))
+                out.append(("AI", [("Sammanfatta", lambda: launch(self.win, "klart", "ai", "sammanfatta:" + str(target))),
+                                   ("Fråga om filen", lambda: launch(self.win, "klart", "ai", str(target)))]))
         out += [("Kopiera   Ctrl + C", lambda: self.copy(targets)),
                 ("Klipp ut   Ctrl + X", lambda: self.copy(targets, move=True)),
                 ("Flytta till papperskorgen   Delete", lambda: self.trash(targets))]
