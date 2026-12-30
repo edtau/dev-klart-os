@@ -50,9 +50,11 @@ class Kinds(unittest.TestCase):
 class Explorer(unittest.TestCase):
     def test_space_typing_and_ctrl_alt_t_are_wired_and_listed(self):
         explorer = (ROOT / "desktop/explorer.py").read_text()
-        self.assertIn("elif not state and k == Gdk.KEY_space and page.has_view_focus():", explorer)
-        self.assertIn("page.type_to_find(typed(event))", explorer)
-        self.assertIn("elif state == (ctrl | alt) and k == Gdk.KEY_t: page.terminal_here()", explorer)
+        folder = (ROOT / "desktop/folder.py").read_text()
+        self.assertIn("return page.key(state, k, typed(event))", explorer)
+        self.assertIn("if (state, k) == (0, Gdk.KEY_space):\n                return self.quick_look()", folder)
+        self.assertIn("self.type_to_find(letter)", folder)
+        self.assertIn("(CTRL | ALT, Gdk.KEY_t): self.terminal_here,", folder)
         keys = (ROOT / "desktop/shortcuts.py").read_text()
         for line in ('("Mellanslag", "Snabbvisning', '("Skriv", "Sök i mappen direkt', '("Ctrl + Alt + T", "Terminal i mappen")'):
             self.assertIn(line, keys)

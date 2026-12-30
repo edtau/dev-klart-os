@@ -3,7 +3,7 @@
 from widgets import HOME, P, T, CombinedHeader, Sheet, add, glass, box, button, label, mark
 from gi.repository import Gtk, Gdk
 import design
-from folder import Folder
+from folder import CTRL, SHIFT, Folder
 from programspage import Programs
 from settingspage import Settings
 from trashpage import TrashPage
@@ -221,63 +221,33 @@ class Explorer(Gtk.ApplicationWindow):
                 return
         self.page("files")
 
+    def turn(self, step):
+        self.tabs.set_current_page((self.tabs.get_current_page() + step) % self.tabs.get_n_pages())
+
     def key(self, _, event):
-        page = self.current()
+        """The window's own keys: its tabs, a new window and Inställningar. The page in front has the
+        rest: a search that opens by typing, or its own key()."""
+        page, k = self.current(), Gdk.keyval_to_lower(event.keyval)
         state = event.state & Gtk.accelerator_get_default_mod_mask()
-        ctrl, alt, shift = Gdk.ModifierType.CONTROL_MASK, Gdk.ModifierType.MOD1_MASK, Gdk.ModifierType.SHIFT_MASK
-        k = Gdk.keyval_to_lower(event.keyval)
-        if state == (ctrl | shift) and k in (Gdk.KEY_Tab, Gdk.KEY_ISO_Left_Tab):
-            self.tabs.set_current_page((self.tabs.get_current_page()-1) % self.tabs.get_n_pages())
-        elif state == ctrl:
-            if k == Gdk.KEY_t: self.duplicate()
-            elif k == Gdk.KEY_n: self.app.window("files")
-            elif k == Gdk.KEY_w: self.close_page(page)
-            elif k == Gdk.KEY_comma: self.settings()
-            elif k == Gdk.KEY_Tab: self.tabs.set_current_page((self.tabs.get_current_page()+1) % self.tabs.get_n_pages())
-            elif page.kind == "apps" and k == Gdk.KEY_f:
-                page.find()
-            elif isinstance(page, Settings) and k == Gdk.KEY_f:
-                page.find()
-            elif not isinstance(page, Folder): return False
-            elif k == Gdk.KEY_l:
-                if not page.address.get_visible():
-                    page.clear_search()
-                page.edit_address()
-            elif k == Gdk.KEY_f:
-                page.find()
-            elif k == Gdk.KEY_h: self.app.change(hidden=not P["hidden"])
-            elif isinstance(self.get_focus(), Gtk.Entry): return False
-            elif k == Gdk.KEY_a: page.select_all()
-            elif k in (Gdk.KEY_c, Gdk.KEY_x): page.copy(page.selection(), move=k == Gdk.KEY_x)
-            elif k == Gdk.KEY_v: page.paste()
-            else: return False
-        elif (getattr(page, "finder", None) is not None and state in (0, shift) and typed(event)
+        act = {
+            (CTRL, Gdk.KEY_t): self.duplicate,
+            (CTRL, Gdk.KEY_n): lambda: self.app.window("files"),
+            (CTRL, Gdk.KEY_w): lambda: self.close_page(page),
+            (CTRL, Gdk.KEY_comma): self.settings,
+            (CTRL, Gdk.KEY_Tab): lambda: self.turn(1),
+            (CTRL | SHIFT, Gdk.KEY_Tab): lambda: self.turn(-1),
+            (CTRL | SHIFT, Gdk.KEY_ISO_Left_Tab): lambda: self.turn(-1),
+            (CTRL, Gdk.KEY_f): getattr(page, "find", None),
+        }.get((state, k))
+        if act is not None:
+            act()
+        elif (getattr(page, "finder", None) is not None and state in (0, SHIFT) and typed(event)
               and not isinstance(self.get_focus(), (Gtk.Entry, Gtk.TextView))):
             page.finder.type(typed(event))  # Program and Inställningar: type to search.
+        elif isinstance(page, Folder):
+            return page.key(state, k, typed(event))
         elif isinstance(page, TrashPage) and not state:
             return page.key(page, event)
-        elif isinstance(page, Folder):
-            if state == alt and k in (Gdk.KEY_Left, Gdk.KEY_Right):
-                page.step(1 if k == Gdk.KEY_Right else -1)
-            elif state == alt and k == Gdk.KEY_Up: page.load(page.history.path.parent)
-            elif state == (ctrl | shift) and k == Gdk.KEY_n: page.mkdir()
-            elif state == (ctrl | alt) and k == Gdk.KEY_t: page.terminal_here()
-            elif not state and k == Gdk.KEY_space and page.has_view_focus():
-                return page.quick_look()
-            elif state in (0, shift) and page.has_view_focus() and typed(event):
-                page.type_to_find(typed(event))
-            elif ((state == shift and k == Gdk.KEY_F10) or (not state and k == Gdk.KEY_Menu)) and page.has_view_focus():
-                page.menu(None, page.selection())  # The right-click menu, from the keyboard.
-            elif state: return False
-            elif k == Gdk.KEY_Escape:
-                if self.get_focus() == page.address:
-                    page.reset_address()
-                else:
-                    page.clear_search()
-            elif k == Gdk.KEY_F5: page.reload()
-            elif isinstance(self.get_focus(), Gtk.Entry): return False
-            elif k == Gdk.KEY_Delete and page.has_view_focus(): page.trash(page.selection())
-            elif k == Gdk.KEY_F2 and page.has_view_focus(): page.rename(page.selected())
-            else: return False
-        else: return False
+        else:
+            return False
         return True

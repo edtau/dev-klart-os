@@ -20,6 +20,8 @@ ROLE_TITLES = {"documents": "Dokument", "pictures": "Bilder", "music": "Musik", 
                "projects": "Projekt", "games": "Spel"}
 
 
+CTRL, SHIFT, ALT = Gdk.ModifierType.CONTROL_MASK, Gdk.ModifierType.SHIFT_MASK, Gdk.ModifierType.MOD1_MASK
+
 
 class Tiles(Gtk.IconView):
     """Hem's system folder cards. An IconView asks for the height of all its items stacked in one
@@ -271,6 +273,50 @@ class Folder(Gtk.Box):
         else:
             self.tree.grab_focus()
             self.tree.set_cursor(first)
+
+    def key(self, state, k, letter):
+        """The folder's keys, from the window (Explorer.key). letter is what the key types, or None.
+        True when it did something here; otherwise GTK has it: an arrow, or a letter in a field."""
+        app, focus = self.win.app, self.win.get_focus()
+        act = {
+            (CTRL, Gdk.KEY_l): self.to_address,
+            (CTRL, Gdk.KEY_h): lambda: app.change(hidden=not P["hidden"]),
+            (CTRL | SHIFT, Gdk.KEY_n): self.mkdir,
+            (CTRL | ALT, Gdk.KEY_t): self.terminal_here,
+            (ALT, Gdk.KEY_Left): lambda: self.step(-1),
+            (ALT, Gdk.KEY_Right): lambda: self.step(1),
+            (ALT, Gdk.KEY_Up): lambda: self.load(self.history.path.parent),
+            (0, Gdk.KEY_F5): self.reload,
+            (0, Gdk.KEY_Escape): self.reset_address if focus == self.address else self.clear_search,
+        }.get((state, k))
+        if act is None and not isinstance(focus, Gtk.Entry):
+            act = {
+                (CTRL, Gdk.KEY_a): self.select_all,
+                (CTRL, Gdk.KEY_c): lambda: self.copy(self.selection(), move=False),
+                (CTRL, Gdk.KEY_x): lambda: self.copy(self.selection(), move=True),
+                (CTRL, Gdk.KEY_v): self.paste,
+            }.get((state, k))
+        if act is None and self.has_view_focus():
+            if state in (0, SHIFT) and letter:
+                self.type_to_find(letter)
+                return True
+            if (state, k) == (0, Gdk.KEY_space):
+                return self.quick_look()
+            act = {
+                (0, Gdk.KEY_Delete): lambda: self.trash(self.selection()),
+                (0, Gdk.KEY_F2): lambda: self.rename(self.selected()),
+                (0, Gdk.KEY_Menu): lambda: self.menu(None, self.selection()),  # The right-click menu,
+                (SHIFT, Gdk.KEY_F10): lambda: self.menu(None, self.selection()),  # from the keyboard.
+            }.get((state, k))
+        if act is None:
+            return False
+        act()
+        return True
+
+    def to_address(self):
+        if not self.address.get_visible():
+            self.clear_search()
+        self.edit_address()
 
     def has_view_focus(self):
         return self.view().has_focus()
