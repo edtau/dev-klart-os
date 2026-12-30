@@ -146,7 +146,7 @@ class Search(TestCase):
             home = Path(tmp)
             env = {"XDG_CACHE_HOME": str(home / ".cache")}
             files = [f"{home}/Spel/Turrican.adf", f"{home}/Spel/smb.nes", f"{home}/Dokument/plan.md"]
-            findex.write(findex.index_path(home, env), files)
+            findex.write(findex.index_path(home, env), [findex.line(name) for name in files])
             K["file_choices"].__globals__["sys"].path.insert(0, str(ROOT / "desktop"))
             found = K["file_choices"](home, {"index_files": True}, env)
         self.assertEqual(found, {

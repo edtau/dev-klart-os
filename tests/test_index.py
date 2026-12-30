@@ -22,6 +22,15 @@ def tree(root, names):
         path.touch()
 
 
+def names(entries):
+    """The files' paths in a scan, in its order."""
+    return [line[findex.PATH:] for line in entries if line[-1] != "/"]
+
+
+def dated(*paths):
+    return [findex.line(path, 1767100000) for path in paths]
+
+
 class Scan(TestCase):
     def test_names_only_without_hidden_links_or_build_folders(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -34,7 +43,8 @@ class Scan(TestCase):
             os.mkfifo(home / "rör")
             (home / "rapport.txt").write_text("innehåll som aldrig ska indexeras")
             files, dirs = findex.scan(findex.roots([], home))
-            self.assertEqual(sorted(files), [str(home / "Projekt/kod; $(rm -rf).py"), str(home / "rapport.txt")])
+            self.assertIn(findex.line(f"{home}/Projekt/"), files)  # Folders are found too, not only files.
+            self.assertEqual(sorted(names(files)), [str(home / "Projekt/kod; $(rm -rf).py"), str(home / "rapport.txt")])
             self.assertEqual(dirs, [home, home / "Projekt"])
             index = home / "cache/filnamn.idx"
             findex.write(index, files)
@@ -45,11 +55,19 @@ class Scan(TestCase):
             home = Path(tmp)
             tree(home, ["a/b/c/d/djup.txt", "ytlig.txt", "a/mellan.txt"])
             files, _ = findex.scan([home], limit=2)
-            self.assertEqual(files, [str(home / "ytlig.txt"), str(home / "a/mellan.txt")])
+            self.assertEqual(names(files), [str(home / "ytlig.txt"), str(home / "a/mellan.txt")])
             files, _ = findex.scan([home], depth=1)
-            self.assertNotIn(str(home / "a/b/c/d/djup.txt"), files)
+            self.assertNotIn(str(home / "a/b/c/d/djup.txt"), names(files))
             files, _ = findex.scan([home], budget=1)
-            self.assertLessEqual(len(files), 1)
+            self.assertLessEqual(len(names(files)), 1)
+
+    def test_what_a_build_leaves_is_not_searched(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            home = Path(tmp)
+            tree(home, ["app/pubspec.yaml", "app/lib/main.dart", "app/build/web/a.js", "rost/Cargo.toml",
+                        "rost/target/debug/b", "py/env/pyvenv.cfg", "py/env/lib/c.py", "Foton/build/hus.jpg"])
+            found = {str(Path(path).relative_to(home)) for path in names(findex.scan([home])[0])}
+            self.assertEqual(found, {"app/pubspec.yaml", "app/lib/main.dart", "rost/Cargo.toml", "Foton/build/hus.jpg"})
 
     def test_unreadable_folder_does_not_stop_the_scan(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -62,7 +80,7 @@ class Scan(TestCase):
                 return real(path)
             with patch("findex.os.scandir", guarded):
                 files, dirs = findex.scan([home])
-            self.assertEqual(files, [str(home / "öppen/y.txt")])
+            self.assertEqual(names(files), [str(home / "öppen/y.txt")])
             self.assertNotIn(home / "låst", dirs)
 
     def test_roots(self):
@@ -76,12 +94,67 @@ class Scan(TestCase):
             self.assertEqual(findex.roots(chosen, home), [home / "Bilder", home / "Dokument"])
 
 
+class Update(TestCase):
+    """A changed name costs one folder, and the index is then what reading everything would give."""
+
+    def check(self, change, touched, read):
+        with tempfile.TemporaryDirectory() as tmp:
+            home = Path(tmp)
+            tree(home, ["a.txt", "Projekt/b.txt", "Projekt/kod/c.py", "Bilder/2026/d.jpg", "Bilder/e.jpg"])
+            before, _ = findex.scan([home])
+            change(home)
+            seen, real = [], os.scandir
+            with patch("findex.os.scandir", lambda path: seen.append(str(Path(path).relative_to(home))) or real(path)):
+                after, new, gone = findex.update(before, {home / name for name in touched}, [home])
+            self.assertEqual(sorted(seen), sorted(read))
+            fresh, dirs = findex.scan([home])
+            self.assertEqual(sorted(after), sorted(fresh))
+            self.assertEqual(len(after), len(set(after)))
+            watched = {home, home / "Projekt", home / "Projekt/kod", home / "Bilder", home / "Bilder/2026"}
+            self.assertEqual(watched.union(new).difference(Path(g) for g in gone), set(dirs))
+
+    def test_new_renamed_and_removed_files(self):
+        self.check(lambda home: (home / "Projekt/ny.txt").touch(), ["Projekt"], ["Projekt"])
+        self.check(lambda home: (home / "a.txt").rename(home / "Projekt/a.txt"), [".", "Projekt"], [".", "Projekt"])
+        self.check(lambda home: (home / "Bilder/2026/d.jpg").unlink(), ["Bilder/2026"], ["Bilder/2026"])
+
+    def test_new_moved_and_removed_folders(self):
+        self.check(lambda home: tree(home, ["Resor/Lissabon/karta.pdf"]), ["."], [".", "Resor", "Resor/Lissabon"])
+        self.check(lambda home: (home / "Projekt").rename(home / "Bilder/Projekt"), [".", "Bilder"],
+                   [".", "Bilder", "Bilder/Projekt", "Bilder/Projekt/kod"])
+        def erase(home):
+            (home / "Bilder/2026/d.jpg").unlink()
+            (home / "Bilder/2026").rmdir()
+        self.check(erase, ["Bilder", "Bilder/2026"], ["Bilder"])
+
+    def test_a_folder_named_like_the_start_of_another_stays(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            home = Path(tmp)
+            tree(home, ["Bok/a.txt", "Bokslut/b.txt"])
+            before, _ = findex.scan([home])
+            (home / "Bok/a.txt").unlink()
+            (home / "Bok").rmdir()
+            after, _new, gone = findex.update(before, {home}, [home])
+            self.assertEqual((names(after), gone), ([str(home / "Bokslut/b.txt")], {str(home / "Bok")}))
+
+    def test_depth_is_counted_from_the_chosen_folder(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            home = Path(tmp)
+            tree(home, ["a/b/x"])
+            before, _ = findex.scan([home], depth=2)
+            tree(home, ["a/b/c/y", "a/ny/z", "a/ny/djup/w"])
+            after, _new, _gone = findex.update(before, {home / "a", home / "a/b"}, [home], depth=2)
+            self.assertEqual(sorted(after), sorted(findex.scan([home], depth=2)[0]))
+
+
 class Storage(TestCase):
     def test_roundtrip_private_and_atomic(self):
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "cache/klart/filnamn.idx"
             self.assertIsNone(findex.read(path))
-            findex.write(path, ["/home/a/Åäö.txt", "/home/a/b c.txt"])
+            findex.write(path, [findex.line("/home/a/Mapp/"), *dated("/home/a/Åäö.txt", "/home/a/b c.txt")])
+            self.assertEqual(findex.load(path), (["/home/a/Mapp/", "/home/a/Åäö.txt", "/home/a/b c.txt"],
+                                                 [0, 1767100000, 1767100000]))
             self.assertEqual(findex.read(path), ["/home/a/Åäö.txt", "/home/a/b c.txt"])
             self.assertEqual(path.stat().st_mode & 0o777, 0o600)
             self.assertEqual(path.parent.stat().st_mode & 0o777, 0o700)
@@ -98,9 +171,13 @@ class Storage(TestCase):
             path = Path(tmp) / "idx"
             path.write_text("annat format\n/x\n")
             self.assertIsNone(findex.read(path))
-            path.write_text(findex.HEADER + "\n/ok\nrelativ\n/tab\there\n")
+            path.write_text("klart-index 1\n/x\n")  # Before folders and dates: the desktop makes a new one.
+            self.assertIsNone(findex.read(path))
+            path.write_text(findex.HEADER + "\n1767100000 /ok\n1767100000 relativ\n1767100000 /tab\there\n/utan\n")
             self.assertEqual(findex.read(path), ["/ok"])
-            path.write_bytes(findex.HEADER.encode() + b"\n/\xff\n")
+            path.write_text(findex.HEADER + "\ninte ett tal /ok\n17671000xx /ok\n")
+            self.assertEqual(findex.load(path), ([], []))
+            path.write_bytes(findex.HEADER.encode() + b"\n1767100000 /\xff\n")
             self.assertIsNone(findex.read(path))
 
     def test_location_and_label(self):
@@ -198,6 +275,35 @@ class Watching(TestCase):
         self.assertEqual(findex.read(self.path), [str(self.home / "Projekt/b.txt")])
         self.assertEqual(self.active(), [self.home / "Projekt"])
 
+    def test_a_change_leaves_the_other_folders_watched_as_they_were(self):
+        self.w.configure(True, [self.home])
+        self.fake.finish()
+        before = len(self.fake.watched)
+        self.assertEqual(before, 2)
+        tree(self.home, ["Resor/karta.pdf"])
+        self.fake.watched[0].fire()
+        self.fake.timers.popitem()[1]()
+        self.fake.finish()
+        self.assertEqual([m.path for m in self.fake.watched[before:]], [self.home / "Resor"])  # One new monitor.
+        self.assertFalse(any(m.cancelled for m in self.fake.watched))
+        self.assertEqual(self.w.count, 3)
+        (self.home / "Projekt/b.txt").unlink()
+        (self.home / "Projekt").rmdir()
+        self.fake.watched[0].fire()
+        self.fake.timers.popitem()[1]()
+        self.fake.finish()
+        self.assertEqual(sorted(self.active()), [self.home, self.home / "Resor"])
+
+    def test_very_many_changes_read_everything_once(self):
+        self.w.configure(True, [self.home])
+        self.fake.finish()
+        for n in range(findex.MANY + 1):
+            self.w.changed(self.home / str(n))
+        with patch("findex.update", side_effect=AssertionError("one by one")):
+            self.fake.timers.popitem()[1]()
+            self.fake.finish()
+        self.assertIsNone(self.w.error)
+
     def test_turning_off_removes_names_even_mid_scan(self):
         self.w.configure(True, [self.home])
         self.fake.finish()
@@ -254,7 +360,7 @@ class Launcher(TestCase):
         self.tmp.cleanup()
 
     def test_index_is_used_and_can_be_turned_off(self):
-        findex.write(findex.index_path(self.home, self.env), [str(self.home / "Dokument/rapport.txt")])
+        findex.write(findex.index_path(self.home, self.env), dated(self.home / "Dokument/rapport.txt"))
         on = self.choices(self.home, {"index_files": True}, self.env)
         self.assertEqual(on, {"rapport.txt  ·  Dokument": ("xdg-open", str(self.home / "Dokument/rapport.txt"))})
         self.assertEqual(self.choices(self.home, {"index_files": False}, self.env), {})
