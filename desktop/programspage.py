@@ -48,7 +48,7 @@ class Overview(Gtk.Grid):
 
     def __init__(self, open_program):
         super().__init__(column_homogeneous=False)
-        self.open_program, self.groups = open_program, []
+        self.open_program, self.groups = loosely(open_program), []  # The page holds this, not the reverse.
         self.shape, self.roomy = (4, True), False  # As in a new window; fit() knows better.
         mark(self, "overview")
 
@@ -73,7 +73,8 @@ class Overview(Gtk.Grid):
         item.get_accessible().set_name(", ".join(filter(None, (entry.name, entry.kind))))
         if entry.text and entry.text != entry.name:
             item.set_tooltip_text(entry.text)
-        item.connect("clicked", lambda _b: self.open_program(entry))
+        open_program = self.open_program  # Not self: the program would hold the page it stands on.
+        item.connect("clicked", lambda _b: open_program(entry))
         return item
 
     def place(self):
