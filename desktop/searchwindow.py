@@ -30,11 +30,11 @@ class Row(Gtk.Button):
         super().__init__(can_focus=False)
         mark(self, "hit")
         inner = box(space=design.SPACE)
-        self.name = add(inner, label("", raw=True))
+        self.name = add(inner, label("", "hit-name", raw=True))
         self.name.set_ellipsize(Pango.EllipsizeMode.MIDDLE)  # The ending of a file name says what it is.
         self.note = Gtk.Label(xalign=1)
         self.note.set_ellipsize(Pango.EllipsizeMode.MIDDLE)
-        mark(self.note, "small")
+        mark(self.note, "hit-note")
         inner.pack_end(self.note, True, True, 0)
         self.add(inner)
         self.set_no_show_all(True)
@@ -74,7 +74,7 @@ class Panel:
         Layer.set_anchor(self.window, Layer.Edge.TOP, True)
         Layer.set_exclusive_zone(self.window, -1)
         frame = mark(box(True), "frame")
-        frame.set_size_request(design.SEARCH, -1)
+        self.frame = frame
         # GTK 3 hides a placeholder as soon as the field has the keyboard, which this one always has.
         field = add(frame, Gtk.Overlay())
         self.entry = mark(Gtk.Entry(), "sok-field")
@@ -129,7 +129,12 @@ class Panel:
     def place(self):
         """In the middle of the screen with every row in use. Fewer rows leave the field where it is."""
         display = self.window.get_display()
-        height = min(display.get_monitor(n).get_geometry().height for n in range(display.get_n_monitors()))
+        screens = [display.get_monitor(n).get_geometry() for n in range(display.get_n_monitors())]
+        height = min(screen.height for screen in screens)
+        # A big screen stands further away: the text takes the same step as on a sheet (design.ROOMY).
+        large = min(screen.width for screen in screens) >= design.BIG
+        mark(self.window, "roomy", large)
+        self.frame.set_size_request(round(design.SEARCH * (design.ROOMY if large else 1)), -1)
         full = design.SEARCH_FIELD + design.HITS * design.ROW + 2 * design.VSPACE
         self.layer.set_margin(self.window, self.layer.Edge.TOP, max(0, (height - full) // 2))
 

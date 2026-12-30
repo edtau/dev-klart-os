@@ -270,7 +270,8 @@ sökning är en lista där varje program har en mening. `tests/program_probe.py`
 rubrik, inga symboler, inga tips. Namnet står till vänster och vad det är, eller var det ligger, tystare till
 höger, så att ögat läser en kolumn i taget. Högst åtta rader; pilarna når resten. Panelen är så hög som sitt
 svar, och fältet står alltid stilla. Den markerade raden ser ut som den aktiva raden i en sidopanel. Kanten
-finns eftersom panelen ligger över andra fönster, även vita, precis som en meny.
+finns eftersom panelen ligger över andra fönster, även vita, precis som en meny. Namnen är 15 px, ett steg
+större än i en lista, och på en stor skärm tar texten och bredden samma steg som ett ark (`design.ROOMY`).
 
 **Lösenordsfönstret** (`desktop/authwindow.py`) är KLART:s eget, så att det som skyddar datorn ser ut
 som resten av den. Rubriken säger vad som kommer att hända (”Installera GIMP”), inte att en
