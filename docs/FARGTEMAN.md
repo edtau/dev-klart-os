@@ -2,8 +2,8 @@
 
 Inställningar → Skrivbord → Färgtema är en lista med alla paletter: KLART, de moderna Grafit,
 Pastell, Skymning och Skog, Nordljus, temana efter hur man mår, och C64 och Amiga. Temana efter hur
-man mår är gjorda för att motverka en jobbig känsla eller ett tillstånd. Raden **Efter hur du mår**
-under listan föreslår ett av dem utifrån en känsla och väljer det öppet i listan.
+man mår är gjorda för att motverka en jobbig känsla eller ett tillstånd, och känslan står bredvid namnet
+i listan. Sök hittar listan på en känsla, till exempel stress eller sömn.
 Färgerna finns i `desktop/palette.py` (`THEMES`, `MOODS`), och `tests/test_palette.py` kontrollerar
 både WCAG AA och att temana håller sig till det som står här.
 

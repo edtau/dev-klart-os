@@ -447,11 +447,11 @@ def check():
         wait(lambda: time.monotonic() > end, "update section")
         assert settings.sw.get_hadjustment().get_upper() <= settings.sw.get_allocated_width() + 1, section
     print("PASS all settings sections with no horizontal scrolling", settings.get_allocated_width())
-    settings.sections.set_active_id("Program")
+    settings.sections.set_active_id("Skrivbord")
     frame("narrow-settings")
     assert settings.sw.get_hadjustment().get_upper() <= settings.sw.get_allocated_width() + 1
-    theme_switch = next(w for row in settings.content.get_children() if isinstance(row, Gtk.Box)
-                        for w in row.get_children() if isinstance(w, Gtk.Switch))
+    theme_switch = next(w for w in walk(settings.content) if isinstance(w, Gtk.Switch)
+                        and w.get_accessible().get_name() == "Samma färger i andra program")
     for value in (False, True):
         theme_switch.set_active(value)
         wait(lambda: ui.P["app_theme"] == value, "change program theme")
@@ -857,9 +857,9 @@ def check():
     assert not settings.theme_preview.get_parent().get_visible() and settings.theme_preview_dark.caption.get_text() == "Alltid mörkt"
     assert "alltid mörkt" in settings.theme_mood.get_text()
     settings.show_theme(ui.P["theme"])
-    # Förslag efter hur du mår chooses one of the palettes in the list, openly.
-    mood = next(w for w in walk(settings.content) if isinstance(w, Gtk.ComboBoxText)
-                and w.get_accessible().get_name() == "Efter hur du mår")
+    # A palette for a feeling says so on its row, and is chosen there like any other.
+    lugn = next(row for row in rows if "Lugn" in row.get_accessible().get_name())
+    assert any(isinstance(w, Gtk.Label) and "stress" in w.get_text().casefold() for w in walk(lugn)), "no feeling on the row"
     def rebuilt(old):
         """A new colour theme opens every Utforskaren window again with its tabs: the new one with
         Inställningar in it."""
@@ -871,7 +871,7 @@ def check():
         page.select("Skrivbord")
         return new, page
     assert app.use_pack("tema")
-    mood.set_active_id("lugn")
+    lugn.clicked()
     wait(lambda: ui.P["theme"] == "lugn", "a feeling picks a palette")
     win, settings = rebuilt(win)
     assert ui.wallpaper().name.startswith("dimma-") and current(0) == [6], "the picture follows the theme"

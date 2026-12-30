@@ -269,8 +269,8 @@ under varje val säger vad det gör och när det gäller.
 **Färgtema** är en enda lista med varje palett en gång till vänster, och paletten i ljust och mörkt
 under varandra till höger, så att bilderna syns bredvid den långa listan i ett fönster som är 900 brett. Bilderna följer raden under pekaren eller tangentbordet; ett klick väljer.
 En palett som alltid är mörk säger det på raden, under bilden och vid Ljust och mörkt, så att inget val
-skrivs över i det tysta. **Efter hur du mår** under listan är ett förslag: en känsla väljer en av
-paletterna i listan, öppet. I ett smalt fönster hamnar bilderna under listan.
+skrivs över i det tysta. Ett tema som är gjort för en känsla har den bredvid namnet, och Sök hittar
+listan på den. I ett smalt fönster hamnar bilderna under listan.
 
 **Bakgrund** visar paketen som följer dygnet först, sedan bilderna som är likadana hela dygnet. Kortet
 är valet: ett klick byter bilden och bockar för kortet, och sidan ligger kvar där den är. Kortets bild är

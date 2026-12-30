@@ -20,7 +20,7 @@ I version 0.5 Alfa 8 och senare öppnar du **Utforskaren** och sedan **Terminal*
 
 Stäng av **Visa fönstertitlar** under **Inställningar → Fönster**. Minimera igen och kontrollera att knappen nu visar ett nummer.
 
-Välj **Inställningar → Program** och öppna Writer. Skriv en rad med ÅÄÖ och spara till en tillfällig fil i hemmappen. Stäng Writer, byt färgläge och öppna filen igen. Prova sedan Calc med `21` i A1 och `=A1*2` i B1. Resultatet ska bli 42. Använd bara testdata i live-läget.
+Välj **Program** i Utforskaren och öppna Writer. Skriv en rad med ÅÄÖ och spara till en tillfällig fil i hemmappen. Stäng Writer, byt färgläge och öppna filen igen. Prova sedan Calc med `21` i A1 och `=A1*2` i B1. Resultatet ska bli 42. Använd bara testdata i live-läget.
 
 ![Bygge 14 i Chrome efter återställning av arbetslayouten](prov/14/moln.png)
 

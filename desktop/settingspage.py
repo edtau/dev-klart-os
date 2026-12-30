@@ -22,7 +22,7 @@ from model import DEFAULTS, FOLDERS, SCALES, installed, memory_snapshot, securit
 
 # The two previews in Färgtema, light above dark, beside the list in a window 900 wide.
 PREVIEW = (220, 138)
-SECTIONS = ("Skrivbord", "Fönster", "Filer", "Program", "AI", "Bildskärm", "Ljud", "Nätverk", "System")
+SECTIONS = ("Skrivbord", "Fönster", "Filer", "AI", "Bildskärm", "Ljud", "Nätverk", "System")
 SEARCH = "Sök"  # Not a section: every section's rows that match what is typed.
 
 
@@ -260,6 +260,9 @@ class Settings(Gtk.Box):
             picker.add(child)
             child.get_parent().set_can_focus(False)
         self.show_theme(P["theme"])
+        # Sök inställning finds the whole list by a name or by a feeling: stress, sömn, Amiga.
+        picker.words = " ".join([T("Färgtema"), *(T(theme[part]) for theme in palette.THEMES.values()
+                                                  for part in ("name", "mood") if theme.get(part))]).casefold()
 
     def show_theme(self, key):
         """The previews in light and dark, the name and what the theme is for. A theme that is
@@ -284,24 +287,6 @@ class Settings(Gtk.Box):
         theme = palette.THEMES.get(key, {})
         return "  ·  ".join(filter(None, (T(theme.get("mood", "")) if theme.get("mood") else "",
                                            T("alltid mörkt") if palette.dark_only(key) else "")))
-
-    def mood_choice(self):
-        """Förslag efter hur du mår: a feeling picks one of the palettes in the list above, openly;
-        it is the same choice as clicking it, and the list shows it chosen."""
-        widget = Gtk.ComboBoxText()
-        for cell in widget.get_cells():  # Narrow windows must not scroll sideways.
-            cell.set_property("ellipsize", Pango.EllipsizeMode.END)
-            cell.set_property("width-chars", 16)
-        widget.get_accessible().set_name(T("Efter hur du mår"))
-        widget.append("", T("Välj en känsla …"))
-        for key in palette.MOODS:
-            widget.append(key, T(palette.THEMES[key]["mood"]) + "  →  " + T(palette.THEMES[key]["name"]))
-        widget.set_active_id(P["theme"] if P["theme"] in palette.MOODS else "")
-        widget.connect("changed", lambda w: w.get_active_id() and w.get_active_id() != P["theme"]
-                       and self.win.app.change(theme=w.get_active_id()))
-        self.row("Efter hur du mår", widget).words += " " + " ".join(
-            T(palette.THEMES[k]["mood"]) for k in palette.MOODS).casefold()
-        return widget
 
     def theme_button(self, key):
         """One theme in the list: its name, and what it is for in quieter type for the themes made
@@ -469,7 +454,6 @@ class Settings(Gtk.Box):
         {"Skrivbord": self.build_desktop,
          "Fönster": self.build_windows,
          "Filer": self.build_files,
-         "Program": self.build_programs,
          "Bildskärm": self.build_screen,
          "AI": self.build_ai,
          "Ljud": self.build_sound,
@@ -492,11 +476,11 @@ class Settings(Gtk.Box):
             self.choice("Mörkt från", "dark_from", clock)
             when = add(self.content, label(daylight.describe(P, datetime.now()), "small"))
             when.set_line_wrap(True)
+        self.toggle("Samma färger i andra program", "app_theme", "Andra program byter när de startas om.")
         self.section("Färgtema")
         self.theme_picker()
-        self.mood_choice()
-        self.note("Förslagen bygger på forskning om färg och känslor. Effekterna är små och kommer mest av "
-                  "ljushet och färgstyrka, så välj det som känns bra. Systemets egna fönster byter tema "
+        self.note("Teman med en känsla bredvid namnet bygger på forskning om färg. Effekterna är små och kommer "
+                  "mest av ljushet och färgstyrka, så välj det som känns bra. Systemets egna fönster byter tema "
                   "direkt, andra program när de startas om.")
         self.section("Bakgrund")
         self.wallpaper_choice()
@@ -574,13 +558,6 @@ class Settings(Gtk.Box):
                   "node_modules och __pycache__ hoppas över.", 46)
         self.index_status()
 
-    def build_programs(self):
-        self.toggle("Samma färger i andra program", "app_theme")
-        self.note("Starta om programmet efter ett temabyte. "
-                  "Välj ljust eller mörkt läge under Skrivbord.", 46)
-        # The programs themselves are in Program, sorted by what they are for: not listed twice.
-        self.link_row("Alla program, i kategorier", lambda: self.win.link("apps"))
-
     def build_screen(self):
         # KLART's own rows through wlr-randr (screensettings.py); GDK's sizes where it cannot read.
         import screensettings
@@ -612,7 +589,6 @@ class Settings(Gtk.Box):
     def build_sound(self):
         self.sound_levels()
         self.app_row("In- och utgångar per program", "pavucontrol")
-        self.app_row("Bluetooth-enheter", "blueman-manager")
 
     def build_network(self):
         if self.searching:  # Sök finds the page; the radio is asked only when it is open.
@@ -645,7 +621,7 @@ class Settings(Gtk.Box):
         self.row("Ledigt i hemmappen", label(lang.gigabytes(shutil.disk_usage(HOME).free / 1e9), raw=True))
         # Read when the page opens: a look in /proc, nothing to press.
         self.row("Skrivbordets minne", label(self.measure(), raw=True))
-        self.app_row("Diagnostik på begäran", termopts.terminal(), "top")
+        self.app_row("Processer och minne", termopts.terminal(), "top")
         if Path("/run/live/medium").is_dir():
             self.app_row("Installera KLART OS", "klart", "install")
         self.app_row("Hårdvarukontroll", termopts.terminal(), "--hold", "klart-hardware")
@@ -654,12 +630,10 @@ class Settings(Gtk.Box):
                                  Path("/run/live/medium").is_dir())
         self.row("Säkerhetsuppdateringar", label("  ·  ".join(T(text, **fields) for text, fields in status), raw=True))
         self.app_row("Uppdateringsstatus", termopts.terminal(), "--hold", "/usr/sbin/klart-update", "status")
-        self.app_row("Lås sessionen", "klart", "lock")
-        self.app_row("Ström", "klart", "power")
 
     def private(self, app):
         if self.win.app.change(private_apps=[a for a in P["private_apps"] if a != app]):
-            self.select("Skrivbord")
+            self.again()  # In Fönster, where the row was.
 
     def index_status(self):
         if self.current != "Filer" or self.index_label.get_parent() is None:

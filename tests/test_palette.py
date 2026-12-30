@@ -385,8 +385,7 @@ class Themes(unittest.TestCase):
         palette.use("ljusning")
         self.assertGreater(GlassContrast.luminance(palette.colors(False)["paper"]), .95)
         settings = (ROOT / "desktop/settingspage.py").read_text()
-        self.assertIn("def mood_choice(self):", settings)
-        self.assertIn("for key in palette.MOODS:", settings)
+        self.assertIn("picker.words = ", settings)  # And so does Sök inställning, in the list itself.
         self.assertIn("def theme_button(self, key):", settings)
         # Sök finds them by feeling ("stress", "sömn") and opens Inställningar at Färgtema.
         klart = (ROOT / "live/config/includes.chroot/usr/local/bin/klart").read_text()

@@ -93,7 +93,7 @@ Också i Alfa 16 är KLART:s eget installationsprogram på svenska: välj disk, 
 
 [Bygge 14](docs/prov/14/README.md) införde inställningar för smala fönster, starkare kontrast vid Calcs formelrad och snabbare väg från sökfält till första filen. **Ctrl + F** filtrerar filerna, **Enter** öppnar första träffen och **↓** markerar den. [Jämför med bygge 12](docs/prov/12/README.md).
 
-I 0.4 tillkom Writer och Calc med svenska menyer, enfärgade symboler och valbart KLART-tema. Tryck **Super + Mellanslag** och skriv **Writer** eller **Calc**. Under **Inställningar → Program** finns temavalet. Starta om programmet efter ett byte. **System → Mät** visar minnesanvändningen för KLART-processen när du ber om det.
+I 0.4 tillkom Writer och Calc med svenska menyer, enfärgade symboler och valbart KLART-tema. Tryck **Super + Mellanslag** och skriv **Writer** eller **Calc**. **Samma färger i andra program** under **Inställningar → Skrivbord** är temavalet. Starta om programmet efter ett byte. **System → Mät** visar minnesanvändningen för KLART-processen när du ber om det.
 
 Utforskaren filtrerar befintliga rader när du skriver. [Provet med 2 000 filnamn](docs/prov/14/README.md) visar skillnaden mot [0.3](docs/prov/11/README.md).
 

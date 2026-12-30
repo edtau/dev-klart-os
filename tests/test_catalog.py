@@ -253,11 +253,11 @@ class SearchHidesWhatProgramHides(unittest.TestCase):
         self.assertNotIn("Qt", names)
         self.assertIn("Firefox", names)
         sep = launcher["SEP"]
-        for name in ("Hårdvara", "Diagnostik"):
+        for name in ("Hårdvara", "Processer och minne"):
             self.assertIn(name + sep + "systemverktyg", launcher["SETTINGS"])
             self.assertNotIn(name + sep + "inställning", launcher["SETTINGS"])
         self.assertTrue(catalog.system_tool(launcher["SETTINGS"]["Hårdvara" + sep + "systemverktyg"]))
-        self.assertTrue(catalog.system_tool(launcher["SETTINGS"]["Diagnostik" + sep + "systemverktyg"]))
+        self.assertTrue(catalog.system_tool(launcher["SETTINGS"]["Processer och minne" + sep + "systemverktyg"]))
 
 
 class EnglishNames(unittest.TestCase):
