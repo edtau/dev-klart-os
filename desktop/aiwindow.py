@@ -58,6 +58,7 @@ class Window(Gtk.ApplicationWindow):
         self.model_label = add(right, label("", "small"))
         self.model_label.set_justify(Gtk.Justification.RIGHT)
         self.model_label.set_xalign(1)
+        self.model_label.set_margin_start(design.CONTENT)  # Never against the modes, however long its name.
         # A new conversation is only something to offer once there is one (Ctrl+N always works).
         self.new_button = add(right, button("Ny konversation · Ctrl + N", self.clear, glyph="+"))
         self.new_button.set_no_show_all(True)

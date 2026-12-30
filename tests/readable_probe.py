@@ -56,7 +56,8 @@ app.hold()
 ui.use_style()
 # The windows' soft shadows take a second each to draw at this size, and nothing is read in them.
 plain = Gtk.CssProvider()
-plain.load_from_data(b"window.csd > decoration, window.csd > decoration:backdrop, .sheet { box-shadow: none; }")
+plain.load_from_data(b"window.csd > decoration, window.csd > decoration:backdrop, dialog.csd > decoration, "
+                     b"dialog.csd > decoration:backdrop, .sheet { box-shadow: none; }")
 Gtk.StyleContext.add_provider_for_screen(Gdk.Screen.get_default(), plain, Gtk.STYLE_PROVIDER_PRIORITY_USER)
 problems, cut, unseen, words_read, skipped = {}, {}, {}, 0, []
 
@@ -250,6 +251,8 @@ def look(window, where, state):
                 if found[0] < need - .02:
                     note(problems, where, text, found, need, state + ("" if widget.is_sensitive() else " off"))
                     break
+                if layout.is_ellipsized():  # What comes after … is not drawn.
+                    break
         elif isinstance(widget, (Gtk.TreeView, Gtk.IconView, Gtk.TextView)):
             for text, x, y, w, h in list(cells(widget, state)):
                 place = inside(widget, window, x, y, w, h)
@@ -342,8 +345,7 @@ def surfaces():
         return Gtk.ResponseType.CANCEL
     for name, ask in (("Fråga", lambda: widgets.confirm(win, "Radera Budget för alltid?", "Det går inte att ångra.", "Radera")),
                       ("Besked", lambda: widgets.message(win, "Det gick inte att öppna filen.")),
-                      ("Öppna med", lambda: openwith.choose(win.current(), ui.HOME / "Projekt/hej.py")
-                       if hasattr(openwith, "choose") else None)):
+                      ("Öppna med", lambda: answer(openwith.OpenWith(win, ui.HOME / "Projekt/hej.py", "text/x-python")))):
         with patch.object(Gtk.Dialog, "run", answer), patch.object(Gtk.Dialog, "destroy", lambda _d: None):
             ask()
         for dialog in asked:

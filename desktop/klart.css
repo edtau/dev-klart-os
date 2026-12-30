@@ -84,6 +84,10 @@ treeview:selected { background-color: @sel; color: @ink; }
 /* The chosen picture or theme: filled, with its ✓; no frame. */
 button.current { background: @sel; }
 /* Off: a handle on a quiet tone. On: the tone fills with the accent and the handle is the page's own. */
+/* A box to tick, as in other programs (applications/chrome.css). */
+check, radio { background: @paper; border: $border solid @muted; border-radius: 0; box-shadow: none; color: @paper; -gtk-icon-shadow: none; }
+check:checked, radio:checked { background: @accent; border-color: @accent; color: @paper; }
+check:focus, radio:focus { outline-color: @mark; }
 switch { border-radius: 0; background: alpha(@ink, 0.12); border: none; padding: 3px; }
 switch:checked { background: @mark; }
 switch:checked slider { background: @paper; }
@@ -96,6 +100,8 @@ scrollbar slider { border: none; border-radius: 0; background: alpha(@ink, 0.22)
 scrollbar slider:hover { background: alpha(@ink, 0.38); }
 menu { background: @paper; border: 1px solid @line; color: @ink; }
 menuitem { padding: 7px 12px; color: @ink; }
+menuitem label.keys { color: @muted; }
+menuitem:disabled label { color: alpha(@ink, 0.5); }
 menuitem:hover { background: @sel; }
 /* A little air between the desktop menu's groups, never a line (docs/DESIGN.md). */
 menu separator.space { background: transparent; min-height: 0; margin: 4px 0; }
@@ -176,9 +182,9 @@ headerbar.combined button:hover { background: @sel; }
 headerbar.combined label.app-name { color: @muted; font-weight: 400; }
 /* The window in use stands out where windows overlap: a deeper shadow and a firmer edge. Others step
    back: a faint shadow, and their header in the panel's quieter tone with dimmer text and controls. */
-window.csd > decoration { border-radius: $radius;
+dialog.csd > decoration, window.csd > decoration { border-radius: $radius;
   box-shadow: 0 0 0 $border alpha(black, 0.16), 0 10px 30px alpha(black, 0.26), 0 2px 6px alpha(black, 0.12); }
-window.csd > decoration:backdrop {
+dialog.csd > decoration:backdrop, window.csd > decoration:backdrop {
   box-shadow: 0 0 0 $border alpha(black, 0.08), 0 2px 6px alpha(black, 0.08); }
 headerbar:backdrop, .titlebar:backdrop { background: @panel; }
 headerbar.combined:backdrop button { color: @dim; }
@@ -193,7 +199,7 @@ window.maximized:not(.veiled) headerbar.combined, window.fullscreen headerbar.co
    window's own surface (GTK paints the window under the content only), only × in it, or nothing
    where Avbryt closes. */
 headerbar.quiet, headerbar.quiet:backdrop { background: @paper; min-height: 14px; padding: 6px 6px 0; }
-window.csd.quiet-header.background { border-radius: 0 0 $radius $radius; }
+dialog.csd.quiet-header.background, window.csd.quiet-header.background { border-radius: 0 0 $radius $radius; }
 
 /* AI: the first page, before any question. */
 .guide-title { font-size: $text_heading; font-weight: 600; color: @ink; }
@@ -289,8 +295,8 @@ label.signal { font-family: "DejaVu Sans", sans-serif; color: @muted; }
 .screen-confirm { background: @sel; padding: 10px 12px; margin-bottom: $section; }
 /* Kortkommandon: keys as quiet caps, square like everything in KLART. */
 .keys .section { margin-top: $section; }
-label.keycap { font-family: Inter, sans-serif; font-feature-settings: "tnum"; padding: 3px 9px;
-  background: alpha(@ink, 0.07); color: @ink; border-radius: 0; }
+label.keycap { font-family: Inter, sans-serif; font-feature-settings: "tnum"; padding: 3px 9px; margin: 0;
+  background: alpha(@ink, 0.07); color: @ink; border: 0; border-radius: 0; box-shadow: none; }
 /* Inställningar: a value changed from the standard. */
 .setting label.changed { color: @mark; font-size: $text_dot; }
 .setting label.important { color: @warn; font-size: $text_dot; }

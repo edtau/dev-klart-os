@@ -682,6 +682,25 @@ def run_async(work, done, failed):
     POOL.submit(work).add_done_callback(lambda future: GLib.idle_add(finish, future))
 
 
+class MenuRow(Gtk.MenuItem):
+    """A row in a menu: what it does to the left and its keys to the right, quieter, so both can be
+    read down the menu. Written together with three spaces between: "Ny mapp   Ctrl + Shift + N"."""
+
+    def __init__(self, text):
+        super().__init__()
+        self.text = text
+        title, _, keys = text.partition("   ")
+        line = box(space=design.CONTENT)
+        add(line, label(title, raw=True), True)
+        if keys:
+            add(line, label(keys, "keys", raw=True))
+        self.add(line)
+        self.get_accessible().set_name(" ".join(text.split()))
+
+    def get_label(self):
+        return self.text
+
+
 def menu_rows(entries):
     """(title, action) rows. None is a little space, never a line; a row whose action is None is
     dimmed, and one whose action is a list opens those rows beside it."""
@@ -691,7 +710,7 @@ def menu_rows(entries):
             shown.append(mark(Gtk.SeparatorMenuItem(), "space"))
             continue
         title, action = entry
-        item = Gtk.MenuItem(label=T(title))
+        item = MenuRow(T(title))
         item.set_sensitive(action is not None)
         if isinstance(action, list):
             item.set_submenu(menu_rows(action))
