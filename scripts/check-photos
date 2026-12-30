@@ -11,7 +11,7 @@ SIZE = (1280, 720)
 # Light, then the same part of KLART in dark (tests/tour.sh names them).
 PAIRS = (("20-installningar-skrivbord", "40-morkt-installningar"), ("10-utforskaren", "41-morkt-utforskaren"),
          ("47-terminal", "47-terminal-morkt"), ("50-spel", "51-spel-morkt"))
-MUST = ("24-installningar-ai", "37-terminal-ovanpa", "38-tre-fonster", "45-papperskorg", "45-papperskorg-radera",
+MUST = ("23-installningar-ai", "37-terminal-ovanpa", "38-tre-fonster", "45-papperskorg", "45-papperskorg-radera",
         "41-anteckningar", "46-ai")
 
 

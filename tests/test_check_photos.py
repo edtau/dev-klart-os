@@ -30,8 +30,8 @@ class Photos(unittest.TestCase):
             self.assertEqual(self.check["problems"](folder), [])
             Image.new("RGB", (1280, 720), "#ffffff").save(folder / "51-spel-morkt.png")
             self.assertIn("51-spel-morkt är inte mörkare än 50-spel", self.check["problems"](folder))
-            (folder / "24-installningar-ai.png").unlink()
-            self.assertIn("24-installningar-ai saknas", self.check["problems"](folder))
+            (folder / "23-installningar-ai.png").unlink()
+            self.assertIn("23-installningar-ai saknas", self.check["problems"](folder))
         with tempfile.TemporaryDirectory() as tmp:
             self.make(Path(tmp), (1024, 768))
             self.assertTrue(any("(1024, 768)" in line for line in self.check["problems"](Path(tmp))))

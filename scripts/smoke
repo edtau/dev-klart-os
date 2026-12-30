@@ -303,8 +303,8 @@ def tour(channel, target):
         run("klart files Bilder", "11-bilder" + suffix)
         run("klart trash", "12-papperskorg" + suffix)
         run("klart apps", "13-program" + suffix)
-        for number, section in enumerate(("skrivbord", "fonster", "filer", "program", "ai", "bildskarm",
-                                          "ljud", "natverk", "system")):
+        for number, section in enumerate(("skrivbord", "fonster", "filer", "ai", "bildskarm", "ljud",
+                                          "natverk", "system")):
             run("klart settings " + section, f"2{number}-installningar-{section}{suffix}", 5)
         run("klart notes", "30-anteckningar" + suffix, 6)
         run("klart ai", "40-ai" + suffix, 6)
