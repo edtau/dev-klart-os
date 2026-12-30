@@ -11,7 +11,8 @@ from com.sun.star.lang import Locale
 from com.sun.star.script import CannotConvertException
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "desktop"))
-from model import DEFAULTS, app_environment
+from model import DEFAULTS, app_environment, before_start
+import palette
 
 
 def prop(name, value):
@@ -20,9 +21,19 @@ def prop(name, value):
     return arg
 
 
-def probe(root, mode):
+def probe(root, mode, theme=""):
     pipe = "klart_test_" + os.urandom(8).hex()
-    env = dict(os.environ, **app_environment("libreoffice", dict(DEFAULTS, dark=mode == "dark")))
+    dark = mode == "dark"
+    prefs = dict(DEFAULTS, dark=dark, theme=theme)
+    palette.use(theme)
+    if theme:  # As the desktop writes a colour theme for other programs (ui.write_gtk_themes).
+        folder = Path.home() / ".local/share/themes" / palette.gtk_theme_name() / "gtk-3.0"
+        folder.mkdir(parents=True, exist_ok=True)
+        for name, night in palette.GTK3_FILES:
+            (folder / name).write_text(palette.gtk3_css(name, night or palette.dark_only()))
+        mode = f"{theme}-{mode}"
+    before_start("libreoffice", prefs, root / "profile/user")
+    env = dict(os.environ, **app_environment("libreoffice", prefs))
     proc = subprocess.Popen(["libreoffice", "-env:UserInstallation=" + (root / "profile").as_uri(),
                              "--norestore", "--nologo", "--nodefault", "--nofirststartwizard",
                              "--accept=pipe,name=" + pipe + ";urp;StarOffice.ComponentContext"], env=env)
@@ -81,13 +92,14 @@ def probe(root, mode):
             with Image.open(f"evidence/{app}-{mode}.png") as snap:
                 toolbar = snap.convert("L").crop((8, 72, 360, 103))
                 stats = ImageStat.Stat(toolbar)
-                assert stats.mean[0] > 145 and stats.stddev[0] > 18, (stats.mean, stats.stddev)
+                print("METRIC", mode, app, "toolbar", [round(v) for v in (*stats.mean, *stats.stddev)], flush=True)
+                assert (stats.mean[0] < 120 if dark else stats.mean[0] > 145) and stats.stddev[0] > 18, (stats.mean, stats.stddev)
                 if app == "scalc":
                     # The 1280x720 Labwc job uses the default Calc layout.
-                    # Sifr's dark fx/sum strokes need a contrasting formula strip.
+                    # Sifr's fx/sum strokes need a contrasting formula strip.
                     strip = snap.convert("L").crop((175, 151, 218, 180))
                     stats = ImageStat.Stat(strip)
-                    assert stats.mean[0] > 145 and stats.stddev[0] > 18, (stats.mean, stats.stddev)
+                    assert (stats.mean[0] < 120 if dark else stats.mean[0] > 145) and stats.stddev[0] > 18, (stats.mean, stats.stddev)
                     print("PASS", mode, "Calc formula strip contrast")
             doc.close(True)
             saved = desk.loadComponentFromURL(file, "_blank", 0, (prop("Hidden", True),))
@@ -107,7 +119,7 @@ def probe(root, mode):
             print("PASS", mode, app, "open, save, reopen and PDF", flush=True)
         desk.terminate()
         proc.wait(timeout=15)
-        assert style == "sifr", style
+        assert style == ("sifr_dark" if dark else "sifr"), style
     finally:
         if proc.poll() is None:
             proc.terminate()
@@ -116,6 +128,6 @@ def probe(root, mode):
 
 if __name__ == "__main__":
     assert os.getuid() != 0 and os.environ.get("WLR_BACKENDS") == "headless"
-    for mode in ("light", "dark"):
+    for mode, theme in (("light", ""), ("dark", ""), ("dark", "c64"), ("dark", "skog")):
         with tempfile.TemporaryDirectory() as tmp:
-            probe(Path(tmp), mode)
+            probe(Path(tmp), mode, theme)

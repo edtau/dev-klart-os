@@ -189,6 +189,37 @@ class VSCodium(unittest.TestCase):
         palette.use("c64")
         self.assertNotIn("workbench.colorCustomizations", json.loads(settings({"dark": True, "app_theme": False}, "")))
 
+    def test_libreoffice_gets_symbols_that_can_be_seen(self):
+        """Dark symbols on a dark toolbar: in every dark colour theme its buttons were all but gone."""
+        import tempfile
+        import xml.etree.ElementTree as ET
+        symbols = M["office_symbols"]
+        self.assertEqual(symbols(False, ""), "")  # Light: KLART's own setting for everyone (klart.xcd) is right.
+        first = symbols(True, "")
+        self.assertEqual(ET.fromstring(first.encode()).findtext(".//value"), "sifr_dark")
+        other = '<item oor:path="/org.openoffice.Setup/Product"><prop oor:name="ooSetupLastVersion" oor:op="fuse"><value>25.2</value></prop></item>'
+        kept = first.replace("</oor:items>", other + "</oor:items>")
+        day = symbols(False, kept)
+        self.assertIn("<value>sifr</value>", day)
+        self.assertIn(other, day)
+        self.assertEqual(symbols(True, day), kept)
+        ET.fromstring(day.encode())
+        only = first.replace(first[first.index("<item"):first.index("</item>") + 7], other)
+        self.assertIn(other, symbols(True, only))
+        self.assertIn("<value>sifr_dark</value>", symbols(True, only))
+        chosen = first.replace("sifr_dark", "colibre")
+        self.assertEqual(symbols(True, chosen), chosen)  # Chosen in LibreOffice: theirs.
+        with tempfile.TemporaryDirectory() as tmp:
+            user = Path(tmp) / "user"
+            for command, prefs in (("mypaint", {"dark": True, "app_theme": True}),
+                                   ("/usr/bin/libreoffice", {"dark": True, "app_theme": False})):
+                M["before_start"](command, prefs, user)
+                self.assertFalse(user.exists())
+            M["before_start"]("/usr/bin/libreoffice", {"dark": True, "app_theme": True}, user)
+            self.assertEqual((user / "registrymodifications.xcu").read_text(), first)
+        for name in ("desktop/widgets.py", "live/config/includes.chroot/usr/local/bin/klart"):
+            self.assertIn("before_start(", (ROOT / name).read_text(), name)
+
     def test_klart_and_its_gtk_theme_are_square(self):
         import re
         import design

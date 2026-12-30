@@ -9,7 +9,7 @@ permissions:
 jobs:
   office:
     runs-on: ubuntu-24.04
-    timeout-minutes: 8
+    timeout-minutes: 12
     container: debian:trixie
     steps:
       - uses: actions/checkout@v4
@@ -45,7 +45,7 @@ jobs:
           : > /tmp/labtest/autostart
           ln -s "$PWD/desktop" /usr/share/klart
           install -m755 live/config/includes.chroot/usr/local/bin/klart /usr/bin/klart
-          runuser -p -u klart -- dbus-run-session -- timeout 160 labwc -C /tmp/labtest -s "bash $PWD/tests/office.sh"
+          runuser -p -u klart -- dbus-run-session -- timeout 300 labwc -C /tmp/labtest -s "bash $PWD/tests/office.sh"
           test -f evidence/done
       - name: Save review images
         if: always()

@@ -15,7 +15,7 @@ from gi.repository import Gtk, Gdk, GdkPixbuf, Gio, GLib, Pango
 # GTK 3 takes the Wayland app id from the program name, which would be "ui.py".
 # Focus mode groups windows by app id, so every KLART window shares this one.
 GLib.set_prgname("se.klart.Workspace")
-from model import Preferences, app_environment
+from model import Preferences, app_environment, before_start
 import lang
 from lang import T
 import design
@@ -813,6 +813,7 @@ def confirm(owner, heading, text, action):
 
 
 def launch(owner, *args):
+    before_start(args[0], P)
     try:
         subprocess.Popen(args, start_new_session=True,
                          env={**os.environ, **lang.session_environment(P["language"]), **app_environment(args[0], P)})
@@ -821,6 +822,7 @@ def launch(owner, *args):
 
 
 def launch_context(app):
+    before_start(app.get_executable(), P)
     overrides = {**lang.session_environment(P["language"]), **app_environment(app.get_executable(), P)}
     ctx = Gdk.Display.get_default().get_app_launch_context()
     for key, value in overrides.items():

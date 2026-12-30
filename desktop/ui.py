@@ -39,7 +39,7 @@ import storethemes
 import xdg
 import switcher  # noqa: F401  Tests read switcher constants through ui.switcher.
 from switcher import Switcher
-from model import codium_settings, geany_settings, retire_desktop, seed, write_gtk_settings, write_ini
+from model import codium_settings, geany_settings, ini_keys, retire_desktop, seed, write_gtk_settings, write_ini
 from windows import attempt
 from widgets import HERE, HOME, P, T, PREFS, glass_active, mark, menu, message, run_async, style, wallpaper, wallpaper_tint, use_style
 
@@ -395,6 +395,9 @@ class Session(Gtk.Application):
                     write_ini(mine, lambda _old: palette.gtk4_css(P["dark"], wallpaper_tint(), glass_active()))
                 elif ours:
                     mine.unlink(missing_ok=True)
+            if P["app_theme"]:  # What the style sheet says nothing of is GTK's own light or dark.
+                write_ini(config / "gtk-4.0/settings.ini", lambda text: ini_keys(
+                    text, "Settings", {"gtk-application-prefer-dark-theme": "true" if P["dark"] else "false"}))
             # Other GTK 3 programs (Firefox, LibreOffice, Ristretto and the others) in a colour theme:
             # a GTK theme of its own, KLART-<theme>, which settings.ini and GTK_THEME name.
             self.write_gtk_themes(xdg.data() / "themes")

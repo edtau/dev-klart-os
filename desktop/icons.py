@@ -47,6 +47,32 @@ def caption(name, photo):
     return stem if stem and end.lower() in PHOTOS else name
 
 
+def two_lines(name, widths, room):
+    """A name too long for its cell on two lines, so that Budget 2027.ods is not Budge… 7.ods. widths
+    gives each letter's width. The break comes after a space, a hyphen or a low line, or in the word
+    where only that makes room for all of it. What still does not fit GTK shortens."""
+    used = most = at = 0
+    for n, letter in enumerate(name, 1):
+        used += widths[letter]
+        if used > room:
+            break
+        most = n
+        if letter in " -_":
+            at = n
+    else:
+        return name
+    if "\n" in name or not most:
+        return name
+    if name[most] == " ":
+        at = most
+    if at != most:
+        rest = sum(map(widths.__getitem__, name[most:]))
+        if not at or rest <= room < rest + sum(map(widths.__getitem__, name[at:most])):
+            at = most
+    first, last = name[:at].rstrip(), name[at:].lstrip()
+    return f"{first}\n{last}" if first and last else name
+
+
 SHORT = 4  # Longest extension written on a file picture.
 
 

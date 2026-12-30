@@ -11,6 +11,7 @@ import lang  # Every language with a file next to lang.py: Svenska, English, …
 from lang import T
 import palette
 import wallpapers
+import xdg
 
 DEFAULTS = dict(dark=False, app_theme=True, hidden=False, compact=False, titles=True,
                 right=False, wallpaper="", flat=False, motion=False,
@@ -176,7 +177,7 @@ def app_environment(command, prefs):
     app = Path(command).name
     if app in QT6:  # Qt 6: KLART's palette through qt6ct, by its own name.
         return {"QT_QPA_PLATFORMTHEME": "qt6ct"}
-    office = app in ("libreoffice", "soffice", "swriter", "scalc")
+    office = app in OFFICE
     if not office and app not in ("geany", "mypaint", "pitivi", "scratch",
                                   "nm-connection-editor", "wdisplays", "ristretto", "blueman-manager", "system-config-printer",
                                   # GTK 3 programs from the store (Program → Hämta fler).
@@ -189,6 +190,46 @@ def app_environment(command, prefs):
         if prefs["dark"]:
             env["GTK_THEME"] = f"{name}:office-dark"
     return env
+
+
+OFFICE = ("libreoffice", "soffice", "swriter", "scalc")
+OFFICE_SYMBOLS = {False: "sifr", True: "sifr_dark"}  # Dark symbols for light surfaces, and the other way round.
+_OFFICE_ITEM = ('<item oor:path="/org.openoffice.Office.Common/Misc"><prop oor:name="SymbolStyle" oor:op="fuse">'
+                "<value>{}</value></prop></item>")
+_OFFICE_FILE = ('<?xml version="1.0" encoding="UTF-8"?>\n<oor:items xmlns:oor="http://openoffice.org/2001/registry" '
+                'xmlns:xs="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">\n'
+                "{}\n</oor:items>\n")
+
+
+def office_symbols(dark, existing=""):
+    """LibreOffice's own settings (registrymodifications.xcu) with the symbols that can be seen: it
+    draws them itself, dark ones on a dark toolbar otherwise. A set the person has chosen in
+    LibreOffice is theirs, and every other setting stays."""
+    want = OFFICE_SYMBOLS[bool(dark)]
+    if not existing.strip():
+        return _OFFICE_FILE.format(_OFFICE_ITEM.format(want)) if dark else existing
+    found = re.search(r'(<item oor:path="/org\.openoffice\.Office\.Common/Misc"><prop oor:name="SymbolStyle"[^>]*>'
+                      r"<value>)([^<]*)(</value>)", existing)
+    if found:
+        if found[2] not in OFFICE_SYMBOLS.values():
+            return existing
+        return existing[:found.start(2)] + want + existing[found.end(2):]
+    if dark and "</oor:items>" in existing:
+        return existing.replace("</oor:items>", _OFFICE_ITEM.format(want) + "\n</oor:items>")
+    return existing
+
+
+def before_start(command, prefs, user=None):
+    """What has to be in place in a program's own files before it starts. LibreOffice writes its
+    settings when it closes, so they are set when it is opened and not when the light changes.
+    user: LibreOffice's folder for this person, when it is not the usual one."""
+    if not prefs["app_theme"] or not isinstance(command, str) or Path(command).name not in OFFICE:
+        return
+    path = (user or xdg.config() / "libreoffice/4/user") / "registrymodifications.xcu"
+    try:
+        write_ini(path, lambda existing: office_symbols(prefs["dark"], existing))
+    except OSError:
+        pass  # It opens with the symbols it had.
 
 
 GTK_KEYS = ("gtk-theme-name", "gtk-application-prefer-dark-theme", "gtk-decoration-layout")

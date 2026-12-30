@@ -30,6 +30,80 @@ headerbar, .titlebar, toolbar, menubar, statusbar, notebook > header, actionbar 
 entry:focus { border-color: @mark; }
 toolbar separator, headerbar separator { background: transparent; }
 button:focus { outline-color: @mark; }
+/* Controls in the desktop's colours, as in KLART's own windows (klart.css): a button is a quiet tone
+   without a frame, a field a lighter one, and what is chosen has one colour everywhere. Without this
+   they kept Adwaita's greys and its blue, black on the blue of C64 and Amiga. A colour button shows
+   its colour, and a button that erases or is the one to press keeps its own. */
+button:not(.color):not(.flat):not(.titlebutton):not(.suggested-action):not(.destructive-action) {
+  background-image: none; background-color: alpha(@ink, 0.08); border-color: transparent; color: @ink;
+  box-shadow: none; text-shadow: none; -gtk-icon-shadow: none;
+}
+button:not(.color):not(.titlebutton):not(.suggested-action):not(.destructive-action):hover,
+button:not(.color):not(.titlebutton):not(.suggested-action):not(.destructive-action):active,
+button:not(.color):not(.titlebutton):not(.suggested-action):not(.destructive-action):checked {
+  background-image: none; background-color: @chosen; color: @ink;
+}
+button:not(.color):not(.flat):not(.titlebutton):not(.suggested-action):not(.destructive-action):disabled, button:not(.color):not(.titlebutton):disabled, button:not(.color):not(.titlebutton):disabled label {
+  color: alpha(@ink, 0.5);
+}
+button.suggested-action:not(:disabled) {
+  background-image: none; background-color: @accent; border-color: transparent; color: @paper;
+  box-shadow: none; text-shadow: none;
+}
+button.link, button:link, button:link > label, button:visited > label, *:link, *:visited { color: @accent; }
+button.link:not(.color):not(.flat):not(.titlebutton):not(.suggested-action):not(.destructive-action) { background-color: transparent; }
+entry, spinbutton:not(.vertical) {
+  background-image: none; background-color: @paper; color: @ink; border-color: @line; caret-color: @ink;
+}
+entry:disabled, spinbutton:not(.vertical):disabled { background-color: alpha(@ink, 0.04); color: alpha(@ink, 0.5); }
+entry:focus, spinbutton:not(.vertical):focus { box-shadow: inset 0 -2px @mark; border-color: @line; }
+spinbutton:not(.vertical) entry { border-color: transparent; box-shadow: none; }
+spinbutton:not(.vertical) button:not(.color):not(.flat):not(.titlebutton):not(.suggested-action):not(.destructive-action) { background-color: transparent; }
+entry image { color: @muted; }
+check, radio {
+  background-image: none; background-color: @paper; border-color: @muted; color: @paper; box-shadow: none; -gtk-icon-shadow: none;
+}
+check:checked, radio:checked, check:indeterminate, radio:indeterminate {
+  background-image: none; background-color: @accent; border-color: @accent; color: @paper;
+}
+switch { background-image: none; background-color: alpha(@ink, 0.12); border-color: transparent; border-radius: 0; box-shadow: none; }
+switch slider { background-image: none; background-color: @muted; border-color: transparent; border-radius: 0; box-shadow: none; }
+switch:checked { background-color: @accent; }
+switch:checked slider { background-color: @paper; }
+scale trough, progressbar trough, levelbar trough { background-image: none; background-color: alpha(@ink, 0.16); border-color: transparent; }
+scale highlight, progressbar progress, levelbar block.filled { background-image: none; background-color: @accent; border-color: transparent; }
+scale slider { background-image: none; background-color: @accent; border-color: @paper; box-shadow: none; }
+scale trough:disabled, scale highlight:disabled, switch:disabled { background-image: none; background-color: alpha(@ink, 0.1); border-color: transparent; }
+scale slider:disabled, switch:disabled slider { background-image: none; background-color: alpha(@ink, 0.3); border-color: transparent; }
+.view, .view text, textview text, iconview, list, treeview.view, notebook > stack:not(:only-child) {
+  background-color: @paper; color: @ink;
+}
+.sidebar, placessidebar list, placessidebar viewport { background-color: @panel; color: @ink; }
+.view:selected, .view text selection, textview text selection, entry selection, iconview:selected, treeview.view:selected,
+row:selected, flowboxchild:selected, label selection, placessidebar row:selected {
+  background-image: none; background-color: @chosen; color: @ink;
+}
+row:hover { background-color: alpha(@ink, 0.05); }
+treeview.view header button:not(.color):not(.flat):not(.titlebutton):not(.suggested-action):not(.destructive-action) {
+  background-color: @paper; color: @muted;
+}
+notebook > header > tabs > tab { color: @muted; }
+notebook > header > tabs > tab:checked { color: @ink; }
+notebook > header.top > tabs > tab:checked { box-shadow: inset 0 -2px @mark; }
+notebook > header.bottom > tabs > tab:checked { box-shadow: inset 0 2px @mark; }
+notebook > header.left > tabs > tab:checked { box-shadow: inset -2px 0 @mark; }
+notebook > header.right > tabs > tab:checked { box-shadow: inset 2px 0 @mark; }
+popover, popover.background { background-color: @paper; color: @ink; border-color: @line; }
+tooltip, tooltip.background { background-image: none; background-color: @ink; }
+tooltip label { color: @paper; }
+frame > border, .frame, scrolledwindow.frame { border-color: @line; }
+separator { background-color: alpha(@line, 0.6); }
+scrollbar, scrollbar trough { background-image: none; background-color: transparent; border-color: transparent; }
+scrollbar slider { background-color: alpha(@ink, 0.3); }
+scrollbar slider:hover { background-color: alpha(@ink, 0.45); }
+/* Quieter text is quieter by its colour, which can be read, never by fading it. */
+.dim-label, .subtitle, label.separator { opacity: 1; color: @muted; }
+@define-color placeholder_text_color @muted;
 /* KLART's square corners in other GTK 3 programs too: buttons, fields, menus and pop-ups. */
 button, entry, spinbutton, combobox button, popover, popover.background, .frame, frame > border {
   border-radius: 0;

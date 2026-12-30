@@ -83,10 +83,12 @@ treeview:selected { background-color: @sel; color: @ink; }
 .preview { padding: 9px; }
 /* The chosen picture or theme: filled, with its ✓; no frame. */
 button.current { background: @sel; }
-switch { border-radius: 0; background: alpha(@ink, 0.34); border: none; padding: 3px; }
+/* Off: a handle on a quiet tone. On: the tone fills with the accent and the handle is the page's own. */
+switch { border-radius: 0; background: alpha(@ink, 0.12); border: none; padding: 3px; }
 switch:checked { background: @mark; }
+switch:checked slider { background: @paper; }
 switch image { color: transparent; }
-switch slider { border: 0; border-radius: 0; background: @paper; min-width: 16px; min-height: 16px; }
+switch slider { border: 0; border-radius: 0; background: @dim; min-width: 16px; min-height: 16px; }
 separator { background: alpha(@line, 0.5); min-height: 1px; }
 /* Scroll bars without a trough or a line beside them; the slider alone shows the place. */
 scrollbar, scrollbar trough { background: transparent; border: none; box-shadow: none; }

@@ -533,19 +533,66 @@ def window_controls(c, glyph):
 
 
 def gtk4_plain(c, dark):
-    """GTK 4 programs without libadwaita (Ljud, pavucontrol) use GTK's own theme: its named colours
-    in KLART's values, KLART's tab line and square corners."""
-    accent = strong(c) if dark else c["accent"]
+    """GTK 4 programs without libadwaita (Ljud, pavucontrol) use GTK's own theme, whose colours are
+    written into its rules: its names alone changed nothing, and in a dark theme Ljud was white with
+    the open tab's name in white on it. So the surfaces and controls are given here, as chrome.css
+    gives them to GTK 3 programs. The game library has its own (emu_css)."""
+    accent, soft = strong(c) if dark else c["accent"], _rgba(c["ink"], 0.08)
     names = {"accent_color": strong(c), "accent_bg_color": accent, "accent_fg_color": c["paper"],
              "window_bg_color": c["panel"], "window_fg_color": c["ink"], "view_bg_color": c["paper"],
              "view_fg_color": c["ink"], "headerbar_bg_color": c["tabs"], "headerbar_fg_color": c["ink"],
              "popover_bg_color": c["paper"], "popover_fg_color": c["ink"], "dialog_bg_color": c["panel"],
              "card_bg_color": c["paper"], "borders": c["line"], "theme_selected_bg_color": c["sel"],
              "theme_selected_fg_color": c["ink"]}
+    own = "button:not(.flat):not(.color):not(.suggested-action):not(.destructive-action):not(.close):not(.minimize):not(.maximize)"
+    rules = (
+        ("", f"background-color: {c['panel']}; color: {c['ink']};"),
+        ("headerbar, .titlebar", f"background: {c['tabs']}; color: {c['ink']}; border-color: transparent; box-shadow: none;"),
+        ("notebook, notebook > stack, textview, textview text, list, listview, columnview, columnview > listview, "
+         "treeview, iconview, .view", f"background-color: {c['paper']}; color: {c['ink']};"),
+        ("notebook > header", f"background-color: {c['tabs']}; border-color: transparent;"),
+        ("notebook > header > tabs > tab", f"color: {c['muted']};"),
+        ("notebook > header > tabs > tab:checked", f"box-shadow: inset 0 -2px {c['mark']}; color: {c['ink']};"),
+        (own, f"background-image: none; background-color: {soft}; border-color: transparent; color: {c['ink']}; box-shadow: none;"),
+        (f"{own}:hover, {own}:checked, {own}:active", f"background-color: {c['sel']};"),
+        (f"{own}:disabled", f"color: {_rgba(c['ink'], 0.5)};"),
+        ("entry, spinbutton", f"background-color: {c['paper']}; color: {c['ink']}; border-color: {c['line']}; "
+                              f"caret-color: {c['ink']};"),
+        ("entry:disabled, spinbutton:disabled", f"color: {_rgba(c['ink'], 0.5)};"),
+        ("entry:focus-within, spinbutton:focus-within", f"box-shadow: inset 0 -2px {c['mark']}; outline-color: transparent;"),
+        ("placeholder", f"color: {c['muted']}; opacity: 1;"),
+        ("check, radio", f"background-image: none; background-color: {c['paper']}; border-color: {c['muted']}; "
+                         f"color: {c['paper']}; box-shadow: none;"),
+        ("check:checked, radio:checked, check:indeterminate, radio:indeterminate",
+         f"background-color: {accent}; border-color: {accent}; color: {c['paper']};"),
+        ("switch", f"background-image: none; background-color: {_rgba(c['ink'], 0.12)}; border-color: transparent; border-radius: 0;"),
+        ("switch > slider", f"background-image: none; background-color: {c['dim']}; border-color: transparent; "
+                            "border-radius: 0; box-shadow: none;"),
+        ("switch:checked", f"background-color: {accent};"),
+        ("switch:checked > slider", f"background-color: {c['paper']};"),
+        ("scale > trough, progressbar > trough, levelbar > trough",
+         f"background-image: none; background-color: {_rgba(c['ink'], 0.16)}; border-color: transparent;"),
+        ("scale > trough > highlight, progressbar > trough > progress, levelbar > trough > block.filled",
+         f"background-image: none; background-color: {accent}; border-color: transparent;"),
+        ("scale > trough > slider", f"background-image: none; background-color: {accent}; border-color: {c['paper']}; "
+                                    "border-radius: 50%; box-shadow: none;"),
+        ("row:selected, .view:selected, textview text > selection, entry > text > selection, label > selection, "
+         "listview > row:selected", f"background-color: {c['sel']}; color: {c['ink']};"),
+        (".dim-label, .dimmed, .subtitle, scale > marks", f"opacity: 1; color: {c['muted']};"),
+        ("*:link, button.link", f"color: {accent};"),
+        ("separator", f"background-color: {c['line']};"),
+        ("frame, .frame", f"border-color: {c['line']};"),
+        ("popover > contents", f"background-color: {c['paper']}; color: {c['ink']}; border-color: {c['line']}; box-shadow: none;"),
+        ("popover modelbutton:hover, popover modelbutton:selected", f"background-color: {c['sel']}; color: {c['ink']};"),
+        ("scrollbar", "background-color: transparent; border-color: transparent;"),
+        ("scrollbar > range > trough > slider", f"background-color: {_rgba(c['ink'], 0.3)};"),
+    )
+    here = "window:not(.emu)"
+
+    def where(parts):
+        return ", ".join(f"{here} {part}".rstrip() for part in parts.split(", "))
     return "\n".join([*(f"@define-color {name} {value};" for name, value in names.items()),
-                      f"notebook > header > tabs > tab:checked {{ box-shadow: inset 0 -2px {c['mark']}; color: {c['ink']}; }}",
-                      f"scale > trough > highlight, progressbar > trough > progress {{ background-color: {accent}; }}",
-                      f"checkbutton check:checked, switch:checked {{ background-color: {accent}; }}",
+                      *(f"{where(parts)} {{ {look} }}" for parts, look in rules),
                       "button, entry, spinbutton, dropdown > button, combobox > box > button, popover > contents, "
                       "notebook > header > tabs > tab, list, listview, frame { border-radius: 0; }"])
 
@@ -678,7 +725,12 @@ def codium_theme(dark):
                "editorWidget.border": c["line"], "widget.shadow": "#00000018",
                "welcomePage.tileBackground": c["panel"], "welcomePage.tileHoverBackground": c["sel"],
                "welcomePage.tileBorder": c["line"], "walkThrough.embeddedEditorBackground": c["panel"],
-               "editorUnicodeHighlight.border": c["line"], "editorUnicodeHighlight.background": "#00000000"})
+               "editorUnicodeHighlight.border": c["line"], "editorUnicodeHighlight.background": "#00000000",
+               # Brackets in the code's own quiet colours, not VSCodium's gold, pink and bright blue.
+               "editorLineNumber.dimmedForeground": c["dim"],
+               **{f"editorBracketHighlight.foreground{n}": k[name] for n, name in
+                  enumerate(("function", "type", "preprocessor", "function", "type", "preprocessor"), 1)},
+               "editorBracketHighlight.unexpectedBracket.foreground": k["error"]})
     scopes = (("comment, punctuation.definition.comment", k["comment"], "italic"),
               ("keyword, storage, keyword.control", k["keyword"], ""),
               ("string, string.quoted, markup.inline.raw", k["string"], ""),
@@ -805,7 +857,7 @@ def gtk3_css(name, dark, tint=None):
     CSS, so KLART's windows keep theirs and nothing is left behind when the theme changes."""
     c = tinted(dark, tint)
     names = {"paper": c["paper"], "ink": c["ink"], "panel": c["panel"], "line": c["line"], "mark": c["mark"],
-             "chosen": c["sel"], "theme_bg_color": c["panel"], "theme_fg_color": c["ink"],
+             "chosen": c["sel"], "muted": c["muted"], "accent": strong(c), "theme_bg_color": c["panel"], "theme_fg_color": c["ink"],
              "theme_base_color": c["paper"], "theme_text_color": c["ink"], "theme_selected_bg_color": c["sel"],
              "theme_selected_fg_color": c["ink"]}
     return (GTK3_MARK + "\n" + f'@import url("file:///usr/share/themes/KLART/gtk-3.0/{name}");\n'

@@ -8,6 +8,7 @@ from widgets import T, HOME, P, add, box, button, label, launch, launch_context,
 from gi.repository import Gtk, Gdk, GdkPixbuf, Gio, GLib, Pango
 import design
 import icons
+import palette
 import wallpapers
 from model import History, address_target, child, crumb_parts, natural, read_folder, transfer
 import healthsettings
@@ -22,6 +23,26 @@ ROLE_TITLES = {"documents": "Dokument", "pictures": "Bilder", "music": "Musik", 
 
 SORT = {"name": 0, "size": 2, "modified": 3}  # The choice (model.DEFAULTS) and its place in a row of read_folder.
 CTRL, SHIFT, ALT = Gdk.ModifierType.CONTROL_MASK, Gdk.ModifierType.SHIFT_MASK, Gdk.ModifierType.MOD1_MASK
+
+
+class Letters(dict):
+    """How wide each letter is in the grid, measured the first time it is needed: a folder with
+    thousands of files is named in a few milliseconds. On a sheet the text and the cells grow by the
+    same step, so what fits is the same."""
+
+    def __init__(self, widget):
+        super().__init__()
+        self.layout = widget.create_pango_layout("")
+        font = Pango.FontDescription()
+        font.set_family(palette.SANS)
+        font.set_absolute_size(design.TYPE["body"] * Pango.SCALE)
+        font.set_weight(Pango.Weight.SEMIBOLD)  # As a folder's name: a file's takes a little less.
+        self.layout.set_font_description(font)
+
+    def __missing__(self, letter):
+        self.layout.set_text(letter, -1)
+        self[letter] = self.layout.get_size()[0] / Pango.SCALE
+        return self[letter]
 
 
 class Tiles(Gtk.IconView):
@@ -201,7 +222,7 @@ class Folder(Gtk.Box):
         grid.pack_end(words, False)
         grid.add_attribute(words, "weight", 1)
         grid.add_attribute(words, "text", 7)
-        self.photos = False
+        self.photos, self.letters = False, None
         grid.connect("style-updated", lambda *_: self.fit_cells())  # Larger text on a sheet (widgets.Sheet).
         grid.connect("item-activated", lambda _, pos: self.open_path(self.store[pos][4]))
         grid.connect("button-press-event", self.mouse)
@@ -226,6 +247,14 @@ class Folder(Gtk.Box):
         # viewport took the whole Utforskaren down on the first keyboard navigation in the VM.
         add(page, scroll(grid, Gtk.PolicyType.NEVER), True)
         return page
+
+    def in_grid(self, name, photo, wide=False):
+        """The name under a picture in the grid, on two lines when it needs them. wide: a folder of
+        photos has wider cells."""
+        if self.letters is None:
+            self.letters = Letters(self.grid)
+        room = (icons.PREVIEW_W + 8 if wide else design.CELL) - 2
+        return icons.two_lines(icons.caption(name, photo), self.letters, room)
 
     def fit_cells(self):
         """Room for the names: a cell takes the same step as the text when the window is a sheet."""
@@ -601,10 +630,13 @@ class Folder(Gtk.Box):
             # As append, at a seventh of the time: that one looks up every column's type for every row.
             self.listing.insert_with_valuesv(-1, columns, [
                 text, weight, detail or GLib.format_size(size), modified, name, name.casefold(),
-                photo or self.pictures.get(name, kind, dark, design.SYMBOL), icons.caption(text, photo is not None)])
+                photo or self.pictures.get(name, kind, dark, design.SYMBOL), self.in_grid(text, photo is not None)])
         # A folder of photos gets wide cells so the pictures are large; others stay compact.
         self.photos = (found + len(wanted)) * 2 >= max(1, len(rows))
         self.fit_cells()
+        if self.photos:  # Room for more on each line.
+            for row in self.listing:
+                row[7] = self.in_grid(row[0], row[6].get_width() == icons.PREVIEW_W, True)
         self.grid.set_model(self.store)
         if selected:
             for i, row in enumerate(self.store):
@@ -648,7 +680,7 @@ class Folder(Gtk.Box):
             by_name = {name: picture for (name, *_rest), picture in made.items()}
             for row in self.listing:
                 if row[4] in by_name:
-                    row[6], row[7] = by_name[row[4]], icons.caption(row[0], True)
+                    row[6], row[7] = by_name[row[4]], self.in_grid(row[0], True, self.photos)
         run_async(work, done, lambda _err: None)
 
     def matches(self, model, idx, *_):

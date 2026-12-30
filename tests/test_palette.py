@@ -20,7 +20,7 @@ class Palette(unittest.TestCase):
     def test_program_theme_uses_the_workspace_colours(self):
         for name, colours in (("gtk.css", palette.LIGHT), ("gtk-dark.css", palette.DARK)):
             found = defines(ROOT / "applications" / name)
-            for key in ("paper", "ink", "panel", "line", "mark"):
+            for key in ("paper", "ink", "panel", "line", "mark", "muted", "accent"):
                 self.assertEqual(found[key], colours[key], (name, key))
             self.assertEqual(found["chosen"], colours["sel"], name)
 
@@ -152,6 +152,35 @@ class Gtk4(unittest.TestCase):
             self.assertIn(f"--accent-color: {c['mark']};", css)
             self.assertIn(f"--klart-sel: {c['sel']};", css)
             self.assertNotIn("#3584e4", css.lower())
+
+    def test_plain_gtk4_programs_take_the_surfaces_too(self):
+        """Ljud was white in every dark theme, the open tab's name white on it: GTK 4's own theme
+        does not read the names, so the colours are given to its parts."""
+        self.addCleanup(palette.use, "")
+        palette.use("amiga")
+        c, css = palette.colors(True), palette.gtk4_css(True)
+        self.assertIn(f"window:not(.emu) {{ background-color: {c['panel']}; color: {c['ink']}; }}", css)
+        self.assertIn(f"window:not(.emu) notebook > header > tabs > tab:checked {{ box-shadow: inset 0 -2px {c['mark']}; color: {c['ink']}; }}", css)
+        self.assertRegex(css, r"window:not\(\.emu\) notebook > stack, [^{]*\{ background-color: " + c["paper"])
+        self.assertIn(":not(.close):not(.minimize):not(.maximize)", css)  # The window's own three stay quiet.
+        ui = (ROOT / "desktop/ui.py").read_text()
+        self.assertIn('config / "gtk-4.0/settings.ini"', ui)
+
+    def test_controls_in_gtk3_programs_are_not_left_to_adwaita(self):
+        css = (ROOT / "applications/chrome.css").read_text()
+        for part in ("entry", "check:checked", "switch:checked", "scale highlight", "treeview.view:selected",
+                     "notebook > header.top > tabs > tab:checked", ".dim-label"):
+            self.assertIn(part, css)
+        self.assertNotIn("#", css.replace("#000", ""))  # Only the names each theme gives a colour.
+        for theme in ("c64", "skog"):
+            palette.use(theme)
+            for name, dark in palette.GTK3_FILES:
+                made = palette.gtk3_css(name, dark)
+                self.assertIn(f"@define-color muted {palette.colors(dark)['muted']};", made)
+                self.assertIn(f"@define-color accent {palette.strong(palette.colors(dark))};", made)
+        palette.use("")
+        office = (ROOT / "applications/gtk-office-dark.css").read_text()
+        self.assertIn('@import url("gtk-dark.css");', office)
 
     def test_the_game_library_follows_the_mockup(self):
         css = palette.gtk4_css(False)

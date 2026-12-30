@@ -1,13 +1,5 @@
-@import url("gtk.css");
-/* VCL also draws Sifr outside GTK toolbars (Calc formula and status rows).
-   Use a light control surface throughout, with a dark menu and frame. */
-@define-color panel #e5eaec;
-@define-color line #b6c4ca;
-menubar, headerbar, menubar > menuitem {
-  background: #222b30;
-  color: #ecf0f1;
-}
-menubar > menuitem:hover, menubar > menuitem:active {
-  background: #344a52;
-  color: #ecf0f1;
-}
+@import url("gtk-dark.css");
+/* LibreOffice at night: the same surfaces as every other program. Its symbols are Sifr's light ones
+   then (model.office_symbols), for LibreOffice draws them itself and GTK cannot turn them. */
+/* LibreOffice makes a symbol that cannot be used lighter, which on a dark toolbar is as clear as the rest. */
+toolbar button:disabled image { opacity: 0.4; }

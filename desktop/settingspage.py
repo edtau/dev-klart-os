@@ -135,11 +135,11 @@ class Settings(Gtk.Box):
         text.set_max_width_chars(34)
         widget.set_valign(Gtk.Align.CENTER)
         if key is not None and P[key] != DEFAULTS[key]:
-            dot = add(row, label("●", "changed", raw=True))
-            dot.set_tooltip_text(T("Ändrat från standard"))
-            dot.get_accessible().set_name(T("Ändrat från standard"))
             reset = add(row, mark(button("Återställ", lambda: self.reset(key)), "reset"))
             reset.get_accessible().set_name(T("Återställ") + " " + T(title))
+            dot = add(row, label("●", "changed", raw=True))  # Beside what it is about.
+            dot.set_tooltip_text(T("Ändrat från standard"))
+            dot.get_accessible().set_name(T("Ändrat från standard"))
             row.changed = key
         add(row, widget)
         shown = widget.get_text() if isinstance(widget, Gtk.Label) else ""

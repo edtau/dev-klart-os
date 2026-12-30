@@ -262,8 +262,8 @@ def look(window, where, state):
             w, h = widget.get_allocated_width(), widget.get_allocated_height()
             place = inside(widget, window, 0, 0, w, h)
             found = place and picture.contrast(*place)
-            if found and found[0] < 1.9:  # Not text: the shape tells on from off, a calm tone is enough.
-                note(problems, where, f"[reglage] {'på' if widget.get_active() else 'av'}", found, 1.9, state)
+            if found and found[0] < SYMBOL - .02:
+                note(problems, where, f"[reglage] {'på' if widget.get_active() else 'av'}", found, SYMBOL, state)
         elif isinstance(widget, Gtk.Image) and widget.get_storage_type() != Gtk.ImageType.EMPTY:
             w, h = widget.get_allocated_width(), widget.get_allocated_height()
             if w > 64 or w < 4:  # A picture, not a symbol.
@@ -280,6 +280,13 @@ def measure(window, where):
     window.queue_draw()
     pump(.05)
     look(window, where, "rest")
+    if option("--pictures"):
+        folder = Path(option("--pictures"))
+        folder.mkdir(parents=True, exist_ok=True)
+        window.check_resize()
+        surface = cairo.ImageSurface(cairo.FORMAT_RGB24, window.get_allocated_width(), window.get_allocated_height())
+        window.draw(cairo.Context(surface))
+        surface.write_to_png(str(folder / f"{variant.replace('/', '-')}--{where.replace('/', '-')}.png"))
     under = [w for w in walk(window) if isinstance(w, (Gtk.Button, Gtk.ListBoxRow)) and w.get_mapped()]
     for widget in under:
         widget.set_state_flags(Gtk.StateFlags.PRELIGHT, False)
@@ -299,13 +306,6 @@ def measure(window, where):
         widget.get_selection().set_mode(mode)
     for widget in under:
         widget.unset_state_flags(Gtk.StateFlags.PRELIGHT)
-    if option("--pictures"):
-        folder = Path(option("--pictures"))
-        folder.mkdir(parents=True, exist_ok=True)
-        window.check_resize()
-        surface = cairo.ImageSurface(cairo.FORMAT_RGB24, window.get_allocated_width(), window.get_allocated_height())
-        window.draw(cairo.Context(surface))
-        surface.write_to_png(str(folder / f"{variant.replace('/', '-')}--{where.replace('/', '-')}.png"))
 
 
 def surfaces():
@@ -318,7 +318,7 @@ def surfaces():
     win.current().load(ui.HOME / "Projekt")
     pump(.3)
     yield "Mapp", win
-    shown = win.current().menu()
+    win.current().menu()
     pump(.2)
     for window in Gtk.Window.list_toplevels():
         if isinstance(window.get_child(), Gtk.Menu) and window.get_mapped():

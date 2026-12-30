@@ -5,4 +5,6 @@
 @define-color line #dce1e3;
 @define-color mark #376472;
 @define-color chosen #dfeaed;
+@define-color muted #52616b;
+@define-color accent #4e6b7a;
 @import url("chrome.css");

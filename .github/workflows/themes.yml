@@ -3,7 +3,7 @@ name: Färgteman
 on:
   workflow_dispatch:
   push:
-    paths: ['tests/theme_tour.sh', '.github/workflows/themes.yml']
+    paths: ['tests/theme_tour.sh', 'tests/readable_probe.py', 'desktop/palette.py', 'desktop/klart.css', '.github/workflows/themes.yml']
 permissions:
   contents: read
 jobs:
@@ -63,3 +63,36 @@ jobs:
               for line in textwrap.wrap(base64.b64encode(data.getvalue()).decode(), width=2048, break_on_hyphens=False):
                   print("SHOT_" + name, line)
           PY
+  # Every word in every KLART window, in every theme, light and dark, measured where it stands.
+  readable:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    container: debian:trixie
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install the desktop
+        run: |
+          apt-get update -qq
+          DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends \
+            labwc dbus-daemon dbus-x11 python3-gi python3-gi-cairo python3-cairo gir1.2-gtk-3.0 \
+            gir1.2-gtklayershell-0.1 gir1.2-libxfce4windowing-0.0 adwaita-icon-theme librsvg2-common \
+            python3-pil xdg-user-dirs procps webp-pixbuf-loader fonts-inter fonts-jetbrains-mono \
+            gir1.2-vte-2.91 systemd wlr-randr gir1.2-gtksource-4 > /tmp/apt.log
+          ln -s "$PWD/desktop" /usr/share/klart
+          install -m755 live/config/includes.chroot/usr/local/bin/klart /usr/bin/klart
+          mkdir -p /tmp/labtest && cp live/config/includes.chroot/etc/xdg/labwc/* /tmp/labtest/ && : > /tmp/labtest/autostart
+          cp live/config/includes.chroot/etc/fonts/conf.d/60-klart.conf /etc/fonts/conf.d/ && fc-cache -f > /dev/null
+      - name: Measure in headless Labwc
+        run: |
+          useradd -m -s /bin/bash klart
+          mkdir -p /tmp/seat evidence && chown klart:klart /tmp/seat evidence && chmod 700 /tmp/seat
+          printf '%s\n' 'trap "labwc --exit" EXIT' 'cd "$KLART_SOURCE"' 'wlr-randr --output HEADLESS-1 --custom-mode 1400x1300' \
+            'python3 -B tests/readable_probe.py > evidence/readable.log 2>&1 && touch evidence/done' > /tmp/readable.sh
+          runuser -u klart -- env HOME=/home/klart XDG_RUNTIME_DIR=/tmp/seat XDG_SESSION_TYPE=wayland \
+            WLR_BACKENDS=headless WLR_RENDERER=pixman WLR_LIBINPUT_NO_DEVICES=1 GDK_BACKEND=wayland \
+            NO_AT_BRIDGE=1 LANG=C.UTF-8 PYTHONDONTWRITEBYTECODE=1 PATH=/usr/bin:/bin KLART_SOURCE="$PWD" \
+            dbus-run-session -- timeout 1200 labwc -C /tmp/labtest -s "bash /tmp/readable.sh"
+          grep -a "ord\|WEAK\|CUT\|SKIP\|PASS\|Error" evidence/readable.log
+          test -f evidence/done

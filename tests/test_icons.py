@@ -1,3 +1,4 @@
+import collections
 import sys
 import unittest
 from pathlib import Path
@@ -114,6 +115,20 @@ class Mockup(unittest.TestCase):
         self.assertEqual(icons.caption("rapport.pdf", True), "rapport.pdf")
         self.assertEqual(icons.caption(".jpg", True), ".jpg")
         self.assertEqual(icons.caption("Morgonljus.jpg", False), "Morgonljus.jpg")
+
+    def test_a_long_name_takes_two_lines_before_it_is_cut(self):
+        def lines(name, room=13):
+            return icons.two_lines(name, collections.defaultdict(lambda: 1), room)
+        self.assertEqual(lines("Planering.txt"), "Planering.txt")
+        self.assertEqual(lines("Budget 2027.ods"), "Budget\n2027.ods")
+        self.assertEqual(lines("IMG_20261224_183015.jpg"), "IMG_20261224_\n183015.jpg")
+        self.assertEqual(lines("Sammanfattningen.odt"), "Sammanfattnin\ngen.odt")  # No place to break: all of it shows.
+        self.assertEqual(lines("Brev - kopia.txt"), "Brev -\nkopia.txt")
+        # Too long for two lines: the first is whole, GTK shortens the second in its middle.
+        self.assertEqual(lines("Semesterbilder från Kroatien 2024.jpg", 14), "Semesterbilder\nfrån Kroatien 2024.jpg")
+        self.assertEqual(lines("x" * 40), "x" * 13 + "\n" + "x" * 27)
+        self.assertEqual(lines("två\nrader som är långa"), "två\nrader som är långa")
+        self.assertEqual(lines("Wi", 0), "Wi")
 
 
 class Desktop(unittest.TestCase):
