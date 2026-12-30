@@ -11,6 +11,19 @@ import sys
 
 import faulthandler
 faulthandler.enable()  # A crash in GTK leaves its Python stack in the session log (klart logg).
+
+
+def one_heap():
+    """Photos are read in threads. glibc gives each thread memory of its own, which give_back cannot
+    return: 180 MiB were left after 1 200 photos, and 0.3 with one heap for all. Python runs one
+    thread at a time anyway, so they do not wait for each other."""
+    try:
+        ctypes.CDLL(None).mallopt(-8, 1)  # M_ARENA_MAX, malloc.h
+    except (OSError, AttributeError):
+        pass  # Not glibc: nothing to do.
+
+
+one_heap()  # Before GTK, which starts threads as soon as it is loaded.
 import widgets  # noqa: F401  Sets GTK_CSD and the GTK version before anything else loads Gtk.
 from gi.repository import Gtk, Gdk, Gio, GLib, GdkPixbuf
 import backdrop

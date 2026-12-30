@@ -14,7 +14,7 @@ PHOTOS = (".jpg", ".jpeg", ".png", ".webp", ".gif", ".bmp", ".tif", ".tiff")
 # A photo in the grid (KLART LUFT mockup): a calm portrait card, the same size for every picture,
 # cropped from the middle so a row reads as one even line. In a picture folder the pictures are the content.
 PREVIEW_W, PREVIEW_H = 124, 186
-PREVIEWS_PER_FOLDER = 400
+PREVIEWS_PER_FOLDER = 400  # And as many are kept in a tab, 27 MiB at most.
 PREVIEW_LIMIT = 40 * 1024 * 1024  # Larger files keep their symbol: reading them would be slow.
 
 

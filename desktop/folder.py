@@ -1,6 +1,5 @@
 """One folder tab in Utforskaren: listing, search, navigation and file operations."""
 from datetime import datetime
-import math
 import os
 from pathlib import Path
 
@@ -38,6 +37,25 @@ class Tiles(Gtk.IconView):
     def do_get_preferred_height(self):
         least, natural = Gtk.IconView.do_get_preferred_height(self)
         return min(least, self.one_row()), natural
+
+
+class Files(Gtk.IconView):
+    """The grid of files. GTK asks an IconView how much room it wants by measuring every name, over
+    and over, though the grid scrolls and takes the room there is: a folder with 5 000 files stood
+    still for more than a second. One cell is all it asks for here."""
+
+    def cell(self):
+        return self.get_item_width() + 2 * (self.get_item_padding() + self.get_margin())
+
+    def do_get_preferred_width(self):
+        return self.cell(), self.cell()
+
+    def do_get_preferred_height(self):
+        return self.cell(), self.cell()
+
+    def do_get_preferred_height_for_width(self, _width):
+        return self.cell(), self.cell()
+
 
 class Folder(Gtk.Box):
     def __init__(self, win, path):
@@ -113,8 +131,9 @@ class Folder(Gtk.Box):
         add(side, button("Program", lambda: win.link("apps"), side=True, icon="programs"))
         add(side, button("Papperskorg", lambda: win.link("trash"), side=True, icon="trash"))
         add(side, button("Inställningar", lambda: win.link("settings"), side=True, icon="settings"))
-        # Display name, weight, description, date, original filename, search key, picture.
-        self.listing = Gtk.ListStore(str, int, str, str, str, str, GdkPixbuf.Pixbuf)
+        # Display name, weight, description, date, original filename, search key, picture, and the
+        # name below the picture in the grid.
+        self.listing = Gtk.ListStore(str, int, str, str, str, str, GdkPixbuf.Pixbuf, str)
         self.store = self.listing.filter_new()
         self.needle = ""
         self.store.set_visible_func(loosely(self.matches, False))
@@ -138,7 +157,7 @@ class Folder(Gtk.Box):
         tree.connect("row-activated", lambda _, pos, col: self.open_path(self.store[pos][4]))
         tree.connect("button-press-event", self.mouse)
         # The grid: KLART's quiet folder and file pictures with the name below.
-        grid = self.grid = Gtk.IconView(model=self.store, pixbuf_column=6, item_width=design.CELL,
+        grid = self.grid = Files(model=self.store, pixbuf_column=6, item_width=design.CELL,
                                         item_padding=6, row_spacing=6, column_spacing=6, margin=12,
                                         margin_start=design.CONTENT - 6, margin_end=design.CONTENT - 6)
         grid.get_style_context().add_class("files")
@@ -150,7 +169,7 @@ class Folder(Gtk.Box):
                                      xalign=.5, wrap_mode=Pango.WrapMode.WORD_CHAR, wrap_width=design.CELL)
         grid.pack_end(words, False)
         grid.add_attribute(words, "weight", 1)
-        grid.set_cell_data_func(words, loosely(self.grid_caption), None)
+        grid.add_attribute(words, "text", 7)
         self.photos = False
         grid.connect("style-updated", lambda *_: self.fit_cells())  # Larger text on a sheet (widgets.Sheet).
         grid.connect("item-activated", lambda _, pos: self.open_path(self.store[pos][4]))
@@ -193,12 +212,6 @@ class Folder(Gtk.Box):
         tree.get_selection().connect("changed", lambda *_: self.update_count())
         self.connect("size-allocate", self.resize_controls)
         self.load(path)
-
-    def grid_caption(self, _layout, cell, model, it, _data):
-        """Under a photo in the grid its name stands without the extension, as in the mockup."""
-        picture = model.get_value(it, 6)
-        photo = picture is not None and (picture.get_width(), picture.get_height()) == (icons.PREVIEW_W, icons.PREVIEW_H)
-        cell.set_property("text", icons.caption(model.get_value(it, 0) or "", photo))
 
     def fit_cells(self):
         """Room for the names: a cell takes the same step as the text when the window is a sheet."""
@@ -480,7 +493,7 @@ class Folder(Gtk.Box):
             return
         selected = {p.name for p in self.selection()}
         dark = P["dark"]
-        wanted = []
+        wanted, found = [], 0
         self.fill_tiles(dark)
         self.needle = self.search.get_text().strip().casefold()
         # GTK's IconView crashed (segfault) when its filtered rows were cleared under its cursor
@@ -505,13 +518,15 @@ class Folder(Gtk.Box):
             weight = 500 if kind == "folder" else 400
             modified = datetime.fromtimestamp(stamp).strftime("%Y-%m-%d  %H:%M")
             key = (name, size, stamp)
-            picture = self.previews.get(key)
-            if picture is None:
-                picture = self.pictures.get(name, kind, dark, design.SYMBOL)
-                if kind == "file" and icons.is_photo(name, size):
-                    wanted.append(key)
-            self.listing.append([text, weight, detail or GLib.format_size(size),
-                                       modified, name, name.casefold(), picture])
+            photo = self.previews.pop(key, None)
+            if photo is not None:
+                self.previews[key] = photo  # Last in line: the ones in use are kept (load_previews).
+                found += 1
+            elif kind == "file" and icons.is_photo(name, size):
+                wanted.append(key)
+            self.listing.append([text, weight, detail or GLib.format_size(size), modified, name, name.casefold(),
+                                 photo or self.pictures.get(name, kind, dark, design.SYMBOL),
+                                 icons.caption(text, photo is not None)])
         # A folder of photos gets wide cells so the pictures are large; others stay compact.
         photos = sum(1 for name, kind, size, _s in rows if kind == "file" and icons.is_photo(name, size))
         self.photos = photos * 2 >= max(1, len(rows))
@@ -523,7 +538,7 @@ class Folder(Gtk.Box):
                     self.select_path(Gtk.TreePath.new_from_indices([i]))
         self.show_tiles()
         self.update_count()
-        self.load_previews(wanted[:icons.PREVIEWS_PER_FOLDER])
+        self.load_previews(wanted[:max(0, icons.PREVIEWS_PER_FOLDER - found)])
 
     def refilter_store(self):
         """Refilter with the grid detached (see render), keeping what was selected."""
@@ -553,12 +568,13 @@ class Folder(Gtk.Box):
         def done(made):
             if not self.alive or serial != self.serial or folder != self.history.path:
                 return
-            made = {key: rounded(picture) for key, picture in made.items()}
             self.previews.update(made)
+            for key in list(self.previews)[:-icons.PREVIEWS_PER_FOLDER]:
+                del self.previews[key]  # From folders left long ago: read again if they are opened again.
+            by_name = {name: picture for (name, *_rest), picture in made.items()}
             for row in self.listing:
-                found = next((p for (name, *_rest), p in made.items() if name == row[4]), None)
-                if found is not None:
-                    row[6] = found
+                if row[4] in by_name:
+                    row[6], row[7] = by_name[row[4]], icons.caption(row[0], True)
         run_async(work, done, lambda _err: None)
 
     def matches(self, model, idx, *_):
@@ -878,26 +894,7 @@ def portrait(path):
     _format, width, height = GdkPixbuf.Pixbuf.get_file_info(path)
     w, h, x, y = icons.cover(width, height)
     scaled = GdkPixbuf.Pixbuf.new_from_file_at_scale(path, w, h, False)
-    return scaled.new_subpixbuf(x, y, icons.PREVIEW_W, icons.PREVIEW_H).copy()
-
-
-def rounded(picture, radius=0):
-    """A photo, square by default (no rounded corners in KLART): the picture is the content, no frame."""
-    if radius <= 0:
-        return picture
-    try:
-        import cairo
-    except ImportError:
-        return picture
-    width, height = picture.get_width(), picture.get_height()
-    surface = cairo.ImageSurface(cairo.FORMAT_ARGB32, width, height)
-    cr = cairo.Context(surface)
-    r = min(radius, width / 2, height / 2)
-    cr.new_sub_path()
-    for x, y, start in ((width - r, r, -90), (width - r, height - r, 0), (r, height - r, 90), (r, r, 180)):
-        cr.arc(x, y, r, math.radians(start), math.radians(start + 90))
-    cr.close_path()
-    cr.clip()
-    Gdk.cairo_set_source_pixbuf(cr, picture, 0, 0)
-    cr.paint()
-    return Gdk.pixbuf_get_from_surface(surface, 0, 0, width, height) or picture
+    # Not new_subpixbuf().copy(): that keeps the whole width of the photo, twice the memory.
+    card = GdkPixbuf.Pixbuf.new(scaled.get_colorspace(), scaled.get_has_alpha(), 8, icons.PREVIEW_W, icons.PREVIEW_H)
+    scaled.copy_area(x, y, icons.PREVIEW_W, icons.PREVIEW_H, card, 0, 0)
+    return card
