@@ -21,6 +21,7 @@ import unicodedata
 
 import entries
 import findex
+import projects
 
 LIMIT = 50  # Rows in an answer. Nobody scrolls further; one more letter is quicker.
 ROUGH = 1500  # With more hits than this the best are chosen by a coarser look first.
@@ -207,15 +208,16 @@ def question(text):
 class Search:
     """The list to search in. items: programs, settings and notes in the order an empty search has."""
 
-    def __init__(self, items, files=None, memory=None, windows=()):
+    def __init__(self, items, files=None, memory=None, windows=(), home=None):
         """windows: a row for each open window (window_item)."""
-        self.items, self.files, self.memory = [*windows, *items], files, memory
+        self.items, self.files, self.memory, self.home = [*windows, *items], files, memory, home
         self.open = {}  # {path: the window that shows it}
         for window in windows if files else ():
             path = files.shown_in(window.title)
             if path:
                 self.open.setdefault(path, window)
         self.shows = {window.key: path for path, window in self.open.items()}
+        self.projects = None  # Found the first time they are asked for.
         self.dots = []
         self.last = None  # (words, the files they fit): the next letter looks among those only.
 
@@ -230,7 +232,8 @@ class Search:
             found += self.among_items(words, whole, slips=True) + self.among_files(words, whole, slips=True)
         if not found:
             found = self.loosely(whole.replace(" ", ""))
-        rows, later, seen, same = [], [], set(), {}
+        rows, later, same = self.again(words), [], {}
+        seen = {row.key for row in rows}
         for _score, _order, item in sorted(found, key=lambda hit: (-hit[0], hit[1])):
             item = self.as_open(item if isinstance(item, Item) else self.row(self.files, item))
             if item.key in seen:
@@ -241,6 +244,15 @@ class Search:
             if len(rows) >= limit:
                 break
         return (rows + later)[:limit]
+
+    def again(self, words):
+        """The projects to go on with, when "fortsätt" is typed, and only then."""
+        rest = projects.asked(words)
+        if rest is None or not self.memory or self.home is None:
+            return []
+        if self.projects is None:
+            self.projects = [project_item(one) for one in projects.latest(self.memory.opened, self.home)]
+        return [item for item in self.projects if all(" " + word in item.name + item.also for word in rest)]
 
     def as_open(self, item):
         """A file that is open is one row, not two: its name, and where to go instead of opening it
@@ -376,6 +388,13 @@ def window_item(place, title, program, number):
     return Item(title, note, ("window", str(place)), "window", program)
 
 
+def project_item(project):
+    """The row for a project: its folder's name, and the files that Enter opens again."""
+    names = ", ".join(path.rpartition("/")[2] for path in project.files)
+    return Item(project.name, names, ("project", *(["--folder"] if project.code else []), *project.files), "project",
+                path=project.folder + "/")
+
+
 def file_item(path, home):
     """The row for a file or folder: its name, and the folder it is in ("hem" in home itself)."""
     import retro
@@ -424,6 +443,11 @@ def memory_path():
     return xdg.state() / "klart/sok.json"
 
 
+def remember(path, enabled):
+    """A file opened in Utforskaren: known in Sök as if it had been opened there."""
+    Memory(memory_path(), enabled).note(str(path))
+
+
 class Memory:
     """What has been opened from Sök, how often and when last, so the usual comes first. Only the
     name of what was opened, never what was typed, in ~/.local/state/klart/sok.json, for its owner
@@ -457,7 +481,7 @@ class Memory:
     def note(self, key):
         if not self.enabled:
             return
-        self.opened[key] = (round(self.count(key) + 1, 3), round(self.now()))
+        self.opened[key] = (round(self.count(key) + 1, 3), round(self.now(), 3))  # Two may open within a second.
         if len(self.opened) > self.KEEP:
             for old in sorted(self.opened, key=self.count)[:len(self.opened) - self.KEEP]:
                 del self.opened[old]

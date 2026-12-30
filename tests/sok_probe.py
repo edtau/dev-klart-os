@@ -193,6 +193,32 @@ front.present()
 pump(front.is_active, 3)
 print("PASS an open file is one row, and Enter goes to its window instead of opening it again")
 
+# ---------------------------------------------------------------- Fortsätt
+page = front.page("files")
+page.load(HOME / "Dokument/Ekonomi")
+assert pump(lambda: page.history.path == HOME / "Dokument/Ekonomi")
+(ROOT / "opened").unlink(missing_ok=True)
+page.open_path("Budget 2026.txt")  # Opened in Utforskaren, the other one in Sök earlier.
+assert pump(lambda: (ROOT / "opened").exists())
+(ROOT / "opened").unlink()
+app.open_view(["search"])
+assert pump(lambda: panel.active and not panel.loading)
+panel.entry.set_text("ekonomi")
+assert "project" not in [item.kind for item in panel.found], "never unless asked for"
+panel.entry.set_text("fortsätt")
+assert rows()[0] == "Ekonomi" and panel.rows[0].note.get_text() == "Budget 2026.txt, Budget 2027.txt", (rows(), panel.rows[0].note.get_text())
+frame("fortsatt")
+press("-k", "Return")
+both = {str(HOME / f"Dokument/Ekonomi/Budget {year}.txt") for year in (2026, 2027)}
+assert pump(lambda: (ROOT / "opened").exists() and set((ROOT / "opened").read_text().split("\n")) - {""} == both), "both files again"
+with patch.object(app, "asked") as asked:
+    app.open_view(["search"])
+    assert pump(lambda: panel.active and not panel.loading)
+    panel.entry.set_text("fortsätt eko")
+    press("-M", "ctrl", "-k", "Return", "-m", "ctrl")
+    asked.assert_called_once_with(["files", str(HOME / "Dokument/Ekonomi")])
+print("PASS fortsätt opens the latest project's files again, from Sök and Utforskaren both, and only when it is typed")
+
 # ---------------------------------------------------------------- settings, once more, and in reserve
 assert app.change(search_memory=False) and not memory.exists(), "off: nothing is kept"
 app.open_view(["search"])

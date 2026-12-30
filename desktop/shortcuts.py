@@ -43,6 +43,7 @@ SECTIONS = [
         ("Ctrl + Enter", "Visa filen i sin mapp"),
         ("↑ ↓", "Välj en annan rad"),
         ("? fråga", "Fråga AI direkt från sökrutan"),
+        ("fortsätt", "Öppna det du arbetade med senast"),
         ("Esc", "Stäng"),
     ]),
     ("Utforskaren", [

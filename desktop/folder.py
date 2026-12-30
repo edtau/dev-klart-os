@@ -818,6 +818,9 @@ class Folder(Gtk.Box):
                 app.launch([target], launch_context(app))
             except GLib.Error as err:
                 message(self.win, str(err))
+                return
+            import search
+            search.remember(path, P["search_memory"])  # What Sök puts first, and Fortsätt.
 
     def open_with(self, target):
         """Another program than the one the file opens in by itself, once or from now on."""

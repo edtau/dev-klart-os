@@ -273,6 +273,9 @@ svar, och fältet står alltid stilla. Den markerade raden ser ut som den aktiva
 finns eftersom panelen ligger över andra fönster, även vita, precis som en meny. Namnen är 15 px, ett steg
 större än i en lista, och på en stor skärm tar texten och bredden samma steg som ett ark (`design.ROOMY`).
 
+**Ingen klocka.** KLART visar inte tid, datum, batteri eller nät av sig självt, inte heller i Sök. En klocka
+tar fokus från arbetet. Eddies beslut i december 2026; föreslå det inte igen.
+
 **Lösenordsfönstret** (`desktop/authwindow.py`) är KLART:s eget, så att det som skyddar datorn ser ut
 som resten av den. Rubriken säger vad som kommer att hända (”Installera GIMP”), inte att en
 autentisering krävs. Ett fält, Avbryt till vänster och Fortsätt till höger. Ett fel lösenord sägs på

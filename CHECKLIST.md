@@ -437,6 +437,9 @@ Provet på en HP Pavilion med 13-tums skärm visade för liten text, en kolumn s
 - [x] Inställningar har åtta avsnitt utan dubbletter: Program, Efter hur du mår, Lås, Ström och det ena Bluetooth är borta. Skrivbordets meny har Snabbanteckning och Kortkommandon.
 - [x] KLART har en egen Sök i skrivbordets process: rätt svar överst för 105 av 105 sökningar i facit, mot 76 med fuzzel, och panelen syns efter omkring 20 ms i stället för 168. Hittar mappar, utan prickar, med ett skrivfel och på andra ord (word, excel). `desktop/search.py`, `desktop/searchwindow.py`, `tests/test_search.py`, `tests/search_truth.py`, `tests/sok_probe.py`. fuzzel finns i reserv, `tests/fuzzel_truth.py`.
 - [x] Filindexet läser bara om mappen där ett namn ändrats: skrivbordet står stilla 0 ms i stället för 68 med 3 000 mappar. `tests/test_index.py` (Update).
+- [x] Sök går till en fil som redan är öppen i stället för att öppna den igen. `desktop/windows.py` (titled), `tests/test_search.py` (OpenWindows), `tests/sok_probe.py`.
+- [x] Fortsätt: `fortsätt` i Sök öppnar det senaste projektets filer igen. `desktop/projects.py`, `tests/test_projects.py`, `tests/sok_probe.py`.
+- [ ] Prova på riktig hårdvara: Fortsätt med Writer och VSCodium.
 - [ ] Prova på riktig hårdvara: Sök med frostat glas i Wayfire, två skärmar, och `klart matning` före och efter.
 - [ ] Prova på riktig hårdvara: Logga ut med osparat arbete i LibreOffice och VSCodium.
 - [ ] Prova på riktig hårdvara: en mapp med många foton och `klart matning` före och efter.

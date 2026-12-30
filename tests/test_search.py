@@ -271,6 +271,13 @@ class Remembered(unittest.TestCase):
         self.now += 86400 * 210
         self.assertLess(self.memory().weight("/home/e/Dokument/Rapport två.odt"), .02)
 
+    def test_two_opened_within_a_second_keep_their_order(self):
+        memory = self.memory()
+        for key in ("a", "b", "c"):
+            self.now += .05
+            memory.note(key)
+        self.assertEqual(self.memory().recent(), ["c", "b", "a"])
+
     def test_only_names_for_the_owner_only_and_not_for_ever(self):
         memory = self.memory()
         for n in range(search.Memory.KEEP + 20):

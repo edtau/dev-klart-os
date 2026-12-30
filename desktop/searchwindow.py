@@ -21,6 +21,7 @@ from windows import ONE_OF, app_id, titled
 
 RELEASE_S = 60  # The file names stay this long after the panel closed, for the next search.
 PICTURE_MS = 150  # The picture of the window in front is ready by then (Switcher.capture_soon).
+EDITORS = ("com.visualstudio.CodeOSS.desktop", "codium.desktop")  # Take a folder as a project.
 HERE_ONLY = ("files", "settings", "apps", "notes", "ai", "welcome", "trash", "keys")  # Opened in this process.
 
 
@@ -118,7 +119,7 @@ class Panel:
         self.memory = search.Memory(search.memory_path(), P["search_memory"])
         if self.items is None:  # The first time: KLART's own at once, the programs in a moment.
             self.items = entries.items((), lang.current(), entries.is_live())
-        self.engine = search.Search(self.items, self.files, self.memory, self.open_windows())
+        self.engine = search.Search(self.items, self.files, self.memory, self.open_windows(), HOME)
         self.accent = colors()["accent"]
         self.entry.set_text("")
         self.search()
@@ -185,7 +186,7 @@ class Panel:
             if not self.is_open():
                 return  # Only the programs are kept: they are few.
             self.files = files
-            self.engine = search.Search(self.items, files, self.memory, self.open_windows())
+            self.engine = search.Search(self.items, files, self.memory, self.open_windows(), HOME)
             place = self.selected
             self.search()
             self.move_to(place)
@@ -272,7 +273,7 @@ class Panel:
             return
         item = self.found[n]
         path = item.path and item.path.rstrip("/")
-        window = item.command[0] == "window"
+        window, project = (item.command[0] == kind for kind in ("window", "project"))
         if path and not window and not GLib.file_test(path, GLib.FileTest.EXISTS):
             for row in self.rows:
                 row.hide()
@@ -282,9 +283,12 @@ class Panel:
             return
         self.close()
         # Never a question's words, and never the title of a window: only a file it shows.
-        if not (item.command[:2] == ("klart", "ai") and item.command[2:]) and (path or not window):
+        # A project's files are noted as they are opened, so it stays the latest.
+        if not (item.command[:2] == ("klart", "ai") and item.command[2:]) and (path or not window) and not project:
             self.memory.note(item.key)
-        if show and path:
+        if show and project:
+            self.app.asked(["files", path])
+        elif show and path:
             self.app.asked(["files", path.rpartition("/")[0] or "/"])
         else:
             self.run(item)
@@ -303,6 +307,8 @@ class Panel:
             GLib.timeout_add(PICTURE_MS, lambda: finish() and False)
         if command[0] == "program":
             self.start(command[1])
+        elif command[0] == "project":
+            self.go_on(item)
         elif command[0] == "xdg-open":
             self.open_file(command[1])
         elif command[0] in ("klart", "klart-spela"):
@@ -316,6 +322,33 @@ class Panel:
             app.launch([], launch_context(app))
         except (TypeError, GLib.Error) as err:  # Removed since the list was made.
             message(None, str(err))
+
+    def go_on(self, item):
+        """A project's files again, the latest last so that it ends up in front. What is open already is
+        left as it is. Files of the same program are opened with one start of it, and an editor gets
+        a code project's folder too."""
+        folder = item.command[1] == "--folder"
+        files = [path for path in item.command[1 + folder:] if GLib.file_test(path, GLib.FileTest.EXISTS)]
+        starts = {}
+        for path in reversed(files):
+            self.memory.note(path)
+            if path in self.engine.open:
+                continue
+            target = Gio.File.new_for_path(path)
+            try:
+                app = target.query_default_handler(None)
+            except GLib.Error:
+                continue  # No program opens it: nothing to go on with there.
+            starts.setdefault(app.get_id(), (app, []))[1].append(target)
+        for app_name, (app, targets) in starts.items():
+            if folder and app_name in EDITORS:
+                targets.insert(0, Gio.File.new_for_path(item.path))
+            try:
+                app.launch(targets, launch_context(app))
+            except GLib.Error as err:
+                message(None, str(err))
+        if not starts and files and files[0] in self.engine.open:  # All of it is open: to the latest.
+            self.app.desktop.go(self.windows[int(self.engine.open[files[0]].command[1])])
 
     def open_file(self, path):
         """As Utforskaren opens it: its usual program, or a choice of programs when it has none."""
