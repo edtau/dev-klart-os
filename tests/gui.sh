@@ -44,6 +44,14 @@ if grep -E 'Traceback|CRITICAL|Error:' evidence/folder.log; then exit 1; fi
 python3 -B tests/menu_probe.py > evidence/menu.log 2>&1 || { cat evidence/menu.log; exit 1; }
 grep '^PASS' evidence/menu.log
 if grep -E 'Traceback|CRITICAL|Error:' evidence/menu.log; then exit 1; fi
+# Program: everything on the computer in view at once, on a small screen and a big one.
+python3 -B tests/program_probe.py > evidence/program.log 2>&1 || { cat evidence/program.log; exit 1; }
+grep '^PASS' evidence/program.log
+if grep -E 'Traceback|CRITICAL|Error:' evidence/program.log; then exit 1; fi
+# KLART's own password window, with polkit and PAM.
+python3 -B tests/auth_probe.py > evidence/auth.log 2>&1 || { cat evidence/auth.log; exit 1; }
+grep '^PASS' evidence/auth.log
+if grep -E 'Traceback|CRITICAL|Error:' evidence/auth.log; then exit 1; fi
 # Anteckningar: saved in every language, formatted right after every edit, lists that stay.
 python3 -B tests/notes_probe.py > evidence/notes.log 2>&1 || { cat evidence/notes.log; exit 1; }
 grep '^PASS' evidence/notes.log

@@ -155,7 +155,7 @@ def pages(win):
 class Session(Gtk.Application):
     def __init__(self):
         super().__init__(application_id="se.klart.Workspace", flags=Gio.ApplicationFlags.HANDLES_COMMAND_LINE)
-        self.last = self.copied = self.desktop = self.bg = self.indexer = self.sunset = self.backdrop = None
+        self.last = self.copied = self.desktop = self.bg = self.indexer = self.sunset = self.backdrop = self.agent = None
         self.connect("window-removed", self.closed)
         self.tidying = self.transferring = self.leaving = False
         self.health, self.health_facts, self.health_found = [], None, []  # The round button on Hem.
@@ -542,6 +542,8 @@ class Session(Gtk.Application):
                 GLib.timeout_add_seconds(12 * 3600, lambda: self.check_health() or True)
                 if os.environ.get("KLART_ATERSTART"):  # klart-vakt after an error: what was open, again.
                     GLib.timeout_add(600, self.reopen)
+                import auth
+                self.agent = auth.start(self)  # The password question, in KLART's own window.
                 import welcome
                 if welcome.due(xdg.config(), os.environ):  # Once per person: the keys and the menu.
                     GLib.timeout_add_seconds(2, lambda: welcome.show(self, xdg.config()) and False)

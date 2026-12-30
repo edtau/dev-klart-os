@@ -2,12 +2,14 @@
 <!DOCTYPE policyconfig PUBLIC "-//freedesktop//DTD PolicyKit Policy Configuration 1.0//EN"
  "http://www.freedesktop.org/standards/PolicyKit/1/policyconfig.dtd">
 <policyconfig>
+  <!-- polkit puts the command in the message, and KLART's window (desktop/auth.py) reads it from there:
+       "Installera GIMP" instead of a general sentence. -->
   <vendor>KLART OS</vendor>
   <action id="se.klart.program">
     <description>Install or remove a program from Program</description>
     <description xml:lang="sv">Installera eller ta bort ett program från Program</description>
-    <message>Authentication is required to install or remove a program</message>
-    <message xml:lang="sv">Ange ditt lösenord för att installera eller ta bort ett program</message>
+    <message>Authentication is required to install or remove a program: $(command_line)</message>
+    <message xml:lang="sv">Ange ditt lösenord för att installera eller ta bort ett program: $(command_line)</message>
     <defaults>
       <allow_any>no</allow_any>
       <allow_inactive>no</allow_inactive>
