@@ -43,7 +43,7 @@ Skicka gärna hela filen till Claude efteråt, så blir fynden nästa steg.
 
 ## 4. Fönster och tangenter
 
-- [ ] Rubriken: dra flyttar fönstret, dubbelklick fyller skärmen, högerklick visar fönstermenyn →
+- [ ] Rubriken: dra flyttar fönstret, dubbelklick fyller skärmen, högerklick visar fönstermenyn (bara i Labwc) →
 - [ ] Högerklick på skrivbordet visar menyn med Sök, Program och Inställningar. Byt bakgrund öppnar rätt ställe i Inställningar →
 - [ ] Minimera, Maximera och Stäng till höger i rubriken →
 - [ ] Stor skärm: Maximera ger ett ark i mitten med dis runt om, dubbelklick på diset går tillbaka →
@@ -112,7 +112,7 @@ Skicka gärna hela filen till Claude efteråt, så blir fynden nästa steg.
 - [ ] Lösenord vid inloggning och Super + L låser →
 - [ ] Viloläge: locket stängs och öppnas, eller Ström … → Vänteläge →
 - [ ] Batteriet visas och laddar (bärbar dator) →
-- [ ] Stäng av och Starta om fungerar →
+- [ ] Stäng av, Starta om och Logga ut fungerar, och Logga ut stannar vid ett osparat dokument →
 - [ ] Minne efter start (`free -h` i terminalen): →
 
 ## Fynd

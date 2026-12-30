@@ -416,6 +416,17 @@ Provet på en HP Pavilion med 13-tums skärm visade för liten text, en kolumn s
 - [x] `klart` ber skrivbordet öppna fönstret innan resten av Python laddas: KLART:s fönster kommer 18 ms tidigare. `tests/test_workspace.py`, `tests/open_bench.py`.
 - [x] Bakgrundsbildens färger räknas ut en gång per bild och sparas till nästa program: Terminal startar 80 ms snabbare med en bild som inte hör till ett paket. `tests/test_wallpapers.py`, `tests/memory_probe.py`.
 - [x] Inställningars avsnitt, mappsidans delar och Utforskarens tangenter har egna metoder och tabeller i stället för tre långa funktioner.
+- [x] Logga ut finns i Ström, i Wayfire som i Labwc. Varje fönster ombeds stänga först, och ett som frågar om att spara stannar utloggningen. `tests/test_leave.py`, `tests/logout.sh` (en riktig session på Wayfire).
+- [x] Inställningar → Fönster har Alt + Tab och Fönstrens yta, och Sök hittar KLART:s alla avsnitt, språk, Datorns hälsa, Program och Papperskorg. `tests/test_sok_installningar.py`.
+- [x] Högerklicksmenyerna i Anteckningar och Terminal nås med menytangenten, i Anteckningar också med Shift + F10, och Esc går mellan texten och sidlistan. En stängd meny lämnar minnet (100 kB per högerklick). `tests/menu_probe.py`.
+- [x] Kompakta rader ändrar en öppen mapp genast. `tests/menu_probe.py`.
+- [x] Anteckningar sparar på alla språk (på engelska sparades ingenting), och en sida som inte kan sparas lämnas inte utan en fråga. `tests/notes_probe.py`.
+- [x] Anteckningar formaterar bara raderna som ändrats: 8 % av processorn i stället för 66 när man skriver i en sida på 3 000 rader. Sidbyte 6 ms i stället för 55. `tests/notes_probe.py` (400 slumpade ändringar mot hela sidans formatering).
+- [x] Sökningen i Inställningar bygger raderna en gång, inte för varje bokstav (68 ms till under 1), och Debians paketlista läses bara när den ändrats.
+- [x] Ett AI-svar följs bara när slutet syns, så att det går att läsa längre upp medan det kommer. `tests/ai_probe.py`.
+- [x] Regeln för frostat glas går att läsa för Wayfire: bara KLART:s fönster får glas, och runt andra program suddas inget ut. `tests/logout.sh`.
+- [ ] En egen fönstermeny vid högerklick på rubriken under Wayfire, som bara Labwc har i dag.
+- [ ] Prova på riktig hårdvara: Logga ut med osparat arbete i LibreOffice och VSCodium.
 - [ ] Prova på riktig hårdvara: en mapp med många foton och `klart matning` före och efter.
 - [ ] Prova arket på den riktiga 32-tumsskärmen: diset med frostat glas i Wayfire, textens storlek, två skärmar.
 - [ ] Prova bakgrundspaketen på riktig hårdvara: ett helt dygn, frostat glas mot ljusa och mörka bilder, två skärmar.

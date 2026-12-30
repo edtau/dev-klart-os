@@ -46,8 +46,9 @@ PLUGINS = ("autostart blur command decoration foreign-toplevel grid gtk-shell mo
 
 # Blur only where KLART draws glass: its own windows, search and the switcher. Other programs
 # are opaque, so blurring behind them would cost time and show nothing.
-# No full stop in a name: Wayfire takes it for a number, throws the whole rule away and blurs nothing
-# (tests/logout.sh reads its log). So klart, not se.klart, and the background has another name.
+# No full stop in a name: Wayfire takes it for a number, throws the whole rule away and blurs around
+# every program (tests/logout.sh reads its log). So klart, not se.klart, and the background has
+# another name.
 GLASS_VIEWS = ('app_id contains "klart" | app_id contains "edtau" | app_id is "fuzzel" | '
                'app_id is "launcher" | title is "fuzzel"')
 
