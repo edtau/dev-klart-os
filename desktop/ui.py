@@ -1,5 +1,6 @@
 #!/usr/bin/python3
 """Native KLART workspace for Labwc. One user session, multiple independent windows."""
+import ctypes
 from datetime import datetime
 import os  # noqa: F401  Tests reach the session environment through ui.os.
 from pathlib import Path
@@ -28,10 +29,23 @@ from model import codium_settings, geany_settings, retire_desktop, seed, write_g
 from widgets import HERE, HOME, P, T, PREFS, glass_active, mark, message, run_async, style, wallpaper, wallpaper_tint, use_style
 
 
+def give_back():
+    """Memory that is free again goes back to the computer now. The C library otherwise keeps what
+    a large picture took, for the next one, and on the desktop that may be hours away."""
+    try:
+        ctypes.CDLL(None).malloc_trim(0)
+    except (OSError, AttributeError):
+        pass  # Not glibc: nothing to do.
+    return False
+
+
 class Backdrop:
     """The background on every screen, drawn by KLART, and the menu a right-click on it opens.
     One layer-shell surface per screen, under every window. swaybg drew it before, but takes no
-    clicks; it is still used where layer-shell is missing (ui.Session.set_background)."""
+    clicks; it is still used where layer-shell is missing (ui.Session.set_background).
+
+    The picture is not kept: the surface has it once it is drawn, and it is drawn again only when it
+    changes or a screen does. On 4K at 150 % the picture and what reading it left were 104 MiB."""
 
     def __init__(self, run):
         import gi
@@ -40,7 +54,7 @@ class Backdrop:
         if not Layer.is_supported():
             raise OSError("no layer-shell")
         self.layer, self.run = Layer, run
-        self.screens, self.scaled = {}, {}
+        self.screens = {}
         self.labwc = os.environ.get("XDG_CURRENT_DESKTOP", "").lower() == "labwc"
         display_ = Gdk.Display.get_default()
         display_.connect("monitor-added", lambda *_a: self.place())
@@ -75,23 +89,20 @@ class Backdrop:
 
     def load(self):
         """The picture again after a change in Inställningar: drawn anew at each screen's size."""
-        self.scaled.clear()
         for win in self.screens.values():
             win.queue_draw()
 
     def picture(self, width, height):
-        """The wallpaper scaled once to fill width × height pixels; None for the plain colour."""
+        """The wallpaper scaled to fill width × height pixels; None for the plain colour."""
         if P["flat"]:
             return None
-        if (width, height) not in self.scaled:
-            path = str(wallpaper())
-            try:
-                _format, w, h = GdkPixbuf.Pixbuf.get_file_info(path)
-                wide, tall, x, y = backdrop.cover(w, h, width, height)
-                self.scaled[(width, height)] = (GdkPixbuf.Pixbuf.new_from_file_at_scale(path, wide, tall, False), x, y)
-            except (GLib.Error, TypeError):
-                self.scaled[(width, height)] = None  # An unreadable picture: the plain colour.
-        return self.scaled[(width, height)]
+        path = str(wallpaper())
+        try:
+            _format, w, h = GdkPixbuf.Pixbuf.get_file_info(path)
+            wide, tall, x, y = backdrop.cover(w, h, width, height)
+            return GdkPixbuf.Pixbuf.new_from_file_at_scale(path, wide, tall, False), x, y
+        except (GLib.Error, TypeError):
+            return None  # An unreadable picture: the plain colour.
 
     def draw(self, area, cr):
         scale = area.get_scale_factor()
@@ -107,6 +118,7 @@ class Backdrop:
         cr.scale(1 / scale, 1 / scale)  # Sharp on a screen with 2 × scaling.
         Gdk.cairo_set_source_pixbuf(cr, pixbuf, x, y)
         cr.paint()
+        GLib.idle_add(give_back)  # Once GTK has let go of the picture too.
         return False
 
     def menu(self):
