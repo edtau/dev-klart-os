@@ -8,7 +8,7 @@ import subprocess
 import sys
 import tempfile
 import time
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 ROOT = Path(tempfile.mkdtemp(prefix="klart-sok-"))
 HOME = ROOT / "hem"
@@ -73,7 +73,7 @@ def current():
 def frame(name):
     pump(lambda: False, .15)
     if os.path.isdir("evidence"):
-        subprocess.run(["grim", f"evidence/sok-{name}.png"], check=False)
+        subprocess.call(["grim", f"evidence/sok-{name}.png"])  # Not run(): a test replaces it.
 
 
 front = app.window("files", HOME)
@@ -250,6 +250,8 @@ with patch.object(app, "end_with") as ended:
     assert pump(lambda: panel.active) and hinted() == "Logga ut?" and rows() == ["Avbryt", "Logga ut"]
     press("-k", "Escape")
     assert pump(lambda: not panel.is_open()) and ended.call_count == 1
+    app.open_view(["power", "Vänteläge"])  # Nothing is lost by it, so nothing is asked.
+    assert not panel.is_open() and ended.call_args.args[0] == ("systemctl", "suspend")
 app.open_view(["meny"])
 assert pump(lambda: panel.active) and rows()[:3] == ["Sök …", "Utforskaren", "Program"] and hinted() == "Meny"
 frame("meny")
@@ -263,6 +265,10 @@ with patch.object(app, "asked") as asked:
 app.open_view(["meny"])
 press("-k", "Up", "-k", "Return")
 assert pump(lambda: panel.is_open() and rows() == ["Vänteläge", "Logga ut", "Starta om", "Stäng av"], 2), "the last one is Ström"
+pump(lambda: False, .6)
+assert panel.is_open() and panel.active, "one list after another stays open, with the keyboard"
+press("st")
+assert rows() == ["Starta om", "Stäng av"], rows()
 app.open_view(["search"])
 assert pump(lambda: panel.active and not panel.loading) and hinted().startswith("Sök program") and len(rows()) == design.HITS, \
     "Super + Mellanslag goes on to Sök"
@@ -272,6 +278,42 @@ with patch.object(panel, "offer", side_effect=RuntimeError("prov")), patch.objec
     assert started.call_args.args[0] == ["klart", "power", "Stäng av"] and started.call_args.kwargs["env"]["KLART_RESERV"] == "1"
 app.sok = panel
 print("PASS Ström, its question with Avbryt first, and the menu come in Sök's place, with fuzzel in reserve")
+
+# Stäng av asks the windows first, as Logga ut does. One that stays: nothing ends, and it is said.
+import leave  # noqa: E402
+
+
+def program(name, closes):
+    window = Mock(get_name=lambda: name)
+    window.close.side_effect = lambda *_: closes and open_now.remove(window)
+    return window
+
+
+open_now = [program("Brev.odt - Writer", True)]
+app.desktop = Mock(windows=lambda: list(open_now))
+with patch.object(ui.subprocess, "run", return_value=Mock(returncode=0)) as ran, patch.object(leave, "PATIENCE", 400):
+    app.end_with(("systemctl", "poweroff"))
+    assert pump(lambda: ran.called) and ran.call_args.args[0] == ("systemctl", "poweroff") and not open_now
+    ran.reset_mock()
+    open_now[:] = [program("Budget.ods - Calc", False), program("Brev.odt - Writer", True)]
+    app.end_with(("systemctl", "reboot"))
+    assert pump(lambda: app.stay_word is not None and app.stay_word.window is not None), "nothing says why the computer stays on"
+    assert len(open_now) == 1 and not ran.called, "it ended over a window that would not close"
+    app.desktop.order.show.assert_called_once_with(open_now[0])
+    frame("strom-kvar")
+    app.open_view(["power", "Starta om"])
+    assert hinted() == "Starta om?  ·  Budget.ods är kvar" and rows() == ["Avbryt", "Starta om"], hinted()
+    frame("strom-anda")
+    panel.pick(1)
+    assert pump(lambda: ran.called) and ran.call_args.args[0] == ("systemctl", "reboot"), "asked for again, it ends anyway"
+    ran.reset_mock()
+    app.stayed = (open_now[0], app.stayed[1] - 121)
+    app.open_view(["power", "Starta om"])
+    assert hinted() == "Starta om?", "an old answer is not remembered"
+    panel.close()
+app.stay_word.hide()
+app.desktop = None
+print("PASS Stäng av and Starta om ask the windows first, and end anyway only when asked again")
 
 # ---------------------------------------------------------------- settings, once more, and in reserve
 assert app.change(search_memory=False) and not memory.exists(), "off: nothing is kept"

@@ -88,7 +88,7 @@ import tempfile
 # KLART's own entries and the settings, and what is never listed: the desktop's Sök has the same.
 sys.path.append("/usr/share/klart")
 from entries import CORE, HIDDEN, INSTALL, SEP, SESSION, SETTINGS  # noqa: E402
-from power import CHOICES  # noqa: E402
+from power import CHOICES, asks  # noqa: E402
 
 LOOKS = {"appearance": ("auto", "light", "dark"), "warm": ("auto", "on", "off", "toggle")}
 # Short, to be read at a glance. That ? asks the AI stands on the AI line below the field, and in
@@ -399,7 +399,7 @@ def hand_over(command):
 
 
 def sure(label):
-    """Every choice in Ström is asked about once more, with Avbryt first."""
+    """What closes the programs is asked about once more, with Avbryt first."""
     return choose([T("Avbryt"), label], T("Bekräfta")) == label
 
 
@@ -480,7 +480,7 @@ def main(action, *rest):
     elif action == "power":
         entries = shown(POWER)
         if rest and rest[0] in POWER:  # Chosen in Sök already: only the question is left.
-            return subprocess.call(POWER[rest[0]]) if sure(T(rest[0])) else 0
+            return subprocess.call(POWER[rest[0]]) if not asks(POWER[rest[0]]) or sure(T(rest[0])) else 0
     elif action != "settings":
         return 2
     typed = []
@@ -501,7 +501,7 @@ def main(action, *rest):
         apps[label].launch([], None)
         return 0
     command = entries[label]
-    if action == "power" and command != POWER["Logga ut"] and not sure(label):  # klart logout asks itself.
+    if action == "power" and asks(command) and command != POWER["Logga ut"] and not sure(label):  # klart logout asks itself.
         return 0
     if command[0] in ("xdg-open", "klart-spela") and not Path(command[1]).is_file():
         choose([T("Filen finns inte längre")], T("Sök"))

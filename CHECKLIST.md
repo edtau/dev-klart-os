@@ -467,3 +467,4 @@ Provet på en HP Pavilion med 13-tums skärm visade för liten text, en kolumn s
 - [x] Ström, dess fråga och menyn på Super + Esc kommer i Söks panel, med fuzzel i reserv. `desktop/power.py`, `tests/sok_probe.py`, `tests/logout.sh`.
 - [x] Kortkommandon ett avsnitt i taget, högst 20 rader, med en sökning i alla. `desktop/keyspage.py`, `tests/gui_probe.py`.
 - [x] Flikarna står i rubrikraden i Utforskaren och Terminal, även i smala fönster. `desktop/tabstrip.py`, `tests/tabs_probe.py`.
+- [x] Stäng av och Starta om frågar fönstren först, som Logga ut, och säger vilket som är kvar. Vänteläge frågar inte. `desktop/power.py`, `tests/sok_probe.py`, `tests/test_leave.py`.

@@ -141,7 +141,7 @@ class InThePanel(unittest.TestCase):
         done = []
         options = power.options(done.append)
         self.assertEqual([title for title, _act, _ask in options], ["Vänteläge", "Logga ut", "Starta om", "Stäng av"])
-        self.assertTrue(all(ask for _title, _act, ask in options))
+        self.assertEqual([title for title, _act, ask in options if not ask], ["Vänteläge"])  # Nothing is lost by it.
         for _title, act, _ask in options:
             act()
         self.assertEqual(done, [("systemctl", "suspend"), ("klart", "logout"), ("systemctl", "reboot"), ("systemctl", "poweroff")])

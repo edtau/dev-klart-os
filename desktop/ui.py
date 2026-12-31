@@ -8,6 +8,7 @@ from pathlib import Path
 import shutil
 import subprocess
 import sys
+import time
 
 import faulthandler
 faulthandler.enable()  # A crash in GTK leaves its Python stack in the session log (klart logg).
@@ -40,7 +41,7 @@ import xdg
 import switcher  # noqa: F401  Tests read switcher constants through ui.switcher.
 from switcher import Switcher
 from model import codium_settings, geany_settings, ini_keys, retire_desktop, seed, write_gtk_settings, write_ini
-from windows import attempt
+from windows import attempt, titled
 from widgets import HERE, HOME, P, T, PREFS, glass_active, launch, mark, menu, message, run_async, style, wallpaper, wallpaper_tint, use_style
 
 
@@ -158,6 +159,7 @@ class Session(Gtk.Application):
         self.last = self.copied = self.desktop = self.bg = self.indexer = self.sunset = self.backdrop = self.agent = self.keeper = self.battery = self.level = self.asked_level = None
         self.connect("window-removed", self.closed)
         self.tidying = self.transferring = self.leaving = self.reading_level = False
+        self.stayed, self.stay_word = (None, 0), None  # The window that would not close (stay).
         self.sok = None  # Sök's panel (searchwindow.py), made the first time and then only hidden.
         self.health, self.health_facts, self.health_found = [], None, []  # The round button on Hem.
 
@@ -613,12 +615,43 @@ class Session(Gtk.Application):
         else:
             subprocess.Popen(list(command), start_new_session=True)
 
-    def leave(self):
-        """Logga ut in Ström, once it is confirmed (klart logout)."""
+    def leave(self, command=("klart", "logout")):
+        """Logga ut, Starta om or Stäng av, once it is confirmed: every window is asked to close first."""
         import leave
         widgets.close_menus()
         leave.Leave(self.desktop.windows, lambda window: attempt(window.close, Gtk.get_current_event_time()),
-                    self.end, self.desktop.order.show, GLib.timeout_add).start()
+                    lambda: self.turn(command), self.stay, GLib.timeout_add).start()
+
+    def stay(self, window):
+        """A window has something to say, most often whether to save: it comes to the front, nothing
+        ends, and a word says so. Asked for once more soon after, it ends anyway (left_open)."""
+        import notice
+        self.stayed = window, time.monotonic()
+        self.desktop.order.show(window)
+        if self.stay_word is None:
+            self.stay_word = notice.Notice()
+        self.stay_word.show(T("{name} är kvar", name=self.left_open()),
+                            T("Inget avslutades, så att du kan spara. Välj samma sak igen för att göra det ändå."), 12)
+
+    def left_open(self):
+        """What the window that just would not close is called, or nothing."""
+        import power
+        window, when = self.stayed
+        if window is None or time.monotonic() - when > power.AGAIN or window not in self.desktop.windows():
+            return ""
+        title, program = titled(window.get_name())
+        return (title if P["titles"] else program) or T("Ett fönster")
+
+    def turn(self, command):
+        """The programs are closed, or are to be left as they are."""
+        if command[-1] == "logout":
+            return self.end()
+
+        def done(result):
+            if result.returncode:  # Another program holds the computer awake, or may not be stopped.
+                message(self.last, result.stderr.strip() or T("Det gick inte."))
+        run_async(lambda: subprocess.run(command, capture_output=True, text=True), done, lambda err: message(self.last, str(err)))
+        return None
 
     def end(self):
         """The desktop ends in order first, so klart-vakt does not start it again, then the session."""
@@ -700,10 +733,14 @@ class Session(Gtk.Application):
                                            for title, command in filter(None, backdrop.MENU)])
                 return 0
             wanted = T("Logga ut") if mode == "logout" else T(chosen)
-            options = [(T(title), act, ask) for title, act, ask in power.options(self.end_with)]
+            if self.stay_word:
+                self.stay_word.hide()  # The question says it.
+            left = self.left_open()
+            left = "  ·  " + T("{name} är kvar", name=left) if left else ""
+            options = [(T(title), act, T(title) + "?" + left if ask else "")
+                       for title, act, ask in power.options(self.end_with)]
             if chosen or mode == "logout":  # Chosen in Sök already: only the question is left.
-                title, act, _ask = next(option for option in options if option[0] == wanted)
-                self.sok.offer(title + "?", ((T("Avbryt"), None, False), (title, act, False)))
+                self.sok.choose(next(option for option in options if option[0] == wanted))
             else:
                 import battery
                 found = battery.read()
@@ -717,14 +754,11 @@ class Session(Gtk.Application):
 
     def end_with(self, command):
         """What was chosen in Ström, once it is confirmed."""
-        if command[-1] == "logout":
-            return self.leave()
-
-        def done(result):
-            if result.returncode:  # Another program holds the computer awake, or may not be stopped.
-                message(self.last, result.stderr.strip() or T("Det gick inte."))
-        run_async(lambda: subprocess.run(command, capture_output=True, text=True), done, lambda err: message(self.last, str(err)))
-        return None
+        import power
+        if power.asks(command) and self.desktop and not self.left_open():
+            self.leave(command)
+        else:
+            self.turn(command)
 
     def welcome(self):
         import welcome

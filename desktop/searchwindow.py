@@ -103,7 +103,7 @@ class Panel:
         frame.show_all()
         self.window.connect("key-press-event", self.key)
         self.window.connect("focus-in-event", lambda *_: setattr(self, "active", True) or False)
-        self.window.connect("focus-out-event", lambda *_: self.active and self.close() or False)
+        self.window.connect("focus-out-event", lambda *_: GLib.timeout_add(30, self.left) and False)
 
     # ------------------------------------------------------------ open and close
     def is_open(self):
@@ -113,7 +113,7 @@ class Panel:
         self.close() if self.is_open() and not self.choice else self.open()
 
     def offer(self, title, options, said=""):
-        """A short list in Sök's place. options: (what is chosen, what it does, whether it asks first).
+        """A short list in Sök's place. options: (what is chosen, what it does, the question it asks first).
         Letters narrow it down, as in Sök, and asked for once more it closes, as Sök does."""
         if self.is_open() and self.choice and self.title == title:
             return self.close()
@@ -184,6 +184,13 @@ class Panel:
         self.window.get_display().flush()  # Off the screen before a picture of it is taken.
         if not self.release:
             self.release = GLib.timeout_add_seconds(RELEASE_S, self.let_go)
+
+    def left(self):
+        """Another window took the keyboard. Asked a moment later: closed and shown again at once, the
+        panel hears of its first closing only when it is back, and then it is still in use."""
+        if self.active and not self.window.has_toplevel_focus():
+            self.close()
+        return False
 
     def let_go(self):
         self.release = 0
@@ -299,13 +306,7 @@ class Panel:
             return
         item = self.found[n]
         if self.choice:
-            title, act, ask = self.choice[int(item.command[1])]
-            if ask:
-                self.offer(title + "?", ((T("Avbryt"), None, False), (title, act, False)))
-            else:
-                self.close()  # Off the screen first: Vänteläge may be what is chosen.
-                if act:
-                    act()
+            self.choose(self.choice[int(item.command[1])])
             return
         path = item.path and item.path.rstrip("/")
         window, project = (item.command[0] == kind for kind in ("window", "project"))
@@ -327,6 +328,16 @@ class Panel:
             self.app.asked(["files", path.rpartition("/")[0] or "/"])
         else:
             self.run(item)
+
+    def choose(self, option):
+        """One of a short list's rows: done at once, or after its question with Avbryt first."""
+        title, act, question = option
+        if question:
+            self.offer(question, ((T("Avbryt"), None, ""), (title, act, "")))
+        else:
+            self.close()  # Off the screen first: Vänteläge may be what is chosen.
+            if act:
+                act()
 
     def run(self, item):
         command = item.command

@@ -1,5 +1,5 @@
-"""Logga ut (Ström): every window is asked to close, as with its own ×, and the session ends once
-they have. A window that stays has something to say, most often whether to save: then nothing ends,
+"""Logga ut, Starta om and Stäng av (Ström): every window is asked to close, as with its own ×, and the
+session ends, or the computer, once they have. A window that stays has something to say, most often whether to save: then nothing ends,
 and that window comes to the front. No GTK, so the rules can be tested anywhere.
 
 Neither Wayfire nor Labwc asks the windows anything when it ends (SIGTERM): their programs lose the
