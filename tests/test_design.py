@@ -168,7 +168,7 @@ class Header(unittest.TestCase):
         self.assertIn('HeaderSearch("Sök program", "Sök program")', (ROOT / "desktop/programspage.py").read_text())
         trash = (ROOT / "desktop/trashpage.py").read_text()
         self.assertNotIn('add(self, box(space=6, cls="bar"))', trash)
-        self.assertIn("action.set_visible(usable)", trash)
+        self.assertIn("self.marked.set_visible(chosen > 0)", trash)
         for model in ("widgets.py", "model.py"):
             self.assertIn(":minimize,maximize,close", (ROOT / "desktop" / model).read_text())
 
@@ -200,19 +200,17 @@ class Trash(unittest.TestCase):
 
     def test_erasing_for_good_stands_apart_from_restoring(self):
         code = (ROOT / "desktop/trashpage.py").read_text()
-        # Its own symbol, apart from Återställ, and a question that names the action.
-        self.assertIn('icon="erase"', code)
-        self.assertIn('mark(box(space=2), "erase-group")', code)
+        # In words, apart from Återställ, and a question that names the action.
+        self.assertIn('button("Radera för alltid · Delete", self.delete)', code)
+        self.assertIn('self.delete_button.get_style_context().add_class("erase-group")', code)
         self.assertNotIn("message(self.win, T(\"Radera", code)
         self.assertIn('"Radera för alltid"):', code)
-        import icons
-        self.assertIn("erase", icons.GLYPHS)
         css = (ROOT / "desktop/klart.css").read_text()
-        # What cannot be undone stands three spaces apart, in the header and in the question.
+        # What cannot be undone stands three spaces apart, under the list and in the question.
         self.assertIn(".erase-group { margin-left: $risk_gap; }", css)
         import design
         self.assertEqual(design.DERIVED["risk_gap"], 3 * design.SPACE)
-        self.assertIn("headerbar.combined button.erase:hover", css)
+        self.assertIn(".status button.erase-word:hover { background: alpha(@danger", css)
         widgets = (ROOT / "desktop/widgets.py").read_text()
         question = widgets[widgets.index("def confirm("):widgets.index("def launch(")]
         self.assertIn('mark(Gtk.Button(label=T(action)), "destructive-action")', question)

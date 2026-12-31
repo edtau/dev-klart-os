@@ -468,3 +468,7 @@ Provet på en HP Pavilion med 13-tums skärm visade för liten text, en kolumn s
 - [x] Kortkommandon ett avsnitt i taget, högst 20 rader, med en sökning i alla. `desktop/keyspage.py`, `tests/gui_probe.py`.
 - [x] Flikarna står i rubrikraden i Utforskaren och Terminal, även i smala fönster. `desktop/tabstrip.py`, `tests/tabs_probe.py`.
 - [x] Stäng av och Starta om frågar fönstren först, som Logga ut, och säger vilket som är kvar. Vänteläge frågar inte. `desktop/power.py`, `tests/sok_probe.py`, `tests/test_leave.py`.
+- [x] Inställningar → Filer och AI säger varje sak en gång och ryms utan att rulla. Mapparna syns bara när filnamn söks. `desktop/settingspage.py`, `desktop/aisettings.py`.
+- [x] Program bygger sin lista först när den behövs: uppmätt 86 ms före och 55 ms efter, på samma dator. `desktop/programspage.py`.
+- [x] Rubriken är 44 px i alla flikar, så att sidan inte hoppar när man byter. `tests/rhythm_probe.py`.
+- [x] Papperskorgen har sina val för det markerade i ord under listan, en gång. `desktop/trashpage.py`, `tests/test_design.py`.

@@ -64,6 +64,8 @@ scrolledwindow.side-rows undershoot.top { background: linear-gradient(to bottom,
 .accent { color: @accent; }
 .status { padding: 5px 12px; }
 .status label, .small { color: @muted; font-size: $text_caption; }
+.status button { min-height: 0; padding: 3px 10px; }
+.status button:hover label { color: @ink; }
 treeview { -GtkTreeView-vertical-separator: 10; -GtkTreeView-horizontal-separator: 16; }
 .compact treeview { -GtkTreeView-vertical-separator: 3; }
 treeview header button { padding: 4px 8px; background: @paper; color: @muted; border: 0; }
@@ -149,7 +151,7 @@ button.destructive-action { background: @danger; color: @paper; border-color: @d
 .confirm button.secondary { background: transparent; border: $border solid @line; color: @ink; }
 .confirm button.secondary:hover { background: @sel; }
 headerbar.combined button.erase-word { color: @muted; }
-headerbar.combined button.erase:hover, headerbar.combined button.erase-word:hover { background: alpha(@danger, 0.16); color: @ink; }
+headerbar.combined button.erase-word:hover, .status button.erase-word:hover { background: alpha(@danger, 0.16); color: @ink; }
 .confirm, .confirm .paper { background: @paper; }
 .confirm .paper { border-radius: 0 0 $radius $radius; }
 button.destructive-action:disabled { background: alpha(@danger, 0.35); color: alpha(@paper, 0.8); }

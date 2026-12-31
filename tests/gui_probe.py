@@ -1072,10 +1072,10 @@ def check():
     assert bin_page.sidebar.get_visible() and not bin_page.home_button.get_visible()
     # Enter Återställ · Delete Radera för alltid only while something is marked for them.
     chosen = bin_page.tree.get_selection().count_selected_rows()
-    assert bin_page.keys.get_visible() == (chosen > 0), (chosen, bin_page.keys.get_visible())
+    assert bin_page.marked.get_visible() == (chosen > 0), (chosen, bin_page.marked.get_visible())
     kept = bin_page.items
     bin_page.loaded([])
-    assert not bin_page.keys.get_visible() and bin_page.stack.get_visible_child_name() == "empty"
+    assert not bin_page.marked.get_visible() and bin_page.stack.get_visible_child_name() == "empty"
     bin_page.loaded(kept)
     pictures = next(w for w in rows if w.get_accessible().get_name() == "Bilder")
     pictures.clicked()

@@ -21,22 +21,18 @@ class TrashPage(Gtk.Box):
         self.win, self.items, self.alive, self.monitor, self.timer = win, [], True, None, 0
         self.connect("destroy", self.dispose_page)
         self.connect("map", lambda *_: GLib.idle_add(self.focus))
-        # In Utforskaren's combined header (KLART LUFT 2.0), no toolbar of its own: Hem to the left,
-        # to the right Återställ as a thin symbol while something is marked (Enter, as the foot
-        # says). What cannot be undone stands apart, after a clear gap: Radera för alltid as the
-        # crossed-out trash can (Delete) and Töm papperskorgen as one quiet word, both in the
-        # warning colour under the pointer and both asking first in words.
-        start, end = box(), box(space=2)
+        # In Utforskaren's combined header (KLART LUFT 2.0), no toolbar of its own: Hem to the left, and
+        # to the right Töm papperskorgen, about all of it. What is about the marked ones stands under
+        # the list, in words with their keys and only while something is marked: Återställ, and after
+        # a clear gap Radera för alltid. What cannot be undone asks first, and is in the warning
+        # colour under the pointer.
+        start, end = box(), box()
         self.header = (start, None, end)
         # Hem in the header only when the window is too narrow for the side panel, as in Inställningar.
         self.home_button = add(start, button("Hem", win.home, icon="home"))
         self.home_button.set_no_show_all(True)
-        self.restore_button = add(end, button("Återställ · Enter", self.restore, icon="restore"))
-        forever = add(end, mark(box(space=2), "erase-group"))
-        self.delete_button = add(forever, mark(button("Radera för alltid · Delete", self.delete, icon="erase"), "erase"))
-        self.empty_button = add(forever, mark(button("Töm papperskorgen", self.empty), "erase-word"))
-        for action in (self.restore_button, self.delete_button, self.empty_button):
-            action.set_no_show_all(True)
+        self.empty_button = add(end, mark(button("Töm papperskorgen", self.empty), "erase-word"))
+        self.empty_button.set_no_show_all(True)
         self.listing = Gtk.ListStore(str, str, str, int)
         tree = self.tree = Gtk.TreeView(model=self.listing, enable_search=True, search_column=0)
         for n, (title, expand) in enumerate((("Namn", True), ("Låg i", True), ("Borttagen", False))):
@@ -76,9 +72,12 @@ class TrashPage(Gtk.Box):
         status = self.status = add(content, box(space=12, cls="status"))
         status.set_no_show_all(True)  # Only with something to say: an empty trash has no foot.
         self.count = add(status, label("", limit=60), True)
-        # The keys only while something is marked for them: an empty trash has nothing to restore.
-        self.keys = add(status, label("Enter  Återställ   ·   Delete  Radera för alltid", "small"))
+        self.marked = add(status, box())
+        self.restore_button = add(self.marked, mark(button("Återställ · Enter", self.restore), "flat"))
+        self.delete_button = add(self.marked, mark(mark(button("Radera för alltid · Delete", self.delete), "flat"), "erase-word"))
+        self.delete_button.get_style_context().add_class("erase-group")
         self.count.show()
+        self.marked.show_all()
         home = trash.home_trash()
         try:
             (home / "info").mkdir(parents=True, exist_ok=True)
@@ -138,11 +137,8 @@ class TrashPage(Gtk.Box):
     def update(self):
         chosen = self.tree.get_selection().count_selected_rows()
         total = len(self.items)
-        for action, usable in ((self.restore_button, chosen > 0), (self.delete_button, chosen > 0),
-                               (self.empty_button, total > 0)):
-            action.set_sensitive(usable)
-            action.set_visible(usable)
-        self.keys.set_visible(chosen > 0)
+        self.empty_button.set_visible(total > 0)
+        self.marked.set_visible(chosen > 0)
         text = T("{n} objekt", n=total) if total else ""
         if chosen:
             text += "  ·  " + (T("{n} markerade", n=chosen) if chosen > 1 else T("1 markerat"))
