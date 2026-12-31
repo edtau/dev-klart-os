@@ -56,19 +56,20 @@ jobs:
           echo "SQUASHFS $(stat -c %s "$tmp/root.sfs") bytes"
           unsquashfs -l "$tmp/root.sfs" > "$tmp/list"
           echo "SLIM doc $(grep -c '^squashfs-root/usr/share/doc/[^/]*/' "$tmp/list") files; languages $(grep -oE '^squashfs-root/usr/share/locale/[^/]+/' "$tmp/list" | sort -u | wc -l); apt lists $(grep -c '^squashfs-root/var/lib/apt/lists/[^/]*_' "$tmp/list")"
-      - name: The start menus need a virtual computer
-        run: |
-          sudo apt-get install -y --no-install-recommends qemu-system-x86 ovmf acl python3-pil cpio xorriso qemu-utils > /dev/null
-          sudo udevadm settle || true
-          sudo chmod 666 /dev/kvm
-      - name: The start menus as they look, BIOS and UEFI
-        run: python3 tests/boot_menu.py dist/klart-os-trixie-amd64.iso
       - uses: actions/upload-artifact@v4
         with:
           name: iso
           path: dist/
           compression-level: 0
           retention-days: 1
+      - name: The start menus need a virtual computer
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends qemu-system-x86 ovmf acl python3-pil cpio xorriso qemu-utils > /dev/null
+          sudo udevadm settle || true
+          sudo chmod 666 /dev/kvm
+      - name: The start menus as they look, BIOS and UEFI
+        run: python3 tests/boot_menu.py dist/klart-os-trixie-amd64.iso
   # The branch's own ISO through the installers: what the first start of an installed computer costs
   # (BOOT BLAME), and an encrypted disk, before anything goes to main.
   install:
