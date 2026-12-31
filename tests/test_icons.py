@@ -84,7 +84,7 @@ class Mockup(unittest.TestCase):
         self.assertFalse(hasattr(icons, "tile_svg") or hasattr(icons, "CARDS"))
         folder = (ROOT / "desktop/folder.py").read_text()
         self.assertIn('self.pictures.get(name, "folder", dark, design.SYMBOL)', folder)
-        self.assertIn("text_column=0", folder)
+        self.assertEqual(folder.count("= name_cell()"), 2)  # The name beneath, the same cell in both grids.
         self.assertNotIn("pictures.tile(", folder)
         self.assertEqual(design.FOLDER, 40)
         self.assertAlmostEqual(design.SYMBOL * 34 / 48, design.FOLDER, delta=0.5)

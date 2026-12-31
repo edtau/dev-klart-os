@@ -25,6 +25,21 @@ def grim_args(area, width=WIDTH):
     return ["grim", "-g", f"{x},{y} {w}x{h}", "-s", f"{scale:.4f}", "-t", "ppm", "-"]
 
 
+def private_programs(apps, standard, installed):
+    """[(name, its ids)]: the programs that never get a picture, by the names people know. One program
+    can have several ids, as KeePassXC has. The ones KLART itself puts on the list are said only when
+    they are on the computer. installed(id) is the program's name there, or None."""
+    groups = {}
+    for app in apps:
+        groups.setdefault(app.rsplit(".", 1)[-1].casefold(), []).append(app)
+    found = []
+    for ids in groups.values():
+        name = next(filter(None, map(installed, ids)), None)
+        if name or any(app not in standard for app in ids):
+            found.append((name or ids[0].rsplit(".", 1)[-1], ids))
+    return found
+
+
 class Pictures:
     """grab(window) returns a picture or raises OSError. allowed(app) applies the settings."""
 

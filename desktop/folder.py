@@ -81,6 +81,12 @@ class Files(Gtk.IconView):
         return self.cell(), self.cell()
 
 
+def name_cell():
+    """The name centred under its picture, the same in Hem's folders and in every grid."""
+    return Gtk.CellRendererText(ellipsize=Pango.EllipsizeMode.MIDDLE, alignment=Pango.Alignment.CENTER,
+                                xalign=.5, wrap_mode=Pango.WrapMode.WORD_CHAR, wrap_width=design.CELL)
+
+
 class Folder(Gtk.Box):
     def __init__(self, win, path):
         super().__init__(orientation=Gtk.Orientation.VERTICAL)
@@ -211,14 +217,13 @@ class Folder(Gtk.Box):
         # The grid: KLART's quiet folder and file pictures with the name below.
         grid = self.grid = Files(model=self.store, pixbuf_column=6, item_width=design.CELL,
                                         item_padding=6, row_spacing=6, column_spacing=6, margin=12,
-                                        margin_start=design.CONTENT - 6, margin_end=design.CONTENT - 6)
+                                        margin_start=design.CONTENT - 12, margin_end=design.CONTENT - 12)
         grid.get_style_context().add_class("files")
         grid.set_selection_mode(Gtk.SelectionMode.MULTIPLE)
         for cell in grid.get_cells():
             if isinstance(cell, Gtk.CellRendererText):
                 grid.clear_attributes(cell)
-        words = self.words = Gtk.CellRendererText(ellipsize=Pango.EllipsizeMode.MIDDLE, alignment=Pango.Alignment.CENTER,
-                                     xalign=.5, wrap_mode=Pango.WrapMode.WORD_CHAR, wrap_width=design.CELL)
+        words = self.words = name_cell()
         grid.pack_end(words, False)
         grid.add_attribute(words, "weight", 1)
         grid.add_attribute(words, "text", 7)
@@ -230,9 +235,14 @@ class Folder(Gtk.Box):
         # Home in the grid: the folders everyone has under Systemmappar, the user's own below, all
         # with the same thin folder and the name centred beneath it (KLART LUFT 2.0).
         self.tiles = Gtk.ListStore(str, str, GdkPixbuf.Pixbuf)  # Title, filename, folder picture.
-        system = self.system = Tiles(model=self.tiles, pixbuf_column=2, text_column=0, item_width=design.CELL,
-                                     item_padding=6, row_spacing=6, column_spacing=6,
+        # The same cells as the grid below, from the same edge, so that both make one set of columns.
+        # GTK's own text cell (text_column) is half as wide again, and the folders stood askew.
+        system = self.system = Tiles(model=self.tiles, pixbuf_column=2, item_width=design.CELL,
+                                     item_padding=6, row_spacing=6, column_spacing=6, margin=6,
                                      margin_start=design.CONTENT - 6, margin_end=design.CONTENT - 6)
+        self.system_words = name_cell()
+        system.pack_end(self.system_words, False)
+        system.add_attribute(self.system_words, "text", 0)
         system.get_style_context().add_class("files")
         system.get_style_context().add_class("tiles")
         system.set_selection_mode(Gtk.SelectionMode.SINGLE)
@@ -261,7 +271,8 @@ class Folder(Gtk.Box):
         roomy = self.get_toplevel().get_style_context().has_class("roomy")
         cell = design.CELL_ROOMY if roomy else design.CELL
         if self.words.get_property("wrap_width") != cell:
-            self.words.set_property("wrap_width", cell)
+            for words in (self.words, self.system_words):
+                words.set_property("wrap_width", cell)
             self.system.set_item_width(cell)
         width = icons.PREVIEW_W + 8 if self.photos else cell
         if self.grid.get_item_width() != width:

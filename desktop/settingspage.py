@@ -5,7 +5,7 @@ import shutil
 
 # widgets first: it selects GTK 3 before gi loads it.
 from widgets import T, HERE, HOME, P, Column, HeaderSearch, add, box, button, label, launch, mark, message, scroll, side_panel, wallpaper
-from gi.repository import Gtk, GLib, GdkPixbuf, Pango
+from gi.repository import Gtk, Gio, GLib, GdkPixbuf, Pango
 import aisettings
 import catalog
 import entries
@@ -84,7 +84,7 @@ class Settings(Gtk.Box):
         self.sections.get_accessible().set_name(T("Inställningskategori"))
         self.place = Gtk.Stack(hhomogeneous=False)
         title = box(space=6)
-        add(title, label("Inställningar", "title", limit=24))
+        add(title, mark(label("Inställningar", "title", limit=24), "page-name"))
         add(title, label("·  " + T("Utforskaren"), "app-name", limit=16, raw=True))
         self.place.add_named(title, "title")
         self.place.add_named(self.sections, "sections")
@@ -100,7 +100,7 @@ class Settings(Gtk.Box):
             self.links[title] = add(side, button(title, lambda name=title: self.select(name), side=True))
         self.sections.connect("changed", self.pick)
         self.connect("size-allocate", self.layout_controls)
-        self.content = box(True, space=7)
+        self.content = box(True, space=4, cls="settings")
         self.content.set_border_width(design.CONTENT)
         self.sw = add(body, scroll(Column(self.content), Gtk.PolicyType.AUTOMATIC), True)
         self.select("Skrivbord")
@@ -527,12 +527,17 @@ class Settings(Gtk.Box):
         self.section("Alt + Tab")
         self.toggle("Visa bilder av fönstren", "thumbs")
         self.toggle("Visa fönstertitlar", "titles")
-        for app in P["private_apps"]:
-            show = button("Visa bild", lambda a=app: self.private(a))
-            show.get_accessible().set_name(T("Visa bild för") + " " + app)
-            self.row(T("Aldrig bild: {app}", app=app), show)
-        self.note("Bilderna finns bara i arbetsminnet och raderas när sessionen låses. "
-                  "Program på listan visar bara titel.", 46)
+        def here(app):
+            try:
+                return Gio.DesktopAppInfo.new(app + ".desktop").get_display_name()
+            except TypeError:  # No such program here.
+                return None
+        import thumbs
+        for name, apps in thumbs.private_programs(P["private_apps"], DEFAULTS["private_apps"], here):
+            show = button("Visa bild", lambda ids=apps: self.private(ids))
+            show.get_accessible().set_name(T("Visa bild för") + " " + name)
+            self.row(T("{app} visas utan bild", app=name), show)
+        self.note("Bilderna finns bara i arbetsminnet och raderas när sessionen låses.", 60)
         # What the windows take from the picture: only from a picture, and the glass only where
         # Wayfire can blur behind the window.
         self.section("Fönstrens yta")
@@ -615,10 +620,10 @@ class Settings(Gtk.Box):
         self.section("När du är borta")
         self.choice("Släck och lås", "rest", (
             (5, "Efter 5 minuter"), (10, "Efter 10 minuter"), (30, "Efter 30 minuter"), (0, "Aldrig")))
-        self.note("Datorn låses alltid innan den somnar. En film håller skärmen tänd.", 46)
+        about = self.note("Datorn låses alltid innan den somnar. En film håller skärmen tänd.", 60)
         import battery
         if battery.read() is not None:  # forgotten.py
-            self.note("Utan laddare somnar den tio minuter senare, om inget pågår.", 46)
+            about.set_text(about.get_text() + " " + T("Utan laddare somnar den tio minuter senare, om inget pågår."))
 
     def build_ai(self):
         aisettings.fill(self)
@@ -667,8 +672,9 @@ class Settings(Gtk.Box):
         self.row("Säkerhetsuppdateringar", label("  ·  ".join(T(text, **fields) for text, fields in status), raw=True))
         self.app_row("Uppdateringsstatus", termopts.terminal(), "--hold", "/usr/sbin/klart-update", "status")
 
-    def private(self, app):
-        if self.win.app.change(private_apps=[a for a in P["private_apps"] if a != app]):
+    def private(self, apps):
+        """Pictures of this program again, under every id it has."""
+        if self.win.app.change(private_apps=[a for a in P["private_apps"] if a not in apps]):
             self.again()  # In Fönster, where the row was.
 
     def index_status(self):

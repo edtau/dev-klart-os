@@ -73,15 +73,17 @@ class Explorer(Gtk.ApplicationWindow):
         mark(self, "compact", P["compact"])
 
     def tabbed(self):
-        """With two tabs or more the tab row names each place, so the header says the program's
-        name no more (KLART LUFT: each thing once, fewer words in two rows that sit together)."""
+        """With two tabs or more the tab row names each place, so the header says neither the
+        program's name nor the page's: only a folder's path, which the tab has no room for (KLART
+        LUFT: each thing once, fewer words in two rows that sit together)."""
         tabs = self.tabs.get_n_pages() > 1
         self.tabs.set_show_tabs(tabs)
         mark(self, "tabbed", tabs)
         found = []
 
         def collect(widget):
-            if isinstance(widget, Gtk.Label) and widget.get_style_context().has_class("app-name"):
+            if isinstance(widget, Gtk.Label) and (widget.get_style_context().has_class("app-name")
+                                                  or widget.get_style_context().has_class("page-name")):
                 found.append(widget)
             elif isinstance(widget, Gtk.Container):
                 widget.forall(collect)
@@ -107,7 +109,7 @@ class Explorer(Gtk.ApplicationWindow):
         start, title, end = getattr(page, "header", None) or (None, None, None)
         if title is None:
             title = box(space=6)
-            page.header_title = add(title, label(page.title, "title", limit=24, raw=True))
+            page.header_title = add(title, mark(label(page.title, "title", limit=24, raw=True), "page-name"))
             add(title, label("·  " + T("Utforskaren"), "app-name", limit=16, raw=True))
         page.header_name = str(id(page))
         # Each part in a holder that is always shown: a stack does not switch to a child that is
