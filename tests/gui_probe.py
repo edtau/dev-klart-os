@@ -483,7 +483,7 @@ def check():
     first = win.tabs.get_nth_page(0)
     win.tabs.set_current_page(0)
     line = widgets.mark(widgets.add(first.drives, widgets.box(space=0)), "drive-line")
-    disk = widgets.add(line, widgets.mark(widgets.button("KLART_OS_13", lambda: None, side=True, raw=True, icon="drive"),
+    disk = widgets.add(line, widgets.mark(widgets.button("KLART_OS_13", lambda: None, side=True, raw=True),
                                           "drive"), True)
     widgets.add(line, widgets.mark(widgets.button("Mata ut KLART_OS_13", lambda: None, glyph="⏏"), "eject"))
     first.drives.show_all()
