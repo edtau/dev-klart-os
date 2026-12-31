@@ -46,7 +46,7 @@ def fill(page):
         choice.set_active_id(current if current and current != recommended else AUTO)
         choice.connect("changed", lambda c, k=key: change(page, k, c.get_active_id()))
         page.row(title, choice)
-        state = states[mode] = add(page.content, box(space=8))
+        state = states[mode] = add(page.content, box(space=8, cls="note"))
         state.text = add(state, label("Kontrollerar …", "small"), True)
         state.text.set_line_wrap(True)
         state.text.set_max_width_chars(30)

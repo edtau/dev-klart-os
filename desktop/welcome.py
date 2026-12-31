@@ -42,6 +42,7 @@ def show(app, config):
     that never reached the person (the session ended first) comes again at the next start."""
     from widgets import T, add, box, button, glass, label, launch, mark, quiet_titlebar
     from gi.repository import Gdk, Gtk
+    import design
     win = Gtk.Window(title=T("Välkommen till KLART"), application=app)
     glass(win)
     quiet_titlebar(win)  # The heading below says Välkommen till KLART; the title row would say it twice.
@@ -60,7 +61,7 @@ def show(app, config):
     intro.set_line_wrap(True)
     intro.set_max_width_chars(56)
     intro.set_xalign(0)
-    grid = add(column, Gtk.Grid(column_spacing=24, row_spacing=9))
+    grid = add(column, Gtk.Grid(column_spacing=24, row_spacing=9, margin_top=design.VSPACE, margin_bottom=design.VSPACE))
     for n, (keys, what) in enumerate(rows()):
         cap = label(keys, raw=True)
         cap.get_style_context().add_class("keycap")

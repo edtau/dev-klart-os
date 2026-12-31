@@ -87,7 +87,7 @@ treeview:selected { background-color: @sel; color: @ink; }
 .settings > .section { margin-top: $section; }
 .settings > .title { margin-bottom: 4px; }
 .settings > .title + .section { margin-top: $vspace; }
-.settings > label.small { margin-bottom: 8px; }
+.settings > label.small, .settings > .note { margin-bottom: 8px; }
 .preview { padding: 9px; }
 /* The chosen picture or theme: filled, with its ✓; no frame. */
 button.current { background: @sel; }

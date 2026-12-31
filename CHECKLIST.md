@@ -461,3 +461,4 @@ Provet på en HP Pavilion med 13-tums skärm visade för liten text, en kolumn s
 - [ ] Prova på en riktig laptop: dra ur laddaren, sök `batteri`, och låt batteriet gå ned till 15 % och 5 %.
 - [x] Pekplattan vilar medan man skriver (Wayfires standard är tvärtom), och två val på datorer med pekplatta. `desktop/wayfire.py`, `desktop/entries.py`, `tests/test_wayfire.py`.
 - [ ] Prova på en riktig laptop: skriv med handflatan på pekplattan, och byt rullriktning i Inställningar.
+- [x] Lugnare fönster: alla rader i Inställningar 40 px och från samma kant (de var 35, 40, 50 och 51), ett rutnät på Hem, varje namn en gång när det finns flikar, tangenter utan lådor, ingen tom fot under en tom papperskorg, och program med namnet folk känner. `tests/rhythm_probe.py`.
