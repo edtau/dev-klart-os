@@ -210,6 +210,14 @@ def read_note(proc, password):
                      b'|| echo KLART_LIVE_""GONE\n')
     expect_console(proc.stdout, b"KLART_LIVE_GONE", 20)
     print("PASS no live-boot, live-config or live-tools on the installed disk", flush=True)
+    # Compressed memory before the swap file (packaging/klart-minne.conf). An older ISO has no such file.
+    proc.stdin.write(b'test -e /usr/lib/tmpfiles.d/klart-minne.conf && '
+                     b'echo KLART_MINNE_""$(cat /sys/module/zswap/parameters/enabled) || echo KLART_MINNE_""SAKNAS\n')
+    found = expect_any(proc.stdout, (b"KLART_MINNE_Y", b"KLART_MINNE_SAKNAS", b"KLART_MINNE_N"), 20)
+    if found == b"KLART_MINNE_N":
+        raise RuntimeError("Compressed memory was not turned on at start")
+    print("PASS compressed memory is on" if found == b"KLART_MINNE_Y" else "SKIP an ISO without compressed memory",
+          flush=True)
 
 
 def recover_guest(proc, password):
