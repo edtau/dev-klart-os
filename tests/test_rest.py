@@ -322,6 +322,11 @@ class BeforeSleep(unittest.TestCase):
         for pipe in logind.pipes:
             os.close(pipe)
 
+    def test_the_log_is_for_people(self):
+        name = "GDBus.Error:org.freedesktop.DBus.Error.ServiceUnknown: "
+        self.assertEqual(rest.said(Error(name + "The name is not activatable")), "The name is not activatable")
+        self.assertEqual(rest.said(Error("nej")), "nej")
+
     def test_without_logind_it_still_locks(self):
         logind, locking = Logind(refuses=True), []
         rest.Sleep(locking.append, lambda: None, logind, logind)

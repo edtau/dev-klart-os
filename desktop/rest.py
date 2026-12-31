@@ -26,6 +26,11 @@ def log(*words):
     print("KLART:", *words, file=sys.stderr, flush=True)
 
 
+def said(error):
+    """What D-Bus says went wrong, without the error's own long name before it."""
+    return error.message.rpartition(": ")[2]
+
+
 class Rest:
     """lock(done) locks and then calls done, also when it could not. screens(lit) turns them on or
     off, busy() is whether a window fills the screen, and later(minutes, call) is a timer."""
@@ -203,7 +208,7 @@ class Sleep:
         try:
             self.bus = self.gio.bus_get_finish(result)
         except self.glib.Error as err:
-            log("the screen is not locked before sleep:", err.message)
+            log("the screen is not locked before sleep:", said(err))
             return
         self.bus.signal_subscribe(LOGIN, MANAGER, "PrepareForSleep", PATH, None, self.gio.DBusSignalFlags.NONE,
                                   lambda *signal: self.sleeps(signal[5].unpack()[0]))
@@ -220,7 +225,7 @@ class Sleep:
             self.release()
             self.hold = descriptors.get(answer.unpack()[0])
         except self.glib.Error as err:
-            log("the computer does not wait for the lock before sleep:", err.message)
+            log("the computer does not wait for the lock before sleep:", said(err))
 
     def release(self):
         if self.hold >= 0:
