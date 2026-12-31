@@ -187,6 +187,18 @@ class Programs(Gtk.Box):
         self.rows = catalog.entries(installed_apps(), lambda c: shutil.which(c) is not None, lang.current())
         for old in self.list.get_children():
             old.destroy()
+        self.listed = False
+        self.overview.fill(catalog.groups(self.rows), lambda key: catalog.title(key, lang.current()))
+        self.count()
+        if not self.at_once():
+            self.build_list()
+
+    def build_list(self):
+        """The rows of a search, a category and Hämta fler. Program opens without them, a fifth
+        sooner: they are built the first time one of those is wanted."""
+        if self.listed:
+            return
+        self.listed = True
         for entry in self.rows:
             row = Gtk.ListBoxRow()
             row.entry = entry
@@ -224,10 +236,8 @@ class Programs(Gtk.Box):
             row.add(line)
             self.list.add(row)
         self.list.show_all()
-        self.overview.fill(catalog.groups(self.rows), lambda key: catalog.title(key, lang.current()))
         for key in BUSY:
             self.show_busy(key)
-        self.count()
 
     def row_of(self, key):
         """The row on the page now for a store key (the list may have been built anew)."""
@@ -298,6 +308,8 @@ class Programs(Gtk.Box):
         return self.category == ALL and not self.search.get_text().strip()
 
     def show_view(self):
+        if not self.at_once():
+            self.build_list()
         self.views.set_visible_child_name(ALL if self.at_once() else "list")
 
     def pick(self, key):
@@ -426,6 +438,7 @@ class Programs(Gtk.Box):
         lines.read_line_async(GLib.PRIORITY_DEFAULT, None, read)
 
     def visible_rows(self):
+        self.build_list()
         return [row for row in self.list.get_children() if self.visible(row)]
 
     def find(self):

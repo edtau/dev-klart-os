@@ -82,7 +82,7 @@ class Settings(Gtk.Box):
         self.home_button.set_no_show_all(True)
         self.sections = Gtk.ComboBoxText()
         self.sections.get_accessible().set_name(T("Inställningskategori"))
-        self.place = Gtk.Stack(hhomogeneous=False)
+        self.place = Gtk.Stack(hhomogeneous=False, vhomogeneous=False)
         title = box(space=6)
         add(title, mark(label("Inställningar", "title", limit=24), "page-name"))
         add(title, label("·  " + T("Utforskaren"), "app-name", limit=16, raw=True))

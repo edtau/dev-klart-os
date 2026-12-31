@@ -91,9 +91,12 @@ def main():
     app.open_view(["settings"])
     turn(1)
     settings(page_of("Settings"))
+    high = window.klart_header.bar.get_allocated_height()
     for mode, title in (("settings", "Inställningar"), ("keys", "Kortkommandon"), ("trash", "Papperskorg")):
         app.open_view([mode])
         turn(0.6)
+        assert window.klart_header.bar.get_allocated_height() == high == design.HEADER, \
+            f"the header is {window.klart_header.bar.get_allocated_height()} px with {title}, else {high}: the page jumps"
         assert names().count(title) == 1, f"{title} stands {names().count(title)} times in the header with its tabs: {names()}"
     trash = page_of("TrashPage")
     trash.loaded([])
