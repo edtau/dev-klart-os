@@ -616,6 +616,9 @@ class Settings(Gtk.Box):
         self.choice("Släck och lås", "rest", (
             (5, "Efter 5 minuter"), (10, "Efter 10 minuter"), (30, "Efter 30 minuter"), (0, "Aldrig")))
         self.note("Datorn låses alltid innan den somnar. En film håller skärmen tänd.", 46)
+        import battery
+        if battery.read() is not None:  # forgotten.py
+            self.note("Utan laddare somnar den tio minuter senare, om inget pågår.", 46)
 
     def build_ai(self):
         aisettings.fill(self)

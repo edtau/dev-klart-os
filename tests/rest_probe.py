@@ -8,6 +8,7 @@ from pathlib import Path
 import socket
 import subprocess
 import sys
+import tempfile
 import time
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "../desktop"))
@@ -16,6 +17,8 @@ import gi  # noqa: E402
 gi.require_version("Gdk", "3.0")
 gi.require_version("Gtk", "3.0")
 from gi.repository import Gdk, Gio, GLib, Gtk  # noqa: E402
+import battery  # noqa: E402
+import forgotten  # noqa: E402
 import palette  # noqa: E402
 import rest  # noqa: E402
 
@@ -98,6 +101,7 @@ def main():
     wait(lambda: near(shown(), SECRET), "the window is not on the screen")
     paper = tuple(bytes.fromhex(palette.DARK["paper"].lstrip("#")))
 
+    battery.read = lambda: None  # Whatever this computer is, it begins as one without a battery.
     logind, forgot, busy, modes = Logind(), [], [False], []
     keeper = rest.Keeper(lambda: forgot.append(1), lambda: busy[0], 0)
     wire, heard = keeper.wayland, keeper.wayland.event
@@ -108,6 +112,7 @@ def main():
         heard(target, opcode, body)
     wire.event = event
     wait(lambda: wire.ready and logind.pipes, "the compositor or logind did not answer")
+    assert keeper.forgotten is None, "a computer without a battery would be put to sleep"
     assert not wire.missing(), wire.missing()
     pause(0.3)
 
@@ -172,6 +177,52 @@ def main():
     assert rest.locked()
     unlock()
     print("PASS lit again after a restart, and still locked")
+
+    # ---- Forgotten on its battery. systemctl is played by a script, and a minute is a second.
+    again.socket.shutdown(socket.SHUT_RDWR)
+    wait(lambda: again.wayland is None, "the second one is still there")
+    asked = Path(tempfile.mkdtemp())
+    (asked / "systemctl").write_text(f"#!/bin/sh\necho \"$@\" >> {asked}/asked\n")
+    (asked / "systemctl").chmod(0o755)
+    os.environ["PATH"] = f"{asked}:{os.environ['PATH']}"
+
+    def orders():
+        return (asked / "asked").read_text().split("\n")[:-1] if (asked / "asked").exists() else []
+    power = [battery.Battery(80, True)]
+    battery.read = lambda: power[0]
+    forgotten.QUIET, forgotten.CORES, rest.MINUTE = 2, 64, 1  # The probe itself keeps a core busy.
+    laptop = rest.Keeper(lambda: None, lambda: False, 0)
+    wait(lambda: laptop.wayland.ready, "no answer the third time")
+    del modes[:]
+    heard = laptop.wayland.event
+
+    def event_there(target, opcode, body):
+        if target in laptop.wayland.switches.values() and opcode == 0:
+            modes.append(int.from_bytes(body, sys.byteorder))
+        heard(target, opcode, body)
+    laptop.wayland.event = event_there
+    laptop.watch(0.02)
+    wait(lambda: modes[-1:] == [0], "the laptop's screen never went dark")
+    pause(4)
+    assert not orders(), "it was put to sleep with the charger in"
+    power[0] = battery.Battery(80, False)
+    wait(orders, "the forgotten laptop never slept")
+    assert orders() == ["suspend"] and rest.locked()
+    # It sleeps, and something that is not a person wakes it: lit, dark again by itself, and asleep.
+    logind.sleep(True)
+    wait(lambda: not logind.held(), "KLART never let the laptop sleep")
+    pause(0.3)
+    logind.sleep(False)
+    wait(lambda: 1 in modes, "the screen is dark after waking up")
+    wait(lambda: modes[-1:] == [0], "woken by nobody, it stays lit")
+    wait(lambda: len(orders()) == 2, "woken by nobody, it stays awake")
+    subprocess.run(["wlrctl", "pointer", "move", "15", "15"], check=True)
+    wait(lambda: modes[-1:] == [1], "the pointer does not light the laptop")
+    laptop.watch(0)
+    pause(4)
+    assert len(orders()) == 2, "put to sleep in front of someone"
+    unlock()
+    print("PASS a laptop forgotten on its battery sleeps, not with the charger in or someone there")
     Path("evidence").is_dir() and subprocess.run(["grim", "evidence/efter-vila.png"], check=False)
 
 

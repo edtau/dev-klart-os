@@ -463,6 +463,7 @@
  "{p} % kvar": "{p} % left",
  "{p} %, räcker ungefär {time}": "{p} %, about {time} left",
  "Besked": "Notice",
+ "Utan laddare somnar den tio minuter senare, om inget pågår.": "Without the charger it goes to sleep ten minutes later, if nothing is going on.",
  "Ljusstyrka": "Brightness",
  "Ljudet är av": "The sound is off",
  "Mikrofonen är av": "The microphone is off",

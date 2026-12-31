@@ -9,6 +9,8 @@ whoever opened it. Nothing here runs beside the desktop: it listens, and does no
            and Labwc both have them. A film in mpv or Firefox holds the first back by itself.
   Sleep    logind's word that the computer is about to sleep, held back until the screen is locked
 
+What happens later to a laptop that is still dark, on its battery, is in forgotten.py.
+
 No GTK, and no GLib until start(): the rules and the wire format are tested without a screen.
 """
 import os
@@ -20,6 +22,7 @@ MINUTES = (5, 10, 30, 0)  # What Inställningar offers. 0 is never.
 # A window in full screen is a game played with a controller or a presentation, which the
 # compositor does not see as someone being there. For so many minutes it keeps the screens lit.
 FULL_SCREEN = 120
+MINUTE = 60  # Seconds. tests/rest_probe.py has shorter ones.
 
 
 def log(*words):
@@ -246,14 +249,35 @@ class Keeper:
     def __init__(self, forget, busy, minutes, live=False):
         from gi.repository import Gio, GLib
         self.glib, self.gio, self.forget, self.live = GLib, Gio, forget, live
-        self.socket = self.wayland = None
-        self.rest = Rest(self.lock, self.screens, busy,
-                         lambda wait, call: GLib.timeout_add_seconds(wait * 60, lambda: call() and False))
+        self.socket = self.wayland = self.forgotten = None
+
+        def later(minutes, call):
+            GLib.timeout_add_seconds(minutes * MINUTE, lambda: call() and False)
+        self.rest = Rest(self.lock, self.screens, busy, later)
+        import battery
+        if battery.read() is not None and not live:
+            import forgotten
+            work = forgotten.Work(os.cpu_count() or 1)
+            self.forgotten = forgotten.Forgotten(work.calm, self.doze, later)
         try:
             self.connect(minutes)
         except (OSError, KeyError) as err:
             log("the screens stay lit when nobody is there:", err)
-        self.sleep = Sleep(self.lock, self.rest.back, GLib, Gio)
+        self.sleep = Sleep(self.lock, self.woken, GLib, Gio)
+
+    def doze(self):
+        log("left on its battery: the computer goes to sleep")
+        try:
+            self.gio.Subprocess.new(["systemctl", "suspend"], self.gio.SubprocessFlags.NONE).wait_async(None, None)
+        except self.glib.Error as err:
+            log("it cannot sleep:", err.message)
+
+    def woken(self):
+        """Lit again, and the minutes are counted from now: a computer that something else than a
+        person woke goes dark again, instead of shining until the battery is empty."""
+        self.rest.back()
+        if self.wayland:
+            self.watch(self.wayland.minutes)
 
     def lock(self, done):
         """swaylock in KLART's colours, up before done is called: -f returns when the screen is
@@ -305,6 +329,8 @@ class Keeper:
 
     def screens(self, lit):
         self.tell(lambda: self.wayland.screens(lit))
+        if self.forgotten:
+            self.forgotten.dark(not lit)
 
     def tell(self, call):
         if self.wayland:

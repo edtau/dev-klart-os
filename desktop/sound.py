@@ -26,6 +26,16 @@ def read(device, run=subprocess.run):
     return parse(done.stdout.strip()) if done.returncode == 0 else None
 
 
+def playing(run=subprocess.run):
+    """Whether a program is playing or recording right now, also through Bluetooth. One that is paused
+    is not, and without PipeWire nothing is."""
+    try:
+        done = run(["wpctl", "status"], capture_output=True, text=True, timeout=2)
+    except (OSError, subprocess.SubprocessError):
+        return False
+    return "[active]" in done.stdout
+
+
 def set_volume(device, percent, run=subprocess.run):
     """The level, 0 to 100 %; -l 1.0 keeps PipeWire from going above 100 % too."""
     level = min(100, max(0, int(percent)))

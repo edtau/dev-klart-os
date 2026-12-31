@@ -27,6 +27,10 @@ def wait(ready, why, seconds=8):
 
 
 def press(*keys):
+    """wtype numbers its keys from 1 in the order they come. Labwc goes by the key's name, Wayfire by
+    its number: there the job has put volume_up on number 4, KEY_3 (wayfire-probe.yml)."""
+    if keys[0].startswith("XF86"):
+        keys = ("Shift_R", "Shift_L", "Control_R", *keys)
     sent = subprocess.Popen(["wtype", *(word for key in keys for word in ("-k", key))])
     wait(lambda: sent.poll() is not None, "wtype did not finish")
 

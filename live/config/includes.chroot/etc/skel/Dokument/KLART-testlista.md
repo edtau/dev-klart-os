@@ -118,6 +118,7 @@ Skicka gärna hela filen till Claude efteråt, så blir fynden nästa steg.
 - [ ] Batteri (bärbar dator): sök `batteri` med och utan laddare. Nivån och tiden stämmer →
 - [ ] Lågt batteri: ett besked vid 15 % och ett vid 5 %, som försvinner när laddaren sätts i →
 - [ ] Volym- och ljustangenterna: en smal rad visar nivån och försvinner av sig själv →
+- [ ] Glömd på batteri: lämna datorn utan laddare i drygt 20 minuter. Den har somnat, och allt är öppet när den väcks →
 - [ ] Stäng av, Starta om och Logga ut fungerar, och Logga ut stannar vid ett osparat dokument →
 - [ ] Minne efter start (`free -h` i terminalen): →
 

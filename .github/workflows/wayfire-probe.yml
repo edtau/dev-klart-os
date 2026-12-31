@@ -175,6 +175,8 @@ jobs:
           ini=$HOME/.config/klart/wayfire.ini
           python3 -B desktop/wayfire.py --write "$ini"
           sed -i 's/^klart = sh .*//' "$ini"  # No desktop of its own beside the probe's.
+          sed -i 's/^\(repeatable_binding_volume_up = \)KEY_VOLUMEUP$/\1KEY_3/' "$ini"  # level_probe.press
+          grep -q '_volume_up = KEY_3$' "$ini"
           wayfire -c "$ini" > /tmp/seat/wayfire.log 2>&1 &
           for _ in $(seq 50); do
             WAYLAND_DISPLAY=$(ls "$XDG_RUNTIME_DIR" | grep -m1 '^wayland-[0-9]*$') && break
@@ -189,8 +191,38 @@ jobs:
             WLR_RENDER_DRM_DEVICE=$card WLR_RENDERER=gles2 WLR_RENDERER_ALLOW_SOFTWARE=1 LIBGL_ALWAYS_SOFTWARE=1 \
             dbus-run-session -- sh /tmp/run.sh > /tmp/rest.log 2>&1 || { cat /tmp/rest.log; tail -20 /tmp/seat/wayfire.log; exit 1; }
           grep -v 'Gtk-WARNING\|^$' /tmp/rest.log
-          test "$(grep -c '^PASS' /tmp/rest.log)" = 5
+          test "$(grep -c '^PASS' /tmp/rest.log)" = 6
           ! grep -E 'Traceback|CRITICAL|Error:' /tmp/rest.log
+      - name: Music is heard, and silence too (sound.playing)
+        run: |
+          DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+            pipewire pipewire-bin wireplumber > /dev/null
+          cat > /tmp/ljud.sh <<'SH'
+          pipewire & sleep 1; wireplumber & sleep 3
+          pw-cli create-node adapter '{ factory.name=support.null-audio-sink node.name=tyst media.class=Audio/Sink
+            object.linger=true audio.position=[FL FR] }' > /dev/null
+          sleep 2
+          python3 -B - <<'PY'
+          import subprocess, sys, time, wave
+          sys.path.insert(0, "desktop")
+          import sound
+          with wave.open("/tmp/seat/ton.wav", "wb") as tone:
+              tone.setnchannels(2); tone.setsampwidth(2); tone.setframerate(48000)
+              tone.writeframes(b"\x10\x00\xf0\xff" * 48000 * 20)
+          before = sound.playing()
+          player = subprocess.Popen(["pw-play", "/tmp/seat/ton.wav"])
+          time.sleep(3)
+          during = sound.playing()
+          print(subprocess.run(["wpctl", "status"], capture_output=True, text=True).stdout)
+          player.kill(); player.wait(); time.sleep(2)
+          print("SOUND", before, during, sound.playing())
+          PY
+          kill $(jobs -p)
+          SH
+          runuser -u klart -- env -i HOME=/home/klart PATH=/usr/bin:/bin LANG=C.UTF-8 XDG_RUNTIME_DIR=/tmp/seat \
+            dbus-run-session -- bash /tmp/ljud.sh > /tmp/ljud.log 2>&1 || true
+          cat /tmp/ljud.log
+          grep -q '^SOUND False True False$' /tmp/ljud.log
   xwayland:
     # xwayland = lazy (desktop/wayfire.py): no Xwayland until an X11 program connects, and the
     # program still finds DISPLAY and works.
