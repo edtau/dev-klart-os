@@ -28,7 +28,7 @@ def write(place, value):
 
 def prepare(way):
     if way == "zswap":
-        write("/sys/module/zswap/parameters/enabled", "1")
+        run("systemd-tmpfiles", "--create", "/klart-minne.conf")  # KLART's own, as at start.
     if way == "zram":
         run("modprobe", "zram")
         write("/sys/block/zram0/comp_algorithm", "lz4")
