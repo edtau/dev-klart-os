@@ -456,6 +456,10 @@ class App(Gtk.Application):
         win.present()
         return win
 
+    def do_activate(self):
+        """Super + T with a terminal running already (wayfire.TERMINAL): another window from it."""
+        self.window(str(HOME))
+
     def do_command_line(self, line):
         options = parse(line.get_arguments()[1:])
         cwd = options["cwd"] or line.get_cwd() or str(HOME)

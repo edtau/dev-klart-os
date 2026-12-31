@@ -18,6 +18,17 @@ BUS = "busctl --user call se.klart.Workspace /se/klart/Workspace org.gtk.Actions
 # Sök goes straight to the desktop, as Alt + Tab does: starting Python for it took as long again as
 # opening the panel. Without a desktop that answers, klart has a simpler search in reserve.
 SEARCH = f"sh -c '{BUS.replace('call', '--timeout=2 call')} open 1 as 1 search 0 || KLART_RESERV=1 klart search'"
+
+
+def straight(page):
+    """A window of the desktop's own, asked for as Sök is: no Python on the way to it. Without a
+    desktop that answers, klart opens it by itself."""
+    return f"sh -c '{BUS.replace('call', '--timeout=2 call')} open 1 as 1 {page} 0 || klart {page}'"
+
+
+# Another terminal, from the one that is running already; the first starts its own program.
+TERMINAL = ("sh -c 'busctl --user --timeout=2 call se.klart.Terminal /se/klart/Terminal "
+            "org.freedesktop.Application Activate a{sv} 0 || klart terminal'")
 COMMANDS = [
     ("search", "<super> KEY_SPACE", SEARCH),
     ("terminal", "<super> KEY_T", "klart terminal"),

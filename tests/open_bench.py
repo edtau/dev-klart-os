@@ -24,7 +24,12 @@ LABEL = os.environ.get("OPEN_LABEL", "")
 COMMANDS = (("Utforskaren", ["klart", "files"], "se.klart.Workspace"),
             ("Inställningar", ["klart", "settings"], "se.klart.Workspace"),
             ("AI", ["klart", "ai"], "se.klart.Workspace"), ("Anteckningar", ["klart", "notes"], "se.klart.Workspace"),
-            ("Terminal", ["klart", "terminal"], "se.klart.Terminal"))
+            ("Terminal", ["klart", "terminal"], "se.klart.Terminal"),
+            ("Utforskaren straight", shlex.split(wayfire.straight("files")), "se.klart.Workspace"),
+            ("Inställningar straight", shlex.split(wayfire.straight("settings")), "se.klart.Workspace"),
+            ("AI straight", shlex.split(wayfire.straight("ai")), "se.klart.Workspace"),
+            ("Anteckningar straight", shlex.split(wayfire.straight("notes")), "se.klart.Workspace"))
+ANOTHER = (("Another terminal", ["klart", "terminal"]), ("Another terminal straight", shlex.split(wayfire.TERMINAL)))
 FRONT = """import gi
 gi.require_version("Gtk", "3.0")
 from gi.repository import GLib, Gtk
@@ -144,6 +149,12 @@ def main():
           f"(min {min(times):.0f}, max {max(times):.0f})", flush=True)
     for name, command, app in COMMANDS:
         report(name, [open_once(command, app) for _ in range(RUNS)])
+    subprocess.Popen(["klart", "terminal"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    if not wait(lambda: count("se.klart.Terminal") == 1, 15, .05):
+        raise RuntimeError("no first terminal")
+    time.sleep(1)
+    for name, command in ANOTHER:
+        report(name, [open_once(command, "se.klart.Terminal") for _ in range(RUNS)])
     report("Sök in reserve", [fuzzel_once() for _ in range(RUNS)], " to fuzzel")
     # A keyboard that stays: headless Labwc has none, and the first key of a new one may be lost.
     keyboard = subprocess.Popen(["wtype", "-s", "600000", "-k", "Shift_R"], stdout=subprocess.DEVNULL,
