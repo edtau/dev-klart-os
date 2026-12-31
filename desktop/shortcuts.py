@@ -88,7 +88,8 @@ SECTIONS = [
         ("Ctrl + F", "Sök bland alla inställningar"),
     ]),
     ("AI", [
-        ("Ctrl + 1 / 2 / 3 / 4", "Skriva, Kod, Bild, Datorn"),
+        ("Ctrl + 1 / 2 / 3 / 4 / 5", "Skriva, Kod, Bild, Datorn, Samtal"),
+        ("Ctrl + M", "Byt modell"),
         ("Enter", "Skicka"),
         ("Shift + Enter", "Ny rad"),
         ("Ctrl + O", "Bifoga ett dokument eller en bild"),

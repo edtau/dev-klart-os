@@ -1,12 +1,14 @@
-"""Inställningar → AI: what this computer has, which models KLART picks, and the downloads."""
+"""Inställningar → AI: which model answers in each mode, and what this computer has. The store is modelspage.py."""
 # widgets first: it selects GTK 3 before gi loads it.
-from widgets import T, P, add, box, button, label, launch, message, run_async
-from gi.repository import Gtk, GLib, Pango
+from widgets import T, P, add, box, button, label, launch, run_async
+from gi.repository import Gtk, Pango
 import accel
 import ai
 import lang
+import models
 
 AUTO = "auto"
+USES = (("skriva", "Skriva"), ("samtal", "Samtal"), ("kod", "Kod"), ("bild", "Bilder"))
 
 
 def note(page, text):
@@ -25,38 +27,21 @@ def fill(page):
     page.link_row("Öppna AI · Super + A", lambda: launch(page.win, "klart", "ai"))
 
     # The choice first, so it is seen without scrolling in a window on a 1280 × 720 screen; what
-    # the computer has, and what the AI can use, below it.
+    # the computer has, and what the AI can use, below it. Hämta and Ta bort are in the store.
     page.section("Modeller")
-    states = {}
-    for mode, key, title in (("skriva", "ai_text", "Skriva och bilder"), ("kod", "ai_code", "Kod")):
-        choice = Gtk.ComboBoxText()
+    choices = {}
+    for mode, title in USES:
+        choice = choices[mode] = Gtk.ComboBoxText()
         for cell in choice.get_cells():  # Narrow windows must not scroll sideways.
             cell.set_property("ellipsize", Pango.EllipsizeMode.END)
             cell.set_property("width-chars", 16)
         choice.get_accessible().set_name(T("Modell för") + " " + T(title))
-        recommended = advice.text if mode == "skriva" else advice.code
-        choice.append(AUTO, T("{name} (rekommenderad)", name=recommended))
-        family = "qwen2.5-coder" if mode == "kod" else "qwen3.5"
-        for name, size in ai.SIZES.items():
-            if name.startswith(family + ":") and name != recommended:
-                choice.append(name, f"{name} · {ai.size_text(size)}")
-        current = P[key]
-        if current and current != recommended and not choice.set_active_id(current):
-            choice.append(current, current)
-        choice.set_active_id(current if current and current != recommended else AUTO)
-        choice.connect("changed", lambda c, k=key: change(page, k, c.get_active_id()))
-        page.row(title, choice)
-        state = states[mode] = add(page.content, box(space=8, cls="note"))
-        state.text = add(state, label("Kontrollerar …", "small"), True)
-        state.text.set_line_wrap(True)
-        state.text.set_max_width_chars(30)
-        # Hämta only once Ollama has answered that the model is missing, the bar only while it
-        # comes: neither is an empty line before that. show_all() on the page leaves them be.
-        state.action = add(state, button("Hämta", lambda m=mode: download(page, client, m, states)))
-        state.action.set_no_show_all(True)
-        state.bar = add(state, Gtk.ProgressBar(valign=Gtk.Align.CENTER))
-        state.bar.set_size_request(120, -1)
-        state.bar.set_no_show_all(True)
+        offer(choice, mode, advice, ())
+        choice.connect("changed", lambda c, m=mode: change(page, m, c.get_active_id()))
+        page.row(title, choice).words += " " + T("modell").casefold()
+    page.link_row("Hämta och ta bort modeller", lambda: page.win.link("models"))
+    page.ai_trouble = note(page, "")
+    page.ai_trouble.set_no_show_all(True)
 
     page.section("Den här datorn")
     # One line of what decides the choice above: the level, and what it was read from.
@@ -73,23 +58,33 @@ def fill(page):
         note(page, "Livesystem: modeller hamnar i arbetsminnet och försvinner vid omstart.")
     graphics(page, client, advice)
 
-    # What has been fetched, with Ta bort: its heading too comes only when there is something (show).
-    page.downloaded = add(page.content, box(True, space=4))
     page.content.show_all()
     if getattr(page, "searching", False):
         return  # Sök in Inställningar builds every section: no Ollama for that.
-    run_async(lambda: (ai.start(client), client.models())[1],
-              lambda models: show(page, client, states, models),
-              lambda err: unavailable(states, err))
+
+    def here(names):
+        for mode, choice in choices.items():
+            if choice.get_parent() is not None:
+                offer(choice, mode, advice, names)
+
+    def failed(err):
+        page.ai_trouble.set_text(str(err))
+        page.ai_trouble.show()
+    run_async(lambda: (ai.start(client), [name for name, _size in client.models()])[1], here, failed)
 
 
-def unavailable(states, err):
-    """Ollama is missing or did not start: say so, with no Hämta, which needs Ollama to work."""
-    for state, text in zip(states.values(), (str(err), "")):  # Said once, not under each model.
-        state.text.set_text(text)
-        state.set_visible(bool(text))
-        state.action.hide()
-        state.bar.hide()
+def offer(choice, mode, advice, here):
+    """KLART's own choice first, then what is on the computer and can do it, and always the one chosen."""
+    own, now = ai.own(mode, P, advice), P[ai.SETTING[mode]]
+    choice.remove_all()
+    choice.append(AUTO, T("{name} (rekommenderad)" if own in (advice.text, advice.code) else "{name} (samma som Skriva)",
+                          name=T(models.title(own))))
+    names = [name for name in here if name != own and models.suits(name, mode)]
+    if now and now != own and now not in names:
+        names.append(now)
+    for name in names:
+        choice.append(name, T(models.title(name)))
+    choice.set_active_id(now if now and now != own else AUTO)
 
 
 def graphics(page, client, advice):
@@ -154,52 +149,7 @@ def measure(page, client, advice, usable):
     run_async(work, done, failed)
 
 
-def change(page, key, value):
-    page.win.app.change(**{key: "" if value == AUTO else value})
-
-
-def show(page, client, states, models):
-    if page.current != "AI":
-        return
-    advice = ai.recommend(ai.read_hardware())
-    have = {name for name, _ in models}
-    for mode, state in states.items():
-        name = ai.model_for(mode, P, advice)
-        if name in have or name + ":latest" in have:
-            state.text.set_text(T("{name} är hämtad", name=name))
-            state.action.hide()
-        else:
-            size = ai.SIZES.get(name)
-            state.text.set_text(T("{name} är inte hämtad", name=name) + (f" · {ai.size_text(size)}" if size else ""))
-            state.action.show()
-    for old in page.downloaded.get_children():
-        old.destroy()
-    if models:
-        add(page.downloaded, label("Hämtade modeller", "section")).set_tooltip_text("~/.ollama")
-    for name, size in models:
-        row = add(page.downloaded, box(space=10, cls="setting"))
-        add(row, label(name, limit=24), True)
-        add(row, label(ai.size_text(size / ai.GB), "small"))
-        add(row, button("Ta bort", lambda n=name: remove(page, client, states, n)))
-    page.downloaded.show_all()
-
-
-def download(page, client, mode, states):
-    state = states[mode]
-    name = ai.model_for(mode, P, ai.recommend(ai.read_hardware()))
-    state.action.set_sensitive(False)
-    state.bar.show()
-
-    def progress(done, total, status):
-        GLib.idle_add(state.bar.set_fraction, done / total if total else 0)
-        GLib.idle_add(state.text.set_text, T("Hämtar {name} · {status}", name=name, status=status))
-    run_async(lambda: (client.pull(name, progress), client.models())[1],
-              lambda models: (state.bar.hide(), state.action.set_sensitive(True), show(page, client, states, models)),
-              lambda err: (state.text.set_text(str(err)), state.action.set_sensitive(True)))
-
-
-def remove(page, client, states, name):
-    if message(page.win, T("Ta bort {name}? Den kan hämtas igen senare.", name=name), True):
-        run_async(lambda: (client.delete(name), client.models())[1],
-                  lambda models: show(page, client, states, models),
-                  lambda err: message(page.win, str(err)))
+def change(page, mode, value):
+    chosen = "" if value == AUTO else value
+    if value is not None and chosen != P[ai.SETTING[mode]]:  # None while the list is filled again.
+        page.win.app.change(**{ai.SETTING[mode]: chosen})

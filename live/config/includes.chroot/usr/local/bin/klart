@@ -5,8 +5,8 @@ import sys
 
 # KLART Terminal, or foot where it is missing (both take the same options).
 TERM = "klart-terminal" if os.path.exists("/usr/bin/klart-terminal") else "foot"
-PAGES = ("files", "settings", "apps", "trash", "keys", "welcome", "notes", "ai")  # The desktop opens these.
-WITH_ARGUMENT = ("files", "settings", "ai", "notes", "appearance", "warm", "power")
+PAGES = ("files", "settings", "apps", "trash", "keys", "models", "welcome", "notes", "ai")  # The desktop opens these.
+WITH_ARGUMENT = ("files", "settings", "ai", "models", "notes", "appearance", "warm", "power")
 # Answered in the terminal, at the end of this file, whatever is written after them.
 TYPED = ("logg", "fonster", "glas", "matning", "fråga", "fraga", "ask")
 

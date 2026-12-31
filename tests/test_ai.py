@@ -249,7 +249,7 @@ class Guide(unittest.TestCase):
     def test_every_mode_is_explained_and_the_model_line_says_what_to_do(self):
         self.assertEqual(set(ai.GUIDE), set(ai.MODES))
         missing = ai.model_status("skriva", "qwen3.5:0.8b", False)
-        self.assertIn("qwen3.5:0.8b (1,3 GB)", missing)
+        self.assertIn("Qwen 3.5 minst (1,3 GB)", missing)
         self.assertIn("utan internet", missing)
         self.assertIn("finns på datorn", ai.model_status("kod", "qwen2.5-coder:0.5b", True))
         self.assertIn("kontrollerar", ai.model_status("bild", "qwen3.5:0.8b", None))

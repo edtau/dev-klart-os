@@ -473,3 +473,5 @@ Provet på en HP Pavilion med 13-tums skärm visade för liten text, en kolumn s
 - [x] Rubriken är 44 px i alla flikar, så att sidan inte hoppar när man byter. `tests/rhythm_probe.py`.
 - [x] Papperskorgen har sina val för det markerade i ord under listan, en gång. `desktop/trashpage.py`, `tests/test_design.py`.
 - [x] Menyn på Super + Esc visas hel, så att Ström syns, på skärmar från 720 px. `desktop/searchwindow.py`, `tests/sok_probe.py`.
+- [x] AI-modeller: en butik för lokala modeller, flera hämtade samtidigt, sökning på Hugging Face, och ett eget val för varje läge i AI-fönstret. `desktop/models.py`, `desktop/modelspage.py`, `tests/test_models.py`, `tests/models_probe.py`.
+- [ ] Skapa bilder och musik lokalt: motorerna är utvalda men inte provade.

@@ -688,7 +688,7 @@ class Session(Gtk.Application):
             if target.is_file():
                 target = target.parent
             self.window(mode, target if target.is_dir() else HOME, before_show=picture)
-        elif mode in ("settings", "apps", "trash", "keys"):
+        elif mode in ("settings", "apps", "trash", "keys", "models"):
             if self.last in self.get_windows():
                 page = self.last.page(mode)
                 picture()
@@ -697,6 +697,8 @@ class Session(Gtk.Application):
                 page = self.window(mode, before_show=picture).page(mode)
             if mode == "settings" and len(args) > 1 and hasattr(page, "open_named"):
                 page.open_named(*args[1:3])
+            elif mode == "models" and args[1:2] and args[1] in page.links:
+                page.pick(args[1])
         elif mode in ("notes", "ai"):
             self.program(mode, args[1:], picture)
         elif mode == "welcome":  # Kom igång: the first start's sheet, one at a time.

@@ -22,24 +22,20 @@ import urllib.request
 import zipfile
 import lang
 from lang import T
+import models
+from models import SIZES
 
 HOST = "http://127.0.0.1:11434"
 LANGUAGE = re.compile(r"[A-Za-z][A-Za-z0-9+#._-]{0,19}")
 GB = 1000 ** 3
 
-# Download sizes from ollama.com/library, rounded up. Used to explain and to check disk space.
-SIZES = {
-    "qwen3.5:0.8b": 1.3, "qwen3.5:2b": 3.1, "qwen3.5:4b": 4.0, "qwen3.5:9b": 7.6,
-    "qwen2.5-coder:0.5b": 0.4, "qwen2.5-coder:1.5b": 1.0, "qwen2.5-coder:3b": 1.9,
-    "qwen2.5-coder:7b": 4.7, "qwen2.5-coder:14b": 9.0,
-}
-
 # The AI window's first page: what each mode does, in one line.
 GUIDE = {"skriva": "Skriv, förbättra, översätt eller sammanfatta text.",
          "kod": "Förklara kod, få ett exempel eller hitta felet i ett felmeddelande.",
          "bild": "Bifoga en bild: AI beskriver den, läser av text och svarar på frågor.",
-         "datorn": "Frågor om KLART OS och den här datorn: uppdatera, installera, nätverk, fel."}
-WHAT = {"skriva": "skriva", "kod": "kod", "bild": "bilder", "datorn": "frågor om datorn"}
+         "datorn": "Frågor om KLART OS och den här datorn: uppdatera, installera, nätverk, fel.",
+         "samtal": "Någon att resonera med: säger emot, frågar tillbaka och ger skäl."}
+WHAT = {"skriva": "skriva", "kod": "kod", "bild": "bilder", "datorn": "frågor om datorn", "samtal": "samtal"}
 
 
 def help_actions(terminal):
@@ -54,6 +50,7 @@ def help_actions(terminal):
 def model_status(mode, name, has):
     """One line about the mode's model: not checked yet (None), here (True) or missing (False)."""
     size = SIZES.get(name)
+    name = T(models.title(name))
     sized = f"{name} ({size_text(size)})" if size else name
     if has is None:
         return T("Modell: {sized} · kontrollerar …", sized=sized)
@@ -82,7 +79,12 @@ MODES = {
     # KLART-hjälpen (expert.py): the text model, given KLART's and Debian's documentation and facts
     # about this computer with every question. Its system text is expert.SYSTEM.
     "datorn": ("Datorn", "Du är KLART-hjälpen."),
+    "samtal": ("Samtal", "Du är en samtalspartner i KLART OS. Resonera med personen: säg vad du håller med om och "
+               "vad du tvivlar på, ge skäl, och ställ högst en fråga tillbaka. Håll inte med för sakens skull. Säg "
+               "när du är osäker och hitta inte på fakta. Svara kort, på samma språk som frågan."),
 }
+# The setting that holds the model chosen for a mode. Empty: KLART's own choice.
+SETTING = {"skriva": "ai_text", "datorn": "ai_text", "kod": "ai_code", "bild": "ai_see", "samtal": "ai_talk"}
 
 
 @dataclass
@@ -168,9 +170,18 @@ def recommend(hw):
 
 
 def model_for(mode, prefs, advice):
-    if mode == "kod":
-        return prefs.get("ai_code") or advice.code
-    return prefs.get("ai_text") or advice.text
+    """The model a mode uses: the one chosen for it, else the one chosen for writing where that can do
+    it too, else KLART's own choice for this computer."""
+    chosen = prefs.get(SETTING[mode])
+    if chosen or mode == "kod":
+        return chosen or advice.code
+    writing = prefs.get("ai_text") or advice.text
+    return writing if models.suits(writing, mode) else advice.text
+
+
+def own(mode, prefs, advice):
+    """What a mode uses when no model has been chosen for it."""
+    return model_for(mode, {**prefs, SETTING[mode]: ""}, advice)
 
 
 def size_text(gb):
@@ -229,6 +240,11 @@ class Ollama:
                 return False
         return True
 
+    def sees(self, name):
+        """Whether a model can look at pictures (Ollama's /api/show)."""
+        with self.request("/api/show", {"model": name}) as response:
+            return "vision" in (json.load(response).get("capabilities") or [])
+
     def delete(self, name):
         self.request("/api/delete", {"model": name}, method="DELETE").close()
 
@@ -251,7 +267,7 @@ class Ollama:
             options["temperature"] = temperature
         if options:
             body["options"] = options
-        for item in self.stream("/api/chat", body, timeout=900):
+        for item in self.answer(body):
             piece = item.get("message", {}).get("content", "")
             if piece:
                 parts.append(piece)
@@ -262,6 +278,15 @@ class Ollama:
                 self.speed = speed(item)
                 break
         return "".join(parts)
+
+    def answer(self, body):
+        """The stream of an answer. Not every model can be told not to think: then it is asked plainly."""
+        try:
+            yield from self.stream("/api/chat", body, timeout=900)
+        except Unavailable as err:
+            if "think" not in str(err):
+                raise
+            yield from self.stream("/api/chat", {k: v for k, v in body.items() if k != "think"}, timeout=900)
 
     def where(self, model):
         """Where a loaded model runs: processor, grafik, or grafik och processor (Ollama's /api/ps)."""

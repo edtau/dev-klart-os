@@ -5,13 +5,27 @@ KLART OS har lokal AI för att skriva, programmera och fråga om bilder. Allt k�
 ## Kom igång
 
 1. Tryck **Super + A** eller sök efter **AI** med Super + Mellanslag.
-2. Välj **Skriva**, **Kod**, **Bild** eller **Datorn** (Ctrl + 1, 2, 3, 4).
+2. Välj **Skriva**, **Kod**, **Bild**, **Datorn** eller **Samtal** (Ctrl + 1 till 5).
 3. Första gången visas vilken modell som behövs och hur stor den är. Klicka **Hämta**.
 4. Skriv en fråga och tryck Enter. Skift + Enter ger ny rad, Esc stoppar svaret och Ctrl + N börjar om.
 
 I **Bild** bifogar du en bild med knappen, med Ctrl + O, genom att dra in den eller genom att klistra in en skärmbild med Ctrl + V. Modellen beskriver bilden, läser av text och svarar på frågor om den.
 
 I **Datorn** svarar KLART-hjälpen på frågor om KLART och Debian 13. Den läser KLART:s dokumentation och vad datorn har just nu (version, paketkällor, tjänster som misslyckats), men kör aldrig något själv. Direkt under frågan, innan modellen har börjat svara, visar KLART de rader ur dokumentationen som frågan gäller, ordagrant. Rätt kommando syns alltså på en sekund, även när modellen tar en minut på en äldre processor eller svarar fel. Samma sak i en terminal: `klart fråga hur uppdaterar jag?`. `klart fråga --prov` ställer tio provfrågor och räknar rätt svar.
+
+I **Samtal** resonerar AI med dig: den säger vad den håller med om och vad den tvivlar på, ger skäl och ställer högst en fråga tillbaka.
+
+## Flera modeller: AI-modeller
+
+**AI-modeller** är en butik för modeller. Sök efter `modeller`, klicka på modellens namn uppe till höger i AI-fönstret (**Ctrl + M**) och välj **Fler modeller …**, eller gå via **Inställningar → AI**.
+
+- Hämta så många du vill, även flera samtidigt. De ligger kvar tills du tar bort dem.
+- Listan visar först det som finns på datorn, sedan det som ryms i minnet med KLART:s eget val överst, och sist det som kräver mer minne.
+- Till vänster väljer du vad modellen ska användas till: skriva, samtal, kod, se på bilder, eller **Utan spärrar**: modeller som är tränade för att inte vägra svara. Kontrollera själv det de säger.
+- Skriv ett ord som inte finns i listan och tryck Enter för att söka på Hugging Face. Bara orden skickas. Bara modeller som ryms i datorns minne visas, och KLART har inte provat dem.
+- Varje läge i AI-fönstret minns sin egen modell. Skriva styr Datorn och Samtal tills du väljer något annat där.
+
+Listan finns i `desktop/models.py`.
 
 ## Vilka modeller KLART väljer
 
@@ -38,17 +52,19 @@ klart-ai dator                        # vad datorn har och vilka modeller som v�
 klart-ai fraga "Sammanfatta: ..."     # skriva
 klart-ai fraga --kod "..."            # kod
 klart-ai fraga --bild bild.png "..."  # fråga om en bild
+klart-ai modeller                     # butikens modeller: vad som finns, ryms och kräver mer
 klart-ai hamta                        # hämta modellen för att skriva och bilder
+klart-ai hamta dolphin3:8b            # hämta en annan modell
 klart-ai hf "svenska"                 # fler modeller från Hugging Face som ryms
 ```
 
-## Fler modeller från Hugging Face (förberett)
+## Hugging Face
 
-`klart-ai hf ORD` söker bland GGUF-modeller på Hugging Face, läser filstorlekarna och väljer den bästa kvantiseringen (helst Q4_K_M) som ryms i halva arbetsminnet. Svaret är ett namn som `hf.co/ägare/modell:Q4_K_M`, som går att hämta med `ollama pull` och välja i inställningarna. Sökningen skickar bara sökorden. Den kommer in i inställningarna i ett senare steg.
+KLART söker bland GGUF-modeller, läser filstorlekarna och väljer den bästa kvantiseringen (helst Q4_K_M) som ryms i halva arbetsminnet. Namnen ser ut som `hf.co/ägare/modell:Q4_K_M` och hämtas av Ollama.
 
 ## Tekniskt
 
 - Paketet `klart-ollama` är Ollamas officiella utgåva (versionen står i `packaging/OLLAMA`), kontrollerad mot utgåvans SHA256-lista. CUDA-, ROCm- och MLX-biblioteken är borttagna. Det gör paketet 23 MB i stället för 1,4 GB.
 - Ollama lyssnar bara på 127.0.0.1:11434. Den startas som användartjänst (`systemctl --user start ollama`) när AI-fönstret öppnas och släpper modellen ur minnet efter fem minuter utan frågor.
 - Modellerna sparas i `~/.ollama/models`. I livesystemet hamnar de i arbetsminnet och försvinner vid omstart.
-- Att skapa bilder kräver i Ollama ett NVIDIA-kort med minst 12 GB och CUDA. Det ingår inte i KLART än.
+- Att skapa bilder och musik ingår inte i KLART än. Ollama gör det inte på Linux, så det kräver egna motorer.

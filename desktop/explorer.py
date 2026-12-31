@@ -11,7 +11,7 @@ from trashpage import TrashPage
 from keyspage import KeysPage
 
 # The pages that share one tab between them (Explorer.page): one tab for the system's places.
-SHARED = ("settings", "apps", "trash", "keys")
+SHARED = ("settings", "apps", "trash", "keys", "models")
 NEW_TAB = "Ny flik · Ctrl + T"
 
 
@@ -134,6 +134,9 @@ class Explorer(Gtk.ApplicationWindow):
             page, title = TrashPage(self), T("Papperskorg")
         elif kind == "keys":
             page, title = KeysPage(self), T("Kortkommandon")
+        elif kind == "models":
+            from modelspage import ModelsPage  # Only when it is wanted: it reads the AI's own files.
+            page, title = ModelsPage(self), T("AI-modeller")
         else:
             page, title = Programs(self), T("Program")
         page.kind, page.title = kind, title

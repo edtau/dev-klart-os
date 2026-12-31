@@ -63,6 +63,16 @@ jobs:
             answer=$(klart-ai fraga --kod "Skriv en Python-funktion som returnerar summan av två tal.")
             echo "ANSWER kod: $answer"
             echo "$answer" | grep -q "def "
+            # A second model from the store beside the first, fetched by its name, and chosen for writing.
+            klart-ai modeller | head -20
+            klart-ai hamta dolphin-phi:2.7b > /dev/null
+            klart-ai modeller | sed -n "/På datorn/,/Passar/p" | grep -q "dolphin-phi:2.7b"
+            echo "{\"ai_text\": \"dolphin-phi:2.7b\", \"ai_code\": \"qwen2.5-coder:0.5b\"}" > /tmp/val.json
+            cp ~/.config/klart/preferences.json /tmp/forr.json; cp /tmp/val.json ~/.config/klart/preferences.json
+            answer=$(klart-ai fraga "What colour is grass? Answer with one word.")
+            echo "ANSWER dolphin: $answer"; test -n "$answer"
+            cp /tmp/forr.json ~/.config/klart/preferences.json
+            echo "PASS a second model beside the first, and it answers when it is chosen"
             # KLART-hjälpen in the terminal: the material, an answer grounded in it, and the trial.
             python3 -B desktop/expert.py --underlag "Hur låser jag skärmen?" | grep -q "Super + L"
             answer=$(python3 -B desktop/expert.py "Hur låser jag skärmen? Svara kort.")

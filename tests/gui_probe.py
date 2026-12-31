@@ -373,24 +373,17 @@ def check():
     # Inställningar → AI: the model choice comes first, seen without scrolling at the window's size.
     settings.select("AI")
     chooser = next(w for w in walk(settings.content) if isinstance(w, Gtk.ComboBoxText)
-                   and w.get_accessible().get_name() == "Modell för Skriva och bilder")
+                   and w.get_accessible().get_name() == "Modell för Skriva")
     wait(lambda: chooser.get_allocated_height() > 1, "AI page drawn")
     place = chooser.translate_coordinates(settings.sw, 0, 0)
     assert place and 0 <= place[1] and place[1] + chooser.get_allocated_height() <= settings.sw.get_allocated_height(), \
         (place, settings.sw.get_allocated_height())
     assert place[0] + chooser.get_allocated_width() <= settings.sw.get_allocated_width(), place
     print("PASS Inställningar → AI: the model choice first, inside the window", win.get_size())
-    # No empty progress line and no Hämta before Ollama has said a model is missing; without
-    # Ollama (as here) the line says so and offers nothing it cannot do.
-    bars = [w for w in walk(settings.content) if isinstance(w, Gtk.ProgressBar)]
-    fetch = [w for w in walk(settings.content) if isinstance(w, Gtk.Button) and w.get_label() == "Hämta"]
-    assert len(bars) == 2 and len(fetch) == 2, (len(bars), len(fetch))
-    wait(lambda: not any(w.get_text() == "Kontrollerar …" for w in walk(settings.content) if isinstance(w, Gtk.Label)),
-         "Ollama answered", 50)
-    assert not any(w.get_visible() for w in bars), "a progress line with nothing coming"
-    if any(w.get_text() == "Ollama är inte installerat." for w in walk(settings.content) if isinstance(w, Gtk.Label)):
-        assert not any(w.get_visible() for w in fetch), "Hämta without Ollama"
-    print("PASS Inställningar → AI: no empty progress line, Hämta only when it can work")
+    # Without Ollama (as here) that is said once, and what is chosen stays chosen. Hämta is in AI-modeller.
+    wait(lambda: settings.ai_trouble.get_visible(), "Ollama asked", 50)
+    assert settings.ai_trouble.get_text() and chooser.get_active_text().endswith("(rekommenderad)"), chooser.get_active_text()
+    print("PASS Inställningar → AI: what is wrong said once, the choice kept")
     # Ljud: volume and microphone here where PipeWire answers, otherwise a line pointing on.
     import sound
     settings.select("Ljud")

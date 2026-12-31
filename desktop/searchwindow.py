@@ -25,7 +25,7 @@ from windows import ONE_OF, app_id, titled
 RELEASE_S = 60  # The file names stay this long after the panel closed, for the next search.
 PICTURE_MS = 150  # The picture of the window in front is ready by then (Switcher.capture_soon).
 EDITORS = ("com.visualstudio.CodeOSS.desktop", "codium.desktop")  # Take a folder as a project.
-HERE_ONLY = ("files", "settings", "apps", "notes", "ai", "welcome", "trash", "keys", "power", "logout")  # Opened in this process.
+HERE_ONLY = ("files", "settings", "apps", "notes", "ai", "welcome", "trash", "keys", "models", "power", "logout")  # Opened in this process.
 
 
 class Row(Gtk.Button):

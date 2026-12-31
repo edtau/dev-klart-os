@@ -11,16 +11,23 @@ import threading
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 # widgets first: it selects GTK 3 before gi loads it.
-from widgets import T, P, CombinedHeader, Sheet, add, glass, box, button, follow, label, launch, mark, message, Notice, run_async, scroll, use_style
+from widgets import T, P, PREFS, CombinedHeader, Sheet, add, glass, box, button, follow, label, launch, mark, menu, message, Notice, run_async, scroll, use_style
 from gi.repository import Gtk, Gdk, Gio, GLib, Pango
 import ai
 import design
 import aiactions
+import models
 import palette
 import termopts
 
 TRANSCRIPT = os.environ.get("KLART_AI_TRANSCRIPT")  # Tests read finished answers here.
 PICTURES = ("image/png", "image/jpeg", "image/webp", "image/gif", "image/bmp")
+
+
+def called(name):
+    """A model as the store calls it, and not Ollama's name for it. Short enough for the header."""
+    name = T(models.title(name))
+    return name if len(name) <= 30 else name[:29].rstrip() + "…"
 
 
 class Window(Gtk.ApplicationWindow):
@@ -40,7 +47,7 @@ class Window(Gtk.ApplicationWindow):
         page = box(True)
         Sheet(self, page, design.READ)
 
-        # KLART LUFT 2.0: the three modes as quiet centred words in the combined header, the model
+        # KLART LUFT 2.0: the modes as quiet centred words in the combined header, the model
         # and + to the right, then Minimera, Maximera and Stäng. No toolbar of its own.
         modes = box(space=28)
         mark(modes, "modes")
@@ -55,10 +62,17 @@ class Window(Gtk.ApplicationWindow):
             tab.set_tooltip_text(T(ai.GUIDE[mode]) + f"  ·  Ctrl + {number}")
             self.tabs[mode] = add(modes, tab)
         right = box(space=6)
-        self.model_label = add(right, label("", "small"))
+        # The model that answers, and the way to another: a click or Ctrl + M shows those on the computer.
+        self.model_label = label("", "small")
         self.model_label.set_justify(Gtk.Justification.RIGHT)
         self.model_label.set_xalign(1)
-        self.model_label.set_margin_start(design.CONTENT)  # Never against the modes, however long its name.
+        self.model_button = add(right, mark(Gtk.Button(focus_on_click=False), "flat"))
+        self.model_button.add(self.model_label)
+        self.model_button.set_tooltip_text(T("Byt modell · Ctrl + M"))
+        self.model_button.get_accessible().set_name(T("Byt modell"))
+        self.model_button.set_margin_start(design.SPACE)  # Never against the modes, however long its name.
+        self.model_button.connect("clicked", lambda *_: self.choose_model())
+        self.vision = {}  # Models from elsewhere: whether they can look at pictures, once asked.
         # A new conversation is only something to offer once there is one (Ctrl+N always works).
         self.new_button = add(right, button("Ny konversation · Ctrl + N", self.clear, glyph="+"))
         self.new_button.set_no_show_all(True)
@@ -171,7 +185,7 @@ class Window(Gtk.ApplicationWindow):
         inner.set_valign(Gtk.Align.CENTER)
         inner.set_size_request(600, -1)
         # One calm question and one line on what the chosen mode does. The modes themselves are the
-        # words in the header (Ctrl + 1, 2, 3, 4): no cards repeating them in the middle.
+        # words in the header (Ctrl + 1 to 5): no cards repeating them in the middle.
         question = add(inner, label("Hur kan jag stötta dig idag?", "ai-question"))
         question.set_halign(Gtk.Align.CENTER)
         self.guide_line = add(inner, label("", "ai-subline", raw=True))
@@ -219,7 +233,7 @@ class Window(Gtk.ApplicationWindow):
         self.guide_line.set_text(T(ai.GUIDE[self.mode]))
         self.guide_model.set_text(error or ai.model_status(self.mode, name, has))
         size = ai.SIZES.get(name)
-        self.guide_fetch.set_label(T("Hämta {name}", name=name) + (f" · {ai.size_text(size)}" if size else ""))
+        self.guide_fetch.set_label(T("Hämta {name}", name=called(name)) + (f" · {ai.size_text(size)}" if size else ""))
         self.guide_fetch.set_visible(has is False and not error)
 
     def colors(self):
@@ -231,6 +245,41 @@ class Window(Gtk.ApplicationWindow):
             tag = table.lookup(name) or self.text.create_tag(name)
             for key, value in props.items():
                 tag.set_property(key, value)
+
+    # ------------------------------------------------------------------ the model
+    def choose_model(self):
+        """The models on the computer that can do what the mode asks, the one in use marked, and the store."""
+        mode = self.mode
+
+        def look():
+            here = [name for name, _size in self.client.models()]
+            for name in here:
+                if mode == "bild" and name not in models.BY_KEY and name not in self.vision:
+                    self.vision[name] = self.client.sees(name)
+            return here
+
+        def done(here):
+            if self.closed.is_set() or mode != self.mode:
+                return
+            now, own = self.model(), ai.own(mode, P, self.advice)
+            wanted = [name for name in here if models.suits(name, mode, self.vision.get)]
+            names = [*(() if own in wanted else (own,)), *wanted]
+            rows = [(f"{called(name)}   " + (T("används") if name == now else
+                                                                                       T("rekommenderas") if name in (self.advice.text, self.advice.code) else ""),
+                     lambda key=name: self.use_model(mode, "" if key == own else key)) for name in names]
+            use = mode if mode in models.TITLES else "skriva"
+            menu(self, [*rows, None, ("Fler modeller …", lambda: launch(self, "klart", "models", use))], at=self.model_button)
+        run_async(look, done, lambda _err: launch(self, "klart", "models"))
+
+    def use_model(self, mode, name):
+        """Another model for this mode, from the next question on. Kept, and the same in Inställningar."""
+        change = getattr(self.get_application(), "change", PREFS.change)
+        change(**{ai.SETTING[mode]: name})
+        self.show_place()
+        self.render()
+        if self.ready:
+            self.check_model()
+        self.entry.grab_focus()
 
     # ------------------------------------------------------------------ state
     def model(self):
@@ -297,9 +346,9 @@ class Window(Gtk.ApplicationWindow):
             self.offer.hide()  # The guide offers the model itself.
             return
         size = ai.SIZES.get(name)
-        what = {"skriva": "skriva", "kod": "kod", "bild": "bilder"}[self.mode]
+        what = ai.WHAT[self.mode]
         self.offer_text.set_text(T("För {what} behövs {sized}. Den hämtas en gång och körs sedan utan internet.",
-                                   what=T(what), sized=name + (f" ({ai.size_text(size)})" if size else "")))
+                                   what=T(what), sized=called(name) + (f" ({ai.size_text(size)})" if size else "")))
         self.progress.set_fraction(0)
         self.progress.hide()
         self.fetch.show()
@@ -316,10 +365,10 @@ class Window(Gtk.ApplicationWindow):
         def progress(done, total, status):
             for bar in (self.progress, self.guide_progress):
                 GLib.idle_add(bar.set_fraction, done / total if total else 0)
-            GLib.idle_add(self.status.set_text, T("Hämtar {name} · {status}", name=name, status=status))
+            GLib.idle_add(self.status.set_text, T("Hämtar {name} · {status}", name=called(name), status=status))
 
         def fetched(_):
-            self.status.set_text(T("{name} är hämtad", name=name))
+            self.status.set_text(T("{name} är hämtad", name=called(name)))
             self.guide_progress.hide()
             self.guide_fetch.set_sensitive(True)
             self.check_model()
@@ -335,7 +384,7 @@ class Window(Gtk.ApplicationWindow):
     def show_place(self):
         """Lokalt · qwen3.5:4b over processor · 8 token/s: where the AI runs and how fast it answered."""
         name = self.model()
-        self.model_label.set_text(ai.status_line(name, self.where.get(name), self.rate.get(name), ai.live_session()))
+        self.model_label.set_text(ai.status_line(called(name), self.where.get(name), self.rate.get(name), ai.live_session()))
 
     def last_answer(self):
         turns = self.turns[self.mode]
@@ -464,7 +513,7 @@ class Window(Gtk.ApplicationWindow):
         self.send_button.set_label("■")
         self.send_button.set_tooltip_text(T("Stoppa · Esc"))
         self.send_button.get_accessible().set_name(T("Stoppa"))
-        self.status.set_text(T("{name} svarar …", name=name))
+        self.status.set_text(T("{name} svarar …", name=called(name)))
         history = ai.conversation(mode, list(self.turns[mode]))
         if mode == "datorn":
             # KLART-hjälpen: the documentation and this computer's facts go with the latest question.
@@ -701,7 +750,9 @@ class Window(Gtk.ApplicationWindow):
             self.clear()
         elif state == Gdk.ModifierType.CONTROL_MASK and key == Gdk.KEY_o:
             (self.choose_picture if self.mode == "bild" else self.choose_document)()
-        elif state == Gdk.ModifierType.CONTROL_MASK and key in (Gdk.KEY_1, Gdk.KEY_2, Gdk.KEY_3, Gdk.KEY_4):
+        elif state == Gdk.ModifierType.CONTROL_MASK and key == Gdk.KEY_m:
+            self.choose_model()
+        elif state == Gdk.ModifierType.CONTROL_MASK and Gdk.KEY_1 <= key <= Gdk.KEY_5:
             self.switch(list(ai.MODES)[key - Gdk.KEY_1])
         elif state == Gdk.ModifierType.CONTROL_MASK | Gdk.ModifierType.SHIFT_MASK and key == Gdk.KEY_c \
                 and self.last_answer():

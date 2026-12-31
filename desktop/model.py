@@ -18,7 +18,8 @@ DEFAULTS = dict(dark=False, app_theme=True, hidden=False, compact=False, titles=
                 right=False, wallpaper="", flat=False, motion=False,
                 index_files=True, index_folders=[], search_memory=True, thumbs=True, scale=0,
                 private_apps=["org.keepassxc.KeePassXC", "keepassxc"],
-                ai_text="", ai_code="",  # Empty: the model KLART recommends for this computer.
+                # Empty: the model KLART recommends for this computer. One for each use (ai.SETTING).
+                ai_text="", ai_code="", ai_see="", ai_talk="",
                 ai_gpu="auto",  # auto: Ollama may use the graphics card; off: the processor only.
                 # Light and dark: auto follows the clock. warm is the reading light.
                 appearance="auto", light_from="07:00", dark_from="19:00", warm="auto", warm_k=4000,

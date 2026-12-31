@@ -113,7 +113,7 @@ def explorer_with(kind):
 
 
 OURS = {"explorer", "folder", "settingspage", "programspage", "trashpage", "keyspage", "notesapp", "aiwindow", "widgets",
-        "tabstrip"}
+        "tabstrip", "modelspage"}
 
 
 def living():
@@ -123,7 +123,7 @@ def living():
 
 for name, make in (("Utforskaren", explorer_with("files")), ("Inställningar", explorer_with("settings")),
                    ("Program", explorer_with("apps")), ("Papperskorg", explorer_with("trash")),
-                   ("Kortkommandon", explorer_with("keys")),
+                   ("Kortkommandon", explorer_with("keys")), ("AI-modeller", explorer_with("models")),
                    ("Anteckningar", lambda: notesapp.show(app, NOTES, [])), ("AI", lambda: aiwindow.show(app, []))):
     start = living()
     for _ in range(4):
