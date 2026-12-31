@@ -59,19 +59,22 @@ def fill(page):
         state.bar.set_no_show_all(True)
 
     page.section("Den här datorn")
-    page.row("Arbetsminne", label(f"{lang.decimal(hw.ram_gb)} GB", raw=True))
-    page.row("Processor", label(T("{n} kärnor", n=hw.cores) + ("" if hw.avx2 else " · " + T("utan AVX2")), raw=True))
-    page.row("Ledigt utrymme", label(ai.size_text(hw.free_gb)))
-    page.row("Nivå", label(advice.tier))
+    # One line of what decides the choice above: the level, and what it was read from.
+    has = [T(advice.tier), T("{size} minne", size=lang.decimal(hw.ram_gb) + " GB"), T("{n} kärnor", n=hw.cores), *(() if hw.avx2 else (T("utan AVX2"),)),
+           T("{size} ledigt", size=ai.size_text(hw.free_gb))]
+    level = label(" · ".join(has), "small", raw=True)
+    level.set_line_wrap(True)
+    level.set_max_width_chars(48)
+    level.set_xalign(1)
+    page.row("Nivå", level)
     for text in advice.notes:
         note(page, text)
     if ai.live_session():
         note(page, "Livesystem: modeller hamnar i arbetsminnet och försvinner vid omstart.")
     graphics(page, client, advice)
 
-    page.section("Hämtade modeller")
+    # What has been fetched, with Ta bort: its heading too comes only when there is something (show).
     page.downloaded = add(page.content, box(True, space=4))
-    note(page, "Modellerna sparas i ~/.ollama. Svaren stannar på datorn.")
     page.content.show_all()
     if getattr(page, "searching", False):
         return  # Sök in Inställningar builds every section: no Ollama for that.
@@ -82,16 +85,16 @@ def fill(page):
 
 def unavailable(states, err):
     """Ollama is missing or did not start: say so, with no Hämta, which needs Ollama to work."""
-    for state in states.values():
-        state.text.set_text(str(err))
+    for state, text in zip(states.values(), (str(err), "")):  # Said once, not under each model.
+        state.text.set_text(text)
+        state.set_visible(bool(text))
         state.action.hide()
         state.bar.hide()
 
 
 def graphics(page, client, advice):
-    """Grafik och NPU: each card with Vulkan and whether the AI uses it, each NPU, and Mät, which
+    """Each graphics card with Vulkan and whether the AI uses it, each NPU, and Mät, which
     asks the same short question on the processor and the graphics card and keeps the faster."""
-    page.section("Grafik och NPU")
     found, chips = accel.cards(), accel.npus()
     page.ai_cards = []
     for card in found:
@@ -100,8 +103,6 @@ def graphics(page, client, advice):
         text.set_max_width_chars(34)
         page.row("Grafik", text)
         page.ai_cards.append((card, text))
-    if not found:
-        page.row("Grafik", label("Ingen hittades"))
     for npu in chips:
         text = label(accel.npu_text(npu), "small", raw=True)
         text.set_line_wrap(True)
@@ -173,8 +174,8 @@ def show(page, client, states, models):
             state.action.show()
     for old in page.downloaded.get_children():
         old.destroy()
-    if not models:
-        add(page.downloaded, label("Inga ännu", "small"))
+    if models:
+        add(page.downloaded, label("Hämtade modeller", "section")).set_tooltip_text("~/.ollama")
     for name, size in models:
         row = add(page.downloaded, box(space=10, cls="setting"))
         add(row, label(name, limit=24), True)

@@ -87,7 +87,7 @@ class Catalog(unittest.TestCase):
         odd = re.compile(r"katalog|snabbkommando", re.IGNORECASE)
         self.assertEqual([key for key in EN if odd.search(key)], [])
         settings = (DESKTOP / "settingspage.py").read_text(encoding="utf-8")
-        self.assertIn('self.row("Söker i", label("Hela hemmappen", "small"))', settings)
+        self.assertIn('self.row("Söker i", place)', settings)
         self.assertIn('section("Kortkommandon")', settings)
 
     def test_the_language_row_and_the_words_people_misread(self):

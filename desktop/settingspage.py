@@ -555,29 +555,26 @@ class Settings(Gtk.Box):
     def build_files(self):
         self.toggle("Visa dolda filer", "hidden")
         self.toggle("Kompakta rader", "compact")
-        self.row("Hemmapp", label(str(HOME), "small", 22))
-        self.link_row("Papperskorg", lambda: self.win.link("trash"))
         self.section("Sök med Super + Mellanslag")
-        self.toggle("Sök efter filnamn", "index_files")
-        folders = P["index_folders"]
+        names = self.toggle("Sök efter filnamn", "index_files")
+        names.connect("notify::active", lambda *_: GLib.idle_add(self.again))  # The folders are only about this.
+        # The index follows the folders by itself while the desktop runs: a line, no button.
+        self.index_label = self.note("", 60)
+        self.index_label.set_margin_top(-4)
+        folders = P["index_folders"] if P["index_files"] else ()
         for folder in folders:
             drop = button("Ta bort", lambda f=folder: self.drop_folder(f))
             drop.get_accessible().set_name(T("Ta bort") + " " + folder)
             self.row(folder, drop)
-        if not folders:
-            self.row("Söker i", label("Hela hemmappen", "small"))
-        self.row("Fler mappar" if folders else "Bara vissa mappar",
-                 button("Lägg till …" if folders else "Välj …", self.add_folder))
+        if folders:
+            self.row("Fler mappar", button("Lägg till …", self.add_folder))
+        elif P["index_files"]:
+            place = box(space=10)
+            add(place, label("Hela hemmappen", "small"))
+            add(place, button("Välj …", self.add_folder)).get_accessible().set_name(T("Bara vissa mappar"))
+            self.row("Söker i", place).words += " " + T("Bara vissa mappar").casefold()
         self.toggle("Minns vad du öppnar", "search_memory",
                     "Det du brukar öppna kommer först. Bara här på datorn, aldrig vad du skriver.")
-        # The index follows the folders by itself while the desktop runs: a status, no button.
-        self.index_label = label("", "small")
-        self.index_label.set_line_wrap(True)
-        self.index_label.set_max_width_chars(44)
-        self.index_label.set_xalign(1)
-        self.row("Filindex", self.index_label)
-        self.note("Bara filnamn sparas, aldrig innehåll. Dolda mappar, länkar, "
-                  "node_modules och __pycache__ hoppas över.", 46)
         self.index_status()
 
     def build_screen(self):
@@ -682,8 +679,8 @@ class Settings(Gtk.Box):
             text = T("Indexet byggs …")
         else:
             text = T("{n} filnamn i indexet", n=f"{watcher.count:,}".replace(",", " "))
-            if watcher.count >= findex.LIMIT:
-                text += ". " + T("Gränsen är nådd. Välj färre mappar.")
+            text += ". " + T("Gränsen är nådd. Välj färre mappar." if watcher.count >= findex.LIMIT else
+                             "Bara namnen sparas, aldrig innehållet.")
         self.index_label.set_text(text)
         return bool(watcher and watcher.running)
 

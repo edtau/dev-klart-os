@@ -161,7 +161,7 @@ def recommend(hw):
         if "disk" not in " ".join(notes):
             notes.append("Det finns lite ledigt diskutrymme, så mindre modeller väljs.")
     if any(maker == "NVIDIA" for maker, _, _ in hw.gpus):
-        notes.append("Grafikkortet från NVIDIA körs med den öppna drivrutinen. Mät under Grafik och NPU "
+        notes.append("Grafikkortet från NVIDIA körs med den öppna drivrutinen. Mät under Den här datorn "
                      "för att se om AI blir snabbare med det.")
     name, _, text, code = TIERS[level]
     return Advice(name, text, code, notes)
