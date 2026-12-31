@@ -100,6 +100,25 @@ class InstallerTest(TestCase):
         self.assertTrue(plain["password_hash"].startswith("$6$") and "password" not in plain and not plain["encrypt"])
         self.assertTrue(locked["password"] == "prov-åäö?1" and locked["encrypt"])
 
+    def test_the_question_is_back_when_its_second_line_is_the_longer_one(self):
+        """What is typed before the question is back is lost, so the trial reads the screen for it."""
+        def screen(*lines):
+            w, h = 720, 400
+            data = bytearray(bytes((0x20, 0x20, 0x28)) * (w * h))
+            for top, start, width in lines:
+                for y in range(top, top + 10):
+                    data[(y * w + start) * 3:(y * w + start + width) * 3] = bytes((255, 255, 255)) * width
+            return b"P6\n720 400\n255\n" + bytes(data)
+        name, asked = (50, 36, 70), (82, 36, 179)
+        first = D["second_line"](screen(name, asked))
+        self.assertEqual(first, 179)
+        opening = D["second_line"](screen(name, asked, (114, 36, 116), (130, 0, 340)))
+        cursor = D["second_line"](screen(name, (82, 36, 197)))
+        back = D["second_line"](screen(name, (82, 36, 233), asked[:0] + (114, 36, 179)))
+        self.assertLess(max(opening, cursor), first * 1.14)
+        self.assertGreater(back, first * 1.14)
+        self.assertEqual(D["second_line"](screen()), 0)
+
     def test_the_question_is_known_by_klarts_dark_screen(self):
         def screen(colour):
             return b"P6\n40 30\n255\n" + bytes(colour) * 1200
