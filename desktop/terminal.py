@@ -448,6 +448,10 @@ class App(Gtk.Application):
         own.load_from_data(TERMINAL_CSS % design.TYPE["dot"])
         Gtk.StyleContext.add_provider_for_screen(Gdk.Screen.get_default(), own, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION + 1)
         follow(lambda: [win.restyle() for win in self.get_windows() if isinstance(win, Window)])
+        # Another window, asked for by the desktop (ui.Session.terminal) with the folder it opens in.
+        another = Gio.SimpleAction.new("window", GLib.VariantType.new("s"))
+        another.connect("activate", lambda _a, folder: self.window(folder.get_string()))
+        self.add_action(another)
 
     def window(self, cwd=None, command=(), hold=False, title=None):
         win = Window(self)

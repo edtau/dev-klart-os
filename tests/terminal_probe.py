@@ -148,5 +148,23 @@ event.keyval = Gdk.KEY_Return
 hp.key(hp.term, event)
 wait(lambda: held.get_parent() is None and not held.get_visible(), "Enter to close the held window")
 print("PASS --hold stays until Enter")
+# Another terminal comes from the one that is running, in the folder asked for (ui.Session.terminal).
+import entries  # noqa: E402
+import ui  # noqa: E402
+desktop, started = ui.Session(), []
+desktop.register(None)
+entries.TERM, ui.launch = "klart-terminal", lambda _owner, *args, cwd=None: started.append((args, cwd))
+desktop.asked(["terminal", str(HOME / "Projekt")])
+wait(lambda: len(app.get_windows()) == 2, "another window from the running terminal")
+other = next(w for w in app.get_windows() if w is not win)
+wait(lambda: other.current().pid is not None, "its shell")
+assert Path(f"/proc/{other.current().pid}/cwd").resolve() == HOME / "Projekt" and not started, started
+other.destroy()
+Gtk.Application.quit(app)
+app.get_dbus_connection().call_sync("org.freedesktop.DBus", "/org/freedesktop/DBus", "org.freedesktop.DBus", "ReleaseName",
+                                    ui.GLib.Variant("(s)", ("se.klart.Terminal",)), None, 0, 1000, None)
+desktop.asked(["terminal", "/finns/inte"])  # None running: the program starts, at home for a folder that is gone.
+assert started == [(("klart-terminal",), str(HOME))], started
+print("PASS another terminal from the one that is running, and the program itself when none is")
 win.destroy()
 print("PASS terminal probe")

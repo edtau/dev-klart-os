@@ -12,7 +12,6 @@ import palette
 import wallpapers
 from model import History, address_target, child, crumb_parts, natural, read_folder, transfer
 import healthsettings
-import termopts
 from ai import DOCUMENTS as AI_DOCUMENTS
 
 
@@ -830,7 +829,7 @@ class Folder(Gtk.Box):
         self.search.set_position(-1)
 
     def terminal_here(self):
-        launch(self.win, termopts.terminal(), "--working-directory=" + str(self.history.path))
+        self.win.app.terminal(str(self.history.path))
 
     def find(self):
         if self.get_allocated_width() < 440:

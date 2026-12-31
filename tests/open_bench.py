@@ -25,6 +25,11 @@ COMMANDS = (("Utforskaren", ["klart", "files"], "se.klart.Workspace"),
             ("Inställningar", ["klart", "settings"], "se.klart.Workspace"),
             ("AI", ["klart", "ai"], "se.klart.Workspace"), ("Anteckningar", ["klart", "notes"], "se.klart.Workspace"),
             ("Terminal", ["klart", "terminal"], "se.klart.Terminal"))
+# The same windows as their keys open them: straight from the desktop (wayfire.straight).
+KEYS = tuple((f"{name} by its key", shlex.split(wayfire.straight(page)), app) for name, page, app in (
+    ("Utforskaren", "files", "se.klart.Workspace"), ("Inställningar", "settings", "se.klart.Workspace"),
+    ("AI", "ai", "se.klart.Workspace"), ("Anteckningar", "notes", "se.klart.Workspace"),
+    ("Terminal", "terminal", "se.klart.Terminal")))
 FRONT = """import gi
 gi.require_version("Gtk", "3.0")
 from gi.repository import GLib, Gtk
@@ -142,8 +147,16 @@ def main():
     times = [capture_once() for _ in range(RUNS)]
     print(f"OPEN {LABEL} picture of the front window: median {median(times):.0f} ms "
           f"(min {min(times):.0f}, max {max(times):.0f})", flush=True)
-    for name, command, app in COMMANDS:
+    for name, command, app in (*COMMANDS, *KEYS):
         report(name, [open_once(command, app) for _ in range(RUNS)])
+    # With a terminal open already, that one opens the next.
+    subprocess.Popen(["klart", "terminal"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    if not wait(lambda: count("se.klart.Terminal") == 1, 15, .05):
+        raise RuntimeError("no first terminal")
+    time.sleep(1)
+    report("Another terminal by its key",
+           [open_once(shlex.split(wayfire.straight("terminal")), "se.klart.Terminal") for _ in range(RUNS)])
+    subprocess.run(["wlrctl", "toplevel", "close", "app_id:se.klart.Terminal"])
     report("Sök in reserve", [fuzzel_once() for _ in range(RUNS)], " to fuzzel")
     # A keyboard that stays: headless Labwc has none, and the first key of a new one may be lost.
     keyboard = subprocess.Popen(["wtype", "-s", "600000", "-k", "Shift_R"], stdout=subprocess.DEVNULL,

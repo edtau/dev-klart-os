@@ -41,7 +41,7 @@ import switcher  # noqa: F401  Tests read switcher constants through ui.switcher
 from switcher import Switcher
 from model import codium_settings, geany_settings, ini_keys, retire_desktop, seed, write_gtk_settings, write_ini
 from windows import attempt
-from widgets import HERE, HOME, P, T, PREFS, glass_active, mark, menu, message, run_async, style, wallpaper, wallpaper_tint, use_style
+from widgets import HERE, HOME, P, T, PREFS, glass_active, launch, mark, menu, message, run_async, style, wallpaper, wallpaper_tint, use_style
 
 
 def give_back():
@@ -606,7 +606,7 @@ class Session(Gtk.Application):
     def desktop_command(self, command):
         """An entry in the desktop's menu. Utforskaren and its pages open here, in this process;
         the rest go through klart, as Labwc's menu does."""
-        if command[1] in ("search", "files", "settings", "apps", "notes", "ai", "welcome"):
+        if command[1] in ("search", "files", "settings", "apps", "terminal", "notes", "ai", "welcome"):
             self.asked(list(command[1:]))
         else:
             subprocess.Popen(list(command), start_new_session=True)
@@ -640,6 +640,8 @@ class Session(Gtk.Application):
         mode = args[0] if args else "files"
         if mode == "search":  # Lies over the window in front instead of replacing it: no picture.
             return self.search()
+        if mode == "terminal":
+            return self.terminal(*args[1:2])
         # The picture of the window in front, before a KLART window covers it. grim takes it while
         # the window is built, which took as long again when it came first.
         picture = self.desktop.capture_soon() if self.desktop else (lambda: None)
@@ -689,6 +691,40 @@ class Session(Gtk.Application):
         win = welcome.show(self, xdg.config())
         win.welcome = True
         return win
+
+    def terminal(self, folder=""):
+        """KLART Terminal in a folder. The one that is running opens another window itself: starting
+        Python, GTK and VTE again took most of the time. It stays a program of its own, so that an
+        error there never takes the desktop with it."""
+        import entries
+        folder = folder if os.path.isdir(folder) else str(HOME)
+        picture = self.desktop.capture_soon() if self.desktop else (lambda: None)
+        name = "se.klart.Terminal"
+
+        def start():
+            launch(self.last, entries.TERM, cwd=folder)
+        try:
+            bus = Gio.bus_get_sync(Gio.BusType.SESSION, None)
+            running = entries.TERM == "klart-terminal" and bus.call_sync(
+                "org.freedesktop.DBus", "/org/freedesktop/DBus", "org.freedesktop.DBus", "NameHasOwner",
+                GLib.Variant("(s)", (name,)), None, Gio.DBusCallFlags.NONE, 500, None).unpack()[0]
+        except GLib.Error:
+            running = False
+        if not running:
+            start()  # Takes longer to come than the picture of the window in front does.
+            picture()
+            return 0
+        picture()
+
+        def answered(source, result):
+            try:
+                source.call_finish(result)
+            except GLib.Error:  # It ended just then.
+                start()
+        bus.call(name, "/se/klart/Terminal", "org.gtk.Actions", "Activate",
+                 GLib.Variant("(sava{sv})", ("window", [GLib.Variant("s", folder)], {})), None,
+                 Gio.DBusCallFlags.NO_AUTO_START, 3000, None, answered)
+        return 0
 
     def program(self, mode, args, picture=lambda: None):
         """Anteckningar and AI in the desktop's own process, as Utforskaren: no second Python with

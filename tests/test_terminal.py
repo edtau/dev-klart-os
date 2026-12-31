@@ -129,7 +129,8 @@ class Everywhere(unittest.TestCase):
         for name in ("settingspage.py", "folder.py", "catalog.py"):
             code = (ROOT / "desktop" / name).read_text()
             self.assertNotIn('"foot", ', code, name)
-            self.assertIn("termopts.terminal()", code, name)
+            # Utforskaren asks the desktop, which has the running terminal open another window.
+            self.assertIn("self.win.app.terminal(" if name == "folder.py" else "termopts.terminal()", code, name)
 
     def test_the_window_is_klarts(self):
         code = (ROOT / "desktop/terminal.py").read_text()

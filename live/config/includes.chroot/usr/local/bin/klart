@@ -64,6 +64,8 @@ def at_once(action, *rest):
         action = "keys"  # Utforskaren's tab Kortkommandon.
     if action == "search":  # KLART_RESERV: the desktop's own could not open, so main() has fuzzel do it.
         return "KLART_RESERV" not in os.environ and ask_desktop("search")
+    if action == "terminal" and not rest and ask_desktop("terminal", os.getcwd()):
+        return True
     if action == "terminal":
         try:  # The picture for Alt + Tab first, as in main(). The shell leaves it and ends.
             quiet(["sh", "-c", '"$@" &', "sh", *desktop_call("capture", "0", "0")])

@@ -831,10 +831,10 @@ def confirm(owner, heading, text, action):
     return answered(dialog, page, cancel)
 
 
-def launch(owner, *args):
+def launch(owner, *args, cwd=None):
     before_start(args[0], P)
     try:
-        subprocess.Popen(args, start_new_session=True,
+        subprocess.Popen(args, start_new_session=True, cwd=cwd,
                          env={**os.environ, **lang.session_environment(P["language"]), **app_environment(args[0], P)})
     except OSError as err:
         message(owner, str(err))

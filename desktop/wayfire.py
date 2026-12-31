@@ -15,19 +15,23 @@ import palette
 BUS = "busctl --user call se.klart.Workspace /se/klart/Workspace org.gtk.Actions Activate sava{sv}"
 
 # Same keys as /etc/xdg/labwc/rc.xml. Alt + Shift + Tab sends 0: busctl reads -1 as an option.
-# Sök goes straight to the desktop, as Alt + Tab does: starting Python for it took as long again as
-# opening the panel. Without a desktop that answers, klart has a simpler search in reserve.
-SEARCH = f"sh -c '{BUS.replace('call', '--timeout=2 call')} open 1 as 1 search 0 || KLART_RESERV=1 klart search'"
+def straight(page, reserve=None):
+    """One of the desktop's own windows, asked for as Alt + Tab is: starting Python on the way took as
+    long again as opening Sök. Without a desktop that answers, klart opens it, so the key always works."""
+    return f"sh -c '{BUS.replace('call', '--timeout=2 call')} open 1 as 1 {page} 0 || {reserve or f'klart {page}'}'"
+
+
+SEARCH = straight("search", "KLART_RESERV=1 klart search")  # A simpler search in reserve.
 COMMANDS = [
     ("search", "<super> KEY_SPACE", SEARCH),
-    ("terminal", "<super> KEY_T", "klart terminal"),
-    ("notes", "<super> KEY_N", "klart notes"),
-    ("ai", "<super> KEY_A", "klart ai"),
-    ("files", "<super> KEY_E", "klart files"),
+    ("terminal", "<super> KEY_T", straight("terminal")),
+    ("notes", "<super> KEY_N", straight("notes")),
+    ("ai", "<super> KEY_A", straight("ai")),
+    ("files", "<super> KEY_E", straight("files")),
     ("scratch", "<super> KEY_S", "klart scratch"),
-    ("settings", "<super> KEY_I", "klart settings"),
+    ("settings", "<super> KEY_I", straight("settings")),
     ("lock", "<super> KEY_L", "klart lock"),
-    ("shortcuts", "<super> KEY_F1", "klart shortcuts"),
+    ("shortcuts", "<super> KEY_F1", straight("keys")),
     ("menu", "<super> KEY_ESC", "klart meny"),
     ("switch", "<alt> KEY_TAB", f"{BUS} switch 1 i 1 0"),
     ("switch_back", "<alt> <shift> KEY_TAB", f"{BUS} switch 1 i 0 0"),

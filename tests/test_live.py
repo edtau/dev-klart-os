@@ -47,7 +47,7 @@ class Desktop(TestCase):
         self.assertEqual(keys["A-S-Tab"], [bus + "switch 1 i 0 0"])
         for n in range(1, 10):
             self.assertEqual(keys[f"W-{n}"], [bus + f"window 1 i {n} 0"])
-        self.assertEqual(keys["W-t"], ["klart terminal"])
+        self.assertEqual(keys["W-t"], [bus.replace("call", "--timeout=2 call").join(("sh -c '", "open 1 as 1 terminal 0 || klart terminal'"))])
         self.assertEqual(keys["W-Left"], ["SnapToEdge"])
         self.assertNotIn("W-S-f", keys)
         fonts = {f.get("place"): f.get("name") for f in rc.findall("theme/font")}

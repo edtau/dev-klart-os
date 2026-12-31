@@ -28,12 +28,17 @@ class Shortcuts(unittest.TestCase):
             self.assertIn(name, shortcuts.DESKTOP, name)
 
     def test_labwc_and_wayfire_bind_the_same_klart_commands(self):
-        labwc = set(re.findall(r'command="(klart [a-z]+)"', RC))
-        wayland = {command for _n, _k, command in wayfire.COMMANDS if command.startswith("klart ")}
-        self.assertEqual(labwc, wayland)
+        def ours(commands):
+            return {command for command in commands if command.startswith("klart ") or " open 1 as 1 " in command}
+        labwc = ours(re.findall(r'<action name="Execute" command="([^"]+)"/>', RC))
+        self.assertEqual(labwc, ours(command for _n, _k, command in wayfire.COMMANDS))
+        # The windows opened all day are asked for straight from the desktop, and klart is the reserve.
+        for page in ("terminal", "notes", "ai", "files", "settings", "keys"):
+            self.assertIn(wayfire.straight(page), labwc)
+            self.assertTrue(wayfire.straight(page).endswith(f" open 1 as 1 {page} 0 || klart {page}'"))
         self.assertIn(f"""<keybind key="W-space"><action name="Execute" command="{wayfire.SEARCH}"/>""", RC)
         self.assertTrue(wayfire.SEARCH.endswith(" || KLART_RESERV=1 klart search'"))  # The key always answers.
-        self.assertIn('<keybind key="W-F1"><action name="Execute" command="klart shortcuts"/>', RC)
+        self.assertIn(f"""<keybind key="W-F1"><action name="Execute" command="{wayfire.straight('keys')}"/>""", RC)
 
     def test_the_laptops_volume_and_light_keys_work_in_both(self):
         labwc = set(re.findall(r'<keybind key="XF86[A-Za-z]+"><action name="Execute" command="([^"]+)"/>', RC))

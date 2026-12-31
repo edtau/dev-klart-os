@@ -27,7 +27,7 @@ function verify(read) {
   for (const pkg of ['gir1.2-gtklayershell-0.1','gir1.2-libxfce4windowing-0.0','wdisplays','gvfs']) {
     expect(packages.includes(pkg), 'Missing GTK dependency ' + pkg);
   }
-  expect(xml.includes('command="klart files"') && menu.includes('command="klart files"'), 'Native explorer');
+  expect(xml.includes(" open 1 as 1 files 0 || klart files'") && menu.includes('command="klart files"'), 'Native explorer');
   expect(read(desktop+'autostart').includes('klart-vakt >>"$log" 2>&1 &'), 'Desktop startup under klart-vakt');
   const keys = [...xml.matchAll(/keybind key="([^"]+)"/g)].map(m=>m[1]);
   expect(keys.length >= 15 && new Set(keys).size === keys.length, 'Key conflicts');
