@@ -41,7 +41,8 @@ class Found(unittest.TestCase):
         """Börja closed the sheet over an empty desktop, and the way on had to be remembered."""
         sheet = (ROOT / "desktop/welcome.py").read_text()
         self.assertIn('button("Öppna Sök", lambda: (app.asked(["search"]), win.destroy()))', sheet)
-        self.assertEqual(sheet.count("button("), 1)
+        self.assertEqual(sheet.count('"primary"'), 1)
+        self.assertEqual(sheet.count("button("), 2, "and the other languages, as quiet words")
         self.assertNotIn("hamta", sheet, "a model is offered in the AI window, when one is needed")
 
 

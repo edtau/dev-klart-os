@@ -1,7 +1,8 @@
 """KLART's first start: one quiet sheet, once per person, with the keys that open everything, the
 desktop's own menu (a right-click on it, or Super + Esc) for whoever reaches for the mouse, and one
 button, Öppna Sök: the first step is taken with it and not remembered. Esc or closing it leaves the
-empty desktop. Either way it does not come back by itself, but
+empty desktop. KLART's other languages are quiet words beside it, each in its own: whoever does not read
+Swedish cannot look for the setting. Either way it does not come back by itself, but
 Kom igång in the desktop's menu, Sök and Kortkommandon open it again. The keys come from
 shortcuts.py, so the sheet and Kortkommandon never disagree. The desktop itself says nothing: it
 is the picture and nothing else."""
@@ -44,6 +45,7 @@ def show(app, config):
     from widgets import T, add, box, button, glass, label, mark, quiet_titlebar
     from gi.repository import Gdk, Gtk
     import design
+    import lang
     win = Gtk.Window(title=T("Välkommen till KLART"), application=app)
     glass(win)
     quiet_titlebar(win)  # The heading below says Välkommen till KLART; the title row would say it twice.
@@ -74,7 +76,16 @@ def show(app, config):
         text.set_xalign(0)
         grid.attach(text, 1, n, 1, 1)
     actions = add(column, box(space=8))
-    actions.set_halign(Gtk.Align.END)
+
+    def speak(code):
+        """All of KLART in that language, and the sheet again in it."""
+        if app.change(language=code):
+            win.destroy()
+            app.welcome()
+    words = add(actions, box(space=4, cls="languages"), True)
+    for code, name in lang.available():
+        if code != lang.current():
+            add(words, mark(button(name, lambda c=code: speak(c), raw=True), "quiet-action"))
     # One button. A model for the AI is offered where it is needed, the first time the AI is used.
     # Sök first and then the sheet away under it: the other way round the keyboard went to no one (Labwc).
     win.start = add(actions, mark(button("Öppna Sök", lambda: (app.asked(["search"]), win.destroy())), "primary"))

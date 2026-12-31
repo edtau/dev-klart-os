@@ -200,6 +200,29 @@ class Prompt(unittest.TestCase):
         self.assertIn("Fråga: Hur låser jag skärmen?", done.stdout)
 
 
+class InEnglish(unittest.TestCase):
+    def test_an_english_question_finds_klarts_keys_and_settings_in_english(self):
+        """The knowledge is Swedish, so the key to lock the screen was not found by those words."""
+        import lang
+        lang.use("en")
+        try:
+            for question, line in (("How do I lock the screen?", "Super + L: Lock the computer"),
+                                   ("How do I open the terminal?", "Super + T: Terminal"),
+                                   ("How do I close a window?", "Alt + F4: Close the window"),
+                                   ("How do I make the text bigger?", "Display: Settings → Display"),
+                                   ("How do I change the wallpaper?", "Wallpaper: Settings → Desktop → Wallpaper"),
+                                   ("How do I connect to wifi?", "Wi-Fi: Settings → Network"),
+                                   ("How do I install a program?", "Programs: ")):
+                shown = expert.shown(question)
+                self.assertIn("- " + line, shown, question)
+                self.assertNotRegex(shown, "[åäö]", question)
+                self.assertIn(line, expert.prompt(question), question)
+            self.assertEqual(expert.shown("What is the weather?"), "")
+        finally:
+            lang.use("sv")
+        self.assertFalse([piece for piece in expert.index().pieces if piece.source == "en"], "Swedish has its own")
+
+
 if __name__ == "__main__":
     unittest.main()
 

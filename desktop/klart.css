@@ -278,6 +278,7 @@ button.primary label, button.suggested-action label { color: @paper; font-weight
 button.primary:hover, button.suggested-action:hover { background: mix(@accent, @ink, 0.18); border-color: mix(@accent, @ink, 0.18); }
 button.quiet-action { background: transparent; color: @accent; }
 button.quiet-action:hover { background: @sel; }
+.languages button:first-child { margin-left: -10px; }  /* Its word from the same edge as the text above. */
 button.primary:focus { outline-color: @ink; }
 progressbar trough { background: @line; min-height: 4px; border-radius: 0; border: 0; }
 progressbar progress { background: @mark; min-height: 4px; border-radius: 0; border: 0; }

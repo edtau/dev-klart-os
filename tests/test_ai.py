@@ -321,3 +321,19 @@ class Documents(unittest.TestCase):
         self.assertNotIn("BLÅBÄRSPAJ", str(sent))
         self.assertEqual([t["content"] for t in sent[2:]], ["Kyl.", "Och sedan?"])
         self.assertIn("Hitta aldrig på knappar", ai.HEALTH)
+
+    def test_the_ai_is_told_in_the_language_of_the_windows(self):
+        """Told in Swedish, the smallest models answer an English question in Swedish."""
+        import expert
+        import lang
+        turns = [{"role": "user", "content": "How do I write a good letter?"}]
+        for mode, (_title, told) in ai.MODES.items():
+            self.assertEqual(ai.conversation(mode, turns)[0]["content"], told)
+        lang.use("en")
+        try:
+            for mode in ("skriva", "samtal", "kod", "bild"):
+                self.assertTrue(ai.conversation(mode, turns)[0]["content"].startswith("You "), mode)
+                self.assertIn("same language as the question", ai.conversation(mode, turns)[0]["content"], mode)
+            self.assertTrue(lang.T(ai.HEALTH).startswith("You ") and lang.T(expert.SYSTEM).startswith("You "))
+        finally:
+            lang.use("sv")

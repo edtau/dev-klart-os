@@ -119,10 +119,12 @@ class StartMenu(unittest.TestCase):
 class Interface(unittest.TestCase):
     def test_no_window_says_debian(self):
         """The interface's texts are the language file's keys. What is written for the one who
-        develops KLART (health.claude_prompt) names the base system: it has to."""
+        develops KLART (health.claude_prompt) names the base system: it has to. So does what the AI is told
+        (expert.SYSTEM), which no one sees."""
         texts = json.loads((ROOT / "desktop/en.json").read_text())
         named = [sv for sv, en in texts.items() if "debian" in (sv + en).lower()]
-        self.assertEqual([text[:40] for text in named], ["Du arbetar i förrådet edtau/dev-klart-os"])
+        self.assertEqual(sorted(text[:40] for text in named),
+                         ["Du arbetar i förrådet edtau/dev-klart-os", "Du är KLART-hjälpen för KLART OS, som by"])
 
 
 if __name__ == "__main__":

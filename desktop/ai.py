@@ -72,8 +72,8 @@ MODES = {
     "skriva": ("Skriva", "Du är skrivhjälpen i KLART OS. Svara på samma språk som frågan, kort och "
                "tydligt. Hjälp till att skriva, förbättra, översätta och sammanfatta text. Ett bifogat "
                "dokument står mellan <<< och >>>: utgå från det när frågan gäller det."),
-    "kod": ("Kod", "Du är programmeringshjälpen i KLART OS. Svara kort. Lägg kod i kodblock med "
-            "språket angivet och förklara bara det som behövs. En bifogad fil står mellan <<< och >>>."),
+    "kod": ("Kod", "Du är programmeringshjälpen i KLART OS. Svara kort, på samma språk som frågan. Lägg kod i "
+            "kodblock med programspråket angivet och förklara bara det som behövs. En bifogad fil står mellan <<< och >>>."),
     "bild": ("Bild", "Du tittar på bilder som användaren bifogar i KLART OS. Beskriv vad som syns, "
              "läs av text och svara på frågor om bilden. Svara på samma språk som frågan."),
     # KLART-hjälpen (expert.py): the text model, given KLART's and Debian's documentation and facts
@@ -411,11 +411,12 @@ HEALTH = ("Du hjälper till med datorns hälsa i KLART OS. En hälsorapport stå
 
 def conversation(mode, turns):
     """What goes to Ollama: only the fields it knows. A turn marked fresh starts its own thread, so an
-    earlier chat in the window does not steer the answer; its own system text replaces the mode's."""
+    earlier chat in the window does not steer the answer; its own system text replaces the mode's.
+    The system text is in KLART's language: told in Swedish, a small model answers English in Swedish."""
     start = max((n for n, turn in enumerate(turns) if turn.get("fresh")), default=0)
     turns = turns[start:]
     system = (turns[0].get("system") if turns and turns[0].get("fresh") else None) or MODES[mode][1]
-    return [{"role": "system", "content": system},
+    return [{"role": "system", "content": T(system)},
             *({k: v for k, v in turn.items() if k in ("role", "content", "images")} for turn in turns)]
 
 

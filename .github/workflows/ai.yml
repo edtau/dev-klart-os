@@ -73,6 +73,18 @@ jobs:
             echo "ANSWER dolphin: $answer"; test -n "$answer"
             cp /tmp/forr.json ~/.config/klart/preferences.json
             echo "PASS a second model beside the first, and it answers when it is chosen"
+            # KLART in English: told in English, asked in English, and the smallest models answer in English.
+            echo "{\"language\": \"en\", \"ai_text\": \"qwen3.5:0.8b\", \"ai_code\": \"qwen2.5-coder:0.5b\"}" > ~/.config/klart/preferences.json
+            for question in "Write a short, polite reminder to a colleague about a meeting tomorrow." "Why is the sky blue? Two sentences."; do
+              answer=$(klart-ai fraga "$question")
+              echo "ANSWER english: $answer"
+              echo "$answer" | grep -qiw "the" && ! echo "$answer" | grep -q "[åäöÅÄÖ]"
+            done
+            answer=$(python3 -B desktop/expert.py "How do I lock the screen? Answer briefly.")
+            echo "ANSWER english helper: $answer"
+            echo "$answer" | grep -qi "super"
+            cp /tmp/forr.json ~/.config/klart/preferences.json
+            echo "PASS KLART in English gets its answers in English"
             # KLART-hjälpen in the terminal: the material, an answer grounded in it, and the trial.
             python3 -B desktop/expert.py --underlag "Hur låser jag skärmen?" | grep -q "Super + L"
             answer=$(python3 -B desktop/expert.py "Hur låser jag skärmen? Svara kort.")

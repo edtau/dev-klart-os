@@ -39,7 +39,7 @@ Välj Fokus, Driv, Balans, Skapa eller Vila och tryck på **Spela**. Prova att s
 - **Utforskaren**: Mellanslag visar en bild, PDF:ens första sida, början av en text eller en film utan ljud, och ← → bläddrar. Börjar du skriva söks mappen direkt. Ctrl + Alt + T öppnar terminalen i mappen.
 - **Terminalen**: Ctrl + Shift + F söker i det den har visat, en flik i bakgrunden får en liten prick när ett långt kommando blir klart, Förklara med AI på det markerade, och Ctrl + klick på en sökväg öppnar den i Utforskaren.
 - **Inställningar**: ett sökfält som söker i alla avsnitt, och en diskret punkt med Återställ för värden som är ändrade från standard.
-- **Första start**: ett blad med sex tangenter och Öppna Sök, en gång (`klart welcome` visar det igen). GIMP och OBS öppnar utan välkomstfönster.
+- **Första start**: ett blad med sex tangenter och Öppna Sök, en gång. **English** på bladet byter hela KLART till engelska (`klart welcome` visar det igen). GIMP och OBS öppnar utan välkomstfönster.
 
 **Nytt i Alfa 18: Kortkommandon och en AI som gör något med svaret.**
 

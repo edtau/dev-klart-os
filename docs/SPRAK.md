@@ -2,7 +2,7 @@
 
 KLART skrivs på svenska. Den svenska texten är nyckeln, och varje annat språk är en fil bredvid
 `desktop/lang.py`, med språkets kod som namn: `desktop/en.json` för engelska, `desktop/de.json`
-för tyska. Det finns ingen annan lista över språk. Språkvalet i Inställningar → System,
+för tyska. Det finns ingen annan lista över språk. Språkvalet i Inställningar → System, orden på välkomstbladet,
 installeraren, Labwcs meny, sessionens `LANGUAGE`, `klart-update` och språkprovet hittar filen själva.
 
 ## Lägga till ett språk
@@ -32,5 +32,7 @@ installeraren, Labwcs meny, sessionens `LANGUAGE`, `klart-update` och språkprov
   engelska. Ändringen görs i `edtau/emu` (`vendor/emu/VENDOR.md`).
 - Programmens egna menyposter (`*.desktop`) har bara `Name[en]`. Andra språk visar namnet på svenska
   tills en rad `Name[<kod>]` läggs till.
-- Kunskapen för KLART-hjälpen (`docs/kunskap`) är på svenska. På andra språk visas bara kommandon
-  och tangenter ur den, som i engelskan.
+- Kunskapen för KLART-hjälpen (`docs/kunskap`) är på svenska. På andra språk läggs KLARTs tangenter,
+  program och inställningar till på språket (`expert.in_other_words`), och ur resten visas bara kommandon
+  och tangenter.
+- AI:ns instruktioner är vanliga rader i språkfilen. Saknas de är de på engelska.

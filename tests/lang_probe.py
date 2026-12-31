@@ -217,6 +217,34 @@ def health():
 attempt("Inställningar/System/hälsa", health)
 
 
+def store():
+    """AI-modeller: each use with its models, an open one, and what is said without Ollama."""
+    import models
+    page = win.page("models")
+    for use in page.links:
+        page.pick(use)
+        read(f"AI-modeller/{use}")
+    for model in models.MODELS:
+        for text in (model.name, model.about):
+            why = wrong(ui.T(text), set())
+            if why:
+                found.setdefault(ui.T(text), ("AI-modeller", model.key, why))
+
+
+attempt("AI-modeller", store)
+
+
+def narrow():
+    """The header with tabs there is no room for, and the way there shortened."""
+    for page in win.tabs.get_children():
+        win.tabs.set_current_page(win.tabs.page_num(page))
+        for width in (380, 700):
+            win.resize(width, 600)
+            read(f"Smalt/{page.kind}")
+    win.resize(900, 700)
+
+
+attempt("Smalt fönster", narrow)
 made = []
 
 
@@ -262,6 +290,14 @@ def sok():
     panel.close()
 
 
+def power():
+    """Ström, the desktop's menu, and each question before something ends."""
+    for args in (["power"], ["meny"], ["logout"], ["power", "Starta om"], ["power", "Stäng av"]):
+        app.open_view(args)
+        read("/".join(args))
+        app.sok.close()
+
+
 def sheet():
     import welcome
     import xdg
@@ -305,7 +341,7 @@ def flow():
     window.favorites()  # With no favourites yet: the line that says how to save one.
 
 
-for where, step in (("Sök", sok), ("Anteckningar", notes), ("AI", assistant), ("Terminal", terminal),
+for where, step in (("Sök", sok), ("Ström", power), ("Anteckningar", notes), ("AI", assistant), ("Terminal", terminal),
                     ("Välkommen", sheet), ("Spelbesked", game), ("Installera", install), ("Flow", flow)):
     attempt(where, step)
 

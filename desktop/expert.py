@@ -27,6 +27,8 @@ import subprocess
 import sys
 import time
 
+from lang import T
+
 HERE = Path(__file__).resolve().parent
 # In the package: /usr/share/klart/kunskap (scripts/desktop-deb). From the source tree: the repository.
 SHIPPED = HERE / "kunskap"
@@ -47,6 +49,7 @@ att och i en ett det som på är av för med till den har de inte om så jag du 
 hur vad var när varför vilken vilket vilka min mitt mina din ditt dina sin sitt sina från eller men också
 bara får fick göra gör gjorde finns blir mig dig sig oss er här där nu då ja nej något några någon alla
 the a an to of and or in on is are it how what why where when which do does can i my me you your for with
+open change make turn set get use want need should would there please from this that between
 """.split())
 
 
@@ -55,6 +58,7 @@ class Piece:
     source: str   # "UPPDATERING", "debian", "KLART"
     title: str
     text: str
+    also: str = ""  # Other words it is found by, never shown.
 
 
 # --------------------------------------------------------------------------------- knowledge
@@ -165,6 +169,32 @@ def klart_facts():
     return pieces
 
 
+def in_other_words():
+    """The keys, and where each setting is, in the window's own language when that is not Swedish: an
+    English question finds nothing in Swedish knowledge but the words the two share."""
+    import lang
+    spoken = lang.current()
+    if spoken == "sv":
+        return []
+    pieces = []
+    try:
+        import entries
+        import shortcuts
+        items = entries.items((), spoken)
+        also = {item.title: item.also + " ".join(item.called) for item in items}  # As Sök knows them.
+        for title, rows in shortcuts.sections():
+            pieces += [Piece(spoken, title, f"{key}: {what}", also.get(what.split(" ")[0].strip(",:"), "")) for key, what in rows]
+        for item in items:
+            if item.command[:2] == ("klart", "settings") and len(item.command) > 2:
+                way = " → ".join([T("Inställningar"), *(T(part) for part in item.command[2:])])
+                pieces.append(Piece(spoken, item.title, f"{item.title}: {way}", also[item.title]))
+            elif item.command[0] == "klart" and len(item.command) == 2 and item.note:
+                pieces.append(Piece(spoken, item.title, f"{item.title}: {item.note}", also[item.title]))
+    except Exception:  # noqa: BLE001 - the help still works with the Swedish knowledge alone.
+        pass
+    return pieces
+
+
 def knowledge():
     """Every piece the help can search: KLART's documents, Debian's knowledge base, KLART's facts."""
     pieces = []
@@ -175,7 +205,7 @@ def knowledge():
                 source = "debian" if name.endswith("debian.md") else Path(name).stem
                 pieces += sections(path.read_text(errors="replace"), source)
                 break
-    return pieces + klart_facts()
+    return pieces + klart_facts() + in_other_words()
 
 
 class Index:
@@ -184,7 +214,7 @@ class Index:
 
     def __init__(self, pieces, k1=1.4, b=0.5):
         self.pieces, self.k1, self.b = pieces, k1, b
-        self.docs = [words(p.title + " " + p.title + " " + p.text) for p in pieces]  # Titles count twice.
+        self.docs = [words(p.title + " " + p.title + " " + p.text + " " + p.also) for p in pieces]  # Titles count twice.
         self.average = sum(map(len, self.docs)) / max(len(self.docs), 1)
         df = {}
         for doc in self.docs:
@@ -323,14 +353,15 @@ SYSTEM = (
     "Du kan inte köra något själv: personen gör det i terminalen."
 )
 
-_INDEX = None
+_INDEX = {}  # The window's language: its index.
 
 
 def index():
-    global _INDEX
-    if _INDEX is None:
-        _INDEX = Index(knowledge())
-    return _INDEX
+    import lang
+    spoken = lang.current()
+    if spoken not in _INDEX:
+        _INDEX[spoken] = Index(knowledge())
+    return _INDEX[spoken]
 
 
 def focus(piece, question, keep=LINES):
@@ -413,18 +444,21 @@ KEY = re.compile(r"\b(?:Super|Ctrl|Alt|Shift)(?: \+ (?:[A-ZÅÄÖ0-9]\w*|[←→
 
 def shown(question, found=None):
     """KLART's own lines under the answer, in the window's language. The knowledge is written in
-    Swedish, so in English only what reads the same in both stays: commands and keys."""
+    Swedish, so in English its own keys and settings come whole, and of the rest only what reads the
+    same in both: commands and keys."""
     import lang
+    found = index().search(question, k=5) if found is None else found
     text = quick(question, found)
-    if not text or lang.current() == "sv":
+    if lang.current() == "sv":
         return text
-    lines = []
+    lines = ["- " + piece.text for piece in found[:3] if piece.source == lang.current()]
+    said = "\n".join(lines)
     for line in text.splitlines()[1:]:
         if line.endswith(":") and not line.startswith("- "):
-            continue  # A heading from the Swedish knowledge.
-        parts = re.findall(r"`[^`]+`", line) or KEY.findall(line)
+            continue  # Said, or a heading from the Swedish knowledge.
+        parts = [part for part in dict.fromkeys(re.findall(r"`[^`]+`", line) or KEY.findall(line)) if part not in said]
         if parts:
-            lines.append("- " + ", ".join(dict.fromkeys(parts)))
+            lines.append("- " + ", ".join(parts))
     return "\n".join([lang.T("Ur KLART:s dokumentation:")] + lines) if lines else ""
 
 
@@ -480,13 +514,13 @@ def quick(question, found=None, keep=4):
 
 
 def prompt(question, **kw):
-    return f"<<<\n{material(question, **kw)}\n>>>\n\nFråga: {question}"
+    return f"<<<\n{material(question, **kw)}\n>>>\n\n{T('Fråga')}: {question}"
 
 
 def conversation(turns):
     """For the AI window's Datorn mode: the latest question with its material, the earlier ones
     as asked, so the thread stays short enough for a small model."""
-    messages = [{"role": "system", "content": SYSTEM}]
+    messages = [{"role": "system", "content": T(SYSTEM)}]
     for n, turn in enumerate(turns):
         last = n == len(turns) - 1
         if turn["role"] == "user":
@@ -526,7 +560,7 @@ def trial(client=None, model=None, out=print):
     right = with_lines = 0
     for question, groups, _source in TRIAL:
         started = time.monotonic()
-        answer = client.chat(model, [{"role": "system", "content": SYSTEM},
+        answer = client.chat(model, [{"role": "system", "content": T(SYSTEM)},
                                      {"role": "user", "content": prompt(question)}], temperature=0.2, limit=400)
         seconds = time.monotonic() - started
         ok = all(any(word in answer.lower() for word in group) for group in groups)
@@ -583,7 +617,7 @@ def main(argv):
         return 1
     if argv[0] == "--prov":
         return 0 if trial(client, model) == len(TRIAL) else 1
-    client.chat(model, [{"role": "system", "content": SYSTEM}, {"role": "user", "content": prompt(question)}],
+    client.chat(model, [{"role": "system", "content": T(SYSTEM)}, {"role": "user", "content": prompt(question)}],
                 lambda piece: print(piece, end="", flush=True), temperature=0.2)
     print()
     return 0

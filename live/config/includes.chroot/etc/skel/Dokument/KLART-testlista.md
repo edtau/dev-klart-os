@@ -76,7 +76,7 @@ Skicka gärna hela filen till Claude efteråt, så blir fynden nästa steg.
 - [ ] Ljust och mörkt efter klockan, och mörkt läge direkt →
 - [ ] Bakgrund: välj En plats. Bilden byts till kväll och natt av sig själv, och Följer färgtemat byter bild med temat →
 - [ ] Genomskinlig terminal på och av →
-- [ ] Språk: English och tillbaka (Language) →
+- [ ] Språk: English på välkomstbladet, och tillbaka i Settings → System → Language →
 - [ ] Datorns hälsa under System visar rimliga värden →
 
 ## 7. Program och terminal

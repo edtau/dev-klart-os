@@ -344,7 +344,19 @@ with patch.object(app, "end_with") as ended:
     assert pump(lambda: panel.active and hinted().startswith("Ström")) and rows()[0] == "Vänteläge" and not ended.called, \
         "Ström is opened, and nothing in it is chosen"
     panel.close()
-first_start()
+# Whoever does not read Swedish finds English here, and Öppna Sök is still first for the keyboard.
+swedish = first_start()
+words = [child for child in swedish.start.get_parent().get_children()[0].get_children()]
+assert [word.get_label() for word in words] == ["English"], [word.get_label() for word in words]
+words[0].clicked()
+assert pump(lambda: any(getattr(win, "welcome", False) and win is not swedish for win in app.get_windows()), 3)
+english = next(win for win in app.get_windows() if getattr(win, "welcome", False))
+assert english.get_title() == "Welcome to KLART" and english.start.get_label() == "Open Search"
+frame("first-start")
+english.start.get_parent().get_children()[0].get_children()[0].clicked()  # Svenska, back again.
+assert pump(lambda: any(getattr(win, "welcome", False) and win is not english for win in app.get_windows()), 3)
+assert next(win for win in app.get_windows() if getattr(win, "welcome", False)).start.get_label() == "Öppna Sök"
+pump(lambda: False, .5)
 press("-k", "Escape")
 assert pump(lambda: not any(getattr(win, "welcome", False) for win in app.get_windows())) and not panel.is_open(), \
     "Esc leaves the desktop as it is"

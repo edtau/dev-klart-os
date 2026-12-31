@@ -333,6 +333,26 @@ class Everyday(unittest.TestCase):
     def test_the_first_row_with_only_klarts_own(self):
         self.assertEqual(self.firsts(search.Search(entries.items([]))), self.WANTED)
 
+    def test_the_same_in_english_with_english_words(self):
+        import lang
+        wanted = {**dict.fromkeys(("screen", "display", "resolution", "bigger text", "make text bigger", "text size"), self.SCREEN),
+                  **dict.fromkeys(("files", "folders", "explorer", "file manager"), self.FILES),
+                  **dict.fromkeys(("colours", "colors", "theme"), ("klart", "settings", "Skrivbord", "Färgtema")),
+                  **dict.fromkeys(("change background", "background", "wallpaper"), ("klart", "settings", "Skrivbord", "Bakgrund")),
+                  **dict.fromkeys(("restart", "reboot"), ("klart", "power", "Starta om")),
+                  **dict.fromkeys(("shut down", "shutdown", "turn off"), ("klart", "power", "Stäng av")),
+                  **dict.fromkeys(("log out", "sign out"), ("klart", "logout")),
+                  **dict.fromkeys(("keyboard", "shortcuts", "keyboard shortcuts"), ("klart", "shortcuts")),
+                  "power": self.POWER, "screensaver": self.AWAY, "recycle bin": ("klart", "trash"), "volume": self.SOUND,
+                  "wifi": ("klart", "settings", "Nätverk"), "install": ("klart", "apps"), "word": ("klart", "writer"),
+                  "calculator": ("klart", "calc"), "get started": ("klart", "welcome"), "models": ("klart", "models")}
+        lang.use("en")
+        try:
+            one = search.Search(entries.items([], "en"))
+            self.assertEqual({text: (one.find(text) or [search.Item("", "", (), "own")])[0].command for text in wanted}, wanted)
+        finally:
+            lang.use("sv")
+
     def test_the_menus_names_lead_to_the_same_places(self):
         import backdrop
         import lang
