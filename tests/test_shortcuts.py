@@ -57,6 +57,18 @@ class Shortcuts(unittest.TestCase):
         self.assertEqual(first[0], "Skrivbordet")
         self.assertIn(("Super + F1", "Kortkommandon"), first[1])
 
+    def test_keys_written_as_words_follow_the_language(self):
+        # "Ctrl + klick" stood in Swedish on the English page: only the words in WORDS are translated.
+        parts = {part for _title, rows in shortcuts.SECTIONS for keys, _what in rows or () for part in keys.split(" + ")}
+        swedish = {part for part in parts if part.lower() != part.upper() and EN.get(part, part) != part}
+        swedish.add("klick")
+        for _title, rows in shortcuts.SECTIONS:
+            for keys, _what in rows or ():
+                if swedish & set(keys.split(" + ")):
+                    self.assertIn(keys, shortcuts.WORDS)
+        for word in shortcuts.WORDS:
+            self.assertIn(word, EN)
+
     def test_every_line_is_in_english_too(self):
         words = {"Mellanslag", *shortcuts.DESKTOP.values(), *(title for title, _r in shortcuts.SECTIONS)}
         words |= {what for _t, rows in shortcuts.SECTIONS if rows for _k, what in rows}
