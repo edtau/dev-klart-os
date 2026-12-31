@@ -264,6 +264,22 @@ class SideRows(unittest.TestCase):
         self.assertIn('"side-rows"', (ROOT / "desktop/widgets.py").read_text())
 
 
+class Symbols(unittest.TestCase):
+    ASKED = re.compile(r"(?:icon=|glyph_image\()\"([a-z]+)\"")
+
+    def test_every_symbol_a_program_asks_for_is_there_and_no_other(self):
+        """Flow asks for one from outside desktop/: it was nearly left without its button."""
+        import icons
+        code = [path.read_text() for folder in ("desktop", "packaging") for path in sorted((ROOT / folder).rglob("*.py"))]
+        self.assertEqual({name for text in code for name in self.ASKED.findall(text)}, set(icons.GLYPHS))
+
+    def test_only_hem_has_a_symbol_in_a_side_panel(self):
+        for path in sorted((ROOT / "desktop").glob("*.py")):
+            for line in path.read_text().splitlines():
+                if "side=True" in line and "icon=" in line and "def button" not in line:
+                    self.assertIn('icon="home"', line, path.name)
+
+
 class Type(unittest.TestCase):
     def test_five_text_sizes_and_a_dot(self):
         self.assertEqual(sorted(design.TYPE.values()), [9, 12, 13, 15, 18, 22])

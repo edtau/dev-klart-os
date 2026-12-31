@@ -169,9 +169,10 @@ def role_of(path, special, home):
 
 # Thin line glyphs on a 24 × 24 grid: 1.5 px strokes in the secondary text colour, no fill, as the
 # folder and file symbols. Only what a word cannot say as fast: the way home, back and forward, Sök
-# and Mer. The other rows in a side panel are words alone.
+# and Mer, and Spara som ljudfil in Flow. The other rows in a side panel are words alone.
 GLYPHS = {
     "home": '<path d="M4 11l8-7 8 7v8.5a1.5 1.5 0 0 1-1.5 1.5H15v-6h-6v6H5.5A1.5 1.5 0 0 1 4 19.5z"/>',
+    "download": '<path d="M12 4v11M7.5 10.5L12 15l4.5-4.5M5 19.5h14"/>',
     "back": '<path d="M14.5 6l-6 6 6 6"/>',
     "forward": '<path d="M9.5 6l6 6-6 6"/>',
     "search": '<circle cx="10.5" cy="10.5" r="5.5"/><path d="M14.6 14.6l5 5"/>',
