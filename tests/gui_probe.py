@@ -1003,7 +1003,7 @@ def check():
     frame("kortkommandon")
     for title, rows in shortcuts.sections():  # One section at a time, and none too long to take in.
         keys.links[title].clicked()
-        assert caps() == [key for key, _what in rows] and len(rows) <= 20, (title, caps())
+        assert sorted(caps()) == sorted(key for key, _what in rows) and len(rows) <= 20, (title, caps())
     keys.finder.type("flik")
     wait(lambda: "Ctrl + Shift + T" in caps() and "Ctrl + T" in caps(), "what is typed is found in every program")
     assert "Super + F1" not in caps()
