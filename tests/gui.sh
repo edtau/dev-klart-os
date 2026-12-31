@@ -60,6 +60,10 @@ if grep -E 'Traceback|CRITICAL|Error:' evidence/sok.log; then exit 1; fi
 python3 -B tests/auth_probe.py > evidence/auth.log 2>&1 || { cat evidence/auth.log; exit 1; }
 grep '^PASS' evidence/auth.log
 if grep -E 'Traceback|CRITICAL|Error:' evidence/auth.log; then exit 1; fi
+# Locked before the computer sleeps, dark and locked when nobody is there, with the real swaylock.
+python3 -B tests/rest_probe.py > evidence/rest.log 2>&1 || { cat evidence/rest.log; exit 1; }
+grep '^PASS' evidence/rest.log
+if grep -E 'Traceback|CRITICAL|Error:' evidence/rest.log; then exit 1; fi
 # Anteckningar: saved in every language, formatted right after every edit, lists that stay.
 python3 -B tests/notes_probe.py > evidence/notes.log 2>&1 || { cat evidence/notes.log; exit 1; }
 grep '^PASS' evidence/notes.log

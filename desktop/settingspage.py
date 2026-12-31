@@ -591,6 +591,7 @@ class Settings(Gtk.Box):
             model = mon.get_model()
             self.row(model if model and model != "Unknown" else "Skärm", label(f"{geo.width} × {geo.height}"))
         if own and len(self.screens.outputs) > 1:
+            self.when_away()
             return  # Each screen has its own scale above.
         scale = Gtk.ComboBoxText()
         for percent in SCALES:
@@ -603,6 +604,13 @@ class Settings(Gtk.Box):
                   "skärm får tätare bild än en fristående.", 46)
         if not own:
             self.app_row("Placering och upplösning", "wdisplays")
+        self.when_away()
+
+    def when_away(self):
+        self.section("När du är borta")
+        self.choice("Släck och lås", "rest", (
+            (5, "Efter 5 minuter"), (10, "Efter 10 minuter"), (30, "Efter 30 minuter"), (0, "Aldrig")))
+        self.note("Datorn låses alltid innan den somnar. En film håller skärmen tänd.", 46)
 
     def build_ai(self):
         aisettings.fill(self)

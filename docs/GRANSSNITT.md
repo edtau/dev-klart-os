@@ -102,6 +102,8 @@ Bilderna är ritade av `scripts/make-wallpaper-packs`, 2560 × 1440, och fria at
 
 **Ljust och mörkt** väljs under **Inställningar → Skrivbord**: efter klockan (standard, ljust 07.00 och mörkt 19.00), alltid ljust eller alltid mörkt. Skrivbordet, sökningen, menyerna, fönsterlisterna och KLART:s egna program byter direkt. Andra program byter när de startas om. **Läsläge** tonar skärmen varmare med wlsunset, när det är mörkt eller hela tiden, i fyra styrkor. Super + Mellanslag har **Mörkt läge**, **Ljust läge**, **Ljust och mörkt efter klockan** och **Läsläge**, som slår på eller av. Samma sak finns som `klart appearance auto|light|dark` och `klart warm on|off|auto|toggle`.
 
+**När du är borta** låses datorn. Den låses alltid innan den somnar, till exempel när locket på en laptop stängs, så att skrivbordet inte syns när den vaknar. Har ingen rört tangentbordet eller pekaren på tio minuter släcks skärmen och datorn låses. Tiden ändras under **Inställningar → Bildskärm → När du är borta**: 5, 10 eller 30 minuter, eller aldrig. En film håller skärmen tänd, och ett fönster i helskärm (ett spel, en presentation) gör det i upp till två timmar. I livesystemet släcks skärmen men låses inte, eftersom det inte har något lösenord. Logiken finns i `desktop/rest.py`.
+
 ![Mörkt läge i KLART](prov/14/dark.jpg)
 
 ## 3. Byta fönster

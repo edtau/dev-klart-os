@@ -110,6 +110,11 @@ class Switcher:
             return None
         return window
 
+    def fills(self):
+        """A window in full screen, which hides everything else: a film, a game, a presentation."""
+        window = self.screen.get_active_window()
+        return window is not None and window.is_fullscreen()
+
     def active_changed(self, *_):
         window = self.front()
         if window is None or self.choices:  # During a round of Alt + Tab the order stays put.

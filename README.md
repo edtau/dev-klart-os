@@ -196,7 +196,7 @@ Super är vanligtvis tangenten med en Windows-symbol.
 | Super + vänster / höger | Placera aktivt fönster på en skärmhalva |
 | Super + upp / ned | Maximera eller återställ |
 | Alt + F4 | Stäng aktivt fönster |
-| Super + L | Lås installerad session. Liveprofilen ska inte låsa in användaren. |
+| Super + L | Lås installerad session. Liveprofilen ska inte låsa in användaren. Datorn låses också av sig själv innan den somnar, och när den stått orörd i tio minuter (Inställningar → Bildskärm). |
 
 ## 5. Hitta i förvaret
 

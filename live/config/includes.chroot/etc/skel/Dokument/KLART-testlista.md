@@ -113,7 +113,8 @@ Skicka gärna hela filen till Claude efteråt, så blir fynden nästa steg.
 - [ ] Lösenord vid inloggning och Super + L låser →
 - [ ] Installera ett program: KLART:s eget lösenordsfönster frågar, och ett fel lösenord går att rätta →
 - [ ] Startmenyn på USB-minnet säger KLART OS, och Ctrl + Alt + F2 likaså →
-- [ ] Viloläge: locket stängs och öppnas, eller Ström … → Vänteläge →
+- [ ] Viloläge: locket stängs och öppnas, eller Ström … → Vänteläge. Låsskärmen syns först, aldrig skrivbordet →
+- [ ] Släckning: lämna datorn i tio minuter. Skärmen släcks, en tangent tänder den och låsskärmen frågar efter lösenordet →
 - [ ] Batteriet visas och laddar (bärbar dator) →
 - [ ] Stäng av, Starta om och Logga ut fungerar, och Logga ut stannar vid ett osparat dokument →
 - [ ] Minne efter start (`free -h` i terminalen): →

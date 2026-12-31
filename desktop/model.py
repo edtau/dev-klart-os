@@ -10,6 +10,7 @@ import unicodedata
 import lang  # Every language with a file next to lang.py: Svenska, English, …
 from lang import T
 import palette
+import rest
 import wallpapers
 import xdg
 
@@ -27,6 +28,7 @@ DEFAULTS = dict(dark=False, app_theme=True, hidden=False, compact=False, titles=
                 # The wallpaper pack ("" is one picture all day, "tema" the colour theme's own) and the
                 # time of the day it shows. The desktop keeps phase, as it keeps dark; others follow.
                 pack="", phase="dag",
+                rest=10,  # Minutes without a key or the pointer until the screens go dark and lock (rest.py). 0: never.
                 # The order in Utforskaren, in every window: name, size or modified, and the other way round.
                 sort="name", sort_reverse=False)
 FOLDERS = 32
@@ -36,7 +38,8 @@ MODEL_NAME = re.compile(r"[A-Za-z0-9._:/-]{0,160}")
 CLOCK = re.compile(r"([01]\d|2[0-3]):[0-5]\d")
 CHOICES = {"appearance": ("auto", "light", "dark"), "warm": ("auto", "on", "off"), "view": ("grid", "list"),
            "language": lang.CODES, "ai_gpu": ("auto", "off"), "theme": ("", *palette.THEMES),
-           "pack": wallpapers.PACK_CHOICES, "phase": wallpapers.PHASES, "sort": ("name", "size", "modified")}
+           "pack": wallpapers.PACK_CHOICES, "phase": wallpapers.PHASES, "sort": ("name", "size", "modified"),
+           "rest": rest.MINUTES}
 DIGITS, ACCENTS = re.compile("[0-9]+"), re.compile("[\u0300-\u036f]")
 SWEDISH = str.maketrans("åäö", "{|}")  # The three signs after z in ASCII. In Unicode ä comes before å.
 WARM = (3400, 4000, 4500, 5000)

@@ -449,3 +449,5 @@ Provet på en HP Pavilion med 13-tums skärm visade för liten text, en kolumn s
 - [x] Alla fönster går att läsa i alla färgteman: varje ord mäts i 27 lägen, i vila, under pekaren och valt. `tests/readable_probe.py`, `.github/workflows/themes.yml`, `tests/test_palette.py`.
 - [x] Andra program i temats färger: LibreOffice med symboler som syns i mörkt, Ljud (GTK 4), Skrivare, Pitivi, bildskärmar och VSCodium. `tests/office_probe.py`, `tests/program_themes.sh`, `tests/test_programs.py`.
 - [x] Långa filnamn på två rader i rutnätet, kortkommandon i en egen spalt i menyerna, besked i KLART:s egna fönster, och rityta i Pencil2D från första start. `tests/test_icons.py`, `tests/test_quiet_titlebar.py`, `tests/test_storethemes.py`.
+- [x] Datorn låses innan den somnar, och släcks och låses när ingen är där. `desktop/rest.py`, `tests/test_rest.py`, `tests/rest_probe.py` (Labwc i `gui.sh`, Wayfire i `wayfire-probe.yml`).
+- [ ] Prova på en riktig laptop: stäng locket, öppna det och lås upp. Lämna datorn tio minuter och väck den med tangentbordet.
