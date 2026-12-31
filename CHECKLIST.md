@@ -476,7 +476,10 @@ Provet på en HP Pavilion med 13-tums skärm visade för liten text, en kolumn s
 - [x] AI-modeller: en butik för lokala modeller, flera hämtade samtidigt, sökning på Hugging Face, och ett eget val för varje läge i AI-fönstret. `desktop/models.py`, `desktop/modelspage.py`, `tests/test_models.py`, `tests/models_probe.py`.
 - [x] Sök förstår vardagliga ord (skärm, ström, byt bakgrund) och sätter aldrig avstängning först av vana. `desktop/entries.py`, `tests/test_search.py`.
 - [x] Första starten har en knapp, Öppna Sök, med tangentbordet i sökningen från första bokstaven. En AI-modell erbjuds först när AI används och ingen passande finns. `desktop/welcome.py`, `tests/sok_probe.py`, `tests/test_models.py`.
-- [x] Sidofälten är ord från samma kant, och bara Hem har en symbol, i alla sex sidorna. `desktop/widgets.py`, `tests/rhythm_probe.py`.
+- [x] Sidofälten är ord från samma kant, och bara Hem har en symbol, i alla sex sidorna. Utforskaren öppnas på 30 ms i stället för 39, uppmätt på samma dator. `desktop/widgets.py`, `tests/rhythm_probe.py`.
 - [x] + även med en flik, och inga avklippta bokstäver i rubriken vid 380, 400 och 900 px. `desktop/tabstrip.py`, `tests/tabs_probe.py`.
 - [ ] Fem personer som inte sett KLART förut provar tre uppgifter utan ledtrådar: öppna Utforskaren, göra texten större och öppna två mappar i samma fönster med musen. Inte gjort.
-- [ ] Skapa bilder och musik lokalt: motorerna är utvalda men inte provade.
+- [ ] Skapa bilder och musik lokalt. Motorerna är provade på Debian 13 utan grafikkort (AMD EPYC, 4 trådar) men inte inbyggda:
+  FLUX.2 klein 4B gör en bra bild på 512 px på 7 min 11 s och 768 px på 13 min 53 s med 4,5 GB minne, även från svensk text.
+  Stable Diffusion 1.5 tog 7 min 36 s och 2,0 GB och gav en klart sämre bild. ACE-Step gjorde 30 sekunder musik på 2 min med 2,8 GB.
+  Med grafikkort är inget provat. Vad musiken låter som har ingen lyssnat på.
