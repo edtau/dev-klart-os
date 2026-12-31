@@ -755,11 +755,17 @@ def check():
         assert not app.use_wallpaper(broken)
     assert "kunde inte läsas" in told.call_args[0][1] and Path(ui.P["wallpaper"]) == copy
     settings.select("Skrivbord")
-    def cards(number):  # 0: the packs that follow the day, 1: the pictures that stay the same.
+    def cards():  # Only the pictures that Bakgrund is about: places, or pictures that stay the same.
         found = [w for w in settings.content.get_children() if isinstance(w, Gtk.FlowBox)
                  and w.get_style_context().has_class("cards")]
-        return [child.get_child() for child in found[number].get_children()]
-    buttons = cards(1)
+        assert len(found) <= 1, "two galleries on one page"
+        return [child.get_child() for child in found[0].get_children()] if found else []
+
+    def kind(name, count):
+        settings.wallpaper_kinds.set_active_id(name)
+        wait(lambda: settings.wallpaper_kinds.get_active_id() == name and len(cards()) == count, f"Bakgrund: {name}")
+    buttons = cards()
+    assert settings.wallpaper_kinds.get_active_id() == "picture"
     # The own picture is the last card (KLART LUGNT: no Välj bild and Återställ rows), chosen now.
     assert [b.get_accessible().get_name() for b in buttons] == ["Bakgrund Gryning", "Bakgrund Kväll", "Bakgrund Natt",
                                                                "Bakgrund Fjäll", "Egen bild …"]
@@ -767,38 +773,42 @@ def check():
     buttons[2].clicked()
     wait(lambda: ui.P["wallpaper"].endswith("/natt.jpg"), "built-in wallpaper")
     assert not copy.exists(), "old copy tidied"
-    assert cards(1)[2].get_style_context().has_class("current")
+    assert cards()[2].get_style_context().has_class("current")
     frame("wallpapers")
     # The packs: a card shows its place in this hour's light, then the clock changes it.
-    current = lambda number: [n for n, b in enumerate(cards(number)) if b.get_style_context().has_class("current")]  # noqa: E731
-    assert len(cards(0)) == 15 and current(0) == []
+    def current():
+        return [n for n, b in enumerate(cards()) if b.get_style_context().has_class("current")]
+    kind("place", 15)  # The place of the colour theme in use, KLART's own.
+    assert ui.P["pack"] == "sjo" and current() == [0]
     from datetime import datetime
     real = ui.daylight.phase
-    cards(0)[4].clicked()
-    assert (ui.P["pack"], ui.P["wallpaper"]) == ("skog", "") and current(0) == [4] and current(1) == []
+    cards()[4].clicked()
+    assert (ui.P["pack"], ui.P["wallpaper"]) == ("skog", "") and current() == [4]
     assert ui.wallpaper().name == f"skog-{real(datetime.now(), ui.P['light_from'], ui.P['dark_from'])}.webp"
     for phase in ("gryning", "dag", "kvall", "natt"):
         with patch.object(ui.daylight, "phase", return_value=phase):
             app.follow_clock()
         assert ui.P["phase"] == phase and ui.wallpaper().name == f"skog-{phase}.webp"
         assert ui.wallpaper_tint() == ui.wallpapers.colours(ui.wallpaper())[0]
-    # Följ färgtemat: KLART's own place now, the theme's after a change of theme.
-    settings.theme_pack.set_active(True)
-    assert ui.P["pack"] == "tema" and ui.wallpaper().name.startswith("sjo-") and current(0) == [0]
-    for number in (0, 1):
-        assert all(b.picture.get_children() for b in cards(number)), "a wallpaper card without its picture"
+    assert all(b.picture.get_children() for b in cards()), "a wallpaper card without its picture"
     assert settings.open_named("bakgrund")
     wait(lambda: settings.sw.get_vadjustment().get_value() > 0, "scrolled to Bakgrund")
     frame("wallpaper-packs")
     place = settings.sw.get_vadjustment().get_value()
-    cards(0)[4].clicked()
+    cards()[3].clicked()
     assert settings.sw.get_vadjustment().get_value() == place, "a click on a card leaves the page where it is"
-    assert ui.P["pack"] == "skog" and not settings.theme_pack.get_active()
-    settings.theme_pack.set_active(True)
-    settings.theme_pack.set_active(False)
+    assert ui.P["pack"] == "skargard" and current() == [3]
+    # Följer färgtemat: KLART's own place now, the theme's after a change of theme, and no pictures here.
+    kind("theme", 0)
+    assert ui.P["pack"] == "tema" and ui.wallpaper().name.startswith("sjo-")
+    kind("place", 15)
     assert ui.P["pack"] == "sjo", "the picture in use stays when it no longer follows the theme"
-    cards(1)[2].clicked()
-    assert ui.P["pack"] == "" and ui.wallpaper().name == "natt.jpg" and current(0) == [] and current(1) == [2]
+    kind("flat", 0)
+    assert ui.P["flat"] and not settings.pack_note.get_visible()
+    kind("picture", 5)
+    assert not ui.P["flat"] and ui.P["pack"] == "" and current() == [0]
+    cards()[2].clicked()
+    assert ui.P["pack"] == "" and ui.wallpaper().name == "natt.jpg" and current() == [2]
     print("PASS wallpaper packs: chosen, changed by the clock, following the colour theme, and left again")
     # Anteckningar and AI are windows of this same process: their text colours follow the desktop too.
     import aiwindow

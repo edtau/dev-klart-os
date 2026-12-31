@@ -299,7 +299,7 @@ class ThemePicker(unittest.TestCase):
         # Light or dark comes first, then the palette, then the picture. What the windows take from
         # it is with the other choices for windows, in Fönster.
         skrivbord = settings[settings.index("def build_desktop(self):"):settings.index('section("Läsläge")')]
-        order = [skrivbord.index(f'section("{name}")') for name in ("Utseende", "Färgtema", "Bakgrund")]
+        order = [skrivbord.index(part) for part in ('section("Utseende")', 'section("Färgtema")', "self.wallpaper_choice()")]
         self.assertEqual(order, sorted(order))
         windows = settings[settings.index("def build_windows(self):"):settings.index("def build_files(self):")]
         self.assertIn('section("Fönstrens yta")', windows)

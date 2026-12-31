@@ -14,7 +14,7 @@ Logga in på GitHub och öppna körningen för den senaste ändringen på `main`
 
 ![De femton bakgrundspaketen, var och en från gryning till natt](docs/bakgrunder.jpg)
 
-Under **Inställningar → Skrivbord → Bakgrund** finns femton platser i fyra ljus: gryning, dag, kväll och natt. Bilden byts vid samma klockslag som ljust och mörkt. Varje färgtema har en egen plats, och med **Följ färgtemat** byts bilden när du byter tema. [Alla paket](docs/GRANSSNITT.md#bakgrunder-som-följer-dygnet).
+Under **Inställningar → Skrivbord → Bakgrund** finns femton platser i fyra ljus: gryning, dag, kväll och natt. Bilden byts vid samma klockslag som ljust och mörkt. Varje färgtema har en egen plats, och med **Följer färgtemat** byts bilden när du byter tema. [Alla paket](docs/GRANSSNITT.md#bakgrunder-som-följer-dygnet).
 
 ### KLART Flow
 

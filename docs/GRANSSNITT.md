@@ -78,7 +78,7 @@ På en laptop fyller ett maximerat fönster skärmen som vanligt. Webbläsaren, 
 
 Varje paket är en och samma plats i fyra ljus: gryning, dag, kväll och natt. KLART byter bild vid samma klockslag som **Ljust och mörkt**. Natten börjar precis när det blir mörkt, gryningen är de två första ljusa timmarna och kvällen de två sista. Med standardtiderna är det gryning 07–09, dag 09–17, kväll 17–19 och natt 19–07. Tiderna gäller även när du valt alltid ljust eller alltid mörkt.
 
-Varje färgtema har ett eget paket. Med **Följ färgtemat** byts bilden när du byter tema. Annars väljer du fritt och kan ha vilken plats som helst till vilket tema som helst.
+**Bakgrund** är ett enda val: **Följer färgtemat**, **En plats**, **En bild** eller **Enfärgad**. Bara de bilder valet handlar om visas. Varje färgtema har ett eget paket, och när bakgrunden följer temat byts bilden när du byter tema. Med **En plats** kan du ha vilken plats som helst till vilket tema som helst.
 
 | Paket | Färgtema | Plats |
 |---|---|---|
