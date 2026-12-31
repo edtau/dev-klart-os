@@ -89,6 +89,24 @@ class InstallerTest(TestCase):
             D["save_note_and_shutdown"](None)
         self.assertEqual(calls, ["sendkey meta_l-s", *"klart", "ret", "esc", "system_powerdown"])
 
+    def test_passwords_are_typed_on_a_swedish_keyboard(self):
+        self.assertEqual(D["keys_for"]("a"), ["a"])
+        self.assertEqual(D["keys_for"]("H"), ["shift", "h"])
+        self.assertEqual([D["keys_for"](c) for c in "å-? "], [["bracket_left"], ["slash"], ["shift", "minus"], ["spc"]])
+
+    def test_the_plan_for_an_encrypted_disk(self):
+        import json
+        plain, locked = (json.loads(D["klart_plan"]("prov-åäö?1", encrypt)) for encrypt in (False, True))
+        self.assertTrue(plain["password_hash"].startswith("$6$") and "password" not in plain and not plain["encrypt"])
+        self.assertTrue(locked["password"] == "prov-åäö?1" and locked["encrypt"])
+
+    def test_the_question_is_known_by_klarts_dark_screen(self):
+        def screen(colour):
+            return b"P6\n40 30\n255\n" + bytes(colour) * 1200
+        self.assertTrue(D["paper"](screen((0x1c, 0x22, 0x26))))
+        self.assertTrue(D["paper"](screen((0x20, 0x20, 0x28))))  # As the VGA text screen shows it.
+        self.assertFalse(D["paper"](screen((0, 0, 0))))
+
     # What the console shows of the question about memory: the command itself, and then the answer.
     MEMORY = (b'test -e /usr/lib/tmpfiles.d/klart-minne.conf && echo KLART_MINNE_""$(cat ...) '
               b'|| echo KLART_MINNE_""SAKNAS\r\nKLART_MINNE_%s\r\n')

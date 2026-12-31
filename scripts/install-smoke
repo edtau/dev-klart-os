@@ -205,6 +205,61 @@ def read_boot(proc):
             print("BOOT " + re.sub(r"[^A-Za-z0-9_ :./@+()\-\u2514\u2500]", "?", line)[:160], flush=True)
 
 
+def paper(ppm):
+    """Whether the screen is KLART's dark text screen, with the question for the disk or the login."""
+    _magic, dims, _maximum, data = ppm.split(b"\n", 3)
+    width, height = map(int, dims.split())
+    corners = [(10, height - 10), (width - 10, height - 10), (width - 10, 10)]
+    return all(abs(data[3 * (y * width + x) + i] - want) < 16 for x, y in corners for i, want in enumerate((0x1c, 0x22, 0x26)))
+
+
+def unlock(work, password, wrong=False):
+    """Answer the question for an encrypted disk's password on the screen, as a person does."""
+    with socket.socket(socket.AF_UNIX) as sock:
+        sock.settimeout(30)
+        deadline = time.monotonic() + (300 if emulated() else 90)
+        while True:
+            try:
+                sock.connect(str(work / "monitor.sock"))
+                break
+            except OSError:
+                if time.monotonic() > deadline:
+                    raise
+                time.sleep(1)
+        with sock.makefile("rwb") as channel:
+            channel.readline()
+            SMOKE["qmp"](channel, "qmp_capabilities")
+
+            def view(name):
+                SMOKE["qmp"](channel, "screendump", filename=str(work / "disk.ppm"))
+                print("VIEW", name, flush=True)
+                SMOKE["print_preview"](work / "disk.ppm")
+            while True:
+                SMOKE["qmp"](channel, "screendump", filename=str(work / "disk.ppm"))
+                if paper((work / "disk.ppm").read_bytes()):
+                    break
+                if time.monotonic() > deadline:
+                    view("ingen-fraga")
+                    raise RuntimeError("The encrypted disk never asked for its password")
+                time.sleep(1)
+            time.sleep(2)
+            view("disk-fraga")
+            if wrong:
+                type_line(channel, "fel")
+                time.sleep(20 if emulated() else 8)
+                view("disk-fel")
+            type_line(channel, password)
+            time.sleep(1)
+            view("disk-oppnas")
+
+
+def readable(disk):
+    """Whether the account's line in /etc/passwd can be read straight off the disk's file."""
+    import mmap
+    with disk.open("rb") as file, mmap.mmap(file.fileno(), 0, access=mmap.ACCESS_READ) as whole:
+        return whole.find(b"testuser:x:1000:") >= 0
+
+
 def read_note(proc, password):
     expect_console(proc.stdout, b"login:", 180)
     proc.stdin.write(b"testuser\n")
@@ -244,18 +299,25 @@ def recover_guest(proc, password):
         raise RuntimeError("Recovery guest did not shut down cleanly")
 
 
-def verify_second_boot(work, password, uefi, recovery=False):
+def verify_second_boot(work, password, uefi, recovery=False, encrypt=False):
     args = vm_args(uefi=uefi)
     # Use a private pipe, no display, no access to the host console or network.
-    index = args.index("-qmp")
-    del args[index:index + 2]
+    if not encrypt:  # The question for the disk is answered on the screen.
+        index = args.index("-qmp")
+        del args[index:index + 2]
     args[args.index("-serial") + 1] = "stdio"
     if recovery:
         args += ["-cdrom", str(Path("build/recovery.iso").resolve(strict=True)), "-boot", "c"]
     with subprocess.Popen(args, cwd=work, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                           bufsize=0) as proc:
         try:
+            if encrypt:
+                unlock(work, password, wrong=True)
             read_note(proc, password)
+            if encrypt:
+                proc.stdin.write(b'echo KLART_ROT_""$(findmnt -no SOURCE /)_$(tail -n 1 /proc/swaps | cut -d " " -f 1)\n')
+                expect_console(proc.stdout, b"KLART_ROT_/dev/mapper/klart_/swapfile", 20)
+                print("PASS the system and the swap file are on the encrypted disk", flush=True)
             read_metrics(proc)
             read_boot(proc)
             if recovery:
@@ -386,7 +448,7 @@ def report_stop_jobs(log):
         print("NOTE shutdown:", re.sub(r"[^A-Za-z0-9 ._@()/:+-]", "?", line), flush=True)
 
 
-def run_guest(work, iso=None, timeout=600, *, password=None, uefi=False):
+def run_guest(work, iso=None, timeout=600, *, password=None, uefi=False, encrypt=False):
     log = work / "serial.log"
     log.unlink(missing_ok=True)
     started = time.monotonic()
@@ -394,6 +456,8 @@ def run_guest(work, iso=None, timeout=600, *, password=None, uefi=False):
     deadline = time.monotonic() + timeout
     output = b""
     try:
+        if encrypt:
+            unlock(work, password)
         while time.monotonic() < deadline:
             time.sleep(1 if iso is None else 3)
             if log.is_file():
@@ -430,19 +494,21 @@ def run_guest(work, iso=None, timeout=600, *, password=None, uefi=False):
                 proc.wait()
 
 
-def klart_plan(password):
-    """The answers the window would send, with a hash instead of the password."""
+def klart_plan(password, encrypt=False):
+    """The answers the window would send, with a hash instead of the password. An encrypted disk needs
+    the password itself: this disposable computer's, which is never printed."""
     hashed = subprocess.check_output(["openssl", "passwd", "-6", "-stdin"],
                                      input=password + "\n", text=True).strip()
     if not hashed.startswith("$6$") or "'" in hashed:
         raise ValueError("Unexpected password hash")
     return json.dumps({"disk": "/dev/vda", "confirm": "/dev/vda", "full_name": "VM Test",
                        "user": "testuser", "hostname": "klart-test", "timezone": "Europe/Stockholm",
-                       "keyboard": "se", "locale": "sv_SE.UTF-8", "password_hash": hashed},
+                       "keyboard": "se", "locale": "sv_SE.UTF-8", "encrypt": encrypt,
+                       **({"password": password} if encrypt else {"password_hash": hashed})},
                       separators=(",", ":"))
 
 
-def klart_install(work, iso, password, uefi=False):
+def klart_install(work, iso, password, uefi=False, encrypt=False):
     """KLART's own installer from the live session's serial console, as the live user."""
     args = vm_args(uefi=uefi)
     index = args.index("-qmp")
@@ -450,7 +516,7 @@ def klart_install(work, iso, password, uefi=False):
     args[args.index("-serial") + 1] = "stdio"
     args += ["-cdrom", str(iso), "-kernel", "live-vmlinuz", "-initrd", "live-initrd",
              "-append", "boot=live components locales=sv_SE.UTF-8 keyboard-layouts=se "
-             "timezone=Europe/Stockholm console=ttyS0,115200n8"]
+             "timezone=Europe/Stockholm console=ttyS0,115200n8" + (" console=tty0" if encrypt else "")]
     with subprocess.Popen(args, cwd=work, stdin=subprocess.PIPE, stdout=subprocess.PIPE, bufsize=0) as proc:
         try:
             # live-config may log the live user in on the serial port by itself.
@@ -471,7 +537,7 @@ def klart_install(work, iso, password, uefi=False):
             elif not data.rstrip().endswith(b"$"):
                 raise RuntimeError("The live system gave no shell on the serial port")
             started = time.monotonic()
-            proc.stdin.write(("printf '%s' '" + klart_plan(password) + "' | sudo -n klart-install --yes --plan -; "
+            proc.stdin.write(("printf '%s' '" + klart_plan(password, encrypt) + "' | sudo -n klart-install --yes --plan -; "
                               "echo KLART_INSTALL_""DONE_$?\n").encode())
             tail, shown = b"", set()
             deadline = time.monotonic() + 1500
@@ -491,7 +557,7 @@ def klart_install(work, iso, password, uefi=False):
                     if done[1] != b"0":
                         # Only lines that look like errors, never the command with the plan.
                         for line in re.findall(rb"[^\r\n]*(?:Traceback|Error|sudo:|E: |FEL )[^\r\n]*", tail)[-12:]:
-                            if b"password_hash" not in line:
+                            if b"password" not in line:
                                 print("INSTALL-ERR", re.sub(r"[^A-Za-zÅÄÖåäö0-9 /:.,()_'=-]", "?",
                                                             line.decode(errors="replace"))[:900], flush=True)
                         raise RuntimeError(f"klart-install stopped with code {int(done[1])}")
@@ -520,7 +586,7 @@ def klart_install(work, iso, password, uefi=False):
                 proc.wait()
 
 
-def main(uefi=False, recovery=False, klart=False):
+def main(uefi=False, recovery=False, klart=False, encrypt=False):
     iso = Path("dist/klart-os-trixie-amd64.iso").resolve(strict=True)
     subprocess.run(["sha256sum", "--check", "SHA256SUMS"], cwd=iso.parent, check=True)
     with tempfile.TemporaryDirectory() as temp:
@@ -540,14 +606,19 @@ def main(uefi=False, recovery=False, klart=False):
             shutil.copyfile("/usr/share/OVMF/OVMF_VARS_4M.fd", work / "vars.fd")
         password = secrets.token_hex(12)
         if klart:
+            password += "-åäö?"  # As a Swede writes one. Debian's installer below has an English keyboard.
             for name, local in (("/live/vmlinuz", "live-vmlinuz"), ("/live/initrd.img", "live-initrd")):
                 run("xorriso", "-osirrox", "on", "-indev", str(iso), "-extract", name, local)
             run("qemu-img", "create", "-f", "qcow2", "disk.qcow2", "32G")
-            klart_install(work, iso, password, uefi)
+            klart_install(work, iso, password, uefi, encrypt)
             run("qemu-img", "check", "-f", "qcow2", "disk.qcow2")
-            run_guest(work, timeout=240, password=password, uefi=uefi)
-            verify_second_boot(work, password, uefi)
-            print("PASS", "UEFI" if uefi else "BIOS", "install with KLART's installer and disk-only desktop")
+            run_guest(work, timeout=240, password=password, uefi=uefi, encrypt=encrypt)
+            if readable(work / "disk.qcow2") == encrypt:  # The unencrypted trial shows that the look finds it.
+                raise RuntimeError("The disk is not what was asked for: " + ("readable" if encrypt else "not readable"))
+            print("PASS the disk's own bytes say " + ("nothing" if encrypt else "who the person is, as expected"), flush=True)
+            verify_second_boot(work, password, uefi, encrypt=encrypt)
+            print("PASS", "UEFI" if uefi else "BIOS", "install with KLART's installer and disk-only desktop"
+                  + (", encrypted" if encrypt else ""))
             return
         (work / "preseed.cfg").write_text(test_answers(password, uefi))
         cpio = run("cpio", "-o", "-H", "newc", input=b"preseed.cfg\n",
@@ -571,5 +642,6 @@ if __name__ == "__main__":
     parser.add_argument("--uefi", action="store_true")
     parser.add_argument("--recovery", action="store_true")
     parser.add_argument("--klart", action="store_true", help="KLART's own installer instead of d-i")
+    parser.add_argument("--encrypt", action="store_true", help="with KLART's own installer: an encrypted disk")
     args = parser.parse_args()
-    main(args.uefi, args.recovery, args.klart)
+    main(args.uefi, args.recovery, args.klart or args.encrypt, args.encrypt)

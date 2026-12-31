@@ -41,7 +41,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        firmware: ${{ fromJSON(github.event_name == 'push' && contains(github.event.head_commit.message, '[test-bios]') && '["bios"]' || '["bios","uefi","install","install-uefi","klart-install","klart-install-uefi"]') }}
+        firmware: ${{ fromJSON(github.event_name == 'push' && contains(github.event.head_commit.message, '[test-bios]') && '["bios"]' || '["bios","uefi","install","install-uefi","klart-install","klart-install-uefi","krypterad","krypterad-uefi"]') }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -87,6 +87,12 @@ jobs:
       - name: Install with KLART's own installer on UEFI and boot the installed desktop
         if: matrix.firmware == 'klart-install-uefi'
         run: python3 scripts/install-smoke --klart --uefi
+      - name: Install on an encrypted disk, answer its question and boot the installed desktop
+        if: matrix.firmware == 'krypterad'
+        run: python3 scripts/install-smoke --encrypt
+      - name: Install on an encrypted disk on UEFI, answer its question and boot the installed desktop
+        if: matrix.firmware == 'krypterad-uefi'
+        run: python3 scripts/install-smoke --encrypt --uefi
       - uses: actions/upload-artifact@v4
         # Evidence only. Test failures above remain fatal.
         continue-on-error: true

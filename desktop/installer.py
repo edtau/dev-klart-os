@@ -517,8 +517,8 @@ INITRAMFS = ("set -e; u=update-initramfs; "
 # An encrypted disk opens only if every start file has these: cryptsetup, the disk's line, the question
 # and the keyboard. Looked for before the installation says it is done, not at the first start.
 OPENS = ("set -e; for file in /boot/initrd.img-*; do inside=$(lsinitramfs \"$file\"); "
-         "for part in sbin/cryptsetup cryptroot/crypttab " + Path(ASK).name + " lib/cryptsetup/askpass etc/boottime.kmap.gz; do "
-         "case \"$inside\" in *\"$part\"*) ;; *) echo \"$part saknas i $file\" >&2; exit 1;; esac; done; done")
+         "for part in sbin/cryptsetup cryptroot/crypttab " + Path(ASK).name + " lib/cryptsetup/askpass cached_UTF-8_del.kmap; do "
+         "case \"$inside\" in *\"$part\"*) ;; *) echo \"$file: no $part\" >&2; exit 1;; esac; done; done")
 
 
 # The live system's own parts, which an installed KLART must not keep: live-boot in the start file

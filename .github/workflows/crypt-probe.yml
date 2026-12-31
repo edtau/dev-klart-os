@@ -46,11 +46,9 @@ jobs:
           sudo cp /tmp/start.sh /tmp/opens.sh /tmp/disk/
           sudo chroot /tmp/disk sh /start.sh
           ls -l /tmp/disk/boot
-          sudo chroot /tmp/disk sh -c 'lsinitramfs /boot/initrd.img-* | grep -E "crypt|disklas|kmap|askpass|setfont|loadkeys"; ls -l /etc/console-setup; cat /usr/share/initramfs-tools/conf-hooks.d/*'
-          sudo chroot /tmp/disk sh /opens.sh && echo "OPENS ok"
+          sudo chroot /tmp/disk sh /opens.sh; echo "OPENS ok"
           sudo cp /tmp/disk/boot/vmlinuz-* /tmp/vmlinuz; sudo cp /tmp/disk/boot/initrd.img-* /tmp/initrd
-          sudo chroot /tmp/disk sh -c 'dpkg --purge cryptsetup-initramfs && update-initramfs -c -t -k "$(ls /lib/modules)" && ls -l /boot' || true
-          sudo umount -R /tmp/disk && sudo cryptsetup close klart
+          sudo umount -R -l /tmp/disk; sync; sudo cryptsetup close --deferred klart; sleep 2; sudo cryptsetup status klart || true
           sudo chown "$USER" /tmp/disk.img /tmp/vmlinuz /tmp/initrd; sudo chmod 666 /dev/kvm
       - name: Start it and type
         run: python3 -B tests/crypt_probe.py start /tmp

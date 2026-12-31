@@ -19,7 +19,7 @@ fixture.write_text(json.dumps({"blockdevices": [
     {"name": "vdy", "path": "/dev/vdy", "type": "disk", "size": 4000000000, "model": "Liten", "rm": True, "ro": False}]}))
 fake = out / "fake-install.py"
 fake.write_text("import sys, json, time\nplan = json.loads(sys.stdin.read())\nassert plan['confirm'] == '/dev/vdz'\n"
-                "assert plan['password'] == 'hemligt123'\nfor n, t in enumerate(['Förbereder disken', 'Kopierar KLART OS'], 1):\n"
+                "assert plan['password'] == 'hemligt123'\nassert plan['encrypt'] is True\nfor n, t in enumerate(['Förbereder disken', 'Kopierar KLART OS'], 1):\n"
                 "    print(f'STEG {n}/2 {t}', flush=True); print(f'PROCENT {n * 50}', flush=True); time.sleep(.3)\nprint('KLART')\n")
 installerapp.LSBLK = ["cat", str(fixture)]
 installerapp.BACKEND = [sys.executable, str(fake)]
@@ -59,6 +59,7 @@ assert not win.next.get_sensitive(), "...but without a disk there is no next ste
 first = win.disk_list.get_children()[0].get_child().get_children()[0]
 first.set_active(True)
 assert win.disk.path == "/dev/vdz" and win.next.get_sensitive()
+win.encrypt.set_active(True)  # Ticked already where the processor has AES.
 shot("disk")
 win.go_next()
 win.fields["name"].set_text("Åsa Öberg")
@@ -73,6 +74,14 @@ assert win.next.get_sensitive()
 shot("konto")
 win.go_next()
 assert win.zone.get_child().get_text() == "Europe/Stockholm" and win.next.get_sensitive()
+win.fields["password"].set_text("hemligå1")
+win.keyboard.set_active_id("us")
+pump()
+assert "Tecknet å" in win.region_note.get_text() and not win.next.get_sensitive(), "å on an American keyboard"
+win.fields["password"].set_text("hemligt123")
+win.keyboard.set_active_id("se")
+pump()
+assert not win.region_note.get_text() and win.next.get_sensitive()
 shot("region")
 win.go_next()
 assert "raderas" in win.warning.get_text() and "Windows 120 GB" in win.warning.get_text()

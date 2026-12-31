@@ -73,6 +73,28 @@ class Answers(unittest.TestCase):
         self.assertIn("minst 6", installer.check_password("abc", "abc"))
         self.assertIn("inte lika", installer.check_password("abcdef", "abcdeg"))
 
+    def test_a_password_that_can_be_typed_when_the_computer_starts(self):
+        # The text screen comes before the desktop: å on an American keyboard would shut the person out.
+        for keyboard, password in (("se", "blåbär-Ö1 ~^"), ("no", "blåbær"), ("us", "blueberry"), ("de", "süßigkeit")):
+            self.assertEqual(installer.check_letters(password, keyboard), "", password)
+        for keyboard, password in (("us", "blåbär"), ("se", "pris 5 €"), ("de", "blåbär"), ("se", "hem\tligt")):
+            self.assertIn("går inte att skriva", installer.check_letters(password, keyboard))
+            with self.assertRaises(ValueError):
+                installer.plan_from(answers(keyboard=keyboard, password=password))
+
+    def test_an_encrypted_disk_needs_the_password_itself_and_a_longer_one(self):
+        self.assertTrue(installer.plan_from(answers(encrypt=True)).encrypt)
+        self.assertFalse(installer.plan_from(answers()).encrypt)
+        self.assertFalse(installer.plan_from(answers(encrypt="ja")).encrypt)
+        self.assertEqual(installer.plan_from(answers(password="sexton")).password, "sexton")
+        for wrong in ({"password": "sjutton"}, {"password": "", "password_hash": "$6$s$h"}):
+            with self.assertRaises(ValueError):
+                installer.plan_from(answers(encrypt=True, **wrong))
+
+    def test_whether_the_processor_encrypts_by_itself(self):
+        self.assertTrue(installer.quick_encryption(lambda: "model name : x\nflags\t\t: fpu aes avx\n"))
+        self.assertFalse(installer.quick_encryption(lambda: "model name : aes\nflags\t\t: fpu sse2\n"))
+
     def test_plan_needs_the_disk_confirmed(self):
         self.assertEqual(installer.plan_from(answers()).user, "eddie")
         for bad in (answers(confirm="/dev/sdb"), answers(confirm=None), answers(disk="/dev/sda; rm"),
@@ -118,6 +140,76 @@ class Steps(unittest.TestCase):
         self.assertIn("--removable", grub[1])
         uefi = [c for c in self.flat(installer.steps(self.plan(), uefi=True)) if isinstance(c, list) and "grub-install" in c]
         self.assertIn("--bootloader-id=klart", uefi[-1])
+
+    def test_an_encrypted_disk(self):
+        steps = installer.steps(self.plan(encrypt=True, disk="/dev/nvme0n1", confirm="/dev/nvme0n1"), True)
+        flat = self.flat(steps)
+        self.assertEqual(sum(share for _, share, _ in steps), 100)
+        table = installer.sfdisk_script(True)
+        self.assertEqual([line.split("name=")[1] for line in table.splitlines()[1:]], ['"BIOS"', '"EFI"', '"START"', '"KLART"'])
+        self.assertIn(installer.TYPES["luks"], table.splitlines()[-1])
+        # /boot is readable for GRUB, everything else lies in the opened disk, the swap file too.
+        self.assertIn(("crypt", "/dev/nvme0n1p4"), flat)
+        order = [flat.index(action) for action in (
+            ("crypt", "/dev/nvme0n1p4"), ["mkfs.ext4", "-F", "-q", "-L", "KLART", "/dev/mapper/klart"],
+            ["mount", "/dev/mapper/klart", installer.TARGET], ["mount", "/dev/nvme0n1p3", installer.TARGET + "/boot"],
+            ["mkdir", "-p", installer.TARGET + "/boot/efi"], ("crypttab",),
+            ["chroot", installer.TARGET, "setupcon", "--save-only"], ["chroot", installer.TARGET, "sh", "-c", installer.INITRAMFS],
+            ["chroot", installer.TARGET, "sh", "-c", installer.OPENS])]
+        self.assertEqual(order, sorted(order))
+        self.assertIn("UUID=b  /boot ", installer.fstab("r", "e", "b"))
+        self.assertNotIn("/boot ", installer.fstab("r", "e"))
+        line = installer.crypttab("abc").splitlines()[-1].split()
+        self.assertEqual(line[:3], ["klart", "UUID=abc", "none"])
+        self.assertIn("tries=0", line[3].split(","))
+        self.assertIn("keyscript=" + installer.ASK, line[3].split(","))
+        plain = self.flat(installer.steps(self.plan(), True))
+        self.assertFalse([a for a in plain if a[0] in ("crypt", "crypttab") or installer.OPENS in a])
+
+    def test_the_disks_password_goes_on_stdin_and_the_memory_fits_the_computer(self):
+        for kilobytes, wanted in ((16_000_000, 1048576), (2_000_000, 500_000), (100_000, 65536)):
+            commands = installer.crypt_commands("/dev/vda4", "hemligt123", kilobytes)
+            self.assertEqual([stdin for _c, stdin in commands], ["hemligt123"] * 2)
+            self.assertNotIn("hemligt123", json.dumps([c for c, _ in commands]))
+            self.assertEqual(commands[0][0][commands[0][0].index("--pbkdf-memory") + 1], str(wanted))
+            self.assertEqual(commands[0][0][-1], "/dev/vda4")
+
+    def test_the_question_at_start(self):
+        import os
+        import subprocess
+        for code, question, wrong in (("sv", "Lösenord för disken:", "Fel lösenord"), ("en", "Password for the disk:", "Wrong password")):
+            with tempfile.TemporaryDirectory() as tmp:
+                ask, screen = Path(tmp, "askpass"), Path(tmp, "console")
+                ask.write_text(f'#!/bin/sh\nprintf "%s" "$1" >> {screen}\nprintf "%s" "$ANSWER"\n')
+                ask.chmod(0o755)
+                script = installer.ask_script(code).replace("/lib/cryptsetup/askpass", str(ask)).replace("> /dev/console", f">> {screen}")
+                for tried in ("0", "2"):
+                    screen.write_text("")
+                    env = {"PATH": "/usr/bin:/bin", "CRYPTTAB_TRIED": tried, "ANSWER": "å%s \\n b"}
+                    out = subprocess.run(["sh", "-c", script], env=env, capture_output=True, check=True)
+                    self.assertEqual(out.stdout.decode(), "å%s \\n b")  # Exactly what was typed, nothing after it.
+                    self.assertEqual(out.stderr, b"")
+                    shown = screen.read_text()
+                    self.assertIn(question, shown)
+                    self.assertIn("KLART OS", shown)
+                    self.assertEqual(wrong in shown, tried == "2")
+                    self.assertNotIn("\\", shown)  # Every colour code reached the screen as one.
+        self.assertTrue(os.path.isabs(installer.ASK))
+
+    def test_a_start_file_that_cannot_open_the_disk_stops_the_installation(self):
+        import subprocess
+        parts = ["usr/sbin/cryptsetup", "cryptroot/crypttab", "etc/klart/disklas", "usr/lib/cryptsetup/askpass",
+                 "etc/console-setup/cached_UTF-8_del.kmap"]
+        with tempfile.TemporaryDirectory() as tmp:
+            (Path(tmp) / "boot").mkdir()
+            (Path(tmp) / "boot/initrd.img-6.12").write_text("")
+            tool = Path(tmp) / "lsinitramfs"
+            script = installer.OPENS.replace("/boot/", f"{tmp}/boot/")
+            for missing in [None, *parts]:
+                tool.write_text("#!/bin/sh\n" + "".join(f"echo {part}\n" for part in parts if part != missing))
+                tool.chmod(0o755)
+                done = subprocess.run(["sh", "-c", script], env={"PATH": f"{tmp}:/usr/bin:/bin"}, capture_output=True, text=True)
+                self.assertEqual(done.returncode == 0, missing is None, missing)
 
     def test_order_copy_then_configure_then_boot(self):
         titles = [title for title, _, _ in installer.steps(self.plan(), True)]
@@ -190,6 +282,10 @@ class Steps(unittest.TestCase):
                      "live-config-systemd", "live-tools", "klart-desktop", "bash"}
         self.assertEqual(installer.removable_packages("", installed), list(installer.LIVE_PACKAGES))
         self.assertNotIn("klart-desktop", installer.removable_packages("", installed))
+        # What opens an encrypted disk stays only where there is one, whatever live-build lists.
+        both = installed | {"cryptsetup-initramfs"}
+        self.assertIn("cryptsetup-initramfs", installer.removable_packages("", both, encrypt=False))
+        self.assertNotIn("cryptsetup-initramfs", installer.removable_packages("cryptsetup-initramfs", both, encrypt=True))
         # The start file is made after they are gone, so live-boot is not in it.
         titles = [title for title, _share, _actions in installer.steps(self.plan(), True, remove=["live-boot"])]
         self.assertLess(titles.index("Tar bort livesystemets delar"), titles.index("Gör startfilen"))

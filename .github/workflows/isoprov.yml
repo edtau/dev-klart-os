@@ -4,10 +4,22 @@ name: ISO-prov
 # (Actions → ISO-prov → Run workflow → the branch).
 on:
   workflow_dispatch:
+    inputs:
+      trials:
+        description: Which installations to try, as a JSON list
+        type: string
+        default: '["--klart", "--encrypt", "--encrypt --uefi", ""]'
+      build_id:
+        description: Try the branch's scripts on this build's published ISO instead of building one
+        type: string
+      build_number:
+        description: Its run number
+        type: string
 permissions:
   contents: read
 jobs:
   build:
+    if: "!inputs.build_id"
     runs-on: ubuntu-24.04
     timeout-minutes: 120
     steps:
@@ -44,8 +56,49 @@ jobs:
           echo "SQUASHFS $(stat -c %s "$tmp/root.sfs") bytes"
           unsquashfs -l "$tmp/root.sfs" > "$tmp/list"
           echo "SLIM doc $(grep -c '^squashfs-root/usr/share/doc/[^/]*/' "$tmp/list") files; languages $(grep -oE '^squashfs-root/usr/share/locale/[^/]+/' "$tmp/list" | sort -u | wc -l); apt lists $(grep -c '^squashfs-root/var/lib/apt/lists/[^/]*_' "$tmp/list")"
-      # The branch's own ISO through KLART's installer: what the first start of an installed
-      # computer costs (BOOT BLAME), before anything goes to main.
+      - name: The start menus need a virtual computer
+        run: |
+          sudo apt-get install -y --no-install-recommends qemu-system-x86 ovmf acl python3-pil cpio xorriso qemu-utils > /dev/null
+          sudo udevadm settle || true
+          sudo chmod 666 /dev/kvm
+      - name: The start menus as they look, BIOS and UEFI
+        run: python3 tests/boot_menu.py dist/klart-os-trixie-amd64.iso
+      - uses: actions/upload-artifact@v4
+        with:
+          name: iso
+          path: dist/
+          compression-level: 0
+          retention-days: 1
+  # The branch's own ISO through the installers: what the first start of an installed computer costs
+  # (BOOT BLAME), and an encrypted disk, before anything goes to main.
+  install:
+    needs: build
+    if: "!cancelled() && (needs.build.result == 'success' || inputs.build_id)"
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    permissions:
+      actions: read
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        trial: ${{ fromJSON(inputs.trials) }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        if: "!inputs.build_id"
+        with:
+          name: iso
+          path: dist
+      - name: Fetch and verify a published ISO
+        if: inputs.build_id
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BUILD_ID: ${{ inputs.build_id }}
+          BUILD_NUMBER: ${{ inputs.build_number }}
+        run: bash scripts/fetch-iso "$BUILD_ID" "$BUILD_NUMBER" dist
       - name: QEMU and KVM for the installation trial
         run: |
           sudo apt-get update -qq
@@ -61,15 +114,7 @@ jobs:
             test -r /dev/kvm -a -w /dev/kvm || sudo chmod 666 /dev/kvm
             test -w /dev/kvm && echo "KVM available"
           fi
-      - name: The start menus as they look, BIOS and UEFI
-        run: python3 tests/boot_menu.py dist/klart-os-trixie-amd64.iso
-      - name: Install with KLART's own installer and start the installed desktop
-        run: python3 scripts/install-smoke --klart
-      - name: Install with Debian's installer and start the installed desktop
-        run: |
-          # The first trial's QEMU can leave /dev/kvm without the runner's access; without KVM
-          # the guest is too slow and the trial runs out of time.
-          sudo udevadm settle || true
-          sudo chmod 666 /dev/kvm
-          test -w /dev/kvm && echo "KVM available"
-          python3 scripts/install-smoke
+      - name: Install and start the installed desktop
+        env:
+          TRIAL: ${{ matrix.trial }}
+        run: python3 scripts/install-smoke $TRIAL
