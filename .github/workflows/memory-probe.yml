@@ -4,6 +4,8 @@ name: Memory probe
 # a slow hard disk and on an ordinary SSD. Run by hand; tests/memory_probe.py says what it does.
 on:
   workflow_dispatch:
+  push:
+    branches: [prov-minne]
 permissions:
   contents: read
 jobs:
