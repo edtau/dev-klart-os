@@ -608,6 +608,8 @@ class Session(Gtk.Application):
         the rest go through klart, as Labwc's menu does."""
         if command[1] in ("search", "files", "settings", "apps", "terminal", "notes", "ai", "welcome"):
             self.asked(list(command[1:]))
+        elif command[1] in ("shortcuts", "power"):
+            self.asked(["keys" if command[1] == "shortcuts" else "power"])
         else:
             subprocess.Popen(list(command), start_new_session=True)
 
@@ -642,6 +644,8 @@ class Session(Gtk.Application):
             return self.search()
         if mode == "terminal":
             return self.terminal(*args[1:2])
+        if mode in ("power", "logout", "meny"):
+            return self.choices(mode, *args[1:2])
         # The picture of the window in front, before a KLART window covers it. grim takes it while
         # the window is built, which took as long again when it came first.
         picture = self.desktop.capture_soon() if self.desktop else (lambda: None)
@@ -681,6 +685,46 @@ class Session(Gtk.Application):
             self.sok = None
             subprocess.Popen(["klart", "search"], start_new_session=True, env={**os.environ, "KLART_RESERV": "1"})
         return 0
+
+    def choices(self, mode, chosen=""):
+        """Ström, the question about one of its choices, or the desktop's menu, in Sök's panel. If it
+        cannot open, klart shows the same in fuzzel."""
+        widgets.close_menus()  # A menu holds the keyboard.
+        try:
+            import power
+            if self.sok is None:
+                import searchwindow
+                self.sok = searchwindow.Panel(self)
+            if mode == "meny":
+                self.sok.offer(T("Meny"), [(T(title), lambda c=command: self.desktop_command(c), False)
+                                           for title, command in filter(None, backdrop.MENU)])
+                return 0
+            wanted = T("Logga ut") if mode == "logout" else T(chosen)
+            options = [(T(title), act, ask) for title, act, ask in power.options(self.end_with)]
+            if chosen or mode == "logout":  # Chosen in Sök already: only the question is left.
+                title, act, _ask = next(option for option in options if option[0] == wanted)
+                self.sok.offer(title + "?", ((T("Avbryt"), None, False), (title, act, False)))
+            else:
+                import battery
+                found = battery.read()
+                self.sok.offer(T("Ström"), options, f"{T('Batteri')} {battery.line(found)}" if found else "")
+        except Exception as err:
+            print("KLART: Ström could not open:", repr(err), file=sys.stderr, flush=True)
+            self.sok = None
+            subprocess.Popen(["klart", mode, *([chosen] if chosen else [])], start_new_session=True,
+                             env={**os.environ, "KLART_RESERV": "1"})
+        return 0
+
+    def end_with(self, command):
+        """What was chosen in Ström, once it is confirmed."""
+        if command[-1] == "logout":
+            return self.leave()
+
+        def done(result):
+            if result.returncode:  # Another program holds the computer awake, or may not be stopped.
+                message(self.last, result.stderr.strip() or T("Det gick inte."))
+        run_async(lambda: subprocess.run(command, capture_output=True, text=True), done, lambda err: message(self.last, str(err)))
+        return None
 
     def welcome(self):
         import welcome

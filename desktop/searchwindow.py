@@ -6,6 +6,9 @@ the names of the files are read while it opens and let go of a minute after it c
 
 KLART LUFT: no title, no symbols, no hints. The panel is as high as its answer and the field never
 moves. A row is the name, and to the right in a quieter tone what it is or where it lives.
+
+The same panel shows KLART's own short lists: Ström, the question before something ends, and the menu
+on Super + Escape (offer). One place on the screen, one look and one set of keys for all of them.
 """
 import sys
 
@@ -22,7 +25,7 @@ from windows import ONE_OF, app_id, titled
 RELEASE_S = 60  # The file names stay this long after the panel closed, for the next search.
 PICTURE_MS = 150  # The picture of the window in front is ready by then (Switcher.capture_soon).
 EDITORS = ("com.visualstudio.CodeOSS.desktop", "codium.desktop")  # Take a folder as a project.
-HERE_ONLY = ("files", "settings", "apps", "notes", "ai", "welcome", "trash", "keys")  # Opened in this process.
+HERE_ONLY = ("files", "settings", "apps", "notes", "ai", "welcome", "trash", "keys", "power", "logout")  # Opened in this process.
 
 
 class Row(Gtk.Button):
@@ -66,6 +69,7 @@ class Panel:
         self.found, self.top, self.selected = [], 0, 0
         self.windows = []  # The open windows a row can go to, as they were when the panel opened.
         self.loading = self.pending = self.active = False
+        self.choice, self.title = None, ""  # A short list instead of a search: its rows, from offer().
         self.release = 0
         self.window = Gtk.Window(title=T("Sök"))
         mark(self.window, "sok")
@@ -106,27 +110,42 @@ class Panel:
         return self.window.get_visible()
 
     def toggle(self):
-        self.close() if self.is_open() else self.open()
+        self.close() if self.is_open() and not self.choice else self.open()
 
-    def open(self):
+    def offer(self, title, options, said=""):
+        """A short list in Sök's place. options: (what is chosen, what it does, whether it asks first).
+        Letters narrow it down, as in Sök, and asked for once more it closes, as Sök does."""
+        if self.is_open() and self.choice and self.title == title:
+            return self.close()
+        self.choice, self.title = options, title
+        return self.show(title + ("  ·  " + said if said else ""))
+
+    def show(self, name):
+        """The panel with an empty field, over whatever is in front, or anew where it is already."""
         if self.release:
             GLib.source_remove(self.release)
             self.release = 0
         self.active = self.pending = False
-        name = T("Sök program, filer och inställningar")
         self.hint.set_text(name)
         self.entry.get_accessible().set_name(name)
-        self.memory = search.Memory(search.memory_path(), P["search_memory"])
-        if self.items is None:  # The first time: KLART's own at once, the programs in a moment.
-            self.items = entries.items((), lang.current(), entries.is_live())
-        self.engine = search.Search(self.items + entries.battery(), self.files, self.memory, self.open_windows(), HOME)
         self.accent = colors()["accent"]
         self.entry.set_text("")
         self.search()
+        if self.is_open():
+            self.active = True
+            return
         self.place()
         self.layer.set_keyboard_mode(self.window, self.layer.KeyboardMode.EXCLUSIVE)
         self.window.show()
         self.entry.grab_focus()
+
+    def open(self):
+        self.choice = None
+        self.memory = search.Memory(search.memory_path(), P["search_memory"])
+        if self.items is None:  # The first time: KLART's own at once, the programs in a moment.
+            self.items = entries.items((), lang.current(), entries.is_live())
+        self.engine = search.Search(self.items + entries.battery(), self.files, self.memory, self.open_windows(), HOME)
+        self.show(T("Sök program, filer och inställningar"))
         self.load()
 
     def open_windows(self):
@@ -159,6 +178,7 @@ class Panel:
         if not self.is_open():
             return
         self.active = self.pending = False
+        self.choice = None
         self.layer.set_keyboard_mode(self.window, self.layer.KeyboardMode.NONE)
         self.window.hide()
         self.window.get_display().flush()  # Off the screen before a picture of it is taken.
@@ -203,8 +223,13 @@ class Panel:
     def search(self):
         text = self.entry.get_text()
         self.hint.set_visible(not text)
-        asked = search.question(text)
-        if asked:
+        asked = None if self.choice else search.question(text)
+        if self.choice:
+            self.found = [search.Item(title, "", ("choice", str(n)), "own") for n, (title, _act, _ask)
+                          in enumerate(self.choice) if not text.strip() or search.spans(title, text)]
+            typed = text.strip().casefold()  # stä finds Starta om too, but Stäng av first.
+            self.found.sort(key=lambda item: typed not in item.title.casefold())
+        elif asked:
             self.found = [search.Item(T("Fråga AI"), "", ("klart", "ai", "?" + asked), "own")]
         elif text.strip().startswith("?"):
             self.found = []
@@ -221,7 +246,8 @@ class Panel:
                 mark(row, "current", self.top + n == self.selected)
             else:
                 row.hide()
-        self.say("" if self.found or self.loading else
+        self.say("" if self.found or self.loading and not self.choice else
+                 T("Inget heter så.") if self.choice else
                  T("Skriv din fråga till AI") if text.strip() == "?" else
                  T("Inget heter så. Börja med ? för att fråga AI."))
         self.window.resize(1, 1)  # As high as the answer.
@@ -258,7 +284,7 @@ class Panel:
         elif key in (Gdk.KEY_Page_Down, Gdk.KEY_Page_Up):
             self.step(design.HITS if key == Gdk.KEY_Page_Down else -design.HITS)
         elif key in (Gdk.KEY_Return, Gdk.KEY_KP_Enter):
-            if self.loading and self.entry.get_text().strip():
+            if self.loading and not self.choice and self.entry.get_text().strip():
                 self.pending = bool(control)  # Enter right after the last letter: when the names are read.
             else:
                 self.pick(self.selected, bool(control))
@@ -272,6 +298,15 @@ class Panel:
         if not 0 <= n < len(self.found):
             return
         item = self.found[n]
+        if self.choice:
+            title, act, ask = self.choice[int(item.command[1])]
+            if ask:
+                self.offer(title + "?", ((T("Avbryt"), None, False), (title, act, False)))
+            else:
+                self.close()  # Off the screen first: Vänteläge may be what is chosen.
+                if act:
+                    act()
+            return
         path = item.path and item.path.rstrip("/")
         window, project = (item.command[0] == kind for kind in ("window", "project"))
         if path and not window and not GLib.file_test(path, GLib.FileTest.EXISTS):

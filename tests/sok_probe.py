@@ -219,6 +219,60 @@ with patch.object(app, "asked") as asked:
     asked.assert_called_once_with(["files", str(HOME / "Dokument/Ekonomi")])
 print("PASS fortsätt opens the latest project's files again, from Sök and Utforskaren both, and only when it is typed")
 
+# ---------------------------------------------------------------- Ström, its question, and the menu
+def hinted():
+    return panel.hint.get_text()
+
+
+with patch.object(app, "end_with") as ended:
+    start = time.monotonic()
+    app.open_view(["power"])
+    assert pump(panel.window.get_mapped)
+    print(f"METRIC strom_ms {(time.monotonic() - start) * 1000:.0f}", flush=True)
+    assert pump(lambda: panel.active), "Ström has the keyboard"
+    assert rows() == ["Vänteläge", "Logga ut", "Starta om", "Stäng av"] and hinted().startswith("Ström"), (rows(), hinted())
+    assert panel.entry.translate_coordinates(panel.window, 0, 0) == field, "in the same place as Sök"
+    assert panel.layer.get_margin(panel.window, panel.layer.Edge.TOP) == margin
+    frame("strom")
+    press("stä")
+    assert rows() == ["Stäng av", "Starta om"], rows()  # The dots tell them apart.
+    press("-k", "Return")
+    assert rows() == ["Avbryt", "Stäng av"] and hinted() == "Stäng av?" and current() == ["Avbryt"], (rows(), hinted())
+    frame("strom-fraga")
+    press("-k", "Return")
+    assert not panel.is_open() and not ended.called, "Enter twice by mistake turns nothing off"
+    app.open_view(["power", "Starta om"])  # Chosen in Sök: only the question is left.
+    assert pump(lambda: panel.active) and rows() == ["Avbryt", "Starta om"], rows()
+    press("-k", "Down", "-k", "Return")
+    assert not panel.is_open(), "closed before it is done"
+    ended.assert_called_once_with(("systemctl", "reboot"))
+    app.open_view(["logout"])
+    assert pump(lambda: panel.active) and hinted() == "Logga ut?" and rows() == ["Avbryt", "Logga ut"]
+    press("-k", "Escape")
+    assert pump(lambda: not panel.is_open()) and ended.call_count == 1
+app.open_view(["meny"])
+assert pump(lambda: panel.active) and rows()[:3] == ["Sök …", "Utforskaren", "Program"] and hinted() == "Meny"
+frame("meny")
+app.open_view(["meny"])
+assert not panel.is_open(), "Super + Escape once more closes it"
+with patch.object(app, "asked") as asked:
+    app.open_view(["meny"])
+    assert pump(lambda: panel.active)
+    press("inst", "-k", "Return")
+    asked.assert_called_once_with(["settings"])
+app.open_view(["meny"])
+press("-k", "Up", "-k", "Return")
+assert pump(lambda: panel.is_open() and rows() == ["Vänteläge", "Logga ut", "Starta om", "Stäng av"], 2), "the last one is Ström"
+app.open_view(["search"])
+assert pump(lambda: panel.active and not panel.loading) and hinted().startswith("Sök program") and len(rows()) == design.HITS, \
+    "Super + Mellanslag goes on to Sök"
+panel.close()
+with patch.object(panel, "offer", side_effect=RuntimeError("prov")), patch.object(ui.subprocess, "Popen") as started:
+    assert app.open_view(["power", "Stäng av"]) == 0
+    assert started.call_args.args[0] == ["klart", "power", "Stäng av"] and started.call_args.kwargs["env"]["KLART_RESERV"] == "1"
+app.sok = panel
+print("PASS Ström, its question with Avbryt first, and the menu come in Sök's place, with fuzzel in reserve")
+
 # ---------------------------------------------------------------- settings, once more, and in reserve
 assert app.change(search_memory=False) and not memory.exists(), "off: nothing is kept"
 app.open_view(["search"])

@@ -94,8 +94,9 @@ class Keyboard(unittest.TestCase):
     def test_super_escape_opens_the_desktops_menu_in_both(self):
         import wayfire
         rc = (ROOT / "live/config/includes.chroot/etc/xdg/labwc/rc.xml").read_text()
-        self.assertIn('<keybind key="W-Escape"><action name="Execute" command="klart meny"/>', rc)
-        self.assertIn(("menu", "<super> KEY_ESC", "klart meny"), wayfire.COMMANDS)
+        command = wayfire.straight("meny")
+        self.assertIn(f'<keybind key="W-Escape"><action name="Execute" command="{command}"/>', rc)
+        self.assertIn(("menu", "<super> KEY_ESC", command), wayfire.COMMANDS)
 
     def test_the_chosen_entry_runs(self):
         launcher = self.launcher()

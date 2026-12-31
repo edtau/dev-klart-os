@@ -64,6 +64,8 @@ def at_once(action, *rest):
         action = "keys"  # Utforskaren's tab Kortkommandon.
     if action == "search":  # KLART_RESERV: the desktop's own could not open, so main() has fuzzel do it.
         return "KLART_RESERV" not in os.environ and ask_desktop("search")
+    if action in ("power", "logout", "meny", "menu"):  # In Sök's panel, and in fuzzel in reserve.
+        return "KLART_RESERV" not in os.environ and ask_desktop("meny" if action == "menu" else action, *rest)
     if action == "terminal" and not rest and ask_desktop("terminal", os.getcwd()):
         return True
     if action == "terminal":
@@ -86,13 +88,13 @@ import tempfile
 # KLART's own entries and the settings, and what is never listed: the desktop's Sök has the same.
 sys.path.append("/usr/share/klart")
 from entries import CORE, HIDDEN, INSTALL, SEP, SESSION, SETTINGS  # noqa: E402
+from power import CHOICES  # noqa: E402
 
 LOOKS = {"appearance": ("auto", "light", "dark"), "warm": ("auto", "on", "off", "toggle")}
 # Short, to be read at a glance. That ? asks the AI stands on the AI line below the field, and in
 # Kortkommandon (Super + F1).
 PLACEHOLDER = {"search": "Program, filer och inställningar", "settings": "Välj inställning", "power": ""}
-POWER = {"Vänteläge": ("systemctl", "suspend"), "Logga ut": ("klart", "logout"),
-         "Starta om": ("systemctl", "reboot"), "Stäng av": ("systemctl", "poweroff")}
+POWER = dict(CHOICES)
 
 
 _T = [None]

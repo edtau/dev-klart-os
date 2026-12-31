@@ -50,7 +50,7 @@
     <keybind key="XF86AudioMicMute"><action name="Execute" command="sh -c 'wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle; busctl --user --timeout=2 call se.klart.Workspace /se/klart/Workspace org.gtk.Actions Activate sava{sv} level 1 s mic 0'"/></keybind>
     <keybind key="XF86MonBrightnessUp"><action name="Execute" command="sh -c 'brightnessctl set 5%+; busctl --user --timeout=2 call se.klart.Workspace /se/klart/Workspace org.gtk.Actions Activate sava{sv} level 1 s light 0'"/></keybind>
     <keybind key="XF86MonBrightnessDown"><action name="Execute" command="sh -c 'brightnessctl -n set 5%-; busctl --user --timeout=2 call se.klart.Workspace /se/klart/Workspace org.gtk.Actions Activate sava{sv} level 1 s light 0'"/></keybind>
-    <keybind key="W-Escape"><action name="Execute" command="klart meny"/></keybind>
+    <keybind key="W-Escape"><action name="Execute" command="sh -c 'busctl --user --timeout=2 call se.klart.Workspace /se/klart/Workspace org.gtk.Actions Activate sava{sv} open 1 as 1 meny 0 || klart meny'"/></keybind>
   </keyboard>
   <mouse><default/></mouse>
 </labwc_config>

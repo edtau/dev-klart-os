@@ -8,7 +8,7 @@ seat=$XDG_RUNTIME_DIR
 log=$HOME/session.txt
 mkdir -p "$HOME/bin"
 export PATH="$HOME/bin:$PATH" KLART_WELCOME=0
-printf '#!/bin/sh\ncat > /dev/null\necho "Logga ut"\n' > "$HOME/bin/fuzzel"  # Answers every question with yes.
+printf '#!/bin/sh\ncat > /dev/null\necho "Logga ut"\n' > "$HOME/bin/fuzzel"  # The question in reserve: yes.
 printf '#!/bin/sh\necho LABWC >> "%s"\n' "$log" > "$HOME/bin/labwc"
 chmod +x "$HOME/bin/fuzzel" "$HOME/bin/labwc"
 : > "$log"
@@ -32,6 +32,11 @@ wait_for() {  # wait_for SECONDS WHAT COMMAND …
 desktop_answers() { busctl --user --timeout=2 introspect se.klart.Workspace /se/klart/Workspace; }
 display() { ls "$seat" | grep -m1 '^wayland-[0-9]*$'; }
 ended() { ! kill -0 "$session" 2>/dev/null; }
+log_out() {  # The question in Sök's panel: past Avbryt, to Logga ut.
+    klart logout
+    sleep 1
+    wtype -k Shift_L -s 300 -k Down -s 200 -k Return -s 200 -k Shift_R || true
+}
 start() {
     rm -f "$seat"/wayland-*
     unset WAYLAND_DISPLAY
@@ -58,13 +63,16 @@ PY
 klart files
 python3 "$HOME/osparat.py" &
 wait_for 10 "the windows did not open" sh -c 'wlrctl toplevel list | grep -q Osparat && wlrctl toplevel list | grep -q Utforskaren'
-klart logout
+KLART_RESERV=1 klart logout
 sleep 7
 ended && fail "the session ended over a window that would not close"
 wlrctl toplevel list | grep -q Osparat || fail "the window that would not close is gone"
 wlrctl toplevel list | grep -q Utforskaren && fail "Utforskaren did not close"
 echo "PASS a window with something to save stops Logga ut"
-klart logout
+klart logout; sleep 1  # Enter alone is Avbryt.
+wtype -k Shift_L -s 300 -k Return -s 200 -k Shift_R; sleep 3
+ended && fail "the session ended on Avbryt"
+log_out
 wait_for 10 "the session does not end" ended
 sleep 4  # Long enough for klart-vakt to start the desktop again, if it thought it had failed.
 grep -q "slutkod 0" "$log" || fail "klart-session ended with an error"
@@ -147,6 +155,6 @@ grim "$HOME/annat.png"
 wlrctl pointer move -5000 -5000; wlrctl pointer move 900 600; sleep .3
 wlrctl pointer click right; sleep 1
 grim "$HOME/meny-kvar.png"
-klart logout
+log_out
 wait_for 10 "the session does not end with a menu open" ended
 echo "PASS logging in again works, and out with a menu open"

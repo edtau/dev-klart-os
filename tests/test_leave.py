@@ -118,6 +118,35 @@ class Launcher(unittest.TestCase):
         self.assertEqual(self.ran, [("klart", "logout")])  # The others still ask.
 
 
+class InThePanel(unittest.TestCase):
+    """The running desktop shows Ström in Sök's panel (searchwindow.py, tests/sok_probe.py)."""
+
+    def test_the_desktop_is_asked_first_and_fuzzel_only_in_reserve(self):
+        from unittest.mock import patch
+        klart = runpy.run_path(str(ROOT / "live/config/includes.chroot/usr/local/bin/klart"))
+        asked = []
+        with patch.dict(klart["at_once"].__globals__, ask_desktop=lambda *args: asked.append(args) or True), \
+                patch.dict("os.environ"):
+            import os
+            os.environ.pop("KLART_RESERV", None)
+            for args in (("power",), ("power", "Stäng av"), ("logout",), ("menu",)):
+                self.assertTrue(klart["at_once"](*args))
+            self.assertEqual(asked, [("power",), ("power", "Stäng av"), ("logout",), ("meny",)])
+            os.environ["KLART_RESERV"] = "1"  # The panel could not open: no asking it once more.
+            self.assertFalse(klart["at_once"]("power"))
+            self.assertEqual(len(asked), 4)
+
+    def test_every_choice_asks_and_does_what_it_says(self):
+        import power
+        done = []
+        options = power.options(done.append)
+        self.assertEqual([title for title, _act, _ask in options], ["Vänteläge", "Logga ut", "Starta om", "Stäng av"])
+        self.assertTrue(all(ask for _title, _act, ask in options))
+        for _title, act, _ask in options:
+            act()
+        self.assertEqual(done, [("systemctl", "suspend"), ("klart", "logout"), ("systemctl", "reboot"), ("systemctl", "poweroff")])
+
+
 class SessionScript(unittest.TestCase):
     """A session shorter than 20 seconds means Wayfire could not draw, unless someone logged out."""
 
