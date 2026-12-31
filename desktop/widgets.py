@@ -499,6 +499,7 @@ class CombinedHeader(Gtk.EventBox):
             window.connect("notify::title", lambda *_: self.retitle())
             self.retitle()
         self.bar.set_custom_title(title)
+        window.connect("destroy", lambda *_: title.destroy())  # GTK only lets go of it, and tabs held the window.
         self.add_events(Gdk.EventMask.BUTTON_PRESS_MASK | Gdk.EventMask.BUTTON_RELEASE_MASK
                         | Gdk.EventMask.POINTER_MOTION_MASK)
         self.connect("button-press-event", self.pressed)

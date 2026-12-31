@@ -112,7 +112,8 @@ def explorer_with(kind):
     return lambda: app.window(kind)
 
 
-OURS = {"explorer", "folder", "settingspage", "programspage", "trashpage", "keyspage", "notesapp", "aiwindow", "widgets"}
+OURS = {"explorer", "folder", "settingspage", "programspage", "trashpage", "keyspage", "notesapp", "aiwindow", "widgets",
+        "tabstrip"}
 
 
 def living():

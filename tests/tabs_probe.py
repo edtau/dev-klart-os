@@ -1,6 +1,7 @@
 """Tabs in the header, in a real window: no row of their own, the one in front is the place itself, names
 scroll when they do not fit, and a tab can be moved, closed and reached from the keyboard. Run only in
 gui.yml's headless Labwc (tests/gui.sh)."""
+import gc
 import os
 from pathlib import Path
 import subprocess
@@ -142,3 +143,11 @@ while win.tabs.get_n_pages() > 1:
 turn()
 assert win.strip.heads().keys() == {win.current()} and not win.plus.get_mapped() and not win.current().head.shut.get_mapped()
 print("PASS × and Ctrl + W close, and the last one is alone in the middle again")
+del first, second, settings, long, page, place
+last.clear()
+strip.held = None  # The made-up gesture never says that it ended.
+turn()
+gc.collect()
+left = [type(found).__name__ for found in gc.get_objects() if type(found).__name__ in ("Folder", "Settings", "Head")]
+assert len(left) <= 2, f"closed tabs are still in memory: {left}"
+print("PASS a closed tab leaves nothing behind")
