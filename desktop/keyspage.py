@@ -63,7 +63,7 @@ class KeysPage(Gtk.Box):
         for name, rows in found:
             if words:
                 add(self.content, label(name, "section", raw=True))
-            self.table(rows)
+            self.table(rows).set_margin_top(0 if words else design.VSPACE)
         if words and not found:
             add(self.content, label("Inget kortkommando heter så.", "small"))
         if not words and self.current == self.every[0][0]:
@@ -88,3 +88,4 @@ class KeysPage(Gtk.Box):
             text.set_line_wrap(True)
             text.set_max_width_chars(64)
             grid.attach(text, 1, n, 1, 1)
+        return grid

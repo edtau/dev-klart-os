@@ -462,3 +462,8 @@ Provet på en HP Pavilion med 13-tums skärm visade för liten text, en kolumn s
 - [x] Pekplattan vilar medan man skriver (Wayfires standard är tvärtom), och två val på datorer med pekplatta. `desktop/wayfire.py`, `desktop/entries.py`, `tests/test_wayfire.py`.
 - [ ] Prova på en riktig laptop: skriv med handflatan på pekplattan, och byt rullriktning i Inställningar.
 - [x] Lugnare fönster: alla rader i Inställningar 40 px och från samma kant (de var 35, 40, 50 och 51), ett rutnät på Hem, varje namn en gång när det finns flikar, tangenter utan lådor, ingen tom fot under en tom papperskorg, och program med namnet folk känner. `tests/rhythm_probe.py`.
+- [x] Inställningar → Skrivbord har ett val för bakgrunden (följer färgtemat, en plats, en bild eller enfärgad) och visar bara de bilder valet handlar om: 22 reglage i stället för 43. `tests/test_design.py`, `tests/gui_probe.py`.
+- [x] Fönstrens tangenter går raka vägen till skrivbordet, och en terminal till öppnas av den som är igång. Uppmätt i `open.yml`. `tests/open_bench.py`, `tests/terminal_probe.py`.
+- [x] Ström, dess fråga och menyn på Super + Esc kommer i Söks panel, med fuzzel i reserv. `desktop/power.py`, `tests/sok_probe.py`, `tests/logout.sh`.
+- [x] Kortkommandon ett avsnitt i taget, högst 20 rader, med en sökning i alla. `desktop/keyspage.py`, `tests/gui_probe.py`.
+- [x] Flikarna står i rubrikraden i Utforskaren och Terminal, även i smala fönster. `desktop/tabstrip.py`, `tests/tabs_probe.py`.

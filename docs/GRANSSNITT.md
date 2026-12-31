@@ -8,7 +8,7 @@ Bilderna av fokusläget kommer från arbetsflödet **Skärmbilder** och uppdater
 
 ## 1. Hitta filer
 
-Tryck **Super + E** för ett nytt fönster. Öppna en mapp med Enter eller dubbelklick. **Ctrl + T** öppnar samma mapp i en ny flik. Varje flik håller reda på sin historik och sitt filter. Dra i flikarna för att ändra ordning.
+Tryck **Super + E** för ett nytt fönster. Öppna en mapp med Enter eller dubbelklick. **Ctrl + T** öppnar samma mapp i en ny flik. Varje flik håller reda på sin historik och sitt filter. Dra i flikarna för att ändra ordning. De står i rubrikraden och tar ingen egen rad: den främsta visar mappens sökväg, de andra sitt namn. Får de inte plats rullar de, och den främsta syns alltid.
 
 | Uppgift | Tangenter |
 |---|---|
@@ -57,6 +57,10 @@ Använd Ctrl eller Skift när du klickar för att välja flera objekt. Kopiering
 - Det du brukar öppna kommer först. Det gäller filer du öppnar i Sök och i Utforskaren. Namnen på de senaste 200 ligger i `~/.local/state/klart/sok.json` med rättigheten 0600. Vad du skriver sparas aldrig. Stäng av det med **Inställningar → Filer → Minns vad du öppnar**, så tas filen bort.
 
 Svarar inte skrivbordet öppnas i stället den enklare sökningen i fuzzel, som KLART hade förut.
+
+**Ström** och menyn på **Super + Esc** visas i samma panel, på samma plats och med samma tangenter. Bokstäver väljer bland raderna: `stä` och Enter ger frågan *Stäng av?* med **Avbryt** överst. Två Enter i rad stänger alltså aldrig av datorn. Samma tangent en gång till stänger panelen, och fuzzel finns i reserv även här.
+
+**Kortkommandon** (**Super + F1**) visar ett avsnitt i taget. Börja skriva för att söka i alla: `flik` visar tangenterna för flikar i varje program.
 
 Filnamnen läses från ett lokalt index som skrivbordet bygger vid start. När ett namn ändras läses bara den mappen om. Bara sökvägar och datum sparas, aldrig innehåll. Dolda mappar, symboliska länkar, `node_modules`, `__pycache__` och det ett bygge lämnar efter sig (`build` bredvid `pubspec.yaml`, `target` bredvid `Cargo.toml`) hoppar indexet över. Indexet rymmer högst 20 000 filnamn och ligger i `~/.cache/klart/filnamn.idx` med rättigheten 0600. När filsökningen stängs av tas filen bort. Innan det första indexet finns söker KLART som tidigare högst tre nivåer ned bland 2 000 poster.
 

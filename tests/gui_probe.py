@@ -896,7 +896,8 @@ def check():
     lugn.clicked()
     wait(lambda: ui.P["theme"] == "lugn", "a feeling picks a palette")
     win, settings = rebuilt(win)
-    assert ui.wallpaper().name.startswith("dimma-") and current(0) == [6], "the picture follows the theme"
+    assert ui.wallpaper().name.startswith("dimma-"), "the picture follows the theme"
+    assert settings.wallpaper_kinds.get_active_id() == "theme" and not cards(), "and there is nothing to choose among"
     chosen = [w for w in walk(settings.content) if isinstance(w, Gtk.Button)
               and w.get_style_context().has_class("theme-row") and w.get_style_context().has_class("current")]
     assert len(chosen) == 1 and "Lugn" in chosen[0].get_accessible().get_name()

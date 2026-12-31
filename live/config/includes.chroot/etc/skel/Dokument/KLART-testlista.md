@@ -52,7 +52,8 @@ Skicka gärna hela filen till Claude efteråt, så blir fynden nästa steg.
 - [ ] Super + 1 … 9 hoppar till fönster 1–9 →
 - [ ] Super + ↑ ↓ ← → och Super + M →
 - [ ] Super + F ger helskärm, och Ctrl + L skriver en sökväg även där →
-- [ ] Super + F1 visar alla kortkommandon →
+- [ ] Super + F1 visar kortkommandon ett avsnitt i taget, och `flik` hittar i alla →
+- [ ] Ström …: panelen ser ut som Sök, och frågan har Avbryt överst →
 - [ ] Super + Mellanslag öppnar Sök direkt, och hittar program, filer, mappar och inställningar →
 - [ ] Sök: ett skrivfel (bugdet), utan prickar (arsredov) och Ctrl + Enter visar filen i sin mapp →
 
@@ -61,7 +62,7 @@ Skicka gärna hela filen till Claude efteråt, så blir fynden nästa steg.
 - [ ] Hem öppnas snabbt, och mapparna ser lika ut →
 - [ ] Skriv i en mapp för att söka, Ctrl + F och Ctrl + L →
 - [ ] Mellanslag visar en bild eller PDF, ← → bläddrar →
-- [ ] Flikar: Ctrl + T, Ctrl + W, raden syns bara med två flikar →
+- [ ] Flikar: Ctrl + T, Ctrl + W, och de står i rubrikraden. Dra en flik till en annan plats →
 - [ ] Sidopanelerna är lika breda i Utforskaren, Inställningar och Program →
 - [ ] Papperskorgen: Återställ och Radera för alltid står isär, och Radera frågar först →
 - [ ] Ett USB-minne syns i sidopanelen och går att mata ut →

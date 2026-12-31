@@ -43,7 +43,7 @@ Välj Fokus, Driv, Balans, Skapa eller Vila och tryck på **Spela**. Prova att s
 
 **Nytt i Alfa 18: Kortkommandon och en AI som gör något med svaret.**
 
-- **Kortkommandon** längst ned i varje sidopanel, i sökningen och med Super + F1: en flik med alla tangenter KLART svarar på, grupperade som fönstren (Skrivbordet, Fönster, Sökningen, Utforskaren, Terminal, AI, Anteckningar). Listan provas mot Wayfire och Labwc, så ingen tangent saknas.
+- **Kortkommandon** längst ned i varje sidopanel, i sökningen och med Super + F1: en flik med alla tangenter KLART svarar på, grupperade som fönstren (Skrivbordet, Fönster, Sökningen, Utforskaren, Terminal, AI, Anteckningar). Ett avsnitt i taget, och en sökning i alla. Listan provas mot Wayfire och Labwc, så ingen tangent saknas.
 - **Fråga AI från sökningen**: börja med `?` i Super + Mellanslag, så besvarar den lokala AI:n frågan i en egen tråd.
 - **Under svaret**: Kopiera, Spara som fil, Ny anteckning (i Anteckningar under AI → Svar) och Öppna i VSCodium när svaret har kod. Ctrl + Shift + C kopierar och Ctrl + S sparar.
 - **AI i Utforskaren**: högerklicka på ett dokument och välj **AI**, sedan Sammanfatta eller Fråga om filen. Sammanfattningen kan sparas bredvid dokumentet.

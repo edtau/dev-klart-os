@@ -202,7 +202,7 @@ många linjer stör ögonen. Det gäller allt nytt gränssnitt.
 **Linjer**
 
 - Delar skiljs åt med luft och yta, inte med linjer: sidopanelen är `@panel` mot innehållets
-  `@paper`, verktygsraden och flikraden likaså. Inga linjer under verktygsrader, mellan rader i
+  `@paper`, verktygsraden likaså. Inga linjer under verktygsrader, mellan rader i
   listor och inställningar, runt sidopanelen, runt kort eller runt bilder.
 - Knappar och fält har ingen ram. En knapp är en svag ton (`alpha(@ink, 0.06)`), ett fält en ännu
   svagare. Fältet som används får en linje under sig i accentfärgen.
@@ -217,7 +217,8 @@ många linjer stör ögonen. Det gäller allt nytt gränssnitt.
 - Alla rader i Inställningar är lika höga (40 px), vad de än har till höger, och börjar i samma kant.
   En förklaring står nära sin rad och längre från nästa. Före ett nytt avsnitt är luften alltid densamma.
 - En sida har ett enda rutnät. Systemmappar och Mappar på Hem står i samma kolumner, från rubrikens kant.
-- Ett namn står en gång. Med flera flikar säger fliken vad sidan heter, och rubriken ovanför tiger.
+- Ett namn står en gång. Flikarna står i rubrikraden, aldrig på en egen rad: den främsta är platsen själv,
+  mappens sökväg eller sidans namn, och de andra bara namn.
 - Tangenter står i en egen kolumn, en aning starkare än texten, utan låda runt var och en.
 - Program nämns med namnet folk känner, aldrig med sitt interna namn, och bara om de finns på datorn.
 - `tests/rhythm_probe.py` mäter det på riktiga fönster.
@@ -230,7 +231,7 @@ många linjer stör ögonen. Det gäller allt nytt gränssnitt.
   ingen knapp (filindexet).
 - En knapp som inte kan användas just nu visas inte (`.bar button:disabled`): Bakåt på första
   mappen, Återställ i papperskorgen utan markering. Den behåller sin plats så att inget flyttar sig.
-- Det som bara behövs ibland syns först under pekaren eller tangentbordet: flikens ×, Återställ
+- Det som bara behövs ibland syns först under pekaren eller tangentbordet: Återställ
   bredvid en ändrad inställning, stjärna och spela i spelbiblioteket.
 - Hellre ett ord i accentfärgen än en låda (Installera, Bifoga, svarets åtgärder, hälsans förslag).
 - Fönstermenyn (högerklick på namnlisten) är Labwcs, och under Wayfire KLART:s egen, utan Alltid överst. Den har Minimera, Fyll skärmen, Helskärm och Alltid överst på
@@ -266,7 +267,7 @@ egna bestämmer själva över sin yta och fyller skärmen på en gång.
 vänster (de syns från första steget), platsen och programmets namn i mitten (”Hem · Utforskaren”,
 brödsmulorna är klickbara), sök, Mer och fönsterknapparna till höger. Adressfältet visas när platsen
 klickas eller med Ctrl + L och försvinner med Esc. Sökfältet ligger bakom sin symbol tills det
-behövs: klick, Ctrl + F eller att börja skriva i mappen. Flikraden syns bara med två flikar eller fler.
+behövs: klick, Ctrl + F eller att börja skriva i mappen. Flikarna syns bara när de är två eller fler.
 Sidopanelen har ingen rubrik; den aktiva raden har en svag accentton, en tunn accentlinje och lite
 fetare text. Systemmappar och egna mappar ritas med samma tunna, monokroma mapp, 40 px, med namnet
 centrerat under. Inga färgade kort.
