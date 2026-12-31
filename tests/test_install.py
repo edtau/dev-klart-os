@@ -106,6 +106,9 @@ class InstallerTest(TestCase):
         self.assertTrue(D["paper"](screen((0x1c, 0x22, 0x26))))
         self.assertTrue(D["paper"](screen((0x20, 0x20, 0x28))))  # As the VGA text screen shows it.
         self.assertFalse(D["paper"](screen((0, 0, 0))))
+        # UEFI on QEMU's standard card: the kernel's four bytes a pixel, shown as three.
+        striped = b"P6\n40 30\n255\n" + bytes.fromhex("1c222622260026001c001c22") * 300
+        self.assertTrue(D["paper"](striped))
 
     # What the console shows of the question about memory: the command itself, and then the answer.
     MEMORY = (b'test -e /usr/lib/tmpfiles.d/klart-minne.conf && echo KLART_MINNE_""$(cat ...) '

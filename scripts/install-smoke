@@ -206,9 +206,16 @@ def read_boot(proc):
 
 
 def paper(ppm):
-    """Whether the screen is KLART's dark text screen, with the question for the disk or the login."""
+    """Whether the screen is KLART's dark text screen, with the question for the disk or the login.
+
+    On UEFI, GRUB's own driver for QEMU's standard card sets it to three bytes a pixel, and the kernel,
+    which asked the firmware, draws four: the screen is all stripes, in that same colour. No real card
+    has such a driver in GRUB. The second start uses another card, where the question can be read."""
     _magic, dims, _maximum, data = ppm.split(b"\n", 3)
     width, height = map(int, dims.split())
+    line = 3 * width * (height - 10)
+    if data[line:line + 12] == bytes.fromhex("1c222622260026001c001c22"):
+        return True
     corners = [(10, height - 10), (width - 10, height - 10), (width - 10, 10)]
     return all(abs(data[3 * (y * width + x) + i] - want) < 16 for x, y in corners for i, want in enumerate((0x1c, 0x22, 0x26)))
 
@@ -240,7 +247,11 @@ def unlock(work, password, wrong=False):
                     break
                 if time.monotonic() > deadline:
                     view("ingen-fraga")
-                    raise RuntimeError("The encrypted disk never asked for its password")
+                    type_line(channel, password)
+                    time.sleep(25)
+                    view("anda-skrivet")
+                    raise RuntimeError("The encrypted disk never asked for its password: "
+                                       + ("but it opened" if b"login:" in (work / "serial.log").read_bytes() else "and did not open"))
                 time.sleep(1)
             time.sleep(2)
             view("disk-fraga")
@@ -302,7 +313,9 @@ def recover_guest(proc, password):
 def verify_second_boot(work, password, uefi, recovery=False, encrypt=False):
     args = vm_args(uefi=uefi)
     # Use a private pipe, no display, no access to the host console or network.
-    if not encrypt:  # The question for the disk is answered on the screen.
+    if encrypt:  # The question for the disk is answered on the screen, one that shows it on UEFI too.
+        args[args.index("-vga") + 1] = "virtio"
+    else:
         index = args.index("-qmp")
         del args[index:index + 2]
     args[args.index("-serial") + 1] = "stdio"
