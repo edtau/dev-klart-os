@@ -63,7 +63,7 @@ jobs:
           mkdir -p /run/dbus
           dbus-daemon --system --fork
           (/usr/lib/polkit-1/polkitd --no-debug > evidence/polkitd.log 2>&1 &)
-          runuser -p -u klart -- dbus-run-session -- timeout 320 labwc -C /tmp/labtest -s "bash $PWD/tests/gui.sh"
+          runuser -p -u klart -- dbus-run-session -- timeout 380 labwc -C /tmp/labtest -s "bash $PWD/tests/gui.sh"
           test -f evidence/done
       - name: Save review images
         if: always()

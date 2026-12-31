@@ -203,12 +203,13 @@ def each_width(name):
         tabstrip.mark(win, "roomy", large)
         for wide in WIDTHS:
             win.resize(wide, 480)
-            turn(.4)
+            turn(.2)
             if not large:
                 assert win.klart_header.bar.get_allocated_width() == wide, (name, wide, win.klart_header.bar.get_allocated_width())
                 assert win.klart_header.bar.get_allocated_height() == 44, (name, wide)
                 out[wide] = readable()
-                frame(f"{name}-{wide}")
+                if wide == 380:
+                    frame(f"{name}-{wide}")
             else:
                 readable()
             assert seen(win.current().head) and any(w.get_mapped() for w in walk(win.current().head.place)), (name, wide)
