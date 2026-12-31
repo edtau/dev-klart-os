@@ -36,6 +36,9 @@ def prepare(way):
         run("mkswap", "-q", "/dev/zram0")
         run("swapon", "-p", "100", "/dev/zram0")
         write("/proc/sys/vm/page-cluster", 0)  # Nothing is won by reading ahead from memory.
+    run("fallocate", "-l", "2G", "/swapfile")  # As desktop/installer.py makes it.
+    run("chmod", "600", "/swapfile")
+    run("mkswap", "-q", "/swapfile")
     run("swapon", "/swapfile")
     for name in ("enabled", "compressor", "zpool", "max_pool_percent", "shrinker_enabled"):
         place = Path("/sys/module/zswap/parameters", name)
