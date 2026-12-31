@@ -155,9 +155,9 @@ def pages(win):
 class Session(Gtk.Application):
     def __init__(self):
         super().__init__(application_id="se.klart.Workspace", flags=Gio.ApplicationFlags.HANDLES_COMMAND_LINE)
-        self.last = self.copied = self.desktop = self.bg = self.indexer = self.sunset = self.backdrop = self.agent = self.keeper = self.battery = None
+        self.last = self.copied = self.desktop = self.bg = self.indexer = self.sunset = self.backdrop = self.agent = self.keeper = self.battery = self.level = self.asked_level = None
         self.connect("window-removed", self.closed)
-        self.tidying = self.transferring = self.leaving = False
+        self.tidying = self.transferring = self.leaving = self.reading_level = False
         self.sok = None  # Sök's panel (searchwindow.py), made the first time and then only hidden.
         self.health, self.health_facts, self.health_found = [], None, []  # The round button on Hem.
 
@@ -178,6 +178,9 @@ class Session(Gtk.Application):
             item.connect("activate", lambda _a, value, run=action: self.desktop and run(value))
             self.add_action(item)
         # Search and the launcher choose light, dark and the reading light through these.
+        item = Gio.SimpleAction.new("level", GLib.VariantType.new("s"))  # From the volume and light keys.
+        item.connect("activate", lambda _a, value: self.desktop and self.show_level(value.get_string()))
+        self.add_action(item)
         for name, key in (("appearance", "appearance"), ("warm", "warm")):
             item = Gio.SimpleAction.new(name, GLib.VariantType.new("s"))
             item.connect("activate", lambda _a, value, k=key: self.change(**{k: value.get_string()}))
@@ -566,6 +569,28 @@ class Session(Gtk.Application):
             self.welcome()
             return 0
         return self.open_view(args or ["files"])
+
+    def show_level(self, kind):
+        """The new volume or light, for a moment. A key held down asks many times a second: while one
+        answer is fetched, only the last question after it is kept."""
+        import level
+        self.asked_level = kind
+        if self.reading_level:
+            return
+        self.reading_level = True
+
+        def done(found):
+            self.reading_level = False
+            if found:
+                if self.level is None:
+                    import notice
+                    self.level = notice.Level()
+                self.level.show(*found)
+            if self.asked_level:
+                self.show_level(self.asked_level)
+
+        self.asked_level = None
+        run_async(lambda: level.read(kind), done, lambda _err: done(None))
 
     def watch_battery(self):
         """Only on a computer with a battery: a word when it is low (battery.py)."""

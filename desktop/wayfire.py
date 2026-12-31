@@ -35,13 +35,18 @@ COMMANDS = [
 # The laptop's own keys: volume through PipeWire (wpctl, never above 100 %), the microphone, and
 # the screen's brightness through brightnessctl, which logind lets the person at the computer set
 # (never all the way to black). Labwc binds the same (rc.xml, tests/test_shortcuts.py).
+def shown(command, what):
+    """The key's command, and then a word to the desktop to show the new level (level.py)."""
+    return f"sh -c '{command}; {BUS.replace('call', '--timeout=2 call')} level 1 s {what} 0'"
+
+
 MEDIA = [
-    ("volume_up", "KEY_VOLUMEUP", "wpctl set-volume -l 1.0 @DEFAULT_AUDIO_SINK@ 5%+"),
-    ("volume_down", "KEY_VOLUMEDOWN", "wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%-"),
-    ("mute", "KEY_MUTE", "wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle"),
-    ("mic_mute", "KEY_MICMUTE", "wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle"),
-    ("brightness_up", "KEY_BRIGHTNESSUP", "brightnessctl set 5%+"),
-    ("brightness_down", "KEY_BRIGHTNESSDOWN", "brightnessctl -n set 5%-"),
+    ("volume_up", "KEY_VOLUMEUP", shown("wpctl set-volume -l 1.0 @DEFAULT_AUDIO_SINK@ 5%+", "volume")),
+    ("volume_down", "KEY_VOLUMEDOWN", shown("wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%-", "volume")),
+    ("mute", "KEY_MUTE", shown("wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle", "volume")),
+    ("mic_mute", "KEY_MICMUTE", shown("wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle", "mic")),
+    ("brightness_up", "KEY_BRIGHTNESSUP", shown("brightnessctl set 5%+", "light")),
+    ("brightness_down", "KEY_BRIGHTNESSDOWN", shown("brightnessctl -n set 5%-", "light")),
 ]
 
 PLUGINS = ("autostart blur command decoration foreign-toplevel grid gtk-shell move place resize "

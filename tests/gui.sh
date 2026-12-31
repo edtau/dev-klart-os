@@ -68,6 +68,10 @@ if grep -E 'Traceback|CRITICAL|Error:' evidence/rest.log; then exit 1; fi
 python3 -B tests/battery_probe.py > evidence/battery.log 2>&1 || { cat evidence/battery.log; exit 1; }
 grep '^PASS' evidence/battery.log
 if grep -E 'Traceback|CRITICAL|Error:' evidence/battery.log; then exit 1; fi
+# The volume key, from KLART's own key binding to the bar and away again.
+python3 -B tests/level_probe.py > evidence/level.log 2>&1 || { cat evidence/level.log; exit 1; }
+grep '^PASS' evidence/level.log
+if grep -E 'Traceback|CRITICAL|Error:' evidence/level.log; then exit 1; fi
 # Anteckningar: saved in every language, formatted right after every edit, lists that stay.
 python3 -B tests/notes_probe.py > evidence/notes.log 2>&1 || { cat evidence/notes.log; exit 1; }
 grep '^PASS' evidence/notes.log

@@ -452,6 +452,7 @@ Provet på en HP Pavilion med 13-tums skärm visade för liten text, en kolumn s
 - [x] Datorn låses innan den somnar, och släcks och låses när ingen är där. `desktop/rest.py`, `tests/test_rest.py`, `tests/rest_probe.py` (Labwc i `gui.sh`, Wayfire i `wayfire-probe.yml`).
 - [ ] Prova på en riktig laptop: stäng locket, öppna det och lås upp. Lämna datorn tio minuter och väck den med tangentbordet.
 - [x] Besked när batteriet är lågt, och aldrig annars; vila vid 3 % så att arbetet finns kvar; nivån i Sök, Ström och Datorns hälsa. `desktop/battery.py`, `desktop/notice.py`, `tests/test_battery.py`, `tests/battery_probe.py`.
+- [x] Volym, mikrofon och ljusstyrka syns kort när tangenterna ändrar dem, och aldrig annars. `desktop/level.py`, `desktop/notice.py`, `tests/test_level.py`, `tests/level_probe.py`.
 - [ ] Prova på en riktig laptop: dra ur laddaren, sök `batteri`, och låt batteriet gå ned till 15 % och 5 %.
 - [x] Pekplattan vilar medan man skriver (Wayfires standard är tvärtom), och två val på datorer med pekplatta. `desktop/wayfire.py`, `desktop/entries.py`, `tests/test_wayfire.py`.
 - [ ] Prova på en riktig laptop: skriv med handflatan på pekplattan, och byt rullriktning i Inställningar.

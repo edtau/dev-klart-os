@@ -41,7 +41,11 @@ class Shortcuts(unittest.TestCase):
         self.assertEqual(len(labwc), 6)
         config = wayfire.config(False, None, True)
         for name, key, command in wayfire.MEDIA:
-            self.assertTrue(command.split()[0] in ("wpctl", "brightnessctl"), command)
+            self.assertRegex(command, r"^sh -c '(wpctl|brightnessctl) ")
+            # Then the desktop shows the level, and a desktop that does not answer holds nothing up.
+            kind = "light" if "BRIGHTNESS" in key else "mic" if "MIC" in key else "volume"
+            self.assertTrue(command.endswith(f" level 1 s {kind} 0'"), command)
+            self.assertIn("; busctl --user --timeout=2 call ", command)
             self.assertIn(f"repeatable_binding_{name} = {key}", config)
         self.assertIn("brightnessctl", (ROOT / "live/config/package-lists/klart.list.chroot").read_text().split())
         lang.use("sv")
