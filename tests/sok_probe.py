@@ -322,9 +322,15 @@ app.desktop = None
 print("PASS Stäng av and Starta om ask the windows first, and end anyway only when asked again")
 
 # ---------------------------------------------------------------- the first start's one button
-sheet = app.welcome()
-assert pump(lambda: sheet.is_active(), 3), "the sheet is in front"
-assert sheet.get_focus() is sheet.start and sheet.start.get_label() == "Öppna Sök"
+def first_start():
+    """The sheet, shown. Not is_active(): with no keyboard but wtype's own nothing has the focus between keys."""
+    shown = app.welcome()
+    assert pump(lambda: shown.get_mapped() and shown.get_focus() is shown.start, 3), "its one button has the keyboard"
+    pump(lambda: False, .5)
+    return shown
+
+
+assert first_start().start.get_label() == "Öppna Sök"
 frame("valkommen")
 press("-k", "Return")
 assert pump(lambda: panel.active), "Enter opens Sök with the keyboard in it"
@@ -336,8 +342,7 @@ with patch.object(app, "end_with") as ended:
     assert pump(lambda: panel.active and hinted().startswith("Ström")) and rows()[0] == "Vänteläge" and not ended.called, \
         "Ström is opened, and nothing in it is chosen"
     panel.close()
-sheet = app.welcome()
-assert pump(lambda: sheet.is_active(), 3)
+first_start()
 press("-k", "Escape")
 assert pump(lambda: not any(getattr(win, "welcome", False) for win in app.get_windows())) and not panel.is_open(), \
     "Esc leaves the desktop as it is"
