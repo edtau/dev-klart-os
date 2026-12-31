@@ -87,3 +87,45 @@ esac
         self.assertNotEqual(self.script("fetch-iso", "100", "18", "bad").returncode, 0)
         self.env["GITHUB_SHA"] = "b"*40
         self.assertNotEqual(self.script("publish-iso").returncode, 0)
+
+
+class Channel(TestCase):
+    """GitHub answered 500 while a file was replaced, and the channel stood without its package."""
+
+    def send(self, failures):
+        text = (ROOT / "scripts/publish-channel").read_text()
+        part = text[text.index("put() {"):text.index("gh release edit")]
+        with tempfile.TemporaryDirectory() as tmp:
+            work, there = Path(tmp), Path(tmp) / "there"
+            (work / "feed").mkdir()
+            there.mkdir()
+            for name in ("klart-desktop.deb", "Packages", "Packages.gz", "klart.gpg", "InRelease"):
+                (work / "feed" / name).write_text("new")
+                (there / name).write_text("old")
+            (work / "left").write_text(str(failures))
+            gh = work / "gh"  # As the real one: the old file goes first, and then the answer may be 500.
+            gh.write_text(f"""#!/bin/bash
+file="${{!#}}"; rm -f {there}/"$(basename "$file")"
+left=$(cat {work}/left)
+if (( left > 0 )); then echo $(( left - 1 )) > {work}/left; echo "HTTP 500" >&2; exit 1; fi
+cp "$file" {there}/; basename "$file" >> {work}/order
+""")
+            gh.chmod(0o755)
+            done = subprocess.run(["bash", "-euo", "pipefail", "-c", part], capture_output=True, text=True, env={
+                "PATH": f"{tmp}:/usr/bin:/bin", "tag": "uppdatering", "GITHUB_REPOSITORY": "a/b", "work": tmp,
+                "KLART_RETRY_SECONDS": "0"})
+            order = (work / "order").read_text().split() if (work / "order").exists() else []
+            return done.returncode, order, {f.name: f.read_text() for f in there.iterdir()}
+
+    def test_every_file_arrives_although_github_fails(self):
+        for failures in (0, 1, 4):
+            code, order, there = self.send(failures)
+            self.assertEqual(code, 0)
+            self.assertEqual(order[0], "klart-desktop.deb")
+            self.assertEqual(order[-1], "InRelease")  # The signed index last.
+            self.assertEqual((len(there), set(there.values())), (5, {"new"}))
+
+    def test_a_github_that_is_down_is_said(self):
+        code, order, _there = self.send(99)
+        self.assertNotEqual(code, 0)
+        self.assertEqual(order, [])

@@ -27,10 +27,20 @@ if ! gh release view "$tag" -R "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
   gh release create "$tag" -R "$GITHUB_REPOSITORY" --prerelease --latest=false \
     --title "KLART-uppdateringar" --notes "Signerad uppdateringskanal för klart-update."
 fi
+# --clobber takes the old file away before the new one is sent. One HTTP 500 in between left the
+# channel without its package (build 339), and no computer could update. Every file by itself, and
+# again until it is there.
+put() {
+  local try
+  for try in 1 2 3 4 5 6; do
+    if gh release upload "$tag" -R "$GITHUB_REPOSITORY" --clobber "$1"; then return 0; fi
+    echo "GitHub tog inte emot $(basename "$1") (försök $try)." >&2
+    sleep $(( try * ${KLART_RETRY_SECONDS:-10} ))
+  done
+  return 1
+}
 # Package first and signed index last, so a reader never sees an index for a missing package.
-gh release upload "$tag" -R "$GITHUB_REPOSITORY" --clobber \
-  "$work/feed/klart-desktop.deb" "$work/feed/Packages" "$work/feed/Packages.gz" "$work/feed/klart.gpg"
-gh release upload "$tag" -R "$GITHUB_REPOSITORY" --clobber "$work/feed/InRelease"
+for name in klart-desktop.deb Packages Packages.gz klart.gpg InRelease; do put "$work/feed/$name"; done
 gh release edit "$tag" -R "$GITHUB_REPOSITORY" --notes "Signerad uppdateringskanal för klart-update.
 
 klart-desktop $version · git $GITHUB_SHA · signerad $(date -u +%F) · giltig i 10 dagar, förnyas varje vecka.
