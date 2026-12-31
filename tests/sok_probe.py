@@ -256,7 +256,9 @@ app.open_view(["meny"])
 assert pump(lambda: panel.active) and rows()[:3] == ["Sök …", "Utforskaren", "Program"] and hinted() == "Meny"
 assert rows()[-1] == "Ström …", f"the menu is not shown whole: {rows()}"
 assert pump(lambda: panel.window.get_allocated_height() > tall), "the panel has not grown"
-assert margin + panel.window.get_allocated_height() <= 720, "the panel reaches below the screen"
+screen = panel.window.get_display().get_monitor(0).get_geometry().height
+assert margin + panel.window.get_allocated_height() <= screen, \
+    f"the panel reaches below the screen: {margin} + {panel.window.get_allocated_height()} of {screen}"
 assert panel.layer.get_margin(panel.window, panel.layer.Edge.TOP) == margin, "and still in the same place"
 frame("meny")
 app.open_view(["meny"])
