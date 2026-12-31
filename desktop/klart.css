@@ -82,6 +82,7 @@ treeview:selected { background-color: @sel; color: @ink; }
 .settings > .title { margin-bottom: 4px; }
 .settings > .title + .section { margin-top: $vspace; }
 .settings > label.small, .settings > .note { margin-bottom: 8px; }
+.settings > label.small.near { margin-top: -4px; }  /* Close to the row it explains: the gap between rows away. */
 .preview { padding: 9px; }
 /* The chosen picture or theme: filled, with its ✓; no frame. */
 button.current { background: @sel; }
@@ -194,7 +195,10 @@ headerbar.combined .tab > button { color: @muted; padding: 0 10px; min-height: 3
 headerbar.combined .tab > button:hover { color: @ink; }
 headerbar.combined .tab > button.glyph { padding: 0 8px; min-width: 14px; }
 headerbar.combined .tab.front .title { font-size: $text_body; font-weight: 400; padding: 0 0 0 14px; }
-headerbar.combined .tabs > button.glyph { color: @muted; }
+headerbar.combined .strip > button.glyph { color: @muted; }
+/* How many tabs there is no room for: a quiet word, not a symbol. */
+headerbar.combined .strip > button.count, headerbar.combined .strip > button.count label { font-size: $text_caption; }
+headerbar.combined .strip > button.count { padding: 0 6px; min-width: 0; }
 /* The window in use stands out where windows overlap: a deeper shadow and a firmer edge. Others step
    back: a faint shadow, and their header in the panel's quieter tone with dimmer text and controls. */
 dialog.csd > decoration, window.csd > decoration { border-radius: $radius;
@@ -254,8 +258,9 @@ list.programs button:hover { background: @sel; }
 .overview label.section.beside.first { margin-top: 5px; }
 
 /* Utforskaren, refined mockup: the path as quiet breadcrumbs, a title above the side panel. */
-.crumbs { padding: 0 10px; min-height: 30px; background: transparent; }
-.crumbs button { background: none; border: none; box-shadow: none; padding: 2px 4px; color: @muted; }
+.crumbs { min-height: 30px; background: transparent; }
+.tab.front .crumbs { padding-left: 10px; }
+.crumbs button { background: none; border: none; box-shadow: none; padding: 2px 4px; min-width: 0; color: @muted; }
 .crumbs button:hover { color: @ink; background: none; }
 .crumbs button.current { color: @ink; }
 label.crumb-sep { color: @dim; margin: 0 2px; }

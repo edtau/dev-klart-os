@@ -24,7 +24,7 @@ from gi.repository import Gtk, Gdk, Gio, GLib, Pango, Vte
 import design
 import palette
 import termopts
-from tabstrip import TabStrip
+from tabstrip import Place, TabStrip
 from termopts import folder_title, parse
 
 GLib.set_prgname("se.klart.Terminal")
@@ -316,9 +316,8 @@ class Window(Gtk.ApplicationWindow):
 
     def tab(self, cwd=None, command=(), hold=False, title=None):
         page = Tab(self, cwd, command, hold, title)
-        place = box(space=6)
-        page.heading = add(place, label(page.title(), "title", limit=40, raw=True))
-        add(place, label("·  " + T("Terminal"), "app-name", raw=True))
+        page.heading = label(page.title(), "title", limit=40, raw=True)
+        place = Place(page.heading, T("Terminal"))
         page.head = self.strip.tab(page, page.title(), place)
         page.dot = page.head.dot
         page.show_all()

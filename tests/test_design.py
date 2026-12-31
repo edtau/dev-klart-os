@@ -157,7 +157,7 @@ class Header(unittest.TestCase):
         self.assertIn("self.search.set_no_show_all(True)", folder)
         self.assertIn('button("Sök här · Ctrl + F", self.find, icon="search")', folder)
         self.assertIn('self.place.add_named(self.address, "entry")', folder)
-        self.assertIn('"·  " + T("Utforskaren")', folder)
+        self.assertIn('Place(app=T("Utforskaren"))', folder)
         self.assertNotIn('"side-title"', folder)  # The program's name is in the header.
         # Inställningar, Program and Papperskorg have no toolbar of their own either.
         for name in ("settingspage.py", "programspage.py", "trashpage.py"):

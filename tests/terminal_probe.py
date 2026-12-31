@@ -69,7 +69,7 @@ wait(lambda: win.current() is page and page.term.has_focus(), "a click on its na
 win.tabs.set_current_page(1)
 win.close_tab(second)
 wait(lambda: win.tabs.get_n_pages() == 1 and not page.head.shut.get_visible(), "back to one tab")
-assert [w.get_text() for w in programs_named()] == ["·  Terminal"]
+wait(lambda: [w.get_text() for w in programs_named()] == ["·  Terminal"], "alone it says which program it is again")
 print("PASS tabs only once there are two, and then the header drops the program's name")
 
 win.restyle()  # What follow() runs when the desktop turns light or dark.

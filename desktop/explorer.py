@@ -1,12 +1,12 @@
 """Utforskaren: one window with independent tabs for folders, programs and settings."""
 # widgets first: it selects GTK 3 before gi loads it.
 from widgets import HOME, P, T, CombinedHeader, Sheet, add, glass, box, button, label, mark
-from gi.repository import Gtk, Gdk
+from gi.repository import Gtk, Gdk, GLib
 import design
 from folder import CTRL, SHIFT, Folder
 from programspage import Programs
 from settingspage import Settings
-from tabstrip import TabStrip
+from tabstrip import Place, TabStrip
 from trashpage import TrashPage
 from keyspage import KeysPage
 
@@ -65,8 +65,9 @@ class Explorer(Gtk.ApplicationWindow):
         add(column, self.tabs, True)
         Sheet(self, column, design.WIDE).show_all()
         self.tabs.connect("switch-page", self.switched)
-        for signal in ("page-added", "page-removed"):  # With tabs ← → keep their room: no name moves by itself.
-            self.tabs.connect(signal, lambda *_: self.header_parts[0].set_hhomogeneous(self.tabs.get_n_pages() > 1))
+        for signal in ("page-added", "page-removed"):
+            self.tabs.connect(signal, lambda *_: self.keep_room())
+        self.tabs.connect("size-allocate", lambda _t, area: self.keep_room(area.width))
         self.connect("key-press-event", self.key)
         self.connect("focus-in-event", lambda *_: app.remember(self))
         mark(self, "compact", P["compact"])
@@ -82,14 +83,20 @@ class Explorer(Gtk.ApplicationWindow):
         if isinstance(page, Settings):
             page.shown()
 
+    def keep_room(self, width=None):
+        """With tabs ← → keep their room, so that no name moves by itself. Not in a narrow window: there the
+        room goes to the place in front."""
+        keep = self.tabs.get_n_pages() > 1 and (width or self.tabs.get_allocated_width()) >= design.NARROW
+        if keep != self.header_parts[0].get_hhomogeneous():
+            GLib.idle_add(self.header_parts[0].set_hhomogeneous, keep)
+
     def add_header(self, page):
         """The tab's parts of the combined header: its own (a folder's ← →, place, search and Mer)
         or simply its name and the program's, as for Inställningar · Utforskaren."""
         start, title, end = getattr(page, "header", None) or (None, None, None)
         if title is None:
-            title = box(space=6)
-            page.header_title = add(title, mark(label(page.title, "title", limit=24, raw=True), "page-name"))
-            add(title, label("·  " + T("Utforskaren"), "app-name", limit=16, raw=True))
+            page.header_title = mark(label(page.title, "title", limit=24, raw=True), "page-name")
+            title = Place(page.header_title, T("Utforskaren"))
         page.header_name = str(id(page))
         # Each part in a holder that is always shown: a stack does not switch to a child that is
         # hidden, and a part may be (Program's category list waits for a narrow window), which

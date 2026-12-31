@@ -33,6 +33,8 @@ TYPE = {
     "dot": 9,        # The small ● beside a changed or important setting.
 }
 
+NARROW = 440  # A window narrower than this has room for its place or for a search in the header, not both.
+
 RADIUS, BORDER, HEADER = TOKENS["radius"], TOKENS["border"], TOKENS["header"]
 SIDEBAR, ROW, CONTENT = TOKENS["sidebar"], TOKENS["row"], TOKENS["content"]
 SPACE, VSPACE, SECTION = TOKENS["space"], TOKENS["vspace"], TOKENS["section"]

@@ -13,6 +13,7 @@ import wallpapers
 from model import History, address_target, child, crumb_parts, natural, read_folder, transfer
 import healthsettings
 from ai import DOCUMENTS as AI_DOCUMENTS
+from tabstrip import Place
 
 
 # The cards in Home are named by what they hold, in the interface language, like the side panel.
@@ -136,19 +137,12 @@ class Folder(Gtk.Box):
         self.place = Gtk.Stack(hhomogeneous=False, transition_type=Gtk.StackTransitionType.NONE)
         crumbs = Gtk.EventBox()
         crumbs.connect("button-press-event", lambda _c, event: event.button == 1 and self.edit_address())
-        # The parts and the name may be wider than a narrow window: then they scroll instead of
-        # holding the window open, and show their end: the folder itself.
-        holder = Gtk.ScrolledWindow(hscrollbar_policy=Gtk.PolicyType.EXTERNAL,
-                                    vscrollbar_policy=Gtk.PolicyType.NEVER, propagate_natural_width=True)
-        holder.set_min_content_width(60)
-        holder.get_hadjustment().connect("changed", lambda view: view.set_value(view.get_upper() - view.get_page_size()))
-        row = box(space=2)
-        self.crumbs = add(row, box(space=2, cls="crumbs"))
-        add(row, label("·  " + T("Utforskaren"), "app-name", raw=True))
-        holder.add(row)
-        crumbs.add(holder)
+        # What there is no room for gives way in order: the program's name, then the first folders (Place).
+        inner = box(cls="crumbs")
+        self.crumbs = add(inner, Place(app=T("Utforskaren")), True)
+        crumbs.add(inner)
         self.place.add_named(crumbs, "crumbs")
-        self.address = Gtk.Entry(width_chars=36)
+        self.address = Gtk.Entry(width_chars=4, max_width_chars=36)
         self.place.add_named(self.address, "entry")
         self.address.get_accessible().set_name(T("Sökväg"))
         self.address.connect("activate", self.submit_address)
@@ -374,7 +368,8 @@ class Folder(Gtk.Box):
         self.sidebar.set_visible(area.width >= 570)
         self.datecol.set_visible(area.width >= 630 or 510 <= area.width < 570)
         self.show_search(self.search.has_focus() or bool(self.search.get_text()))
-        self.show_place(area.width >= 440 or not self.search.get_visible())
+        self.show_place(area.width >= design.NARROW or not self.search.get_visible())
+        self.show_arrows(area.width)
         if previous != (self.sidebar.get_visible(), self.search.get_visible(), self.address.get_visible()):
             GLib.idle_add(self.queue_resize)
 
@@ -477,6 +472,13 @@ class Folder(Gtk.Box):
         if self.get_mapped():
             self.win.strip.set_visible(shown)  # The tabs too.
 
+    def show_arrows(self, width):
+        """Both from the first step on. In a narrow window Framåt only when there is somewhere to go: the
+        place needs the room."""
+        stepped = len(self.history.paths) > 1
+        self.back.set_visible(stepped)
+        self.forward.set_visible(stepped and (width >= design.NARROW or self.forward.get_sensitive()))
+
     def edit_address(self):
         self.show_place(True)
         self.place.set_visible_child_name("entry")
@@ -488,20 +490,19 @@ class Folder(Gtk.Box):
             self.place.set_visible_child_name("crumbs")
 
     def fill_crumbs(self, folder):
-        for old in self.crumbs.get_children():
-            old.destroy()
-        parts = crumb_parts(folder, HOME)
-        titles = place_titles()
-        for index, (name, target) in enumerate(parts):
-            if index:
-                add(self.crumbs, label("›", "crumb-sep", raw=True))
+        titles, parts = place_titles(), []
+        for name, target in crumb_parts(folder, HOME):
             if target is None:  # Parts left out of a long path: the field shows them.
-                add(self.crumbs, button("…", self.edit_address, raw=True))
-                continue
-            part = add(self.crumbs, button(titles.get(target, name), lambda t=target: self.load(t), raw=True))
-            mark(part, "crumb")
-            mark(part, "current", index == len(parts) - 1)
-        self.crumbs.show_all()
+                part = button("…", self.edit_address, raw=True)
+            else:
+                part = mark(button(titles.get(target, name), lambda t=target: self.load(t), raw=True), "crumb")
+                part.get_child().set_ellipsize(Pango.EllipsizeMode.END)
+            parts.append([label("›", "crumb-sep", raw=True), part] if parts else [part])
+        mark(parts[-1][-1], "current")
+        away = button("…", self.edit_address, raw=True)
+        away.set_tooltip_text(str(folder))
+        away.get_accessible().set_name(T("Hela sökvägen"))
+        self.crumbs.path(parts, away, str(folder))
 
     def submit_address(self, entry):
         try:
@@ -548,8 +549,7 @@ class Folder(Gtk.Box):
             self.history.go(folder, step)
             self.back.set_sensitive(self.history.index > 0)
             self.forward.set_sensitive(self.history.index + 1 < len(self.history.paths))
-            for arrow in (self.back, self.forward):
-                arrow.set_visible(len(self.history.paths) > 1)
+            self.show_arrows(self.get_allocated_width())
             if not refresh:
                 self.address.set_text(str(folder))
                 self.address.set_position(-1)

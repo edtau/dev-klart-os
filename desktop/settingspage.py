@@ -18,6 +18,7 @@ import daylight
 import design
 import lang
 import findex
+from tabstrip import Place
 import wallpapers
 from model import DEFAULTS, FOLDERS, SCALES, installed, memory_snapshot, security_status
 
@@ -83,10 +84,8 @@ class Settings(Gtk.Box):
         self.sections = Gtk.ComboBoxText()
         self.sections.get_accessible().set_name(T("Inställningskategori"))
         self.place = Gtk.Stack(hhomogeneous=False, vhomogeneous=False)
-        title = box(space=6)
-        add(title, mark(label("Inställningar", "title", limit=24), "page-name"))
-        add(title, label("·  " + T("Utforskaren"), "app-name", limit=16, raw=True))
-        self.place.add_named(title, "title")
+        self.sections.get_cells()[0].set_property("ellipsize", Pango.EllipsizeMode.END)
+        self.place.add_named(Place(mark(label("Inställningar", "title", limit=24), "page-name"), T("Utforskaren")), "title")
         self.place.add_named(self.sections, "sections")
         self.header = (self.home_button, self.place, self.finder)
         body = add(self, box(), True)
@@ -318,7 +317,7 @@ class Settings(Gtk.Box):
         row = self.row(text, widget, key)
         if note:
             row.words += " " + T(note).casefold()
-            self.note(note, 60).set_margin_top(-4)
+            mark(self.note(note, 60), "near")
         return widget
 
     def note(self, text, width=52, **fields):
@@ -559,8 +558,7 @@ class Settings(Gtk.Box):
         names = self.toggle("Sök efter filnamn", "index_files")
         names.connect("notify::active", lambda *_: GLib.idle_add(self.again))  # The folders are only about this.
         # The index follows the folders by itself while the desktop runs: a line, no button.
-        self.index_label = self.note("", 60)
-        self.index_label.set_margin_top(-4)
+        self.index_label = mark(self.note("", 60), "near")
         folders = P["index_folders"] if P["index_files"] else ()
         for folder in folders:
             drop = button("Ta bort", lambda f=folder: self.drop_folder(f))

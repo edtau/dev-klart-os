@@ -2,16 +2,127 @@
 
 A Gtk.Notebook keeps the pages and their order, with its own row of tabs never shown. This draws them:
 the tab in front is the place itself, a folder's path or a page's name, and the others are quiet names.
-With one page there is only the place, in the middle of the header, as if there were no tabs. When they
-do not all fit the names scroll, and the one in front stays in view.
+With one page there is only the place, in the middle of the window, as if there were no tabs.
+
+Nothing is ever cut through a letter. The place in front goes before all else: + gives up its room first,
+then the other names, whole ones, and a number says how many and opens the list of them. A place still
+too long gives up the program's name, then the folders before the last one for a …, and last the end
+of its own name, which then has it all as its tooltip.
 """
 # widgets first: it selects GTK 3 before gi loads it.
-from widgets import T, add, box, button, label, mark
-from gi.repository import GLib, Gtk, Pango
+from widgets import T, add, box, button, label, mark, menu
+from gi.repository import Gdk, GLib, Gtk, Pango
 
-NAME = 17  # Letters of a name before it is cut. A shorter one always shows whole: the names scroll instead.
-PLACE = 90  # And this much of the place in front, from its end.
+NAME = 17  # Letters of a name before it is cut. A shorter one always shows whole.
+ENOUGH = 96  # So much of a long folder's name is worth more than the … before it.
+GAP = 2
 DRAG = 12  # Pixels before a press on a tab is a move and not a click.
+
+
+def natural(widget):
+    return widget.get_preferred_width()[1] if widget.get_visible() else 0
+
+
+class Line(Gtk.Box):
+    """Widgets in a row that decides itself which of them there is room for (lay, from the left)."""
+    least = 24  # It never holds a window open wider than this.
+
+    def __init__(self):
+        super().__init__(spacing=GAP)
+
+    def do_get_request_mode(self):
+        return Gtk.SizeRequestMode.CONSTANT_SIZE
+
+    def do_get_preferred_width(self):
+        wide = self.whole()
+        return min(self.least, wide), wide
+
+    def do_get_preferred_width_for_height(self, _height):
+        return self.do_get_preferred_width()
+
+    def do_draw(self, context):
+        """Only what is in it: a row without a surface of its own."""
+        for widget in self.get_children():
+            self.propagate_draw(widget, context)
+        return False
+
+    def whole(self):
+        """As wide as all of it."""
+        return self.long([w for w in self.get_children() if w.get_visible()])
+
+    @staticmethod
+    def long(widgets):
+        return sum(natural(w) for w in widgets) + GAP * max(0, len(widgets) - 1)
+
+    def lay(self, area, widgets, start=None):
+        """These, one after the other, each as wide as it wants while there is room; the rest are away."""
+        at, end = area.x if start is None else start, area.x + area.width
+        for widget in self.get_children():
+            if widget not in widgets:
+                widget.set_child_visible(False)
+        for widget in widgets:
+            here = Gdk.Rectangle()
+            here.x, here.y, here.width, here.height = at, area.y, max(1, min(natural(widget), end - at)), area.height
+            widget.set_child_visible(True)
+            widget.size_allocate(here)
+            at += here.width + GAP
+
+
+class Place(Line):
+    """What a tab in front says: maybe the way there, the name, and maybe which program it is."""
+
+    def __init__(self, name=None, app=None):
+        super().__init__()
+        self.before, self.fold, self.name, self.full = [], [], None, None
+        self.app = mark(label("·  " + app, raw=True), "app-name") if app else None
+        if name is not None:
+            self.name = add(self, name)
+        if app:
+            self.pack_end(self.app, False, False, 0)
+
+    def path(self, parts, fold, full):
+        """A folder's way: parts are the rows of widgets from the first folder to the last, fold what
+        stands for those there is no room for."""
+        for old in [w for w in self.get_children() if w is not self.app]:
+            old.destroy()
+        self.fold, self.before, self.full = [fold], parts[:-1], full
+        *lead, self.name = parts[-1]
+        self.lead = lead
+        for widget in (fold, *(w for part in parts for w in part)):
+            add(self, widget)
+        self.show_all()
+
+    def whole(self):
+        return self.long([w for w in self.get_children() if w.get_visible() and w not in self.fold])
+
+    def fitting(self, room):
+        """The widgets for so much room."""
+        if self.name is None:
+            return []  # Not read yet.
+        lead = self.lead if self.before else []
+        app = [self.app] if self.app is not None and self.app.get_visible() else []
+        way = [w for part in self.before for w in part]
+        for widgets in ([*way, *lead, self.name, *app], [*way, *lead, self.name]):
+            if self.long(widgets) <= room:
+                return widgets
+        for away in range(1, len(self.before)):
+            widgets = [*self.fold, *(w for part in self.before[away:] for w in part), *lead, self.name]
+            if self.long(widgets) <= room:
+                return widgets
+        if self.before:
+            widgets = [*self.fold, *lead, self.name]
+            if self.long(widgets) - natural(self.name) + min(natural(self.name), ENOUGH) <= room:
+                return widgets
+        return [self.name]
+
+    def do_size_allocate(self, area):
+        self.set_allocation(area)
+        widgets = self.fitting(area.width)
+        if self.full is not None:  # Only when something is away or cut: else it says nothing new.
+            short = self.long(widgets) > area.width or any(w not in widgets for part in self.before for w in part)
+            if self.name.get_tooltip_text() != (self.full if short else None):
+                self.name.set_tooltip_text(self.full if short else None)
+        self.lay(area, widgets)
 
 
 def program_names(widget):
@@ -63,50 +174,60 @@ class Head(Gtk.Box):
         mark(self, "front", front and tabs)
         self.name.set_visible(tabs and not front)
         self.place.set_visible(front)
-        self.place.set_size_request(PLACE if tabs else -1, -1)
         self.shut.set_visible(tabs and front)
         for name in program_names(self.place):
             name.set_no_show_all(True)
             name.set_visible(not tabs)
 
 
-class TabStrip(Gtk.Box):
+class TabStrip(Line):
     """The middle of a CombinedHeader. close(page) closes a tab, plus is a button after the last one."""
+    least = 60
 
     def __init__(self, book, close, plus=None):
         super().__init__()
         self.book, self.close, self.plus, self.front = book, close, plus, None
-        self.held, self.moving = None, False
+        self.held, self.moving, self.first = None, False, 0
+        mark(self, "strip")
+        self.set_hexpand(True)
         book.set_show_tabs(False)
-        self.scroller = add(self, Gtk.ScrolledWindow(propagate_natural_width=True, min_content_width=60), True)
-        self.row = box(space=2)
-        self.scroller.add(self.row)
+        self.rest, self.away = add(self, mark(button("", self.others, glyph="1 ▾", raw=True), "count")), 0
+        self.rest.get_child().set_width_chars(3)  # As wide with any number.
         if plus is not None:
             add(self, plus)
-            plus.show_all()
-            plus.set_no_show_all(True)
-        self.connect("destroy", lambda *_: self.row.destroy())  # As in notesapp: GTK keeps the buttons.
+        for part in (self.rest, plus):
+            if part is not None:
+                part.show_all()
+                part.set_no_show_all(True)
+        self.connect("destroy", lambda *_: [head.destroy() for head in self.heads().values()])  # GTK keeps the buttons.
         book.connect("switch-page", self.switched)
         for signal in ("page-added", "page-removed", "page-reordered"):
             book.connect(signal, lambda *_: self.arrange())
-        for widget in (self.row, self.scroller):
-            widget.connect("size-allocate", lambda *_: GLib.idle_add(self.reveal))
-        self.drag = Gtk.GestureDrag(widget=self.row, propagation_phase=Gtk.PropagationPhase.CAPTURE)
+        self.drag = Gtk.GestureDrag(widget=self, propagation_phase=Gtk.PropagationPhase.CAPTURE)
         self.drag.connect("drag-begin", self.press)
         self.drag.connect("drag-update", self.pull)
         self.drag.connect("drag-end", lambda *_: setattr(self, "held", None))
 
+    def row(self):
+        """The tabs in order."""
+        return [child for child in self.get_children() if isinstance(child, Head)]
+
     def heads(self):
-        return {head.page: head for head in self.row.get_children()}
+        return {head.page: head for head in self.row()}
 
     def tab(self, page, title, place):
         """The tab of a page that is about to be put in the notebook."""
-        head = add(self.row, Head(page, title, place, self.go, self.close))
+        head = add(self, Head(page, title, place, self.go, self.close))
         page.connect("destroy", lambda *_: head.destroy())
         return head
 
     def go(self, page):
         self.book.set_current_page(self.book.page_num(page))
+
+    def others(self):
+        """The tabs there is no room for, in a list."""
+        menu(self.rest, [(head.name.get_tooltip_text(), lambda page=head.page: self.go(page))
+                         for head in self.row() if not head.get_child_visible()], at=self.rest)
 
     def switched(self, _book, page, _number):
         self.front = page
@@ -117,34 +238,85 @@ class TabStrip(Gtk.Box):
         tabs = len(pages) > 1
         for place, page in enumerate(pages):
             if page in heads:
-                self.row.reorder_child(heads[page], place)
+                self.reorder_child(heads[page], place)
                 heads[page].stand(page is self.front, tabs)
         mark(self, "tabs", tabs)
-        # Alone the place stands in the middle and gives way in a narrow window. Tabs begin at the left.
-        self.scroller.set_policy(Gtk.PolicyType.EXTERNAL if tabs else Gtk.PolicyType.NEVER, Gtk.PolicyType.NEVER)
-        self.set_hexpand(tabs)
-        self.set_halign(Gtk.Align.START if tabs else Gtk.Align.CENTER)
-        if self.plus is not None:
-            self.plus.set_visible(tabs)
 
-    def reveal(self):
-        """The tab in front in view; of one wider than there is room for, its end: the folder itself."""
-        head = self.heads().get(self.front)
-        if head is None or not head.get_mapped():
-            return False
-        area, view = head.get_allocation(), self.scroller.get_hadjustment()
-        start, room = view.get_value(), view.get_page_size()
-        view.set_value(max(min(start, area.x), area.x + area.width - room))
+    # ------------------------------------------------------------ what there is room for
+    def whole(self):
+        return self.long([w for w in self.get_children() if w.get_visible() and w is not self.rest])
+
+    def do_size_allocate(self, area):
+        self.set_allocation(area)
+        row = self.row()
+        front = next((head for head in row if head.page is self.front), None)
+        if front is None:
+            self.lay(area, [])
+        elif len(row) == 1:
+            self.alone(area, front)
+        else:
+            self.beside(area, row, row.index(front))
+
+    def alone(self, area, head):
+        """The place in the middle of the window, and + after it when both have room."""
+        bar = self.get_ancestor(Gtk.HeaderBar)
+        whole = bar.get_allocation() if bar is not None else area
+        wide = min(natural(head), area.width)
+        widgets, end = [head], wide
+        if self.plus is not None and wide + GAP + natural(self.plus) <= area.width:
+            widgets, end = [head, self.plus], wide + GAP + natural(self.plus)
+        middle = whole.x + (whole.width - wide) // 2
+        self.lay(area, widgets, max(area.x, min(middle, area.x + area.width - end)))
+
+    def beside(self, area, row, front):
+        """The one in front whole, then as many of its neighbours as there is room for, whole ones."""
+        plus = [self.plus] if self.plus is not None else []
+        if self.long([*row, *plus]) <= area.width:
+            self.first = 0
+            return self.lay(area, [*row, *plus])
+        if self.long([row[front], self.rest, *plus]) > area.width:
+            plus = []
+        room = area.width - self.long([self.rest, *plus]) - GAP
+        # As when they scrolled: the names stand still while the one in front is among them.
+        first, last = min(self.first, front), front
+        while first < front and self.long(row[first:front + 1]) > room:
+            first += 1
+        while last + 1 < len(row) and self.long(row[first:last + 2]) <= room:
+            last += 1
+        while first and self.long(row[first - 1:last + 1]) <= room:
+            first -= 1
+        self.first = first
+        GLib.idle_add(self.count, len(row) - (last + 1 - first))  # Not while GTK gives out sizes.
+        here = Gdk.Rectangle()
+        here.x, here.y, here.width, here.height = area.x, area.y, max(1, room), area.height
+        shown = row[first:last + 1]
+        at = area.x + min(self.long(shown), room) + GAP
+        self.lay(area, [self.rest, *plus], at)
+        for head in shown:
+            here.width = max(1, min(natural(head), area.x + room - here.x))
+            head.set_child_visible(True)
+            head.size_allocate(here)
+            here.x += here.width + GAP
+
+    def count(self, away):
+        """How many tabs have no room, on the button that lists them."""
+        if away != self.away:
+            self.away = away
+            self.rest.set_label(f"{away} ▾")
+            said = T("{count} flikar till", count=away) if away > 1 else T("1 flik till")
+            self.rest.set_tooltip_text(said)
+            self.rest.get_accessible().set_name(said)
         return False
 
     # ------------------------------------------------------------ moved with the mouse
     def spans(self):
         """[(head, from, to)] as they will stand: a move is not laid out before the next one is asked for."""
         out, at = [], 0
-        for head in self.row.get_children():
-            wide = head.get_allocated_width()
-            out.append((head, at, at + wide))
-            at += wide + self.row.get_spacing()
+        for head in self.row():
+            if head.get_child_visible():
+                wide = head.get_allocated_width()
+                out.append((head, at, at + wide))
+                at += wide + GAP
         return out
 
     def press(self, gesture, x, _y):
@@ -165,6 +337,6 @@ class TabStrip(Gtk.Box):
         _held, start, end = spans[here]
         # Past a neighbour only when the pointer is still on the tab after the two have changed places.
         if here + 1 < len(spans) and x + dx >= max(end, start + spans[here + 1][2] - spans[here + 1][1]):
-            self.book.reorder_child(self.held.page, here + 1)
+            self.book.reorder_child(self.held.page, self.book.page_num(spans[here + 1][0].page))
         elif here and x + dx < min(start, spans[here - 1][1] + end - start):
-            self.book.reorder_child(self.held.page, here - 1)
+            self.book.reorder_child(self.held.page, self.book.page_num(spans[here - 1][0].page))
