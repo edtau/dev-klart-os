@@ -53,9 +53,9 @@ def padded(text):
 
 class Item:
     """One row: its title, what it is or where it lives, and what opens it."""
-    __slots__ = ("title", "note", "command", "kind", "path", "name", "also", "key")
+    __slots__ = ("title", "note", "command", "kind", "path", "name", "also", "called", "key")
 
-    def __init__(self, title, note, command, kind, also="", path=None):
+    def __init__(self, title, note, command, kind, also="", path=None, called=()):
         self.title, self.note, self.command, self.kind, self.path = title, note, command, kind, path
         self.key = path or " ".join(command)
         self.name = padded(title)
@@ -63,8 +63,10 @@ class Item:
         if " " in self.name.strip():  # Wi-Fi is found on wifi, and DOSBox-X on dosboxx.
             extra += self.name.replace(" ", "") + " "
         self.also = extra
+        self.called = [padded(name) for name in called]  # Other names for just this one (entries.CALLED).
 
 
+ENDING = frozenset(" ".join(command) for command in entries.ENDING)  # Item.key of what ends the session.
 # How much a kind weighs when its name fits, and when only another word for it does.
 # What is open and called what was typed comes first of all: going there costs nothing.
 WEIGHT = {"window": (7.5, 1), "program": (6, 4), "own": (6.5, 4.5), "setting": (4.5, 3.5), "tool": (3, 2)}
@@ -267,7 +269,7 @@ class Search:
         """Nothing typed: what was opened last, then KLART's own in their order."""
         recent = self.memory.recent() if self.memory else []
         byname = {item.key: item for item in self.items}
-        rows = [self.as_open(found) for key in recent if (found := byname.get(key) or self.known(key))][:3]
+        rows = [self.as_open(found) for key in recent if key not in ENDING and (found := byname.get(key) or self.known(key))][:3]
         keys = {row.key for row in rows}
         return (rows + [item for item in self.items if item.kind != "window" and item.key not in keys])[:limit]
 
@@ -281,11 +283,16 @@ class Search:
             return None
 
     def usual(self, key):
-        return self.memory.weight(key) if self.memory else 0
+        return self.memory.weight(key) if self.memory and key not in ENDING else 0
 
     def among_items(self, words, whole, slips=False):
         found = []
         for order, item in enumerate(self.items):
+            by = next((name for name in item.called if name.startswith(" " + whole)), None) if len(whole) > 2 else None
+            if by and not item.name.startswith(" " + whole):  # As good as its name, but for the name itself.
+                found.append((worth(words, by, "")[0] + fits(whole, by, True) + WEIGHT[item.kind][0] - .5
+                              + self.usual(item.key), order, item))
+                continue
             fit = worth(words, item.name, item.also, slips)
             if fit is None:
                 continue

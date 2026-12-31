@@ -79,8 +79,9 @@ def has_touchpad(udev="/run/udev/data", env=os.environ):
 TOUCHPAD = {"Pekplatta" + SEP + "inställning: rullning och klick": ("klart", "settings", "Skrivbord", "Pekplatta")}
 if has_touchpad():
     SETTINGS.update(TOUCHPAD)
-# What Ström has, and Lås: found by name too. Each asks once more before the computer turns off.
+# Ström itself, what it has, and Lås: found by name too. Each asks once more before the computer turns off.
 SESSION = {
+    "Ström" + SEP + "vänteläge, logga ut, starta om och stäng av": ("klart", "power"),
     "Lås" + SEP + "datorn": ("klart", "lock"),
     "Vänteläge" + SEP + "datorn": ("klart", "power", "Vänteläge"),
     "Logga ut" + SEP + "datorn": ("klart", "logout"),
@@ -148,6 +149,19 @@ ALSO = {
     "libreoffice-draw.desktop": "rita visio diagram",
     "klart-flow.desktop": "musik fokus koncentration",
 }
+
+
+# What people call an entry when they mean just that one: as good as its name. Few, and whole phrases only;
+# every other word is in ALSO, where it weighs less. The desktop's menu says Byt bakgrund and Ström, so those
+# words lead to the same places here.
+CALLED = {
+    "Bildskärm": ("skärm", "skärminställningar", "skärmupplösning", "upplösning", "hdmi", "display", "större text",
+                  "textstorlek", "screen"),
+    "Bakgrund": ("byt bakgrund", "change background"),
+    "Ström": ("strömmeny", "power"),
+}
+# Never first because they were used lately: what ends the session or the computer.
+ENDING = frozenset(command for command in SESSION.values() if command[1] in ("power", "logout"))
 
 
 def is_live():
@@ -218,7 +232,7 @@ def items(apps, language="sv", live=False):
             # Found in Swedish and in English, whatever language KLART speaks.
             words = " ".join((title, note, english.get(title, ""), english.get(note, ""), ALSO.get(title, "")))
             tool = kind == "setting" and catalog.system_tool(command)
-            out.append(Item(T(title), T(note), command, "tool" if tool else kind, words))
+            out.append(Item(T(title), T(note), command, "tool" if tool else kind, words, called=CALLED.get(title, ())))
     if live:
         own(INSTALL, "own")
     own(CORE, "own")

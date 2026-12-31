@@ -334,7 +334,8 @@ class Panel:
         self.close()
         # Never a question's words, and never the title of a window: only a file it shows.
         # A project's files are noted as they are opened, so it stays the latest.
-        if not (item.command[:2] == ("klart", "ai") and item.command[2:]) and (path or not window) and not project:
+        if not (item.command[:2] == ("klart", "ai") and item.command[2:]) and (path or not window) and not project \
+                and item.command not in entries.ENDING:
             self.memory.note(item.key)
         if show and project:
             self.app.asked(["files", path])

@@ -315,12 +315,55 @@ class Remembered(unittest.TestCase):
         self.assertEqual(names.count("AI"), 1 + sum(label.startswith("AI" + entries.SEP) for label in entries.SETTINGS))
 
 
+class Everyday(unittest.TestCase):
+    """What people type for a setting goes to that setting, and the menu's names lead where they do there."""
+    SCREEN, AWAY = ("klart", "settings", "Bildskärm"), ("klart", "settings", "Bildskärm", "När du är borta")
+    POWER, SOUND = ("klart", "power"), ("klart", "settings", "Ljud")
+    WANTED = {**dict.fromkeys(("skärm", "skarm", "skärminställningar", "upplösning", "hdmi", "display", "större text"), SCREEN),
+              "skärmsläckare": AWAY, "skärms": AWAY, "ström": POWER, "strom": POWER, "str": POWER,
+              "starta om": ("klart", "power", "Starta om"), "byt bakgrund": ("klart", "settings", "Skrivbord", "Bakgrund"),
+              "wifi": ("klart", "settings", "Nätverk"), "wi-fi": ("klart", "settings", "Nätverk"), "volym": SOUND,
+              "word": ("klart", "writer"), "excel": ("klart", "calc")}
+
+    def firsts(self, one):
+        return {text: (one.find(text) or [search.Item("", "", (), "own")])[0].command for text in self.WANTED}
+
+    def test_the_first_row_with_only_klarts_own(self):
+        self.assertEqual(self.firsts(search.Search(entries.items([]))), self.WANTED)
+
+    def test_the_menus_names_lead_to_the_same_places(self):
+        import backdrop
+        import lang
+        one, english = search.Search(entries.items([])), lang.texts("en")
+        for title, command in filter(None, backdrop.MENU):
+            if command[1] != "search":  # That is where they are typed.
+                for name in (title, english.get(title, title)):
+                    self.assertEqual(one.find(name.replace(" …", ""))[0].command, command, name)
+
+    def test_nor_do_a_battery_windows_or_habits_change_it(self):
+        battery = search.Item("Batteri", "64 %, räcker ungefär 3 timmar", ("klart", "settings", "System", "Datorns hälsa"), "setting",
+                              "batteri battery laddning laddare ström tid kvar")
+        windows = [search.window_item(0, "Bildskärm  ·  Utforskaren", "Utforskaren", 1), search.window_item(1, "Terminal", "", 2)]
+        with tempfile.TemporaryDirectory() as folder:
+            memory = search.Memory(Path(folder) / "sok.json")
+            for key in ["klart power Starta om", "klart power Stäng av", "klart settings Bildskärm När du är borta"] * 12:
+                memory.note(key)
+            one = search.Search(entries.items([]) + [battery], None, memory, windows, "/home/e")
+            found = self.firsts(one)
+            self.assertEqual(found["ström"], self.POWER)
+            self.assertEqual({key: found[key] for key in self.WANTED if key != "str"},
+                             {key: want for key, want in self.WANTED.items() if key != "str"})
+            self.assertNotIn("Starta om", titles(one.find(""))[:8], "what ends the session is never first for having been used")
+            for text in ("str", "strö", "ström", "strömm"):
+                self.assertNotIn(one.find(text)[0].command[2:], (("Starta om",), ("Stäng av",)), text)
+
+
 class Reserve(unittest.TestCase):
     def test_the_launchers_simpler_search_has_the_same_lists(self):
         K = runpy.run_path(str(ROOT / "live/config/includes.chroot/usr/local/bin/klart"))
         self.assertIs(K["CORE"], entries.CORE)
         self.assertIs(K["SETTINGS"], entries.SETTINGS)
-        self.assertEqual({command[-1] for command in entries.SESSION.values() if command[1] == "power"},
+        self.assertEqual({command[2] for command in entries.SESSION.values() if command[1] == "power" and command[2:]},
                          set(K["POWER"]) - {"Logga ut"})
         self.assertEqual((entries.SEP, findex.SEP), (K["SEP"], K["SEP"]))
         ui = (ROOT / "desktop/ui.py").read_text()
