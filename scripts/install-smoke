@@ -239,8 +239,15 @@ def unlock(work, password, wrong=False):
                 if paper((work / "disk.ppm").read_bytes()):
                     break
                 if time.monotonic() > deadline:
+                    raw = (work / "disk.ppm").read_bytes()
+                    head, rows = raw[:20].split(b"\n"), raw.split(b"\n", 3)[3]
+                    print("NOTE", head[:3], rows[:36].hex(), rows[-36:].hex(), flush=True)
                     view("ingen-fraga")
-                    raise RuntimeError("The encrypted disk never asked for its password")
+                    type_line(channel, password)
+                    time.sleep(25)
+                    view("anda-skrivet")
+                    raise RuntimeError("The encrypted disk never asked for its password: "
+                                       + ("but it opened" if b"login:" in (work / "serial.log").read_bytes() else "and did not open"))
                 time.sleep(1)
             time.sleep(2)
             view("disk-fraga")
