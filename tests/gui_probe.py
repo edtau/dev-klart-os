@@ -992,17 +992,28 @@ def check():
     keys = swedish.current()
     assert keys.kind == "keys" and swedish.tabs.get_n_pages() == tabs + (0 if shared else 1), \
         "a tab in the same window: the shared one, or a new one"
-    assert list(keys.headings) == [title for title, _rows in shortcuts.sections()]
-    caps = [w.get_text() for w in walk(keys) if isinstance(w, Gtk.Label) and w.get_style_context().has_class("keycap")]
-    assert "Super + F1" in caps and "Super + Mellanslag" in caps and len(caps) >= 40, caps
+    assert list(keys.links) == [title for title, _rows in shortcuts.sections()]
+
+    def caps():
+        return [w.get_text() for w in walk(keys) if isinstance(w, Gtk.Label) and w.get_style_context().has_class("keycap")]
+    assert "Super + F1" in caps() and "Super + Mellanslag" in caps() and len(caps()) < 20, caps()
     side = [b.get_accessible().get_name() for b in walk(keys.sidebar) if isinstance(b, Gtk.Button)]
     assert side[:2] == ["Hem", "Skrivbordet"] and "Terminal" in side, side
     frame("kortkommandon")
-    keys.show(keys.headings["Terminal"])
-    wait(lambda: keys.scroller.get_vadjustment().get_value() > 0, "scrolled to Terminal")
+    for title, rows in shortcuts.sections():  # One section at a time, and none too long to take in.
+        keys.links[title].clicked()
+        assert caps() == [key for key, _what in rows] and len(rows) <= 20, (title, caps())
+    keys.finder.type("flik")
+    wait(lambda: "Ctrl + Shift + T" in caps() and "Ctrl + T" in caps(), "what is typed is found in every program")
+    assert "Super + F1" not in caps()
+    frame("kortkommandon-sok")
+    keys.search.set_text("finns inte")
+    wait(lambda: not caps(), "nothing by that name")
+    keys.links["Terminal"].clicked()
+    assert "Ctrl + klick" in caps() and not keys.search.get_text()
     assert swedish.page("keys") is keys, "Super + F1 again shows the same tab"
     swedish.close_page(keys)
-    print("PASS Kortkommandon: side panel foot, own tab, every section, scrolls to a section")
+    print("PASS Kortkommandon: side panel foot, own tab, one section at a time, a search in all of them")
     # klart-spela's message: heading, the command in its own row that copies, and Installera.
     import gamemessage
     import retro
