@@ -66,6 +66,14 @@ wait(lambda: win.get_title() == "Hem · Terminal", "Hem in the title: " + win.ge
 assert second.heading.get_text() == "Hem" and page.head.caption.get_text() == "Projekt"
 page.head.name.clicked()
 wait(lambda: win.current() is page and page.term.has_focus(), "a click on its name goes there, with the keyboard in the terminal")
+win.resize(380, 400)
+page.heading.set_text("Räkningar och kvitton från hela 2026")
+wait(lambda: page.heading.get_tooltip_text() == page.heading.get_text() and page.heading.get_layout().is_ellipsized(),
+     "in a narrow window a long name ends in … and has the whole of it as its tooltip")
+assert win.strip.rest.get_mapped() and not second.head.get_mapped(), "the other tab is counted"
+win.resize(820, 500)
+page.heading.set_text("Projekt")
+wait(lambda: page.heading.get_tooltip_text() is None and second.head.get_mapped(), "wide again: both names, whole")
 win.tabs.set_current_page(1)
 win.close_tab(second)
 wait(lambda: win.tabs.get_n_pages() == 1 and not page.head.shut.get_visible(), "back to one tab")

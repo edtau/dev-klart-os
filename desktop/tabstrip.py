@@ -118,11 +118,14 @@ class Place(Line):
     def do_size_allocate(self, area):
         self.set_allocation(area)
         widgets = self.fitting(area.width)
-        if self.full is not None:  # Only when something is away or cut: else it says nothing new.
-            short = self.long(widgets) > area.width or any(w not in widgets for part in self.before for w in part)
-            if self.name.get_tooltip_text() != (self.full if short else None):
-                self.name.set_tooltip_text(self.full if short else None)
         self.lay(area, widgets)
+        # The whole of it as a tooltip, only when something is away or cut: else it says nothing new.
+        short, full = self.long(widgets) > area.width or any(w not in widgets for part in self.before for w in part), self.full
+        if isinstance(self.name, Gtk.Label):
+            full, letters = self.name.get_text(), self.name.get_max_width_chars()
+            short = short or 0 < letters < len(full)
+        if full is not None and self.name.get_tooltip_text() != (full if short else None):
+            self.name.set_tooltip_text(full if short else None)
 
 
 def program_names(widget):
