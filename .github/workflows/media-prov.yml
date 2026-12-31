@@ -1,0 +1,82 @@
+name: Bild och musik
+# Real pictures and music from two engines, on a processor without a graphics card: do they run on Debian 13,
+# how long do they take and how much memory. Nothing is published. Approved by Eddie on 31 December 2026.
+on:
+  workflow_dispatch:
+  push:
+    branches: [modeller]
+    paths: ['.github/workflows/media-prov.yml']
+permissions:
+  contents: read
+jobs:
+  bild:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    container: debian:trixie
+    steps:
+      - name: Tools
+        run: |
+          apt-get update -qq && DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends ca-certificates curl unzip python3-pil libvulkan1 libgomp1 time > /dev/null
+          nproc; free -g | head -2; grep -m1 "model name" /proc/cpuinfo
+      - name: The engine, checked against the sum its release gives
+        run: |
+          mkdir -p /m/sd && cd /m
+          curl -fsSL -o sd.zip https://github.com/leejet/stable-diffusion.cpp/releases/download/master-1352-400a530/sd-master-400a530-bin-Linux-Ubuntu-24.04-x86_64-vulkan.zip
+          echo "62a5d3f3913ec80cda499c2d2bd52e6d2e49eff6aa021dfbb2a5aa2bb8193d61  sd.zip" | sha256sum -c
+          unzip -q sd.zip -d sd; find sd -type f -printf '%s %P\n' | sort -rn | head -40
+          chmod +x sd/sd-cli; LD_LIBRARY_PATH=sd ldd sd/sd-cli | grep "not found" || echo "every library is there"
+      - name: The models, checked too
+        run: |
+          cd /m; hf() { curl -fsSL -o "$2" "https://huggingface.co/$1"; echo "$3  $2" | sha256sum -c; }
+          hf leejet/FLUX.2-klein-4B-GGUF/resolve/main/flux-2-klein-4b-Q4_0.gguf klein.gguf d1023499ef3f2f82ff7c50e6778495195c1b6cc34835741778868428111f9ff4
+          hf unsloth/Qwen3-4B-GGUF/resolve/main/Qwen3-4B-Q4_K_M.gguf qwen.gguf f6f851777709861056efcdad3af01da38b31223a3ba26e61a4f8bf3a2195813a
+          hf black-forest-labs/FLUX.2-small-decoder/resolve/main/full_encoder_small_decoder.safetensors vae.safetensors ea4273f02d1fafbf8e1d1c2cf6018ed8748652eb0bf34f2dd91171f16f15ab62
+          hf gpustack/stable-diffusion-v1-5-GGUF/resolve/main/stable-diffusion-v1-5-Q8_0.gguf sd15.gguf a51037fac577d133fe3b83a4a0c2a7605615786f07bdec397378143fe0361f32
+      - name: Three pictures
+        run: |
+          cd /m; export LD_LIBRARY_PATH=sd
+          t() { n=$1; shift; /usr/bin/time -f "TID $n %e s, minne %M kB" "$@" > $n.log 2>&1 || echo "FEL $n"; tr '\r' '\n' < $n.log | grep -v "^ *|" | tail -30 | cut -c1-200; }
+          t klein512 sd/sd-cli --diffusion-model klein.gguf --vae vae.safetensors --llm qwen.gguf -p "a red wooden cottage by a Swedish lake at dawn, light fog" --cfg-scale 1.0 --steps 4 -W 512 -H 512 --diffusion-fa -o klein512.png
+          t sd15 sd/sd-cli -m sd15.gguf -p "a red wooden cottage by a Swedish lake at dawn, light fog" --steps 20 -W 512 -H 512 -o sd15.png
+          t kleinsv sd/sd-cli --diffusion-model klein.gguf --vae vae.safetensors --llm qwen.gguf -p "en röd stuga vid en svensk sjö i gryningen, lätt dimma" --cfg-scale 1.0 --steps 4 -W 768 -H 768 --diffusion-fa -o kleinsv.png
+          python3 - <<'PY'
+          from PIL import Image
+          import glob, base64, io, textwrap
+          for name in sorted(glob.glob("*.png")):
+              im = Image.open(name).convert("RGB"); im.thumbnail((512, 512)); d = io.BytesIO(); im.save(d, "JPEG", quality=85)
+              for line in textwrap.wrap(base64.b64encode(d.getvalue()).decode(), 2048): print("SHOT_" + name, line)
+          PY
+  musik:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    container: debian:trixie
+    steps:
+      - name: Tools
+        run: |
+          apt-get update -qq && DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends ca-certificates curl git cmake g++ make ninja-build time python3 libvulkan-dev glslc spirv-headers pkg-config file > /dev/null
+          nproc; grep -m1 "model name" /proc/cpuinfo
+      - name: Build the engine from its source
+        run: |
+          git clone -q --recurse-submodules https://github.com/ServeurpersoCom/acestep.cpp.git /m && cd /m
+          git log -1 --format='%H %cs'; git submodule status; cat buildcpu.sh; ls; ls docs examples
+          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DGGML_NATIVE=OFF -DGGML_BACKEND_DL=ON -DGGML_CPU_ALL_VARIANTS=ON -DGGML_VULKAN=ON -DBUILD_SHARED_LIBS=ON > conf.log 2>&1 || { tail -30 conf.log; exit 1; }
+          /usr/bin/time -f "TID bygg %e s" cmake --build build -j4 > bygg.log 2>&1 || { tail -40 bygg.log; exit 1; }
+          tail -2 bygg.log; find build \( -name 'ace-*' -o -name '*.so*' \) -type f -printf '%s %p\n' | sort -rn | head -30
+          ./build/ace-lm --help 2>&1 | head -40 || true; ./build/ace-synth --help 2>&1 | head -40 || true
+          grep -n -i "AceRequest" -A70 docs/ARCHITECTURE.md | head -150
+      - name: The models, checked
+        run: |
+          mkdir -p /m/models && cd /m/models
+          hf() { curl -fsSL -O "https://huggingface.co/Serveurperso/ACE-Step-1.5-GGUF/resolve/main/$1"; [ -z "$2" ] || echo "$2  $1" | sha256sum -c; }
+          hf acestep-v15-turbo-Q4_K_M.gguf 55b4d8514850f3d0f82536f37e99673aaf48df802b5ae5b153eea32a2e2daa5e
+          hf acestep-5Hz-lm-0.6B-Q8_0.gguf bdaf9e292d4470f31c19cafeaca1b74936a114667e3a85e5d33b65247e9908ec
+          hf Qwen3-Embedding-0.6B-Q8_0.gguf 972f23255e46adfe744a0eb9a0039f3c63988f65753b0968d776e8b27168c321
+          hf vae-BF16.gguf; sha256sum vae-BF16.gguf; ls -la
+      - name: Thirty seconds of music
+        run: |
+          cd /m; echo '{"caption": "calm acoustic guitar and soft piano, warm, slow, instrumental", "lyrics": "[Instrumental]", "duration": 30}' > r.json
+          /usr/bin/time -f "TID lm %e s, minne %M kB" ./build/ace-lm --models models --request r.json > lm.log 2>&1 || echo "FEL lm"; tail -25 lm.log | cut -c1-200
+          ls *.json; for f in r*.json; do echo "== $f"; head -c 500 "$f"; echo; done
+          next=$(ls r0.json 2>/dev/null || ls -t r*.json | head -1)
+          /usr/bin/time -f "TID synth %e s, minne %M kB" ./build/ace-synth --models models --request "$next" > synth.log 2>&1 || echo "FEL synth"; tail -35 synth.log | cut -c1-200
+          ls -la *.mp3 *.wav 2>/dev/null; file *.mp3 *.wav 2>/dev/null || true
