@@ -167,38 +167,15 @@ def role_of(path, special, home):
     return None
 
 
-# Thin line glyphs on a 24 × 24 grid for side panels and the AI cards (KLART LUFT mockups):
-# 1.5 px strokes in the secondary text colour, no fill, as the folder and file symbols.
+# Thin line glyphs on a 24 × 24 grid: 1.5 px strokes in the secondary text colour, no fill, as the
+# folder and file symbols. Only what a word cannot say as fast: the way home, back and forward, Sök
+# and Mer. The other rows in a side panel are words alone.
 GLYPHS = {
     "home": '<path d="M4 11l8-7 8 7v8.5a1.5 1.5 0 0 1-1.5 1.5H15v-6h-6v6H5.5A1.5 1.5 0 0 1 4 19.5z"/>',
-    "lock": '<rect x="5.5" y="11" width="13" height="9"/><path d="M8.5 11V8a3.5 3.5 0 0 1 7 0v3"/>',
-    "power": '<path d="M12 4v7"/><path d="M7.4 7.2a7 7 0 1 0 9.2 0"/>',
-    "keys": '<rect x="3.5" y="7" width="17" height="10"/><path d="M7 10.5h1M10.5 10.5h1M14 10.5h1M17 10.5h0M8 14h8"/>',
-    "download": '<path d="M12 4v11M7.5 10.5L12 15l4.5-4.5M5 19.5h14"/>',
-    "programs": '<path d="M12 3l8 4.5v9L12 21l-8-4.5v-9zM4 7.5l8 4.5 8-4.5M12 12v9"/>',
-    "trash": '<path d="M5 7h14M10 4h4M7 7l1 13h8l1-13M10.5 10.5v6M13.5 10.5v6"/>',
-    # Settings as sliders: the earlier rayed gear read as a sun (light mode).
-    "settings": '<path d="M4 7h9M17 7h3M4 12h3M11 12h9M4 17h11M19 17h1"/><circle cx="15" cy="7" r="2"/>'
-                '<circle cx="9" cy="12" r="2"/><circle cx="17" cy="17" r="2"/>',
-    "doc": '<path d="M7 3.5h7l4 4v13H7z"/><path d="M14 3.5v4h4M9.5 12h6M9.5 15.5h6"/>',
-    "note": '<path d="M9 17.5V6l10-2v11.5"/><circle cx="6.5" cy="17.5" r="2.5"/><circle cx="16.5" cy="15.5" r="2.5"/>',
-    "film": '<rect x="3.5" y="5.5" width="17" height="13"/><path d="M3.5 9.5h17M3.5 14.5h17M8 5.5v4M16 5.5v4'
-            'M8 14.5v4M16 14.5v4"/>',
-    "gamepad": '<path d="M7 8h10a4 4 0 0 1 4 4.5l-.6 3a2.5 2.5 0 0 1-4.3 1.2L14.5 15h-5l-1.6 1.7a2.5 2.5 0 0 1-4.3-1.2'
-               'l-.6-3A4 4 0 0 1 7 8z"/><path d="M8.5 10.5v3M7 12h3"/><circle cx="15.5" cy="11" r=".6"/><circle cx="17" cy="13" r=".6"/>',
-    "folder": '<path d="M3.5 7a1.5 1.5 0 0 1 1.5-1.5h4.2l2 2H19a1.5 1.5 0 0 1 1.5 1.5v9A1.5 1.5 0 0 1 19 19.5H5'
-              'A1.5 1.5 0 0 1 3.5 18z"/>',
-    "drive": '<rect x="3.5" y="8" width="17" height="9"/><path d="M7 12.5h.01M11 12.5h6"/>',
     "back": '<path d="M14.5 6l-6 6 6 6"/>',
     "forward": '<path d="M9.5 6l6 6-6 6"/>',
     "search": '<circle cx="10.5" cy="10.5" r="5.5"/><path d="M14.6 14.6l5 5"/>',
     "more": '<circle cx="6" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="18" cy="12" r="1"/>',
-    "pencil": '<path d="M15.5 4.5l4 4L9 19l-5 1 1-5zM13.5 6.5l4 4"/>',
-    "code": '<path d="M9 7l-5 5 5 5M15 7l5 5-5 5"/>',
-    "picture": '<rect x="3.5" y="5" width="17" height="14"/><circle cx="9" cy="10" r="1.5"/>'
-               '<path d="M3.5 16l5-4.5 4 3.5 3-2.5 5 4"/>',
-    "sparkle": '<path d="M10 4l1.6 4.4L16 10l-4.4 1.6L10 16l-1.6-4.4L4 10l4.4-1.6zM17.5 14.5l.8 2.2 2.2.8-2.2.8'
-               '-.8 2.2-.8-2.2-2.2-.8 2.2-.8z"/>',
 }
 
 

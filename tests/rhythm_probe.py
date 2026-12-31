@@ -12,7 +12,7 @@ import ui  # noqa: E402
 from gi.repository import Gtk  # noqa: E402
 import design  # noqa: E402
 import settingspage  # noqa: E402
-from widgets import HOME  # noqa: E402
+from widgets import HOME, T  # noqa: E402
 
 
 def turn(seconds):
@@ -74,6 +74,23 @@ def columns(page):
     print("PASS Hem: one set of columns, from the same edge as its headings")
 
 
+def places(page, title):
+    """Every row in the side panel is a word from one edge, and only Hem has a symbol, at that same edge."""
+    edges, words = {}, []
+    for row in walk(page.sidebar):
+        if not isinstance(row, Gtk.Button) or not row.get_mapped() or row.get_style_context().has_class("eject"):
+            continue
+        text = next(w for w in walk(row) if isinstance(w, Gtk.Label))
+        images = [w for w in walk(row) if isinstance(w, Gtk.Image)]
+        words.append(text.get_text())
+        assert row.get_accessible().get_name(), f"a row without a name in {title}"
+        assert bool(images) == (words[-1] == T("Hem")), f"{words[-1]} in {title}: {len(images)} symbols"
+        edges.setdefault(left(images[0] if images else text, page), []).append(words[-1])
+        assert row.get_allocated_height() >= design.ROW, (words[-1], row.get_allocated_height())
+    assert len(edges) == 1 and len(words) > 3, f"rows from different edges in {title}: {edges}"
+    return len(words)
+
+
 def main():
     for name in ("Dokument", "Bilder", "Musik", "Skisser", "Recept", "Resor"):
         (HOME / name).mkdir(exist_ok=True)
@@ -98,6 +115,16 @@ def main():
         assert window.klart_header.bar.get_allocated_height() == high == design.HEADER, \
             f"the header is {window.klart_header.bar.get_allocated_height()} px with {title}, else {high}: the page jumps"
         assert names().count(title) == 1, f"{title} stands {names().count(title)} times in the header with its tabs: {names()}"
+    for mode, name in (("files", "Folder"), ("settings", "Settings"), ("apps", "Programs"), ("trash", "TrashPage"),
+                       ("keys", "KeysPage"), ("models", "ModelsPage")):
+        app.open_view([mode])
+        turn(0.6)
+        print(f"  {mode}: {places(page_of(name), mode)} rows in the side panel")
+        if os.path.isdir("evidence"):
+            subprocess.run(["grim", f"evidence/sidopanel-{mode}.png"], check=False)
+    print("PASS the side panels: words from one edge, and Hem alone with a symbol")
+    app.open_view(["trash"])
+    turn(0.3)
     trash = page_of("TrashPage")
     trash.loaded([])
     turn(0.3)

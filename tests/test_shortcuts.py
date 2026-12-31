@@ -91,7 +91,7 @@ class Shortcuts(unittest.TestCase):
 
     def test_the_page_is_reached_from_hem_the_search_and_super_f1(self):
         widgets = (ROOT / "desktop/widgets.py").read_text()
-        self.assertIn('("Kortkommandon", "keys", "shortcuts")', widgets)  # Foot of every side panel.
+        self.assertIn('("Kortkommandon", "shortcuts")', widgets)  # Foot of every side panel.
         klart = (ROOT / "live/config/includes.chroot/usr/local/bin/klart").read_text()
         self.assertIn('"Kortkommandon": ("klart", "shortcuts"),', (ROOT / "desktop/entries.py").read_text())
         self.assertIn('if action == "shortcuts":\n        action = "keys"', klart)

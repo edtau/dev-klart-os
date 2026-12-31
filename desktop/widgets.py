@@ -322,7 +322,7 @@ def _draw_glyph(image, name, size):
 
 
 def button(title, action, *, glyph=None, side=False, raw=False, icon=None):
-    """A button. side: a side-panel link, with one of KLART's glyphs in front when icon is given.
+    """A button. side: a side-panel link, a word alone; only Hem has a glyph in front (icon).
     icon without side: the glyph alone, monochrome, with the title as tooltip and accessible name."""
     title = title if raw else T(title)
     b = Gtk.Button()
@@ -894,13 +894,20 @@ def side_panel(side, win=None):
     mark(add(column, scroll(side), True), "side-rows")
     foot = add(column, box(True, cls="side-foot"))
     add(foot, Gtk.Separator())
-    for title, icon, action in (("Kortkommandon", "keys", "shortcuts"), ("Lås", "lock", "lock"),
-                                ("Ström …", "power", "power")):
+    for title, action in (("Kortkommandon", "shortcuts"), ("Lås", "lock"), ("Ström …", "power")):
         if action == "shortcuts" and win is not None:
-            add(foot, button(title, lambda: win.link("keys"), side=True, icon=icon))
+            add(foot, button(title, lambda: win.link("keys"), side=True))
         else:
-            add(foot, button(title, lambda a=action: spawn(["klart", a]), side=True, icon=icon))
+            add(foot, button(title, lambda a=action: spawn(["klart", a]), side=True))
     return column
+
+
+def side_places(side, go):
+    """The places in a side panel: words alone, on the line where Hem's symbol begins. Hem has the only
+    symbol: the way back is found without reading, and the other names are read in peace. Returns
+    {folder: its row}."""
+    return {folder: add(side, button(title, lambda p=folder: go(p), side=True, icon="home" if folder == HOME else None))
+            for title, folder in places()}
 
 
 def spawn(argv):

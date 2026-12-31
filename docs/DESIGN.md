@@ -219,6 +219,9 @@ många linjer stör ögonen. Det gäller allt nytt gränssnitt.
 - En sida har ett enda rutnät. Systemmappar och Mappar på Hem står i samma kolumner, från rubrikens kant.
 - Ett namn står en gång. Flikarna står i rubrikraden, aldrig på en egen rad: den främsta är platsen själv,
   mappens sökväg eller sidans namn, och de andra bara namn.
+- I ett sidofält är Hem den enda raden med symbol: vägen hem hittas utan att läsa. Alla andra rader är ord,
+  från samma kant som symbolen, utan tom kolumn. Symboler finns i övrigt bara där de gör något: Bakåt, Framåt,
+  Sök, Ny flik, Mer, stäng och fönstrets knappar, alla med namn för skärmläsare och pekare.
 - Tangenter står i en egen kolumn, en aning starkare än texten, utan låda runt var och en.
 - Program nämns med namnet folk känner, aldrig med sitt interna namn, och bara om de finns på datorn.
 - `tests/rhythm_probe.py` mäter det på riktiga fönster.

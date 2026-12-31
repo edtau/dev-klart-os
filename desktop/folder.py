@@ -4,7 +4,7 @@ import os
 from pathlib import Path
 
 # widgets first: it selects GTK 3 before gi loads it.
-from widgets import T, HOME, P, add, box, button, label, launch, launch_context, loosely, mark, menu, message, place_titles, places, run_async, scroll, side_panel
+from widgets import T, HOME, P, add, box, button, label, launch, launch_context, loosely, mark, menu, message, place_titles, places, run_async, scroll, side_panel, side_places
 from gi.repository import Gtk, Gdk, GdkPixbuf, Gio, GLib, Pango
 import design
 import icons
@@ -173,11 +173,7 @@ class Folder(Gtk.Box):
     def build_side(self, body):
         side = box(True, cls="side")
         self.sidebar = add(body, side_panel(side, win=self.win))
-        self.links = {}
-        download = GLib.get_user_special_dir(GLib.UserDirectory.DIRECTORY_DOWNLOAD)
-        for title, folder in places():
-            icon = "home" if folder == HOME else "download" if download and str(folder) == download else "folder"
-            self.links[folder] = add(side, button(title, lambda p=folder: self.load(p), side=True, icon=icon))
+        self.links = side_places(side, self.load)
         # USB disks and other partitions, as udisks2 reports them through GIO.
         self.drives, self.drive_links = add(side, box(True)), {}
         self.volumes = Gio.VolumeMonitor.get()
@@ -186,9 +182,9 @@ class Folder(Gtk.Box):
                                             "mount-added", "mount-removed")]
         self.fill_drives()
         add(side, Gtk.Separator())
-        add(side, button("Program", lambda: self.win.link("apps"), side=True, icon="programs"))
-        add(side, button("Papperskorg", lambda: self.win.link("trash"), side=True, icon="trash"))
-        add(side, button("Inställningar", lambda: self.win.link("settings"), side=True, icon="settings"))
+        add(side, button("Program", lambda: self.win.link("apps"), side=True))
+        add(side, button("Papperskorg", lambda: self.win.link("trash"), side=True))
+        add(side, button("Inställningar", lambda: self.win.link("settings"), side=True))
 
     def build_list(self):
         tree = self.tree = Gtk.TreeView(model=self.store, enable_search=False)
@@ -403,8 +399,7 @@ class Folder(Gtk.Box):
             name = volume.get_name() or "Disk"
             # One row: the disk's name gets the room, ⏏ only as wide as itself (klart.css drive-line).
             line = mark(add(self.drives, box(space=0)), "drive-line")
-            link = add(line, mark(button(name, lambda v=volume: self.open_volume(v), side=True, raw=True, icon="drive"),
-                                  "drive"), True)
+            link = add(line, mark(button(name, lambda v=volume: self.open_volume(v), side=True, raw=True), "drive"), True)
             if root:
                 self.drive_links[Path(root)] = link
             if mount and (mount.can_eject() or mount.can_unmount()):

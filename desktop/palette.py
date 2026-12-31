@@ -829,9 +829,9 @@ def preview_large_svg(key, dark, width=320, height=200):
              r(24, 44, 58, 11, mix(c["panel"], c["accent"], 0.14)), r(24, 44, 1.5, 11, c["accent"]),
              r(30, 48, 5, 4, c["ink"]), r(39, 48, 22, 3.5, c["ink"])]
     for n in range(1, 6):
-        parts += [r(30, 48 + n * 13, 5, 4, c["muted"]), r(39, 48 + n * 13, 18 + (n * 7) % 14, 3, c["muted"])]
+        parts.append(r(30, 48 + n * 13, 18 + (n * 7) % 14, 3, c["muted"]))
     for n in range(3):
-        parts += [r(30, 136 + n * 13, 5, 4, c["muted"]), r(39, 136 + n * 13, 20, 3, c["muted"])]
+        parts.append(r(30, 136 + n * 13, 20, 3, c["muted"]))
     parts += [r(98, 46, 34, 3, c["muted"]), r(98, 112, 22, 3, c["muted"])]   # Systemmappar, Mappar
     for n, w in enumerate((26, 18, 20, 12)):
         x = 100 + n * 40

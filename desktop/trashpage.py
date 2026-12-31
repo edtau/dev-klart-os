@@ -1,6 +1,6 @@
 """Papperskorg: a tab in Utforskaren. Restore, delete for good or empty, with nothing hidden."""
 # widgets first: it selects GTK 3 before gi loads it.
-from widgets import T, HOME, add, box, button, confirm, label, mark, message, places, run_async, scroll, side_panel
+from widgets import T, HOME, add, box, button, confirm, label, mark, message, run_async, scroll, side_panel, side_places
 from gi.repository import Gtk, Gio, GLib, Pango
 import trash
 
@@ -48,14 +48,11 @@ class TrashPage(Gtk.Box):
         body = add(self, box(), True)
         side = box(True, cls="side")
         self.sidebar = add(body, side_panel(side, win=win))
-        download = GLib.get_user_special_dir(GLib.UserDirectory.DIRECTORY_DOWNLOAD)
-        for title, folder in places():
-            icon = "home" if folder == HOME else "download" if download and str(folder) == download else "folder"
-            add(side, button(title, lambda p=folder: win.folder(p), side=True, icon=icon))
+        side_places(side, win.folder)
         add(side, Gtk.Separator())
-        add(side, button("Program", lambda: win.link("apps"), side=True, icon="programs"))
-        add(side, mark(button("Papperskorg", self.focus, side=True, icon="trash"), "current"))
-        add(side, button("Inställningar", lambda: win.link("settings"), side=True, icon="settings"))
+        add(side, button("Program", lambda: win.link("apps"), side=True))
+        add(side, mark(button("Papperskorg", self.focus, side=True), "current"))
+        add(side, button("Inställningar", lambda: win.link("settings"), side=True))
         content = add(body, box(True), True)
         self.connect("size-allocate", self.layout_controls)
 
