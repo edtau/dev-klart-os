@@ -65,7 +65,7 @@ I livesystemet: sök efter **Installera KLART OS** med Super + Mellanslag, eller
 
 Sedan visar ett förlopp vad som händer. Du kan använda livesystemet under tiden. Starta om, ta ut USB-minnet och logga in med ditt konto.
 
-Disken får en liten BIOS-del, en EFI-del och resten som ext4 med en växlingsfil på 2 GB. Den startar både på äldre datorer (BIOS) och nyare (UEFI), även om disken flyttas till en annan dator. Det som händer står i `/var/log/klart-install.log` (bara root kan läsa den).
+Disken får en liten BIOS-del, en EFI-del och resten som ext4 med en växlingsfil på 2 GB. När programmen inte får plats i arbetsminnet komprimeras det som vilat längst och ligger kvar där, och först därefter används växlingsfilen. Den startar både på äldre datorer (BIOS) och nyare (UEFI), även om disken flyttas till en annan dator. Det som händer står i `/var/log/klart-install.log` (bara root kan läsa den).
 
 Startmenyn visas inte, eftersom disken bara har KLART OS: datorn startar efter en sekund. Tryck Esc (eller håll Shift) under den sekunden för att se menyn, till exempel för att välja en äldre kärna.
 

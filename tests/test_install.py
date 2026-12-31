@@ -89,6 +89,24 @@ class InstallerTest(TestCase):
             D["save_note_and_shutdown"](None)
         self.assertEqual(calls, ["sendkey meta_l-s", *"klart", "ret", "esc", "system_powerdown"])
 
+    # What the console shows of the question about memory: the command itself, and then the answer.
+    MEMORY = (b'test -e /usr/lib/tmpfiles.d/klart-minne.conf && echo KLART_MINNE_""$(cat ...) '
+              b'|| echo KLART_MINNE_""SAKNAS\r\nKLART_MINNE_%s\r\n')
+
+    def test_an_installed_system_must_have_its_compressed_memory_on(self):
+        from unittest.mock import Mock
+        read_note = D["read_note"]
+
+        def answered(answer):
+            with patch.dict(read_note.__globals__, expect_console=Mock()), \
+                    patch("select.select", return_value=([1], [], [])), patch("builtins.print") as shown, \
+                    patch("os.read", side_effect=[b"Password: ", self.MEMORY % answer]):
+                read_note(Mock(), "testonly")
+            return shown.call_args.args[0]
+        self.assertEqual(answered(b"Y"), "PASS compressed memory is on")
+        self.assertEqual(answered(b"SAKNAS"), "SKIP an ISO without compressed memory")
+        self.assertRaises(RuntimeError, answered, b"N")
+
     def test_second_boot_uses_same_disk_and_verifies_exact_note(self):
         from unittest.mock import patch
         import hashlib
@@ -97,6 +115,7 @@ class InstallerTest(TestCase):
                 patch("os.read", side_effect=[b"log", b"in:", b"Password: ", b"user$ ",
                                                digest[:40], digest[40:]+b"  /home/testuser/",
                                                b"dpkg-query ... || echo KLART_LIVE_\"\"GONE\r\nKLART_LIVE_GONE\r\n",
+                                               self.MEMORY % b"Y",
                                                b'cat x; echo KLART_METRICS_""END\r\ncat x; echo KLART_METRICS_""END\r\nMETRIC sok_p95_ms 6.1\r\n'
                                                b'METRIC bad;name 1\r\nKLART_METRICS_END\r\n',
                                                b'BLAME 9.1s NetworkManager-wait-online.service\r\n'
@@ -120,6 +139,8 @@ class InstallerTest(TestCase):
             b"testuser\n", b"testonly\n", b'sha256sum "$HOME/.local/share/klart/scratch.txt"\n',
             b"dpkg-query -W -f='${db:Status-Abbrev} ${Package}\\n' 'live-*' 2>/dev/null | grep -q '^ii' "
             b'|| echo KLART_LIVE_""GONE\n',
+            b'test -e /usr/lib/tmpfiles.d/klart-minne.conf && '
+            b'echo KLART_MINNE_""$(cat /sys/module/zswap/parameters/enabled) || echo KLART_MINNE_""SAKNAS\n',
             b'cat "$HOME/.cache/klart/matning.txt"; echo KLART_METRICS_""END\n',
             b'systemd-analyze blame --no-pager | head -20 | sed "s/^/BLAME /"; '
             b'systemd-analyze critical-chain graphical.target --no-pager | sed "s/^/CHAIN /"; '
