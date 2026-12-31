@@ -33,7 +33,8 @@ EXTRA = ("usr/sbin/klart-update", "usr/sbin/klart-install", "usr/bin/klart-hardw
          "usr/bin/klart-matning", "usr/share/applications/klart-utforskaren.desktop", "usr/bin/klart-ai",
          "usr/bin/klart-terminal", "usr/share/applications/se.klart.Terminal.desktop",
          "usr/sbin/klart-program", "usr/share/polkit-1/actions/se.klart.program.policy",
-         "usr/lib/systemd/system/getty@.service.d/00-klart.conf", "usr/lib/klart/namn")
+         "usr/lib/systemd/system/getty@.service.d/00-klart.conf", "usr/lib/klart/namn",
+         "usr/lib/tmpfiles.d/klart-minne.conf")
 # KLART's programs start with python3 -B, which reads compiled files but never writes them:
 # compiled once here, the modules are not compiled again at every start of a window.
 POSTINST = """#!/bin/sh

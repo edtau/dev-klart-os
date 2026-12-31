@@ -47,6 +47,10 @@ class DesktopPackage(TestCase):
             # The live system's automatic login comes after this file and wins there.
             self.assertLess("00-klart.conf", "live-config_autologin.conf")
             self.assertLess("00-klart.conf", "autologin.conf")
+            # Compressed memory before the swap file: one line to the kernel, at start, and no service.
+            memory = (stage / "usr/lib/tmpfiles.d/klart-minne.conf").read_text()
+            orders = [line.split() for line in memory.splitlines() if line and not line.startswith("#")]
+            self.assertEqual(orders, [["w-", "/sys/module/zswap/parameters/enabled", "-", "-", "-", "-", "Y"]])
             import json
             manifest = json.loads((stage / D["CODIUM_THEME"] / "package.json").read_text())
             self.assertEqual([t["label"] for t in manifest["contributes"]["themes"]], ["KLART Dag", "KLART Natt"])
