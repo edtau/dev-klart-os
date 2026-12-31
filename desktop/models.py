@@ -101,6 +101,13 @@ def suits(key, use, sees=lambda _key: False):
     return model is None or model.uses != ("kod",)
 
 
+def instead(use, here, ram):
+    """The largest model on the computer that is made for a use and fits, or None. For the first time the
+    AI is used, before anyone has chosen."""
+    able = [key for key in here if key in BY_KEY and use in BY_KEY[key].uses and fits(BY_KEY[key].size, ram)]
+    return max(able, key=lambda key: SIZES[key], default=None)
+
+
 def groups(use, here, ram, advised=()):
     """[(heading, [Model, ...]), ...] for the page: on the computer, those that fit it with KLART's own
     choice first and then the largest, and those that ask for more memory. here: the names Ollama has."""

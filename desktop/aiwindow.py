@@ -35,7 +35,8 @@ class Window(Gtk.ApplicationWindow):
         super().__init__(application=app, title=T("AI"))
         glass(self)
         self.set_default_size(760, 600)
-        self.client, self.advice = ai.Ollama(), ai.recommend(ai.read_hardware())
+        self.client, self.hardware = ai.Ollama(), ai.read_hardware()
+        self.advice, self.stand_in = ai.recommend(self.hardware), {}  # Mode -> another model that is here.
         self.mode, self.ready, self.busy = "skriva", False, False
         self.stop, self.closed = threading.Event(), threading.Event()  # Answer, window.
         self.turns = {mode: [] for mode in ai.MODES}
@@ -282,8 +283,9 @@ class Window(Gtk.ApplicationWindow):
         self.entry.grab_focus()
 
     # ------------------------------------------------------------------ state
-    def model(self):
-        return ai.model_for(self.mode, P, self.advice)
+    def model(self, mode=None):
+        mode = mode or self.mode
+        return self.stand_in.get(mode) if not P[ai.SETTING[mode]] and mode in self.stand_in else ai.model_for(mode, P, self.advice)
 
     def started(self, version):
         self.ready = True
@@ -326,9 +328,26 @@ class Window(Gtk.ApplicationWindow):
         return False
 
     def check_model(self):
-        name = self.model()
-        run_async(lambda: self.client.has(name), lambda has: self.offer_model(name, has),
-                  lambda err: self.status.set_text(str(err)))
+        """Is the mode's model here? Nobody has chosen one, KLART's own is not fetched, but another that is
+        made for the same thing is: then that one answers, and nothing is asked."""
+        mode, name = self.mode, self.model()
+
+        def look():
+            here = dict(self.client.models())
+            if models.full(name) in here or P[ai.SETTING[mode]]:
+                return models.full(name) in here, None
+            return False, models.instead("skriva" if mode == "datorn" else mode, here, self.hardware.ram_gb)
+
+        def done(found):
+            has, other = found
+            if other:
+                self.stand_in[mode] = other
+                if mode == self.mode:
+                    self.show_place()
+                self.offer_model(other, True)
+            else:
+                self.offer_model(name, has)
+        run_async(look, done, lambda err: self.status.set_text(str(err)))
 
     def offer_model(self, name, has):
         self.has[name] = has
@@ -337,10 +356,6 @@ class Window(Gtk.ApplicationWindow):
         if has and getattr(self, "send_when_ready", False):
             self.send_when_ready = False
             GLib.idle_add(self.send)
-        if getattr(self, "fetch_when_ready", False):  # KLART's first start: Hämta AI-modell nu.
-            self.fetch_when_ready = False
-            if not has:
-                GLib.idle_add(self.download)
         self.update_guide()
         if has or self.pages.get_visible_child_name() == "guide":
             self.offer.hide()  # The guide offers the model itself.
@@ -556,7 +571,7 @@ class Window(Gtk.ApplicationWindow):
         if answer:
             self.turns[mode].append({"role": "assistant", "content": answer})
             self.status.set_text("")
-            name = ai.model_for(mode, P, self.advice)
+            name = self.model(mode)
             if getattr(self.client, "speed", None):
                 self.rate[name] = self.client.speed
             run_async(lambda: self.client.where(name), lambda w: (self.where.__setitem__(name, w), self.show_place()),
@@ -778,7 +793,7 @@ class App(Gtk.Application):
 
 
 def show(app, args, cwd=None, win=None):
-    """AI: the window there is, or a new one, doing what args ask (a mode, halsa, hamta, or a
+    """AI: the window there is, or a new one, doing what args ask (a mode, halsa, or a
     request from Sök, the terminal or Utforskaren; paths are relative to cwd). Used by App on its
     own and by the running desktop (ui.Session), which opens it in its own process."""
     win = win or Window(app)
@@ -786,10 +801,6 @@ def show(app, args, cwd=None, win=None):
         win.switch(args[0])
     elif args and args[0] == "halsa":  # Inställningar → System → Fråga AI
         win.ask_about_health()
-    elif args and args[0] == "hamta":  # KLART's first start: Hämta AI-modell nu.
-        win.fetch_when_ready = True
-        if win.ready and win.model() in win.has:
-            win.offer_model(win.model(), win.has[win.model()])
     elif args and aiactions.request(args[0]):
         kind, what = aiactions.request(args[0])
         if kind == "fråga":  # Super + Mellanslag: ? fråga

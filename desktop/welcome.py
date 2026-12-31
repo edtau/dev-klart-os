@@ -1,6 +1,7 @@
 """KLART's first start: one quiet sheet, once per person, with the keys that open everything, the
-desktop's own menu (a right-click on it, or Super + Esc) for whoever reaches for the mouse, and
-Hämta AI-modell nu. Esc, Börja or closing it is enough; then it does not come back by itself, but
+desktop's own menu (a right-click on it, or Super + Esc) for whoever reaches for the mouse, and one
+button, Öppna Sök: the first step is taken with it and not remembered. Esc or closing it leaves the
+empty desktop. Either way it does not come back by itself, but
 Kom igång in the desktop's menu, Sök and Kortkommandon open it again. The keys come from
 shortcuts.py, so the sheet and Kortkommandon never disagree. The desktop itself says nothing: it
 is the picture and nothing else."""
@@ -38,9 +39,9 @@ def rows():
 
 
 def show(app, config):
-    """The sheet itself (GTK). Seen once it is closed, by Börja, Esc or its close button: a sheet
+    """The sheet itself (GTK). Seen once it is closed, by Öppna Sök, Esc or its close button: a sheet
     that never reached the person (the session ended first) comes again at the next start."""
-    from widgets import T, add, box, button, glass, label, launch, mark, quiet_titlebar
+    from widgets import T, add, box, button, glass, label, mark, quiet_titlebar
     from gi.repository import Gdk, Gtk
     import design
     win = Gtk.Window(title=T("Välkommen till KLART"), application=app)
@@ -74,10 +75,9 @@ def show(app, config):
         grid.attach(text, 1, n, 1, 1)
     actions = add(column, box(space=8))
     actions.set_halign(Gtk.Align.END)
-    # One clear button, Börja; fetching the AI model is offered as a word beside it.
-    win.fetch = add(actions, mark(button("Hämta AI-modell nu", lambda: (launch(win, "klart", "ai", "hamta"),
-                                                                       win.destroy())), "quiet-action"))
-    win.start = add(actions, mark(button("Börja", win.destroy), "primary"))
+    # One button. A model for the AI is offered where it is needed, the first time the AI is used.
+    # Sök first and then the sheet away under it: the other way round the keyboard went to no one (Labwc).
+    win.start = add(actions, mark(button("Öppna Sök", lambda: (app.asked(["search"]), win.destroy())), "primary"))
     win.connect("key-press-event", lambda _w, event: event.keyval == Gdk.KEY_Escape and (win.destroy() or True))
     win.connect("destroy", lambda _w: seen(config))
     win.show_all()

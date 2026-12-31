@@ -69,6 +69,15 @@ class Choice(unittest.TestCase):
         self.assertEqual(models.title(own), "Viking-7B-GGUF:Q4_K_M")
 
 
+    def test_another_that_is_here_answers_before_anyone_has_chosen(self):
+        here = {"dolphin3:8b": 1, "qwen3:4b": 1, "qwen3-coder:30b": 1}
+        self.assertEqual(models.instead("skriva", here, 7.6), "qwen3:4b")  # Dolphin 3 is too large here.
+        self.assertEqual(models.instead("skriva", here, 16), "dolphin3:8b")
+        self.assertIsNone(models.instead("bild", here, 16))
+        self.assertIsNone(models.instead("kod", {"qwen3:4b": 1}, 16), "Kod still offers a model for code")
+        self.assertIsNone(models.instead("skriva", {}, 16))
+
+
 class Fetching(unittest.TestCase):
     def test_several_at_once_each_can_be_stopped_and_errors_are_kept(self):
         waiting, told = [], []

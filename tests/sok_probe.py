@@ -321,6 +321,28 @@ app.stay_word.hide()
 app.desktop = None
 print("PASS Stäng av and Starta om ask the windows first, and end anyway only when asked again")
 
+# ---------------------------------------------------------------- the first start's one button
+sheet = app.welcome()
+assert pump(lambda: sheet.is_active(), 3), "the sheet is in front"
+assert sheet.get_focus() is sheet.start and sheet.start.get_label() == "Öppna Sök"
+frame("valkommen")
+press("-k", "Return")
+assert pump(lambda: panel.active), "Enter opens Sök with the keyboard in it"
+press("ström")
+assert panel.entry.get_text() == "ström" and rows()[0] == "Ström", (panel.entry.get_text(), rows())
+frame("fran-valkommen")
+with patch.object(app, "end_with") as ended:
+    press("-k", "Return")
+    assert pump(lambda: panel.active and hinted().startswith("Ström")) and rows()[0] == "Vänteläge" and not ended.called, \
+        "Ström is opened, and nothing in it is chosen"
+    panel.close()
+sheet = app.welcome()
+assert pump(lambda: sheet.is_active(), 3)
+press("-k", "Escape")
+assert pump(lambda: not any(getattr(win, "welcome", False) for win in app.get_windows())) and not panel.is_open(), \
+    "Esc leaves the desktop as it is"
+print("PASS the first start opens Sök with the keyboard in it, and Ström is a place and not a deed")
+
 # ---------------------------------------------------------------- settings, once more, and in reserve
 assert app.change(search_memory=False) and not memory.exists(), "off: nothing is kept"
 app.open_view(["search"])

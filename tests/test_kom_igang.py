@@ -37,6 +37,14 @@ class Found(unittest.TestCase):
         self.assertNotIn("    seen(config)\n    return win", sheet)
 
 
+    def test_its_one_button_opens_sok(self):
+        """Börja closed the sheet over an empty desktop, and the way on had to be remembered."""
+        sheet = (ROOT / "desktop/welcome.py").read_text()
+        self.assertIn('button("Öppna Sök", lambda: (app.asked(["search"]), win.destroy()))', sheet)
+        self.assertEqual(sheet.count("button("), 1)
+        self.assertNotIn("hamta", sheet, "a model is offered in the AI window, when one is needed")
+
+
 class Desktop(unittest.TestCase):
     def test_the_desktop_is_the_picture_and_nothing_else(self):
         """Eddie, December 2026: a line about Sök on the desktop adds nothing but noise."""
