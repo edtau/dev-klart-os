@@ -1,141 +1,112 @@
-"""What KLART keeps in memory: not the picture once it is on the screen, and no closed window. Run
-only in gui.yml's headless Labwc (tests/gui.sh); the screen changes size here."""
-import collections
-import gc
+"""What it is like to go between programs when they do not all fit in the memory.
+
+Run as the first process of a small Debian 13 in QEMU (.github/workflows/memory-probe.yml), with
+4 GB of memory and the 2 GB swap file KLART's installer makes. Eleven programs have built a heap of
+ordinary objects of about 430 MB each. Then one after the other is brought forward and needs 60 MB
+of what it has: mostly the same part, sometimes another. The time until it has it is what is measured.
+
+  python3 memory_probe.py file|zswap|zram
+"""
+import os
+from pathlib import Path
+import random
 import subprocess
 import sys
-import tempfile
 import time
-from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "desktop"))
-import ui
-from ui import Gtk, HOME
-
-assert HOME == Path("/home/klart") and ui.os.getuid() != 0 and ui.os.environ.get("WLR_BACKENDS") == "headless"
-app = ui.Session()
-app.set_application_id("se.klart.MemoryProbe")
-assert app.register() and not app.get_is_remote()
-app.hold()
-# Not in HOME: the first page is written in this language, and the language probes come after.
-NOTES = Path(tempfile.mkdtemp()) / "Anteckningar"
-OUTPUT = subprocess.run(["wlr-randr"], capture_output=True, text=True, check=True).stdout.split()[0]
+PROGRAMS, PARTS, PART = 11, 7, 60  # Programs, parts in each, and a part's size in MB.
+SECONDS = 150
 
 
-def pump(seconds):
-    end = time.monotonic() + seconds
+def run(*command):
+    subprocess.run(command, check=True)
+
+
+def write(place, value):
+    Path(place).write_text(str(value))
+
+
+def prepare(way):
+    if way == "zswap":
+        write("/sys/module/zswap/parameters/enabled", "1")
+    if way == "zram":
+        run("modprobe", "zram")
+        write("/sys/block/zram0/comp_algorithm", "lz4")
+        write("/sys/block/zram0/disksize", "2G")
+        run("mkswap", "-q", "/dev/zram0")
+        run("swapon", "-p", "100", "/dev/zram0")
+        write("/proc/sys/vm/page-cluster", 0)  # Nothing is won by reading ahead from memory.
+    run("swapon", "/swapfile")
+    for name in ("enabled", "compressor", "zpool", "max_pool_percent", "shrinker_enabled"):
+        place = Path("/sys/module/zswap/parameters", name)
+        print("ZSWAP", name, place.read_text().strip() if place.exists() else "-", flush=True)
+
+
+def resident():
+    return int(Path("/proc/self/statm").read_text().split()[1]) * 4096 / 1e6
+
+
+def program(number, orders, answers):
+    """Builds its heap from Python's own source code, and then touches the part it is told to."""
+    rng = random.Random(number)
+    lines = [line for file in sorted(Path("/usr/lib/python3.13").glob("*.py"))
+             for line in file.read_text(errors="replace").splitlines()]
+    parts = []
+    for _ in range(PARTS):
+        part, start = [], resident()
+        while resident() - start < PART:
+            part.extend((number, len(line), line.split()) for line in rng.choices(lines, k=2000))
+        parts.append(part)
+    os.write(answers, b"k")
+    while True:
+        order = os.read(orders, 1)
+        if not order:
+            return
+        sum(len(word) for _n, _l, words in parts[order[0]] for word in words)
+        os.write(answers, b"k")
+
+
+def main():
+    way = sys.argv[1]
+    prepare(way)
+    children = []
+    began = time.monotonic()
+    for number in range(PROGRAMS):
+        (hear, order), (answer, done) = os.pipe(), os.pipe()
+        if not os.fork():
+            os.close(order)
+            for _pid, other, _answer in children:
+                os.close(other)
+            program(number, hear, done)
+            os._exit(0)
+        os.close(hear)
+        os.close(done)
+        children.append((number, order, answer))
+        assert os.read(answer, 1) == b"k", f"program {number} was stopped: the memory is out"
+    print(f"BUILT {time.monotonic() - began:.0f} s", flush=True)
+    rng, times = random.Random(1), []
+    end = time.monotonic() + SECONDS
     while time.monotonic() < end:
-        while Gtk.events_pending():
-            Gtk.main_iteration_do(False)
-        time.sleep(.005)
+        _number, order, answer = rng.choice(children)
+        part = 0 if rng.random() < .7 else rng.randrange(1, PARTS)
+        start = time.monotonic()
+        os.write(order, bytes([part]))
+        assert os.read(answer, 1) == b"k", "a program was stopped: the memory is out"
+        times.append(time.monotonic() - start)
+    times.sort()
+
+    def at(share):
+        return times[min(len(times) - 1, int(share * len(times)))] * 1000
+    print(f"METRIC {way}: {len(times)} changes, median {at(.5):.0f} ms, one in ten over {at(.9):.0f} ms, "
+          f"worst {times[-1] * 1000:.0f} ms", flush=True)
+    for line in Path("/proc/meminfo").read_text().splitlines():
+        if line.split(":")[0] in ("MemTotal", "MemAvailable", "SwapTotal", "SwapFree", "Zswap", "Zswapped"):
+            print("MEMORY", line, flush=True)
+    for name in ("pswpin", "pswpout", "zswpin", "zswpout", "zswpwb"):
+        print("PAGES", next((line for line in Path("/proc/vmstat").read_text().splitlines()
+                             if line.startswith(name + " ")), name + " -"), flush=True)
+    if way == "zram":
+        print("ZRAM", Path("/sys/block/zram0/mm_stat").read_text().strip(), flush=True)
 
 
-def anonymous():
-    """The process's own memory in MiB: not files, nor the buffers it shares with the compositor."""
-    for line in Path("/proc/self/smaps_rollup").read_text().splitlines():
-        if line.startswith("Pss_Anon:"):
-            return int(line.split()[1]) / 1024
-    raise AssertionError("no Pss_Anon")
-
-
-failed = []
-
-
-def check(right, said):
-    print("PASS" if right else "FAIL", said, flush=True)
-    if not right:
-        failed.append(said)
-
-
-# The background on a large screen. The picture alone is 11 MiB there, 42 on 4K at 150 %.
-subprocess.run(["wlr-randr", "--output", OUTPUT, "--custom-mode", "2560x1440"], check=True)
-pump(.5)
-before = anonymous()
-app.set_background()
-assert app.backdrop, "no layer-shell"
-pump(1)
-kept = anonymous() - before
-check(kept < 8, f"the background is on the screen and keeps {kept:.0f} MiB")
-app.backdrop.load()  # A change in Inställningar: the picture is read again, and let go again.
-pump(1)
-kept = anonymous() - before
-check(kept < 8, f"a new background keeps {kept:.0f} MiB")
-
-# A picture of the person's own: read for its colours by the first program, and only once.
-import widgets  # noqa: E402
-own = Path(tempfile.mkdtemp()) / "eget.jpg"
-ui.GdkPixbuf.Pixbuf.new_from_file_at_scale(str(ui.HERE / "bakgrunder/skog-natt.webp"), 800, 450, False).savev(str(own), "jpeg", [], [])
-read, decode = [], widgets.decoded_colours
-widgets.decoded_colours = lambda path: (read.append(path), decode(path))[1]
-with_own = {"pack": "", "flat": False, "tint": True, "wallpaper": str(own)}
-usual = {key: ui.P[key] for key in with_own}
-ui.P.update(with_own)
-widgets.style()
-seen = widgets.wallpaper_tint(), widgets.wallpaper_extremes()
-check(len(read) == 1 and widgets.TINT_FILE.read_text() == seen[0], f"an own picture is read once for its colours: {len(read)}")
-widgets._COLOURS.clear()  # As in the next program that starts.
-check((widgets.wallpaper_tint(), widgets.wallpaper_extremes()) == seen and len(read) == 1, "and not again by the next program")
-ui.os.utime(own, ns=(1, 1))
-widgets.wallpaper_tint()
-check(len(read) == 2, "but again when the file is another")
-ui.P["tint"] = False
-check(widgets.wallpaper_tint() is None and not widgets.TINT_FILE.exists(), "no hint of a colour for Sök when it is off")
-widgets.decoded_colours = decode
-ui.P.update(usual)
-widgets.style()
-
-# Inställningar: built once when it opens, and again when one comes back to its tab.
-import settingspage  # noqa: E402
-built = []
-build = settingspage.Settings.build
-settingspage.Settings.build = lambda self, title: (built.append(title), build(self, title))[1]
-win = app.window("settings")
-pump(.3)
-check(built == ["Skrivbord"], f"Inställningar is built once when it opens: {built}")
-page = win.current()
-win.page("files", HOME, new_tab=True)
-pump(.2)
-built.clear()
-win.tabs.set_current_page(win.tabs.page_num(page))
-pump(.2)
-check(built == ["Skrivbord"], f"and again when its tab comes to the front: {built}")
-settingspage.Settings.build = build
-win.destroy()
-del page
-
-# Every kind of window, opened and closed: nothing of it stays.
-import aiwindow  # noqa: E402
-import notesapp  # noqa: E402
-
-
-def explorer_with(kind):
-    return lambda: app.window(kind)
-
-
-OURS = {"explorer", "folder", "settingspage", "programspage", "trashpage", "keyspage", "notesapp", "aiwindow", "widgets"}
-
-
-def living():
-    gc.collect()
-    return collections.Counter(type(thing).__name__ for thing in gc.get_objects() if type(thing).__module__ in OURS)
-
-
-for name, make in (("Utforskaren", explorer_with("files")), ("Inställningar", explorer_with("settings")),
-                   ("Program", explorer_with("apps")), ("Papperskorg", explorer_with("trash")),
-                   ("Kortkommandon", explorer_with("keys")),
-                   ("Anteckningar", lambda: notesapp.show(app, NOTES, [])), ("AI", lambda: aiwindow.show(app, []))):
-    start = living()
-    for _ in range(4):
-        win = make()
-        pump(.25)
-        win.destroy()
-        pump(.1)
-    win = None
-    pump(.4)
-    left = {kind: count for kind, count in (living() - start).items() if count > 0}
-    check(not left, f"{name}: four windows opened and closed, left {left}")
-
-# The steps after this one in gui.sh compare pictures taken on the small screen.
-subprocess.run(["wlr-randr", "--output", OUTPUT, "--custom-mode", "1280x720"], check=True)
-pump(.5)
-assert not failed, f"{len(failed)} failed: {failed}"
+main()

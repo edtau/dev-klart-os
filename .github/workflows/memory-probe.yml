@@ -1,0 +1,53 @@
+name: Memory probe
+# How it is to go between programs when they do not all fit in 4 GB: KLART's swap file alone, with the
+# kernel's compressed cache in front of it (zswap), and with compressed memory of its own (zram). On
+# a slow hard disk and on an ordinary SSD. Run by hand; tests/memory_probe.py says what it does.
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  memory:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        way: [file, zswap, zram]
+        disk: [hdd, ssd]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: A small Debian 13 with its own kernel
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends qemu-system-x86 mmdebstrap debian-archive-keyring > /dev/null
+          sudo mmdebstrap --variant=minbase --include=linux-image-amd64,python3,kmod,util-linux,mount \
+            --skip=cleanup/apt trixie /tmp/rot http://deb.debian.org/debian > /tmp/mm.log 2>&1 || { tail -30 /tmp/mm.log; exit 1; }
+          sudo cp tests/memory_probe.py /tmp/rot/
+          sudo tee /tmp/rot/prov.sh > /dev/null <<'SH'
+          #!/bin/sh
+          mount -t proc proc /proc; mount -t sysfs sys /sys; mount -t devtmpfs dev /dev 2>/dev/null
+          mount -o remount,rw /
+          uname -r
+          python3 -B /memory_probe.py $(sed 's/.*sort=\([a-z]*\).*/\1/' /proc/cmdline) 2>&1 || dmesg | grep -i "out of memory" | tail -3
+          echo SLUT; sync; echo o > /proc/sysrq-trigger; sleep 60
+          SH
+          sudo chmod +x /tmp/rot/prov.sh
+          sudo fallocate -l 2G /tmp/rot/swapfile && sudo chmod 600 /tmp/rot/swapfile
+          truncate -s 6G /tmp/disk.img
+          sudo mkfs.ext4 -q -d /tmp/rot /tmp/disk.img
+          sudo cp /tmp/rot/boot/vmlinuz-* /tmp/vmlinuz; sudo cp /tmp/rot/boot/initrd.img-* /tmp/initrd
+          sudo chown "$USER" /tmp/disk.img /tmp/vmlinuz /tmp/initrd
+          sudo chmod 666 /dev/kvm
+          grep -hE 'ZSWAP|ZSMALLOC|ZRAM' /tmp/rot/boot/config-* | grep -v '^#' || true
+      - name: Between the programs
+        run: |
+          # An old laptop's hard disk finds its place some 120 times a second. A SATA SSD has no such limit to speak of.
+          limit=throttling.iops-total=20000,throttling.bps-total=450000000
+          test ${{ matrix.disk }} = hdd && limit=throttling.iops-total=120,throttling.bps-total=90000000
+          timeout 1200 qemu-system-x86_64 -enable-kvm -cpu host -smp 2 -m 4096 -nographic -no-reboot \
+            -kernel /tmp/vmlinuz -initrd /tmp/initrd -append "root=/dev/vda console=ttyS0 quiet init=/prov.sh sort=${{ matrix.way }}" \
+            -drive file=/tmp/disk.img,format=raw,if=virtio,cache=none,$limit | tee /tmp/prov.log
+          grep -q METRIC /tmp/prov.log
