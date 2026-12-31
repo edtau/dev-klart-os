@@ -2,10 +2,12 @@
 computer. The page (modelspage.py) is a store of them, the AI window chooses among those on the computer.
 
 A model is fetched by Ollama from its own library, by name, or from Hugging Face (hf.py). Sizes are what
-Ollama's library says is fetched, read on 31 December 2026. No GTK here.
+Ollama's library says is fetched, read on 31 December 2026. The two that make pictures and music are fetched
+with engines of their own (create.py). No GTK here.
 """
 from dataclasses import dataclass
 import threading
+import create
 from lang import T
 
 # What a model is used for: (key, title, what it is). The order of the side panel.
@@ -14,6 +16,8 @@ USES = (
     ("samtal", "Samtal", "Någon att resonera med: säger emot, frågar tillbaka och ger skäl."),
     ("kod", "Kod", "Skriva, förklara och rätta kod."),
     ("bild", "Se på bilder", "Beskriva bilder, läsa av text och svara på frågor om dem."),
+    ("rita", "Skapa bilder", "Göra bilder av det du beskriver. Allt görs på den här datorn."),
+    ("musik", "Skapa musik", "Göra musik av det du beskriver, med eller utan sång."),
     ("fri", "Utan spärrar", "Tränade för att inte vägra svara. Kontrollera själv det de säger."),
 )
 TITLES = {key: title for key, title, _about in USES}
@@ -27,10 +31,14 @@ class Model:
     size: float  # GB to fetch, and about what it takes on the disk.
     uses: tuple
     about: str
+    ram: int = 0  # GB of memory, where it has been measured. Else worked out from its size.
 
     @property
     def memory(self):
-        return memory(self.size)
+        return self.ram or memory(self.size)
+
+    def fits(self, ram):
+        return ram >= self.memory - 0.8  # A computer with 8 GB says 7.6.
 
 
 ALL = ("skriva", "samtal", "bild")
@@ -61,6 +69,8 @@ MODELS = (
     Model("dolphin3:8b", "Dolphin 3", "Dolphin", 4.9, ("fri", *WORDS, "kod"), "Den mest använda utan spärrar. Följer dina egna regler."),
     Model("huihui_ai/qwen3-abliterated:8b", "Qwen 3 stor utan spärrar", "huihui_ai", 5.0, ("fri", *WORDS),
           "Qwen 3 där vägran är borttagen."),
+    # Only as their makers publish them.
+    *(Model(kind.key, kind.name, kind.maker, kind.size, (kind.key,), kind.about, kind.ram) for kind in create.KINDS.values()),
 )
 BY_KEY = {model.key: model for model in MODELS}
 SIZES = {model.key: model.size for model in MODELS}
@@ -75,7 +85,7 @@ def memory(size):
 
 
 def fits(size, ram):
-    return ram >= memory(size) - 0.8  # A computer with 8 GB says 7.6.
+    return ram >= memory(size) - 0.8
 
 
 def full(name):
@@ -104,7 +114,7 @@ def suits(key, use, sees=lambda _key: False):
 def instead(use, here, ram):
     """The largest model on the computer that is made for a use and fits, or None. For the first time the
     AI is used, before anyone has chosen."""
-    able = [key for key in here if key in BY_KEY and use in BY_KEY[key].uses and fits(BY_KEY[key].size, ram)]
+    able = [key for key in here if key in BY_KEY and use in BY_KEY[key].uses and BY_KEY[key].fits(ram)]
     return max(able, key=lambda key: SIZES[key], default=None)
 
 
@@ -114,7 +124,7 @@ def groups(use, here, ram, advised=()):
     chosen = [model for model in MODELS if use is None or use in model.uses]
     have = [model for model in chosen if model.key in here]
     rest = [model for model in chosen if model.key not in here]
-    good = sorted((model for model in rest if fits(model.size, ram)), key=lambda model: (model.key not in advised, -model.size))
+    good = sorted((model for model in rest if model.fits(ram)), key=lambda model: (model.key not in advised, -model.size))
     large = [model for model in rest if model not in good]
     return [(name, found) for name, found in (("På datorn", have), ("Passar den här datorn", good),
                                               ("Kräver mer minne", large)) if found]
@@ -136,6 +146,26 @@ def matches(model, text):
     words = text.casefold().split()
     about = " ".join((model.name, model.maker, model.key, model.about, *(TITLES[use] for use in model.uses))).casefold()
     return all(word in about for word in words)
+
+
+class Shop:
+    """Where a model comes from: Ollama's library, or an engine with its models (create.py). As ai.Ollama."""
+
+    def __init__(self, client):
+        self.client = client
+
+    def pull(self, name, progress, cancelled):
+        if name in create.KINDS:
+            return create.fetch(create.KINDS[name], lambda done, total: progress(done, total, ""), cancelled)
+        return self.client().pull(name, progress, cancelled)
+
+    def delete(self, name):
+        return create.remove(create.KINDS[name]) if name in create.KINDS else self.client().delete(name)
+
+
+def made_here():
+    """{key: bytes} of what can make pictures and music on this computer now, as Ollama says of its own."""
+    return {key: sum(file.size for file in kind.files) for key, kind in create.KINDS.items() if create.here(kind)}
 
 
 class Fetching:

@@ -189,7 +189,7 @@ class Prompt(unittest.TestCase):
         self.assertIn("datorn", ai.GUIDE)
         window = (ROOT / "desktop/aiwindow.py").read_text()
         self.assertIn("expert.conversation(turns)", window)
-        self.assertIn("Gdk.KEY_5", window)
+        self.assertIn("Gdk.KEY_6", window)
         self.assertIn('["fråga"], ["fraga"], ["ask"]', (ROOT / "live/config/includes.chroot/usr/local/bin/klart").read_text())
 
     def test_the_command_shows_its_material_without_a_model(self):

@@ -1,0 +1,20 @@
+#!/bin/sh
+# Builds the engine that makes KLART's music (acestep.cpp, MIT) from a fixed revision of its source, for every
+# processor and for Vulkan: klart-musikmotor.tar.xz in the current folder. Run in debian:trixie as root
+# (.github/workflows/skapa.yml). Its checksum goes into desktop/create.py when it is published.
+set -eu
+revision=dea01b490beb0a58dfd6d4b8d37bfb8392236176
+out=$PWD/klart-musikmotor.tar.xz
+apt-get update -qq
+DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends ca-certificates git cmake g++ make \
+    ninja-build libvulkan-dev glslc spirv-headers pkg-config file xz-utils > /dev/null
+work=$(mktemp -d); cd "$work"
+git clone -q https://github.com/ServeurpersoCom/acestep.cpp.git kod; cd kod
+git checkout -q "$revision"; git submodule update -q --init --recursive
+cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DGGML_NATIVE=OFF -DGGML_BACKEND_DL=ON \
+    -DGGML_CPU_ALL_VARIANTS=ON -DGGML_VULKAN=ON -DBUILD_SHARED_LIBS=ON > conf.log 2>&1 || { tail -30 conf.log; exit 1; }
+cmake --build build -j"$(nproc)" --target ace-lm ace-synth > bygg.log 2>&1 || { tail -40 bygg.log; exit 1; }
+mkdir ut; cp build/ace-lm build/ace-synth LICENSE ut/; cp -P build/*.so* ut/; cp ggml/LICENSE ut/LICENSE.ggml
+cd ut; strip --strip-unneeded ace-lm ace-synth ./*.so*
+tar -cJf "$out" --sort=name --owner=0 --group=0 --mtime=2026-12-14 .
+ls -l "$out"; sha256sum "$out"

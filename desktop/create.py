@@ -160,6 +160,13 @@ def used(folder):
     return sum(sized(path) for path in folder.rglob("*") if path.is_file())
 
 
+def address(file):
+    """Where a file is fetched. KLART_SKAPA_HYLLA names a folder that is looked in first, for a computer without
+    the internet and for trials: the checksum is the same wherever it comes from."""
+    near = Path(os.environ.get("KLART_SKAPA_HYLLA") or "/nonexistent") / file.url.rsplit("/", 1)[-1]
+    return near.as_uri() if near.is_file() else file.url
+
+
 def download(file, part, progress, cancelled, opener):
     """One file, on from where it stopped. Raises Trouble when it is not the file KLART has tried."""
     seen, had = hashlib.sha256(), max(0, sized(part))
@@ -171,7 +178,7 @@ def download(file, part, progress, cancelled, opener):
             while piece := old.read(PIECE):
                 seen.update(piece)
     if had < file.size:
-        asked = urllib.request.Request(file.url, headers={"User-Agent": "KLART-OS", **({"Range": f"bytes={had}-"} if had else {})})
+        asked = urllib.request.Request(address(file), headers={"User-Agent": "KLART-OS", **({"Range": f"bytes={had}-"} if had else {})})
         with opener(asked, timeout=60) as answer:
             if had and getattr(answer, "status", 200) != 206:  # It begins from the start again.
                 seen, had = hashlib.sha256(), 0
@@ -244,10 +251,17 @@ def song(text):
     return parts[0].strip() or text, words or None
 
 
+SMALL = {"i", "på", "med", "och", "vid", "av", "en", "ett", "till", "från", "som", "under", "utan", "den", "det",
+         "in", "on", "with", "and", "by", "of", "a", "an", "the", "to", "from", "at", "under"}  # No name ends in one.
+
+
 def file_name(text, words=8):
     """A picture or a tune is called what was asked for."""
     plain = re.sub(r"\s+", " ", re.sub(r"[^\w\s,–-]", " ", song(text)[0])).strip()
-    short = " ".join(plain.split()[:words])[:80].strip(" ,–-")
+    first = plain.split()[:words]
+    while len(first) > 1 and first[-1].strip(",–-").casefold() in SMALL:
+        first.pop()
+    short = " ".join(first)[:80].strip(" ,–-")
     return short[:1].upper() + short[1:] if short else T("Utan namn")
 
 
@@ -502,7 +516,7 @@ def make(asked, progress=lambda part, left: None, cancelled=lambda: False, seen=
     kind = asked.kind
     if not here(kind):
         raise Trouble(T("Hämta {name} först.", name=kind.name))
-    gpu = gpu and timed().get("grafik_" + kind.key) is not False
+    gpu = gpu and timed().get("gpu_" + kind.key) is not False
     folder = Path(tempfile.mkdtemp(prefix="klart-skapa-"))
     progress(0, asked.seconds)
     begun, said_last = clock(), []
@@ -525,7 +539,7 @@ def make(asked, progress=lambda part, left: None, cancelled=lambda: False, seen=
             if cancelled():
                 return None
             if code and gpu and any("ulkan" in line for line in said_last):  # The card could not: the processor can.
-                note(**{"grafik_" + kind.key: False})
+                note(**{"gpu_" + kind.key: False})
                 gpu, begun = False, clock()
                 code = runner(command, folder, heard, cancelled, gpu)
                 if cancelled():

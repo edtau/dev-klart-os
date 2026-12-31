@@ -6,6 +6,7 @@ import unittest
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "desktop"))
 import ai  # noqa: E402
+import create  # noqa: E402
 import model  # noqa: E402
 import models  # noqa: E402
 
@@ -15,8 +16,9 @@ class Store(unittest.TestCase):
         self.assertEqual(len(models.BY_KEY), len(models.MODELS))
         uses = {key for key, _title, _about in models.USES}
         for item in models.MODELS:
-            self.assertRegex(item.key, r"^[a-z0-9._/-]+:[a-z0-9.]+$")
-            self.assertTrue(model.valid("ai_text", item.key), item.key)
+            if item.key not in create.KINDS:  # Those two are not Ollama's, and never chosen for writing.
+                self.assertRegex(item.key, r"^[a-z0-9._/-]+:[a-z0-9.]+$")
+                self.assertTrue(model.valid("ai_text", item.key), item.key)
             self.assertTrue(item.uses and set(item.uses) <= uses, item.key)
             self.assertGreater(item.size, 0)
 
@@ -51,7 +53,7 @@ class Choice(unittest.TestCase):
 
     def test_each_mode_has_a_model_of_its_own(self):
         prefs = {"ai_text": "dolphin3:8b", "ai_talk": "qwen3:4b"}
-        used = {mode: ai.model_for(mode, prefs, self.advice) for mode in ai.MODES}
+        used = {mode: ai.model_for(mode, prefs, self.advice) for mode in ai.SETTING}
         self.assertEqual(used, {"skriva": "dolphin3:8b", "datorn": "dolphin3:8b", "samtal": "qwen3:4b",
                                 "kod": "qwen2.5-coder:1.5b", "bild": "qwen3.5:2b"})  # Dolphin cannot see.
         self.assertEqual(ai.own("samtal", prefs, self.advice), "dolphin3:8b")

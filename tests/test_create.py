@@ -147,6 +147,16 @@ class Fetched(Home):
             create.unpack(bad, self.home / "motor2")
         self.assertFalse((self.home / "ute").exists() or (self.home / "motor2").exists())
 
+    def test_a_folder_of_ones_own_can_have_the_files(self):
+        kind, shop = self.picture()
+        shelf = self.home / "hylla"
+        shelf.mkdir()
+        for url, data in shop.files.items():
+            (shelf / url.rsplit("/", 1)[-1]).write_bytes(data)
+        with patch.dict(os.environ, KLART_SKAPA_HYLLA=str(shelf)):
+            self.assertTrue(create.fetch(kind))
+        self.assertTrue(create.here(kind))
+
     def test_a_full_disk_is_said_before_anything_is_fetched(self):
         kind, shop = self.picture()
         with patch.object(create.shutil, "disk_usage", return_value=type("Disk", (), {"free": 10 ** 8})()):
@@ -181,7 +191,7 @@ class AskedFor(Home):
         self.assertEqual(create.song("glad visa"), ("glad visa", None))
 
     def test_a_file_is_called_what_was_asked_for(self):
-        self.assertEqual(create.file_name("en röd stuga vid en svensk sjö i gryningen, lätt dimma"), "En röd stuga vid en svensk sjö i")
+        self.assertEqual(create.file_name("en röd stuga vid en svensk sjö i gryningen, lätt dimma"), "En röd stuga vid en svensk sjö")
         self.assertEqual(create.file_name("../../etc/passwd"), "Etc passwd")
         self.assertEqual(create.file_name("???"), "Utan namn")
         self.assertEqual(create.file_name("glad visa\n\nhemlig text"), "Glad visa")
@@ -275,7 +285,7 @@ class Made(Home):
 
     def test_a_graphics_card_that_cannot_is_left_alone_the_next_time(self):
         self.assertTrue(create.make(create.ask(self.kind, "KORT")).exists())
-        self.assertIs(create.timed()["grafik_rita"], False)
+        self.assertIs(create.timed()["gpu_rita"], False)
         calls = []
         create.make(create.ask(self.kind, "KORT"), runner=lambda *a: calls.append(a[4]) or create.run(*a))
         self.assertEqual(calls, [False])

@@ -16,6 +16,7 @@ from gi.repository import Gtk, Gdk, Gio, GLib, Pango
 import ai
 import design
 import aiactions
+import aimake
 import models
 import palette
 import termopts
@@ -42,6 +43,7 @@ class Window(Gtk.ApplicationWindow):
         self.turns = {mode: [] for mode in ai.MODES}
         self.has = {}  # Model name -> on this computer (True/False), once checked.
         self.picture = self.document = None
+        self.maker = aimake.Maker(self)  # Bild and Musik: what is made here instead of written.
         self.where, self.rate = {}, {}  # Model -> processor/grafik, tokens a second: the line beside it.
         self.source = {mode: None for mode in ai.MODES}  # The document the latest answer is about.
         self.summary = False
@@ -87,6 +89,7 @@ class Window(Gtk.ApplicationWindow):
         self.view.set_bottom_margin(16)
         self.text = self.view.get_buffer()
         self.text.create_tag("who", weight=Pango.Weight.BOLD, pixels_above_lines=14, pixels_below_lines=2)
+        self.text.create_tag("made", pixels_above_lines=8)
         self.colors()
         follow(self.colors, self)
         self.answer_mark = None
@@ -110,12 +113,17 @@ class Window(Gtk.ApplicationWindow):
         # What KLART can do with the latest answer: fixed actions, run on a click. The model only writes.
         self.answer_bar = add(page, box(space=8, cls="bar"))
         mark(self.answer_bar, "answer-actions")
-        add(self.answer_bar, label("Svaret", "small"))
+        self.answer_name = add(self.answer_bar, label("Svaret", "small"))
         self.answer_buttons = {
             "copy": add(self.answer_bar, button("Kopiera", self.copy_answer)),
             "save": add(self.answer_bar, button("Spara som fil", self.save_answer)),
             "note": add(self.answer_bar, button("Ny anteckning", self.note_answer)),
             "code": add(self.answer_bar, button("Öppna i VSCodium", self.code_answer)),
+        }
+        self.made_buttons = {
+            "open": add(self.answer_bar, button("Öppna", lambda: self.maker.open())),
+            "folder": add(self.answer_bar, button("Visa i mappen", lambda: self.maker.folder())),
+            "background": add(self.answer_bar, button("Använd som bakgrund", lambda: self.maker.background())),
         }
         self.answer_buttons["copy"].set_tooltip_text(T("Ctrl + Shift + C"))
         self.answer_buttons["save"].set_tooltip_text(T("Ctrl + S"))
@@ -172,7 +180,7 @@ class Window(Gtk.ApplicationWindow):
         self.drag_dest_set(Gtk.DestDefaults.ALL, targets, Gdk.DragAction.COPY)
         self.connect("drag-data-received", self.dropped)
         self.connect("key-press-event", self.window_key)
-        self.connect("destroy", lambda *_: (self.stop.set(), self.closed.set()))
+        self.connect("destroy", lambda *_: (self.stop.set(), self.closed.set()))  # What is being made goes on (aimake).
         self.show_all()
         self.offer.hide()
         self.switch("skriva")
@@ -186,7 +194,7 @@ class Window(Gtk.ApplicationWindow):
         inner.set_valign(Gtk.Align.CENTER)
         inner.set_size_request(600, -1)
         # One calm question and one line on what the chosen mode does. The modes themselves are the
-        # words in the header (Ctrl + 1 to 5): no cards repeating them in the middle.
+        # words in the header (Ctrl + 1 to 6): no cards repeating them in the middle.
         question = add(inner, label("Hur kan jag stötta dig idag?", "ai-question"))
         question.set_halign(Gtk.Align.CENTER)
         self.guide_line = add(inner, label("", "ai-subline", raw=True))
@@ -198,7 +206,9 @@ class Window(Gtk.ApplicationWindow):
         self.guide_model.set_justify(Gtk.Justification.CENTER)
         self.guide_model.set_xalign(0.5)
         line = add(inner, box(space=10))
-        self.guide_progress = add(line, Gtk.ProgressBar(valign=Gtk.Align.CENTER), True)
+        line.set_halign(Gtk.Align.CENTER)  # Under the words, also before there is any progress to show.
+        self.guide_progress = add(line, Gtk.ProgressBar(valign=Gtk.Align.CENTER))
+        self.guide_progress.set_size_request(design.SIDEBAR, -1)
         self.guide_fetch = add(line, mark(button("Hämta", self.download), "suggested-action"))
         self.guide_progress.set_no_show_all(True)
         self.guide_fetch.set_no_show_all(True)
@@ -229,6 +239,15 @@ class Window(Gtk.ApplicationWindow):
         run_async(lambda: ai.start(self.client), self.started, self.failed)
 
     def update_guide(self, error=None):
+        kind = self.maker.kind()
+        if kind:
+            self.guide_line.set_text(T(ai.GUIDE[self.mode]))
+            about, offer = self.maker.guide(kind)
+            self.guide_model.set_text(about)
+            self.guide_fetch.set_label(offer)
+            self.guide_fetch.set_visible(bool(offer))
+            self.trouble(False)
+            return
         name = self.model()
         has = self.has.get(name)
         self.guide_line.set_text(T(ai.GUIDE[self.mode]))
@@ -250,7 +269,11 @@ class Window(Gtk.ApplicationWindow):
     # ------------------------------------------------------------------ the model
     def choose_model(self):
         """The models on the computer that can do what the mode asks, the one in use marked, and the store."""
-        mode = self.mode
+        mode, kind = self.mode, self.maker.kind()
+        if kind:
+            menu(self, [(f"{kind.name}   " + T("används"), lambda: None), None,
+                        ("Fler modeller …", lambda: launch(self, "klart", "models", kind.key))], at=self.model_button)
+            return
 
         def look():
             here = [name for name, _size in self.client.models()]
@@ -285,6 +308,7 @@ class Window(Gtk.ApplicationWindow):
     # ------------------------------------------------------------------ state
     def model(self, mode=None):
         mode = mode or self.mode
+        mode = "skriva" if mode == "musik" else mode
         return self.stand_in.get(mode) if not P[ai.SETTING[mode]] and mode in self.stand_in else ai.model_for(mode, P, self.advice)
 
     def started(self, version):
@@ -297,6 +321,8 @@ class Window(Gtk.ApplicationWindow):
         """Said once: on the guide while it is shown, otherwise in the bar above the field."""
         text = T("Lokal AI kunde inte starta: {err}", err=err)
         self.status.set_text("")
+        if self.maker.kind():  # Made without Ollama.
+            return
         self.update_guide(text)
         self.fetch.hide()
         self.progress.hide()
@@ -311,12 +337,12 @@ class Window(Gtk.ApplicationWindow):
         self.mode = mode
         self.tabs[mode].set_active(True)
         self.attach.set_visible(mode == "bild")
-        self.attach_document.set_visible(mode not in ("bild", "datorn"))
+        self.attach_document.set_visible(mode not in ("bild", "datorn", "musik"))
         self.set_picture(self.picture if mode == "bild" else None)
-        self.set_document(self.document if mode not in ("bild", "datorn") else None)
+        self.set_document(self.document if mode not in ("bild", "datorn", "musik") else None)
         self.show_place()
         self.render()
-        if self.ready:
+        if self.ready or self.maker.kind():
             self.check_model()
         if mode == "datorn":  # Read the knowledge once the tab is drawn, so the first question is quick.
             GLib.idle_add(self.read_knowledge)
@@ -330,6 +356,10 @@ class Window(Gtk.ApplicationWindow):
     def check_model(self):
         """Is the mode's model here? Nobody has chosen one, KLART's own is not fetched, but another that is
         made for the same thing is: then that one answers, and nothing is asked."""
+        if self.maker.kind():
+            self.offer.hide()
+            self.update_guide()
+            return
         mode, name = self.mode, self.model()
 
         def look():
@@ -371,6 +401,9 @@ class Window(Gtk.ApplicationWindow):
         self.offer.show()
 
     def download(self):
+        if self.maker.kind():
+            self.maker.fetch()
+            return
         name = self.model()
         for fetch in (self.fetch, self.guide_fetch):
             fetch.set_sensitive(False)
@@ -398,8 +431,10 @@ class Window(Gtk.ApplicationWindow):
     # ------------------------------------------------------------------ conversation
     def show_place(self):
         """Lokalt · qwen3.5:4b over processor · 8 token/s: where the AI runs and how fast it answered."""
-        name = self.model()
-        self.model_label.set_text(ai.status_line(called(name), self.where.get(name), self.rate.get(name), ai.live_session()))
+        name, kind = self.model(), self.maker.kind()
+        self.model_label.set_text(ai.status_line(kind.name, live=ai.live_session()) if kind else
+                                  ai.status_line(called(name), self.where.get(name), self.rate.get(name), ai.live_session()))
+        self.hint.set_text(T(aimake.HINTS[self.mode] if kind else "Vad vill du göra?"))
 
     def last_answer(self):
         turns = self.turns[self.mode]
@@ -415,9 +450,17 @@ class Window(Gtk.ApplicationWindow):
     def render(self):
         self.text.set_text("")
         self.new_button.set_visible(bool(self.turns[self.mode]))
-        answer = self.last_answer()
-        self.answer_bar.set_visible(bool(answer))
+        answer, made = self.last_answer(), self.maker.latest()
+        self.answer_bar.set_visible(bool(answer or made))
+        for button_ in self.answer_buttons.values():
+            button_.set_visible(not made)
         self.answer_buttons["code"].set_visible(bool(answer) and bool(aiactions.code(answer)[0]))
+        for button_ in self.made_buttons.values():
+            button_.set_visible(bool(made))
+        if made:
+            self.made_buttons["background"].set_visible(made["kind"] == "rita")
+            self.made_buttons["open"].set_label(T("Öppna" if made["kind"] == "rita" else "Spela"))
+        self.answer_name.set_text(T("Svaret" if not made else "Bilden" if made["kind"] == "rita" else "Musiken"))
         if not self.turns[self.mode]:
             self.pages.set_visible_child_name("guide")
             self.update_guide()
@@ -426,6 +469,8 @@ class Window(Gtk.ApplicationWindow):
         self.pages.set_visible_child_name("chat")
         for turn in self.turns[self.mode]:
             self.show_turn(turn["role"], turn.get("shown", turn["content"]), bool(turn.get("images")))
+            if turn.get("file"):
+                self.maker.show(turn)
             if turn.get("klart"):  # Datorn: the documentation's own lines, under the question they answer.
                 self.text.insert_with_tags_by_name(self.text.get_end_iter(), "\n" + turn["klart"] + "\n", "note")
 
@@ -451,7 +496,7 @@ class Window(Gtk.ApplicationWindow):
         self.text.insert_with_tags_by_name(self.text.get_end_iter(), (T("Du") if role == "user" else "AI") + "\n", "who")
         if picture:
             self.text.insert_with_tags_by_name(self.text.get_end_iter(), T("[bild]") + "\n", "note")
-        for code, piece in ai.blocks(content):
+        for code, piece in ai.blocks(content) if content else ():
             tags = ["code"] if code else (["you"] if role == "user" else [])
             self.text.insert_with_tags_by_name(self.text.get_end_iter(), piece + "\n", *tags)
 
@@ -477,8 +522,12 @@ class Window(Gtk.ApplicationWindow):
     def send(self):
         if self.busy:
             self.stop.set()
+            self.maker.stop.set()
             return
         question = self.entry.get_buffer().get_property("text").strip()
+        if question and self.maker.kind():
+            self.maker.send(self.maker.kind(), question)
+            return
         if not question and not self.picture and not self.document:
             return
         if not self.ready:
@@ -486,9 +535,6 @@ class Window(Gtk.ApplicationWindow):
             return
         if self.has.get(self.model()) is False:
             self.status.set_text(T("Hämta modellen först."))
-            return
-        if self.mode == "bild" and not self.picture and not any(t.get("images") for t in self.turns["bild"]):
-            self.status.set_text(T("Bifoga en bild först."))
             return
         mode, name = self.mode, self.model()
         try:
@@ -505,29 +551,11 @@ class Window(Gtk.ApplicationWindow):
         except (OSError, ai.DocumentError) as err:
             message(self, str(err))
             return
-        if not self.turns[mode]:
-            self.text.set_text("")
-            self.pages.set_visible_child_name("chat")
-            self.new_button.show()
         fresh = getattr(self, "fresh_next", None)
         if fresh:  # Its own thread: the health report, a question from the search, a summary.
             turn.update(fresh=True, system=fresh if isinstance(fresh, str) else None)
         self.fresh_next = None
-        self.turns[mode].append(turn)
-        self.show_turn("user", turn.get("shown", turn["content"]), "images" in turn)
-        if mode == "datorn":
-            self.show_klart(turn)
-        self.entry.get_buffer().set_text("")
-        self.set_picture(None)
-        self.set_document(None)
-        self.text.insert_with_tags_by_name(self.text.get_end_iter(), "\nAI\n", "who")
-        start = self.text.get_end_iter().get_offset()
-        self.busy = True
-        self.answer_bar.hide()
-        self.stop.clear()
-        self.send_button.set_label("■")
-        self.send_button.set_tooltip_text(T("Stoppa · Esc"))
-        self.send_button.get_accessible().set_name(T("Stoppa"))
+        start = self.begin(turn)
         self.status.set_text(T("{name} svarar …", name=called(name)))
         history = ai.conversation(mode, list(self.turns[mode]))
         if mode == "datorn":
@@ -553,8 +581,52 @@ class Window(Gtk.ApplicationWindow):
             self.finish(mode, start, "")
             self.status.set_text(str(err))
         run_async(ask, done, failed)
+
+    def begin(self, turn):
+        """The question into the conversation, and the window as it is while the answer comes. Where the answer starts."""
+        mode = self.mode
+        if not self.turns[mode]:
+            self.text.set_text("")
+            self.pages.set_visible_child_name("chat")
+            self.offer.hide()
+            self.new_button.show()
+        self.turns[mode].append(turn)
+        self.show_turn("user", turn.get("shown", turn["content"]), "images" in turn)
+        if mode == "datorn":
+            self.show_klart(turn)
+        self.entry.get_buffer().set_text("")
+        self.set_picture(None)
+        self.set_document(None)
+        self.text.insert_with_tags_by_name(self.text.get_end_iter(), "\nAI\n", "who")
+        start = self.text.get_end_iter().get_offset()
+        self.busy = True
+        self.answer_bar.hide()
+        self.stop.clear()
+        self.send_button.set_label("■")
+        self.send_button.set_tooltip_text(T("Stoppa · Esc"))
+        self.send_button.get_accessible().set_name(T("Stoppa"))
         self.following = True
         GLib.idle_add(self.scroll_down)
+        return start
+
+    def idle_again(self):
+        self.busy = False
+        self.send_button.set_label("↑")
+        self.send_button.set_tooltip_text(T("Skicka · Enter"))
+        self.send_button.get_accessible().set_name(T("Skicka"))
+
+    def finish_made(self, mode, turn):
+        """A picture or a tune is there, or was stopped: then what was asked for stands in the field again."""
+        self.idle_again()
+        if turn:
+            self.turns[mode].append(turn)
+        else:
+            asked = self.turns[mode].pop()
+            if mode == self.mode and not self.entry.get_buffer().get_char_count():
+                self.entry.get_buffer().set_text(asked["question"])
+        if mode == self.mode:
+            self.render()
+            GLib.idle_add(self.scroll_down)
 
     def stream(self, mode, text):
         if mode == self.mode and self.busy:
@@ -564,10 +636,7 @@ class Window(Gtk.ApplicationWindow):
         return False
 
     def finish(self, mode, start, answer):
-        self.busy = False
-        self.send_button.set_label("↑")
-        self.send_button.set_tooltip_text(T("Skicka · Enter"))
-        self.send_button.get_accessible().set_name(T("Skicka"))
+        self.idle_again()
         if answer:
             self.turns[mode].append({"role": "assistant", "content": answer})
             self.status.set_text("")
@@ -595,6 +664,7 @@ class Window(Gtk.ApplicationWindow):
         if not self.busy:
             self.turns[self.mode] = []
             self.set_picture(None)
+            self.show_place()
             self.render()
 
     # ------------------------------------------------------------------ pictures
@@ -603,12 +673,16 @@ class Window(Gtk.ApplicationWindow):
         self.chip.set_visible(bool(path))
         if path:
             self.chip.set_label(Path(path).name + "  ×")
+        if self.mode == "bild" and not self.busy:  # A picture to look at asks for another model than one to be made.
+            self.show_place()
+            if self.ready or self.maker.kind():
+                self.check_model()
 
     # ------------------------------------------------------------------ documents
     def ask(self, question, document=None, fresh=True, send=True):
         """A question from elsewhere in KLART, in its own thread: sent as soon as the model is
         there; without the model the guide offers it first."""
-        if self.mode == "bild" or (document and self.mode != "skriva"):
+        if self.mode in ("bild", "musik") or (document and self.mode != "skriva"):
             self.switch("skriva")
         if document:
             self.set_document(str(document))
@@ -703,7 +777,7 @@ class Window(Gtk.ApplicationWindow):
             documents.add_pattern("*" + suffix.upper())
         picker.add_filter(documents)
         if picker.run() == Gtk.ResponseType.ACCEPT and picker.get_filename():
-            if self.mode == "bild":
+            if self.mode in ("bild", "musik"):
                 self.switch("skriva")
             self.set_document(picker.get_filename())
         picker.destroy()
@@ -729,7 +803,7 @@ class Window(Gtk.ApplicationWindow):
                 self.set_picture(path)
                 return
             if path and Path(path).suffix.lower() in ai.DOCUMENTS:
-                if self.mode == "bild":
+                if self.mode in ("bild", "musik"):
                     self.switch("skriva")
                 self.set_document(path)
                 return
@@ -761,13 +835,14 @@ class Window(Gtk.ApplicationWindow):
         key = Gdk.keyval_to_lower(event.keyval)
         if key == Gdk.KEY_Escape and self.busy:
             self.stop.set()
+            self.maker.stop.set()
         elif state == Gdk.ModifierType.CONTROL_MASK and key == Gdk.KEY_n:
             self.clear()
         elif state == Gdk.ModifierType.CONTROL_MASK and key == Gdk.KEY_o:
             (self.choose_picture if self.mode == "bild" else self.choose_document)()
         elif state == Gdk.ModifierType.CONTROL_MASK and key == Gdk.KEY_m:
             self.choose_model()
-        elif state == Gdk.ModifierType.CONTROL_MASK and Gdk.KEY_1 <= key <= Gdk.KEY_5:
+        elif state == Gdk.ModifierType.CONTROL_MASK and Gdk.KEY_1 <= key <= Gdk.KEY_6:
             self.switch(list(ai.MODES)[key - Gdk.KEY_1])
         elif state == Gdk.ModifierType.CONTROL_MASK | Gdk.ModifierType.SHIFT_MASK and key == Gdk.KEY_c \
                 and self.last_answer():

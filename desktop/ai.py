@@ -32,9 +32,10 @@ GB = 1000 ** 3
 # The AI window's first page: what each mode does, in one line.
 GUIDE = {"skriva": "Skriv, förbättra, översätt eller sammanfatta text.",
          "kod": "Förklara kod, få ett exempel eller hitta felet i ett felmeddelande.",
-         "bild": "Bifoga en bild: AI beskriver den, läser av text och svarar på frågor.",
+         "bild": "Beskriv en bild så görs den här. Bifoga en, så svarar AI på frågor om den.",
          "datorn": "Frågor om KLART OS och den här datorn: uppdatera, installera, nätverk, fel.",
-         "samtal": "Någon att resonera med: säger emot, frågar tillbaka och ger skäl."}
+         "samtal": "Någon att resonera med: säger emot, frågar tillbaka och ger skäl.",
+         "musik": "Beskriv musik så görs den här, med eller utan sång."}
 WHAT = {"skriva": "skriva", "kod": "kod", "bild": "bilder", "datorn": "frågor om datorn", "samtal": "samtal"}
 
 
@@ -82,6 +83,7 @@ MODES = {
     "samtal": ("Samtal", "Du är en samtalspartner i KLART OS. Resonera med personen: säg vad du håller med om och "
                "vad du tvivlar på, ge skäl, och ställ högst en fråga tillbaka. Håll inte med för sakens skull. Säg "
                "när du är osäker och hitta inte på fakta. Svara kort, på samma språk som frågan."),
+    "musik": ("Musik", ""),  # Made and not written: create.py, with an engine of its own.
 }
 # The setting that holds the model chosen for a mode. Empty: KLART's own choice.
 SETTING = {"skriva": "ai_text", "datorn": "ai_text", "kod": "ai_code", "bild": "ai_see", "samtal": "ai_talk"}
@@ -244,6 +246,16 @@ class Ollama:
         """Whether a model can look at pictures (Ollama's /api/show)."""
         with self.request("/api/show", {"model": name}) as response:
             return "vision" in (json.load(response).get("capabilities") or [])
+
+    def rest(self):
+        """Every model out of memory, now and not after Ollama's five minutes. They come back when asked."""
+        try:
+            with self.request("/api/ps", timeout=3) as response:
+                running = [item.get("name") for item in json.load(response).get("models", [])]
+            for name in running:
+                self.request("/api/generate", {"model": name, "keep_alive": 0}, timeout=30).close()
+        except Unavailable:
+            pass
 
     def delete(self, name):
         self.request("/api/delete", {"model": name}, method="DELETE").close()
@@ -414,7 +426,7 @@ def conversation(mode, turns):
     earlier chat in the window does not steer the answer; its own system text replaces the mode's.
     The system text is in KLART's language: told in Swedish, a small model answers English in Swedish."""
     start = max((n for n, turn in enumerate(turns) if turn.get("fresh")), default=0)
-    turns = turns[start:]
+    turns = [turn for turn in turns[start:] if not turn.get("made")]  # What was made is not talked about.
     system = (turns[0].get("system") if turns and turns[0].get("fresh") else None) or MODES[mode][1]
     return [{"role": "system", "content": T(system)},
             *({k: v for k, v in turn.items() if k in ("role", "content", "images")} for turn in turns)]

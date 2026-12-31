@@ -104,7 +104,7 @@ ALSO = {
     "Terminal": "kommando kommandotolk konsol prompt bash shell skal cmd powershell",
     "Anteckningar": "onenote evernote notes sidor böcker",
     "Snabbanteckning": "scratch lapp kladd notis post-it",
-    "AI": "chatgpt claude copilot assistent fråga ollama chatt",
+    "AI": "chatgpt claude copilot assistent fråga ollama chatt skapa bild rita bilder måla musik create picture image music",
     "AI-modeller": "modell llm qwen gemma mistral dolphin ollama hugging face huggingface ocensurerad uncensored",
     "Writer": "word brev text skriva docx libreoffice",
     "Calc": "excel tabell räkna miniräknare kalkylator calculator spreadsheet xlsx libreoffice",

@@ -8,6 +8,9 @@
   klart-ai modeller              the models in the store: what is here, what fits, what asks for more
   klart-ai hamta [skriva|kod]    download the recommended model
   klart-ai hamta NAMN            download any other, by the name klart-ai modeller or hf gives
+  klart-ai skapa bild TEXT       make a picture of a description, on this computer
+  klart-ai skapa musik TEXT      make music from a description; words after an empty line are sung
+  klart-ai hamta rita|musik      download what makes pictures or music
   klart-ai matt                  how fast the writing model answers on the processor and the graphics card
   klart-ai hf ORD                GGUF models on Hugging Face that fit this computer
 """
@@ -27,6 +30,35 @@ def preferences():
         return Preferences(xdg.preferences()).values
     except Exception:
         return {}
+
+
+def makes(command, rest, client, prefs, advice, hw, out):
+    """Pictures and music (create.py): fetched, and made."""
+    import create
+    kind = create.KINDS[{"bild": "rita"}.get(rest[0], rest[0])]
+    try:
+        if command == "hamta":
+            create.fetch(kind, lambda done, total: print(f"\r{kind.name} {done * 100 // total} %", end="", file=sys.stderr))
+            print(file=sys.stderr)
+            out(kind.name)
+            return 0
+        asked = create.ask(kind, " ".join(rest[1:]), hw.avx2)
+        writer = ai.model_for("skriva", prefs, advice)
+        gpu = prefs.get("ai_gpu", "auto") != "off"
+        try:
+            if client.has(writer):
+                asked.about = create.english(asked.about, lambda messages: client.chat(writer, messages, gpu=gpu, limit=200, temperature=0))
+            client.rest()
+        except ai.Unavailable:
+            pass
+        print(T("Ungefär {time}.", time=create.said(asked.seconds)) + f"  {asked.about}", file=sys.stderr)
+        path = create.make(asked, lambda part, left: print(f"\r{int(part * 100)} %", end="", file=sys.stderr), gpu=gpu)
+        print(file=sys.stderr)
+        out(str(path))
+        return 0
+    except create.Trouble as err:
+        print(f"klart-ai: {err}", file=sys.stderr)
+        return 1
 
 
 def main(argv, out=print):
@@ -58,6 +90,9 @@ def main(argv, out=print):
             out(T(note))
         return 0
     client = ai.Ollama()
+    import create
+    if command == "hamta" and rest and rest[0] in create.KINDS or command == "skapa" and len(rest) > 1 and rest[0] in ("bild", "musik"):
+        return makes(command, rest, client, prefs, advice, hw, out)
     if command == "modeller":
         import models
         try:
@@ -65,6 +100,7 @@ def main(argv, out=print):
             here = dict(client.models())
         except ai.Unavailable:
             here = {}
+        here.update(models.made_here())
         for heading, found in models.groups(None, here, hw.ram_gb, {advice.text, advice.code}):
             out(f"{T(heading)}")
             for item in found:

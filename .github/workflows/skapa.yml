@@ -1,0 +1,109 @@
+name: Bilder och musik på riktigt
+# klart-ai fetches the engines and the models as it does on a computer, and makes pictures and music of Swedish
+# words. About ten gigabytes from Hugging Face, so it is started by hand. The music engine is built here, since
+# no one else builds it for Linux: its archive is the one create.py names, byte for byte.
+on:
+  workflow_dispatch:
+    inputs:
+      engine_run:
+        description: Take the music engine from this earlier run instead of building it
+        default: ''
+  push:
+    branches: [skapa]
+    paths: ['.github/workflows/skapa.yml']
+permissions:
+  contents: read
+  actions: read
+env:
+  ENGINE_RUN: ${{ inputs.engine_run || '53053296697' }}
+jobs:
+  motor:
+    if: github.event_name == 'workflow_dispatch' && inputs.engine_run == ''
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    container: debian:trixie
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: sh scripts/musikmotor
+      - uses: actions/upload-artifact@v4
+        with:
+          name: klart-musikmotor
+          path: klart-musikmotor.tar.xz
+          retention-days: 14
+  skapa:
+    if: always() && needs.motor.result != 'failure'
+    needs: motor
+    strategy:
+      fail-fast: false
+      matrix:
+        what: [bild, musik]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    container: debian:trixie
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        if: matrix.what == 'musik'
+        with:
+          name: klart-musikmotor
+          path: /tmp/hylla
+          run-id: ${{ needs.motor.result == 'success' && github.run_id || env.ENGINE_RUN }}
+          github-token: ${{ github.token }}
+      - name: What a computer with KLART has
+        run: |
+          apt-get update -qq
+          DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends ca-certificates zstd dpkg-dev python3 \
+            python3-pil systemd mpv libvulkan1 mesa-vulkan-drivers libgomp1 dbus-daemon time > /tmp/apt.log
+      - uses: actions/cache@v4
+        with:
+          path: .cache/ollama
+          key: ollama-${{ hashFiles('packaging/OLLAMA') }}
+      - name: Made on a real engine, of Swedish words
+        run: |
+          python3 scripts/ollama-deb --out /tmp/pkg --cache .cache/ollama
+          DEBIAN_FRONTEND=noninteractive apt-get install -y -qq /tmp/pkg/klart-ollama_*.deb > /dev/null
+          useradd -m -s /bin/bash klart; ln -s "$PWD/desktop" /usr/share/klart; install -m755 packaging/klart-ai /usr/bin/klart-ai
+          chown -R klart /tmp/hylla 2>/dev/null || true
+          runuser -u klart -- env WHAT="${{ matrix.what }}" bash -euc '
+            export HOME=/home/klart KLART_SKAPA_HYLLA=/tmp/hylla
+            cd ~; mkdir -p ~/.config/klart
+            echo "{\"ai_text\": \"qwen3.5:2b\"}" > ~/.config/klart/preferences.json
+            OLLAMA_HOST=127.0.0.1:11434 ollama serve > /tmp/ollama.log 2>&1 &
+            klart-ai hamta 2> /dev/null
+            make() { SECONDS=0; path=$(klart-ai skapa "$WHAT" "$1" 2> /tmp/sagt.txt) || { cat /tmp/sagt.txt; tail -20 ~/.local/state/klart/skapa.log; exit 1; }
+                     echo "MADE $SECONDS s  $path"; tr "\r" "\n" < /tmp/sagt.txt | grep -v "^[0-9]* %" | grep . | head -3; test -s "$path"; }
+            if [ "$WHAT" = bild ]; then
+              SECONDS=0; klart-ai hamta rita 2> /dev/null; echo "FETCHED $SECONDS s"; du -sh ~/.local/share/klart/skapa/rita
+              make "en katt i ett fönster, akvarell"
+              make "en gammal man som läser en bok vid en öppen spis, liggande"
+              make "a red cottage by a Swedish lake at dawn"
+              cat ~/.local/state/klart/skapa.json; echo
+              LD_LIBRARY_PATH=~/.local/share/klart/skapa/rita/motor ~/.local/share/klart/skapa/rita/motor/sd-cli --list-devices 2>&1 | tail -4
+            else
+              SECONDS=0; klart-ai hamta musik 2> /dev/null; echo "FETCHED $SECONDS s"; du -sh ~/.local/share/klart/skapa/musik
+              make "lugn akustisk gitarr och mjukt piano, 40 sekunder"
+              make "$(printf "glad svensk visa med gitarr och kvinnlig sång, 45 sekunder\n\n[Verse]\nSolen går upp över sjön idag\nVi ror en eka i sakta mak\n[Chorus]\nHej hej, sommaren är här\nHej hej, allt som vi har kär")"
+              cat ~/.local/state/klart/skapa.json; echo
+            fi
+            tail -3 ~/.local/state/klart/skapa.log
+            echo "PASS $WHAT made on this computer of Swedish words"
+          '
+      - name: For eyes and ears
+        if: always()
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          from PIL import Image
+          import base64, io, textwrap
+          for path in sorted(Path("/home/klart").glob("*/Gjort med AI/*")):
+              if path.suffix == ".png":
+                  im = Image.open(path); print("SIZE", path.name, im.size); d = io.BytesIO(); im.convert("RGB").save(d, "JPEG", quality=88); data = d.getvalue()
+              else:
+                  data = path.read_bytes(); print("SIZE", path.name, len(data))
+              name = path.name.replace(" ", "_")
+              for line in textwrap.wrap(base64.b64encode(data).decode(), 4000): print("SHOT_" + name, line)
+          PY

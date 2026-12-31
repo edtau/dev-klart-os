@@ -11,13 +11,15 @@ import weakref
 from widgets import T, P, Column, HeaderSearch, add, box, button, label, launch, mark, message, run_async, scroll, side_panel
 from gi.repository import GLib, Gtk, Pango
 import ai
+import create
 import design
 import hf
 import models
 
 EDGE = 9  # The rows', and so the headings' and the line's above them.
 PAGES = weakref.WeakSet()  # Every page that shows the models now, to be told when one has come.
-FETCHING = models.Fetching(ai.Ollama, lambda name: GLib.idle_add(told, name),
+SHOP = models.Shop(ai.Ollama)
+FETCHING = models.Fetching(lambda: SHOP, lambda name: GLib.idle_add(told, name),
                            lambda work: threading.Thread(target=work, daemon=True).start())
 
 
@@ -54,6 +56,8 @@ class Row(Gtk.ListBoxRow):
         model, state = self.model, FETCHING.now.get(self.model.key)
         busy = FETCHING.busy(model.key)
         text = T(model.about)
+        if model.key in create.KINDS:  # The time matters more than the size.
+            text += "  " + create.pace_text(create.KINDS[model.key], self.page.hardware.avx2)
         if state and state["error"]:
             text = state["error"]
         elif busy:
@@ -67,12 +71,12 @@ class Row(Gtk.ListBoxRow):
         self.bar.set_visible(busy)
         self.bar.set_fraction(state["done"] or 0 if busy else 0)
         size = ai.size_text(model.size)
-        self.size.set_text(size if self.here or models.fits(model.size, self.page.hardware.ram_gb) else
+        self.size.set_text(size if self.here or model.fits(self.page.hardware.ram_gb) else
                            size + " · " + T("minst {n} GB minne", n=model.memory))
         title = "Avbryt" if busy else "Ta bort" if self.here else "Hämta"
         self.action.set_label(T(title))
         self.action.get_accessible().set_name(T(title) + " " + T(model.name))
-        self.action.set_visible(self.page.ready or self.here)
+        self.action.set_visible(self.page.ready or self.here or model.key in create.KINDS)
 
     def act(self):
         if FETCHING.busy(self.model.key):
@@ -133,11 +137,11 @@ class ModelsPage(Gtk.Box):
     def look(self):
         """What Ollama has on the computer. It is started if it has to be."""
         def done(found):
-            self.ready, self.trouble, self.here = True, "", dict(found)
+            self.ready, self.trouble, self.here = True, "", {**dict(found), **models.made_here()}
             self.fill()
 
         def failed(err):
-            self.ready, self.trouble = False, str(err)
+            self.ready, self.trouble, self.here = False, str(err), models.made_here()
             self.fill()
 
         def work():
@@ -148,6 +152,8 @@ class ModelsPage(Gtk.Box):
 
     def used(self, key):
         """The modes that answer with this model now."""
+        if key in create.KINDS:
+            return []
         return [T(ai.MODES[mode][0]) for mode in ("skriva", "samtal", "kod", "bild") if ai.model_for(mode, P, self.advice) == key]
 
     def pick(self, use):
@@ -169,7 +175,7 @@ class ModelsPage(Gtk.Box):
         words = self.search.get_text().strip()
         for key, link in self.links.items():
             mark(link, "current", not words and key == self.use)
-        self.about.set_text(self.trouble or (T("Hämta så många du vill och välj i AI-fönstret. Allt körs på den här datorn.")
+        self.about.set_text(self.use not in create.KINDS and self.trouble or (T("Hämta så många du vill och välj i AI-fönstret. Allt körs på den här datorn.")
                                              if self.use is None or words else
                                              T(next(about for key, _title, about in models.USES if key == self.use))))
         for old in self.list.get_children():
@@ -237,7 +243,7 @@ class ModelsPage(Gtk.Box):
             message(self.win, T("{name} tar {size}, men bara {free} är ledigt.", name=T(model.name), size=ai.size_text(model.size),
                                 free=ai.size_text(free)))
             return
-        if not models.fits(model.size, self.hardware.ram_gb) and not message(
+        if not model.fits(self.hardware.ram_gb) and not message(
                 self.win, T("{name} behöver minst {n} GB minne. Den blir mycket långsam här, eller startar inte. Hämta ändå?",
                             name=T(model.name), n=model.memory), True):
             return
@@ -245,7 +251,7 @@ class ModelsPage(Gtk.Box):
 
     def remove(self, model):
         if message(self.win, T("Ta bort {name}? Den kan hämtas igen senare.", name=T(model.name)), True):
-            run_async(lambda: ai.Ollama().delete(model.key), lambda _none: self.look(), lambda err: message(self.win, str(err)))
+            run_async(lambda: SHOP.delete(model.key), lambda _none: self.look(), lambda err: message(self.win, str(err)))
 
     def layout_controls(self, _, area):
         narrow = area.width < 560
