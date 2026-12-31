@@ -1,0 +1,127 @@
+name: Motorer för bild och musik
+# The engines for pictures and music, on the instructions of older processors too: the FX 8350 has no AVX2.
+# Builds the music engine, which no one else builds for Linux, and measures both. Publishes nothing.
+on:
+  workflow_dispatch:
+  push:
+    branches: [skapa]
+    paths: ['.github/workflows/skapa-prov.yml']
+permissions:
+  contents: read
+jobs:
+  motor:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    container: debian:trixie
+    steps:
+      - name: Build the music engine from its source
+        run: |
+          apt-get update -qq && DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends ca-certificates git cmake g++ make ninja-build libvulkan-dev glslc spirv-headers pkg-config file xz-utils > /dev/null
+          git clone -q https://github.com/ServeurpersoCom/acestep.cpp.git /m && cd /m
+          git checkout -q dea01b490beb0a58dfd6d4b8d37bfb8392236176 && git submodule update -q --init --recursive
+          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DGGML_NATIVE=OFF -DGGML_BACKEND_DL=ON -DGGML_CPU_ALL_VARIANTS=ON -DGGML_VULKAN=ON -DBUILD_SHARED_LIBS=ON > conf.log 2>&1 || { tail -30 conf.log; exit 1; }
+          cmake --build build -j4 --target ace-lm ace-synth > bygg.log 2>&1 || { tail -40 bygg.log; exit 1; }
+          grep -i "openmp\|GGML_OPENMP" conf.log | head -3
+          mkdir /ut && cp build/ace-lm build/ace-synth LICENSE /ut/ && cp -P build/*.so* /ut/ && cp ggml/LICENSE /ut/LICENSE.ggml
+          cd /ut && strip --strip-unneeded ace-lm ace-synth *.so* 2>/dev/null || true
+          ls -la; readelf -d ace-synth | grep -E "RUNPATH|RPATH|NEEDED"; LD_LIBRARY_PATH=. ldd ace-synth
+          tar -cJf /klart-musikmotor.tar.xz --sort=name --owner=0 --group=0 --mtime=2026-12-14 . && ls -la /klart-musikmotor.tar.xz && sha256sum /klart-musikmotor.tar.xz
+          mv /klart-musikmotor.tar.xz "$GITHUB_WORKSPACE/"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: klart-musikmotor
+          path: klart-musikmotor.tar.xz
+          retention-days: 14
+  bild:
+    strategy:
+      fail-fast: false
+      matrix:
+        processor: [zen4, haswell, piledriver]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 175
+    container: debian:trixie
+    steps:
+      - name: The engine and the models, checked
+        run: |
+          apt-get update -qq && DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends ca-certificates curl unzip python3-pil libvulkan1 libgomp1 time qemu-user > /dev/null
+          nproc; lscpu | grep -E "Model name|Thread|Core|MHz"
+          mkdir -p /m/sd && cd /m
+          curl -fsSL -o sd.zip https://github.com/leejet/stable-diffusion.cpp/releases/download/master-1352-400a530/sd-master-400a530-bin-Linux-Ubuntu-24.04-x86_64-vulkan.zip
+          ls -la sd.zip; echo "62a5d3f3913ec80cda499c2d2bd52e6d2e49eff6aa021dfbb2a5aa2bb8193d61  sd.zip" | sha256sum -c
+          unzip -q sd.zip -d sd; chmod +x sd/sd-cli; ls sd | tr '\n' ' '
+          hf() { curl -fsSI "https://huggingface.co/$1" | tr -d '\r' | grep -iE "^x-repo-commit|^x-linked-size|^accept-ranges" | tr '\n' ' '; echo "$2"; curl -fsSL -o "$2" "https://huggingface.co/$1"; echo "$3  $2" | sha256sum -c; }
+          hf leejet/FLUX.2-klein-4B-GGUF/resolve/main/flux-2-klein-4b-Q4_0.gguf klein.gguf d1023499ef3f2f82ff7c50e6778495195c1b6cc34835741778868428111f9ff4
+          hf unsloth/Qwen3-4B-GGUF/resolve/main/Qwen3-4B-Q4_K_M.gguf qwen.gguf f6f851777709861056efcdad3af01da38b31223a3ba26e61a4f8bf3a2195813a
+          hf black-forest-labs/FLUX.2-small-decoder/resolve/main/full_encoder_small_decoder.safetensors vae.safetensors ea4273f02d1fafbf8e1d1c2cf6018ed8748652eb0bf34f2dd91171f16f15ab62
+          ls -la
+          [ "${{ matrix.processor }}" != zen4 ] || LD_LIBRARY_PATH=sd sd/sd-cli --help 2>&1 | cut -c1-190
+      - name: The same picture with this processor's instructions
+        run: |
+          cd /m; export LD_LIBRARY_PATH=/m/sd
+          cp -r sd bara && find bara -name 'libggml-cpu-*.so' ! -name '*-${{ matrix.processor }}.so' -delete
+          t() { n=$1; shift; LD_LIBRARY_PATH=/m/bara /usr/bin/time -f "TID $n %e s, minne %M kB" "$@" > $n.log 2>&1 || echo "FEL $n"; tr '\r' '\n' < $n.log | grep -E "TID|loaded|completed|rror" | cut -c1-200; }
+          base="--diffusion-model klein.gguf --vae vae.safetensors --llm qwen.gguf --cfg-scale 1.0 -t $(nproc) --seed 7"
+          t ${{ matrix.processor }}-4 bara/sd-cli $base -p "a red wooden cottage by a Swedish lake at dawn, light fog" --steps 4 -W 512 -H 512 -o ${{ matrix.processor }}-4.png
+          if [ "${{ matrix.processor }}" = zen4 ]; then
+            t zen4-2 bara/sd-cli $base -p "a red wooden cottage by a Swedish lake at dawn, light fog" --steps 2 -W 512 -H 512 -o zen4-2.png
+            t zen4-3 bara/sd-cli $base -p "en katt i ett fönster, akvarell" --steps 3 -W 512 -H 512 -o zen4-3.png
+            t zen4-384 bara/sd-cli $base -p "en katt i ett fönster, akvarell" --steps 4 -W 384 -H 384 -o zen4-384.png
+          fi
+      - name: It starts on an FX processor, as qemu plays one
+        if: matrix.processor == 'piledriver'
+        run: |
+          cd /m; export LD_LIBRARY_PATH=/m/sd
+          timeout 900 qemu-x86_64 -cpu Opteron_G5 sd/sd-cli --diffusion-model klein.gguf --vae vae.safetensors --llm qwen.gguf --cfg-scale 1.0 -p "a cat" --steps 1 -W 64 -H 64 -t 4 -o fx.png > fx.log 2>&1; echo "slutkod $? (124: still at work)"
+          tr '\r' '\n' < fx.log | grep -E "loaded|completed|rror|llegal|signal" | cut -c1-200; tail -3 fx.log | cut -c1-200
+      - name: Pictures
+        if: always()
+        run: |
+          cd /m; python3 - <<'PY'
+          from PIL import Image
+          import glob, base64, io, textwrap
+          for name in sorted(glob.glob("*.png")):
+              im = Image.open(name).convert("RGB"); im.thumbnail((512, 512)); d = io.BytesIO(); im.save(d, "JPEG", quality=85)
+              for line in textwrap.wrap(base64.b64encode(d.getvalue()).decode(), 2048): print("SHOT_" + name, line)
+          PY
+  musik:
+    needs: motor
+    strategy:
+      fail-fast: false
+      matrix:
+        processor: [zen4, haswell, piledriver]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    container: debian:trixie
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: klart-musikmotor
+          path: /tmp/motor
+      - name: Music with this processor's instructions
+        run: |
+          apt-get update -qq && DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends ca-certificates curl xz-utils time libgomp1 libvulkan1 ffmpeg qemu-user python3 > /dev/null
+          nproc; lscpu | grep -E "Model name"
+          mkdir -p /m/motor /m/models && cd /m && tar -xJf /tmp/motor/klart-musikmotor.tar.xz -C motor
+          hf() { curl -fsSI "https://huggingface.co/Serveurperso/ACE-Step-1.5-GGUF/resolve/main/$1" | tr -d '\r' | grep -iE "^x-repo-commit|^x-linked-size|^x-linked-etag" | tr '\n' ' '; echo "$1"; curl -fsSL -o "models/$1" "https://huggingface.co/Serveurperso/ACE-Step-1.5-GGUF/resolve/main/$1"; }
+          for f in acestep-v15-turbo-Q4_K_M.gguf acestep-5Hz-lm-0.6B-Q8_0.gguf Qwen3-Embedding-0.6B-Q8_0.gguf vae-BF16.gguf; do hf $f; done
+          (cd models && sha256sum * && ls -l)
+          if [ "${{ matrix.processor }}" = piledriver ]; then
+            echo '{"caption": "calm piano", "lyrics": "[Instrumental]", "duration": 5}' > q.json
+            LD_LIBRARY_PATH=motor timeout 400 qemu-x86_64 -cpu Opteron_G5 motor/ace-lm --models models --request q.json > fx.log 2>&1; echo "slutkod $? (124: still at work)"
+            grep -E "loaded|CPU|llegal|signal" fx.log | head -8 | cut -c1-200
+          fi
+          find motor -name 'libggml-cpu-*.so' ! -name '*-${{ matrix.processor }}.so' -delete
+          t() { n=$1; shift; LD_LIBRARY_PATH=motor /usr/bin/time -f "TID $n %e s, minne %M kB" "$@" > $n.log 2>&1 || echo "FEL $n"; grep -E "TID|Threads|threads|rror" $n.log | cut -c1-200 | sort -u | head; }
+          echo '{"caption": "calm acoustic guitar and soft piano, warm, slow, instrumental", "lyrics": "[Instrumental]", "duration": 30, "seed": 7}' > a.json
+          t ${{ matrix.processor }}-lm motor/ace-lm --models models --request a.json; ls; t ${{ matrix.processor }}-synth motor/ace-synth --models models --request a0.json; ls *.mp3
+          if [ "${{ matrix.processor }}" = zen4 ]; then
+            printf '%s' '{"caption": "glad svensk visa med akustisk gitarr och kvinnlig sång", "lyrics": "[Verse]\nSolen går upp över sjön idag\nVi ror en eka i sakta mak\n[Chorus]\nHej hej, sommaren är här\nHej hej, allt som vi har kär", "duration": 40, "vocal_language": "sv", "seed": 7}' > b.json
+            t sv-lm motor/ace-lm --models models --request b.json; t sv-synth motor/ace-synth --models models --request b0.json; head -c 900 b0.json
+          fi
+          for f in *.mp3; do echo "== $f"; ffprobe -v error -show_entries format=duration,bit_rate -of csv=p=0 "$f"; ffmpeg -hide_banner -i "$f" -af volumedetect,silencedetect=n=-45dB:d=2 -f null - 2>&1 | grep -E "mean_volume|max_volume|silence_" ; done
+      - uses: actions/upload-artifact@v4
+        if: matrix.processor == 'zen4'
+        with:
+          name: musik-prov
+          path: /m/*.mp3
+          retention-days: 7
