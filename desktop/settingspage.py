@@ -8,6 +8,7 @@ from widgets import T, HERE, HOME, P, Column, HeaderSearch, add, box, button, la
 from gi.repository import Gtk, GLib, GdkPixbuf, Pango
 import aisettings
 import catalog
+import entries
 import healthsettings
 import icons
 import palette
@@ -514,6 +515,10 @@ class Settings(Gtk.Box):
                   "andra program när de startas om.")
         self.section("Rörelse")
         self.toggle("Animationer", "motion")
+        if entries.has_touchpad():
+            self.section("Pekplatta")
+            self.toggle("Rulla som på en telefon", "pad_natural", "Innehållet följer fingrarna.")
+            self.toggle("Tryck för att klicka", "pad_tap", "Annars klickar du genom att trycka ned plattan.")
 
     def build_windows(self):
         self.note("Fönstren öppnas i sin egen storlek. Alt + Tab visar bilder av alla "

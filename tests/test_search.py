@@ -197,7 +197,7 @@ class OpenWindows(unittest.TestCase):
 
 class Words(unittest.TestCase):
     def test_other_words_belong_to_something_that_is_listed(self):
-        named = {label.split(entries.SEP)[0] for table in (entries.CORE, entries.SETTINGS, entries.SESSION) for label in table}
+        named = {label.split(entries.SEP)[0] for table in (entries.CORE, entries.SETTINGS, entries.TOUCHPAD, entries.SESSION) for label in table}
         self.assertEqual([key for key in entries.ALSO if key not in named and key not in catalog.NAMES], [])
 
     def test_found_in_both_languages_whatever_klart_speaks(self):

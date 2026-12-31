@@ -133,7 +133,8 @@ def undo(page, holder, back, before):
 def write_wayfire():
     try:
         import wayfire
-        wayfire.write(xdg.config() / "klart/wayfire.ini", P["dark"], wallpaper_tint(), P["glass"])
+        wayfire.write(xdg.config() / "klart/wayfire.ini", P["dark"], wallpaper_tint(), P["glass"],
+                      wayfire.pad(P))
     except OSError:
         pass  # Labwc, or the file could not be written: the desktop applies it at the next start.
 

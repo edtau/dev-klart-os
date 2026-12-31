@@ -37,6 +37,35 @@ class Config(unittest.TestCase):
         self.assertEqual(ini["place"]["mode"], "center")
         self.assertEqual(rc.findtext("placement/policy"), "center")
 
+    def test_the_palm_does_not_move_the_pointer_while_writing(self):
+        # Wayfire's default is false, whatever libinput would have chosen.
+        for touchpad in ((False, True), (True, False)):
+            ini = parsed(wayfire.config(touchpad=touchpad))["input"]
+            self.assertEqual(ini["disable_touchpad_while_typing"], "true")
+            self.assertEqual((ini["natural_scroll"], ini["tap_to_click"]), tuple(str(v).lower() for v in touchpad))
+
+    def test_the_choices_reach_the_file_from_the_preferences(self):
+        self.assertEqual(wayfire.pad({}), (False, True))
+        with tempfile.TemporaryDirectory() as folder:
+            file = Path(folder) / "wayfire.ini"
+            wayfire.write(file, False, None, True, wayfire.pad({"pad_natural": True, "pad_tap": False}))
+            ini = parsed(file.read_text())["input"]
+        self.assertEqual((ini["natural_scroll"], ini["tap_to_click"]), ("true", "false"))
+
+    def test_only_a_computer_with_a_touchpad_has_the_choices(self):
+        import entries
+        import lang
+        with tempfile.TemporaryDirectory() as folder:
+            (Path(folder) / "c13:64").write_text("E:ID_INPUT=1\nE:ID_INPUT_MOUSE=1\n")
+            (Path(folder) / "b8:0").write_text("E:ID_INPUT_TOUCHPAD=1\n")
+            self.assertFalse(entries.has_touchpad(folder, {"XDG_CURRENT_DESKTOP": "wayfire"}))
+            (Path(folder) / "c13:65").write_text("E:ID_INPUT=1\nE:ID_INPUT_TOUCHPAD=1\n")
+            self.assertTrue(entries.has_touchpad(folder, {"XDG_CURRENT_DESKTOP": "wayfire"}))
+            self.assertFalse(entries.has_touchpad(folder, {"XDG_CURRENT_DESKTOP": "labwc"}))
+        self.assertFalse(entries.has_touchpad("/finns/inte", {"XDG_CURRENT_DESKTOP": "wayfire"}))
+        for part in next(iter(entries.TOUCHPAD)).split(entries.SEP):
+            self.assertIn(part, lang.texts("en"))
+
     def test_every_binding_has_its_command(self):
         ini = parsed(wayfire.config())["command"]
         bindings = {k.split("binding_", 1)[1] for k in ini if k.startswith(("binding_", "repeatable_binding_"))}

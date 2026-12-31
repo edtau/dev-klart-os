@@ -59,6 +59,25 @@ SETTINGS = {
     # The themes for a feeling (docs/FARGTEMAN.md): found by what you feel, not only by name.
     "Färgtema" + SEP + "efter hur du mår: stress, oro, trött, nedstämd, fokus, sömn": ("klart", "settings", "Skrivbord", "Färgtema"),
 }
+def has_touchpad(udev="/run/udev/data", env=os.environ):
+    """A touchpad KLART can set: udev knows of one, and Wayfire draws the desktop. Labwc, in reserve,
+    has the usual choices of its own."""
+    if env.get("XDG_CURRENT_DESKTOP", "").lower() != "wayfire":
+        return False
+    try:
+        for name in os.listdir(udev):
+            if name.startswith("c13:"):  # Input devices.
+                with open(os.path.join(udev, name), encoding="utf-8", errors="replace") as file:
+                    if "E:ID_INPUT_TOUCHPAD=1" in file.read():
+                        return True
+    except OSError:
+        pass
+    return False
+
+
+TOUCHPAD = {"Pekplatta" + SEP + "inställning: rullning och klick": ("klart", "settings", "Skrivbord", "Pekplatta")}
+if has_touchpad():
+    SETTINGS.update(TOUCHPAD)
 # What Ström has, and Lås: found by name too. Each asks once more before the computer turns off.
 SESSION = {
     "Lås" + SEP + "datorn": ("klart", "lock"),
@@ -102,6 +121,7 @@ ALSO = {
     "Skrivbord": "desktop appearance",
     "Fönster": "windows genomskinlig transparent",
     "Bildskärm": "skärm monitor hdmi zoom storlek display screen",
+    "Pekplatta": "styrplatta touchpad trackpad mus rulla scrolla klicka tryck",
     "Skärmsläckare": "lås lösenord vila sömn screensaver lock idle timeout",
     "Ljud": "högtalare hörlurar mikrofon audio sound",
     "Nätverk": "internet bredband kabel network",

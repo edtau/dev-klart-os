@@ -28,6 +28,7 @@ DEFAULTS = dict(dark=False, app_theme=True, hidden=False, compact=False, titles=
                 # The wallpaper pack ("" is one picture all day, "tema" the colour theme's own) and the
                 # time of the day it shows. The desktop keeps phase, as it keeps dark; others follow.
                 pack="", phase="dag",
+                pad_natural=False, pad_tap=True,  # The touchpad: scroll as on a phone, tap to click (wayfire.py).
                 rest=10,  # Minutes without a key or the pointer until the screens go dark and lock (rest.py). 0: never.
                 # The order in Utforskaren, in every window: name, size or modified, and the other way round.
                 sort="name", sort_reverse=False)

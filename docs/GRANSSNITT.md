@@ -106,6 +106,8 @@ Bilderna är ritade av `scripts/make-wallpaper-packs`, 2560 × 1440, och fria at
 
 **Batteriet** visas inte förrän det behövs. Vid 15 % kommer ett kort besked längst ned på skärmen, och vid 5 % ett som ligger kvar tills laddaren är i. Beskeden tar aldrig tangentbordet, och ett klick tar bort dem. Vid 3 % somnar datorn efter en minut, så att det du har öppet finns kvar. Vill du veta nivån däremellan: skriv `batteri` i Sök, öppna **Ström**, eller se **Datorns hälsa**. En dator utan batteri får inget av detta. Logiken finns i `desktop/battery.py` och rutan i `desktop/notice.py`.
 
+**Pekplattan** vilar medan du skriver, så att handflatan inte flyttar pekaren mitt i en mening. På en dator med pekplatta finns två val under **Inställningar → Skrivbord → Pekplatta**: rulla som på en telefon, och tryck för att klicka. De gäller i Wayfire.
+
 ![Mörkt läge i KLART](prov/14/dark.jpg)
 
 ## 3. Byta fönster

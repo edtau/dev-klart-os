@@ -350,6 +350,9 @@ class Session(Gtk.Application):
             self.scale_screens()
         if "index_files" in updates or "index_folders" in updates:
             self.index()
+        if updates.keys() & {"pad_natural", "pad_tap"}:
+            import screensettings
+            screensettings.write_wayfire()  # Wayfire rereads it at once.
         if "rest" in updates and self.keeper:
             self.keeper.watch(P["rest"])
         if not P["search_memory"] or updates.get("index_files") is False:  # No names of files are left behind.
@@ -410,7 +413,8 @@ class Session(Gtk.Application):
                                                     shutil.which, versions):
                     write_ini(path, make)
             # Wayfire rereads its file by itself when it changes.
-            wayfire.write(config / "klart/wayfire.ini", P["dark"], wallpaper_tint(), P["glass"])
+            wayfire.write(config / "klart/wayfire.ini", P["dark"], wallpaper_tint(), P["glass"],
+                          wayfire.pad(P))
         except OSError:
             pass  # Programs keep their previous look; the desktop itself is unaffected.
         if self.desktop and os.environ.get("LABWC_PID"):
