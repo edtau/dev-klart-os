@@ -472,3 +472,4 @@ Provet på en HP Pavilion med 13-tums skärm visade för liten text, en kolumn s
 - [x] Program bygger sin lista först när den behövs: uppmätt 86 ms före och 55 ms efter, på samma dator. `desktop/programspage.py`.
 - [x] Rubriken är 44 px i alla flikar, så att sidan inte hoppar när man byter. `tests/rhythm_probe.py`.
 - [x] Papperskorgen har sina val för det markerade i ord under listan, en gång. `desktop/trashpage.py`, `tests/test_design.py`.
+- [x] Menyn på Super + Esc visas hel, så att Ström syns, på skärmar från 720 px. `desktop/searchwindow.py`, `tests/sok_probe.py`.

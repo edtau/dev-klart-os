@@ -254,6 +254,10 @@ with patch.object(app, "end_with") as ended:
     assert not panel.is_open() and ended.call_args.args[0] == ("systemctl", "suspend")
 app.open_view(["meny"])
 assert pump(lambda: panel.active) and rows()[:3] == ["Sök …", "Utforskaren", "Program"] and hinted() == "Meny"
+assert rows()[-1] == "Ström …", f"the menu is not shown whole: {rows()}"
+assert pump(lambda: panel.window.get_allocated_height() > tall), "the panel has not grown"
+assert margin + panel.window.get_allocated_height() <= 720, "the panel reaches below the screen"
+assert panel.layer.get_margin(panel.window, panel.layer.Edge.TOP) == margin, "and still in the same place"
 frame("meny")
 app.open_view(["meny"])
 assert not panel.is_open(), "Super + Escape once more closes it"
@@ -270,7 +274,7 @@ assert panel.is_open() and panel.active, "one list after another stays open, wit
 press("st")
 assert rows() == ["Starta om", "Stäng av"], rows()
 app.open_view(["search"])
-assert pump(lambda: panel.active and not panel.loading) and hinted().startswith("Sök program") and len(rows()) == design.HITS, \
+assert pump(lambda: panel.active and not panel.loading) and hinted().startswith("Sök program") and len(rows()) == design.HITS == panel.room, \
     "Super + Mellanslag goes on to Sök"
 panel.close()
 with patch.object(panel, "offer", side_effect=RuntimeError("prov")), patch.object(ui.subprocess, "Popen") as started:

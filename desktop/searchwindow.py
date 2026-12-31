@@ -92,11 +92,8 @@ class Panel:
         field.set_overlay_pass_through(self.hint, True)
         self.entry.connect("changed", lambda *_: self.search())
         self.list = add(frame, mark(box(True), "hits"))
-        self.rows = [add(self.list, Row()) for _ in range(design.HITS)]
-        for n, row in enumerate(self.rows):
-            row.connect("clicked", lambda _r, place=n: self.pick(self.top + place))
-            row.add_events(Gdk.EventMask.POINTER_MOTION_MASK)
-            row.connect("motion-notify-event", lambda _r, _e, place=n: self.move_to(self.top + place))
+        self.rows, self.room = [], 0
+        self.make_room(design.HITS)
         self.silence = add(self.list, label("", "small", raw=True))  # When nothing is called that.
         self.silence.set_no_show_all(True)
         self.window.add(frame)
@@ -104,6 +101,18 @@ class Panel:
         self.window.connect("key-press-event", self.key)
         self.window.connect("focus-in-event", lambda *_: setattr(self, "active", True) or False)
         self.window.connect("focus-out-event", lambda *_: GLib.timeout_add(30, self.left) and False)
+
+    def make_room(self, rows):
+        """How many rows show at once. Those that are missing are made, and then used again."""
+        for n in range(len(self.rows), rows):
+            row = Row()
+            self.list.pack_start(row, False, False, 0)
+            self.list.reorder_child(row, n)  # Above the line that says nothing was found.
+            row.connect("clicked", lambda _r, place=n: self.pick(self.top + place))
+            row.add_events(Gdk.EventMask.POINTER_MOTION_MASK)
+            row.connect("motion-notify-event", lambda _r, _e, place=n: self.move_to(self.top + place))
+            self.rows.append(row)
+        self.room = rows
 
     # ------------------------------------------------------------ open and close
     def is_open(self):
@@ -129,12 +138,12 @@ class Panel:
         self.hint.set_text(name)
         self.entry.get_accessible().set_name(name)
         self.accent = colors()["accent"]
+        self.place()
         self.entry.set_text("")
         self.search()
         if self.is_open():
             self.active = True
             return
-        self.place()
         self.layer.set_keyboard_mode(self.window, self.layer.KeyboardMode.EXCLUSIVE)
         self.window.show()
         self.entry.grab_focus()
@@ -163,7 +172,8 @@ class Panel:
         return rows
 
     def place(self):
-        """In the middle of the screen with every row in use. Fewer rows leave the field where it is."""
+        """In the middle of the screen with every row in use. Fewer rows leave the field where it is. So
+        does a short list, which is shown whole as far as the screen reaches: its last row is Ström."""
         display = self.window.get_display()
         screens = [display.get_monitor(n).get_geometry() for n in range(display.get_n_monitors())]
         height = min(screen.height for screen in screens)
@@ -172,7 +182,11 @@ class Panel:
         mark(self.window, "roomy", large)
         self.frame.set_size_request(round(design.SEARCH * (design.ROOMY if large else 1)), -1)
         full = design.SEARCH_FIELD + design.HITS * design.ROW + 2 * design.VSPACE
-        self.layer.set_margin(self.window, self.layer.Edge.TOP, max(0, (height - full) // 2))
+        top = max(0, (height - full) // 2)
+        self.layer.set_margin(self.window, self.layer.Edge.TOP, top)
+        size = design.ROOMY if large else 1
+        fits = int((height - top - size * (design.SEARCH_FIELD + design.VSPACE + 4)) // (size * design.ROW))
+        self.make_room(min(len(self.choice), fits) if self.choice else design.HITS)
 
     def close(self):
         if not self.is_open():
@@ -248,7 +262,7 @@ class Panel:
     def draw(self, text=None):
         text = self.entry.get_text() if text is None else text
         for n, row in enumerate(self.rows):
-            if self.top + n < len(self.found):
+            if n < self.room and self.top + n < len(self.found):
                 row.fill(self.found[self.top + n], text, self.accent)
                 mark(row, "current", self.top + n == self.selected)
             else:
@@ -267,7 +281,7 @@ class Panel:
         if not self.found or n == self.selected:
             return False
         self.selected = max(0, min(len(self.found) - 1, n))
-        top = min(max(self.top, self.selected - design.HITS + 1), self.selected)
+        top = min(max(self.top, self.selected - self.room + 1), self.selected)
         if top != self.top:
             self.top = top
             self.draw()
@@ -289,7 +303,7 @@ class Panel:
         elif key in (Gdk.KEY_Up, Gdk.KEY_ISO_Left_Tab, Gdk.KEY_KP_Up):
             self.step(-1)
         elif key in (Gdk.KEY_Page_Down, Gdk.KEY_Page_Up):
-            self.step(design.HITS if key == Gdk.KEY_Page_Down else -design.HITS)
+            self.step(self.room if key == Gdk.KEY_Page_Down else -self.room)
         elif key in (Gdk.KEY_Return, Gdk.KEY_KP_Enter):
             if self.loading and not self.choice and self.entry.get_text().strip():
                 self.pending = bool(control)  # Enter right after the last letter: when the names are read.
