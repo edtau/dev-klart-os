@@ -318,11 +318,13 @@ class Remembered(unittest.TestCase):
 class Everyday(unittest.TestCase):
     """What people type for a setting goes to that setting, and the menu's names lead where they do there."""
     SCREEN, AWAY = ("klart", "settings", "Bildskärm"), ("klart", "settings", "Bildskärm", "När du är borta")
-    POWER, SOUND = ("klart", "power"), ("klart", "settings", "Ljud")
-    WANTED = {**dict.fromkeys(("skärm", "skarm", "skärminställningar", "upplösning", "hdmi", "display", "större text"), SCREEN),
+    FILES, POWER, SOUND = ("klart", "files"), ("klart", "power"), ("klart", "settings", "Ljud")
+    WANTED = {**dict.fromkeys(("skärm", "skarm", "skärminställningar", "upplösning", "hdmi", "display", "större text",
+                                  "texten större", "gör texten större", "textstorlek", "bigger text", "text size"), SCREEN),
               "skärmsläckare": AWAY, "skärms": AWAY, "ström": POWER, "strom": POWER, "str": POWER,
               "starta om": ("klart", "power", "Starta om"), "byt bakgrund": ("klart", "settings", "Skrivbord", "Bakgrund"),
               "wifi": ("klart", "settings", "Nätverk"), "wi-fi": ("klart", "settings", "Nätverk"), "volym": SOUND,
+              **dict.fromkeys(("filer", "files", "utforskaren", "mappar"), FILES),
               "word": ("klart", "writer"), "excel": ("klart", "calc")}
 
     def firsts(self, one):

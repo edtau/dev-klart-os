@@ -474,4 +474,9 @@ Provet på en HP Pavilion med 13-tums skärm visade för liten text, en kolumn s
 - [x] Papperskorgen har sina val för det markerade i ord under listan, en gång. `desktop/trashpage.py`, `tests/test_design.py`.
 - [x] Menyn på Super + Esc visas hel, så att Ström syns, på skärmar från 720 px. `desktop/searchwindow.py`, `tests/sok_probe.py`.
 - [x] AI-modeller: en butik för lokala modeller, flera hämtade samtidigt, sökning på Hugging Face, och ett eget val för varje läge i AI-fönstret. `desktop/models.py`, `desktop/modelspage.py`, `tests/test_models.py`, `tests/models_probe.py`.
+- [x] Sök förstår vardagliga ord (skärm, ström, byt bakgrund) och sätter aldrig avstängning först av vana. `desktop/entries.py`, `tests/test_search.py`.
+- [x] Första starten har en knapp, Öppna Sök, med tangentbordet i sökningen från första bokstaven. En AI-modell erbjuds först när AI används och ingen passande finns. `desktop/welcome.py`, `tests/sok_probe.py`, `tests/test_models.py`.
+- [x] Sidofälten är ord från samma kant, och bara Hem har en symbol, i alla sex sidorna. `desktop/widgets.py`, `tests/rhythm_probe.py`.
+- [x] + även med en flik, och inga avklippta bokstäver i rubriken vid 380, 400 och 900 px. `desktop/tabstrip.py`, `tests/tabs_probe.py`.
+- [ ] Fem personer som inte sett KLART förut provar tre uppgifter utan ledtrådar: öppna Utforskaren, göra texten större och öppna två mappar i samma fönster med musen. Inte gjort.
 - [ ] Skapa bilder och musik lokalt: motorerna är utvalda men inte provade.

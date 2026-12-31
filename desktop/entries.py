@@ -155,8 +155,10 @@ ALSO = {
 # every other word is in ALSO, where it weighs less. The desktop's menu says Byt bakgrund and Ström, so those
 # words lead to the same places here.
 CALLED = {
+    "Utforskaren": ("filer", "filhanterare", "files", "file manager"),
     "Bildskärm": ("skärm", "skärminställningar", "skärmupplösning", "upplösning", "hdmi", "display", "större text",
-                  "textstorlek", "screen"),
+                  "texten större", "göra texten större", "gör texten större", "textstorlek", "förstora", "screen", "bigger text", "larger text",
+                  "text size"),
     "Bakgrund": ("byt bakgrund", "change background"),
     "Ström": ("strömmeny", "power"),
 }

@@ -24,7 +24,7 @@ Skicka gärna hela filen till Claude efteråt, så blir fynden nästa steg.
 - [ ] USB-minnet startar (Secure Boot avstängt) →
 - [ ] Skrivbordet syns. Tid från startmenyn till skrivbord: →
 - [ ] Wayfire, inte Labwc: `echo $XDG_CURRENT_DESKTOP` i terminalen (Super + T) säger `wayfire` →
-- [ ] Välkomstbladet visas en gång, med tangenterna och skrivbordets meny →
+- [ ] Välkomstbladet visas en gång. Öppna Sök stänger det, och första bokstaven du skriver hamnar i sökningen →
 
 ## 2. Skärm, ljud och nät
 
@@ -55,6 +55,7 @@ Skicka gärna hela filen till Claude efteråt, så blir fynden nästa steg.
 - [ ] Super + F1 visar kortkommandon ett avsnitt i taget, och `flik` hittar i alla →
 - [ ] Ström …: panelen ser ut som Sök, och frågan har Avbryt överst →
 - [ ] Super + Mellanslag öppnar Sök direkt, och hittar program, filer, mappar och inställningar →
+- [ ] Sök: `skärm`, `ström` och `byt bakgrund` leder dit du menar →
 - [ ] Sök: ett skrivfel (bugdet), utan prickar (arsredov) och Ctrl + Enter visar filen i sin mapp →
 
 ## 5. Utforskaren (Super + E)
@@ -63,6 +64,7 @@ Skicka gärna hela filen till Claude efteråt, så blir fynden nästa steg.
 - [ ] Skriv i en mapp för att söka, Ctrl + F och Ctrl + L →
 - [ ] Mellanslag visar en bild eller PDF, ← → bläddrar →
 - [ ] Flikar: Ctrl + T, Ctrl + W, och de står i rubrikraden. Dra en flik till en annan plats →
+- [ ] Flikar i ett smalt fönster: platsen går att läsa, och siffran visar de andra →
 - [ ] Sidopanelerna är lika breda i Utforskaren, Inställningar och Program →
 - [ ] Papperskorgen: Återställ och Radera för alltid står isär, och Radera frågar först →
 - [ ] Ett USB-minne syns i sidopanelen och går att mata ut →

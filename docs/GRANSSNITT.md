@@ -2,13 +2,13 @@
 
 Ett program i taget fyller skärmen. Det du lämnade ligger som en bild i kolumnen bredvid. Mappar och inställningar ligger i flikar i Utforskaren.
 
-KLART visar filnamn, sidofält, flikar och program utan programikoner. Fönstren i kolumnen visas som bilder med titel. Pilar, sök och flikknappar följer textfärgen. Fönsterramarna i Labwc behåller minimera, maximera och stäng. **Alt + Tab** byter direkt till senaste fönstret i kolumnen.
+KLART visar filnamn, sidofält, flikar och program utan programikoner. I sidofältet har bara **Hem** en symbol, och resten är ord från samma kant. Fönstren i kolumnen visas som bilder med titel. Pilar, sök och flikknappar följer textfärgen. Fönsterramarna i Labwc behåller minimera, maximera och stäng. **Alt + Tab** byter direkt till senaste fönstret i kolumnen.
 
 Bilderna av fokusläget kommer från arbetsflödet **Skärmbilder** och uppdateras vid varje ändring av skrivbordet. Knappraden i webbläsarlabbet ligger utanför skrivbordet. Externa program och systemets filväljare kan ha egna ikoner.
 
 ## 1. Hitta filer
 
-Tryck **Super + E** för ett nytt fönster. Öppna en mapp med Enter eller dubbelklick. **Ctrl + T** öppnar samma mapp i en ny flik. Varje flik håller reda på sin historik och sitt filter. Dra i flikarna för att ändra ordning. De står i rubrikraden och tar ingen egen rad: den främsta visar mappens sökväg, de andra sitt namn. Får de inte plats rullar de, och den främsta syns alltid.
+Tryck **Super + E** för ett nytt fönster. Öppna en mapp med Enter eller dubbelklick. **Ctrl + T** öppnar samma mapp i en ny flik. Varje flik håller reda på sin historik och sitt filter. Dra i flikarna för att ändra ordning. De står i rubrikraden och tar ingen egen rad: den främsta visar mappens sökväg, de andra sitt namn. **+** efter den sista öppnar en till, också när det bara finns en. Får de inte plats säger en siffra hur många som är undan, och ett klick på den visar dem. I ett smalt fönster går platsen före: först försvinner +, sedan de första mapparna i sökvägen, som blir …, och sist slutet av ett långt namn. Håll pekaren över namnet för hela sökvägen, eller tryck **Ctrl + L**.
 
 | Uppgift | Tangenter |
 |---|---|
@@ -57,6 +57,8 @@ Använd Ctrl eller Skift när du klickar för att välja flera objekt. Kopiering
 - Det du brukar öppna kommer först. Det gäller filer du öppnar i Sök och i Utforskaren. Namnen på de senaste 200 ligger i `~/.local/state/klart/sok.json` med rättigheten 0600. Vad du skriver sparas aldrig. Stäng av det med **Inställningar → Filer → Minns vad du öppnar**, så tas filen bort.
 
 Svarar inte skrivbordet öppnas i stället den enklare sökningen i fuzzel, som KLART hade förut.
+
+**Sök förstår vanliga ord.** `skärm` leder till Bildskärm, `byt bakgrund` till bakgrunden och `ström` till panelen med vänteläge, logga ut, starta om och stäng av. Omstart och avstängning kommer aldrig först för att du råkat använda dem ofta. Menyernas egna namn hittas alltid.
 
 **Ström** och menyn på **Super + Esc** visas i samma panel, på samma plats och med samma tangenter. Bokstäver väljer bland raderna: `stä` och Enter ger frågan *Stäng av?* med **Avbryt** överst. Två Enter i rad stänger alltså aldrig av datorn. Samma tangent en gång till stänger panelen, och fuzzel finns i reserv även här.
 

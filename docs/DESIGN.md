@@ -270,7 +270,9 @@ egna bestämmer själva över sin yta och fyller skärmen på en gång.
 vänster (de syns från första steget), platsen och programmets namn i mitten (”Hem · Utforskaren”,
 brödsmulorna är klickbara), sök, Mer och fönsterknapparna till höger. Adressfältet visas när platsen
 klickas eller med Ctrl + L och försvinner med Esc. Sökfältet ligger bakom sin symbol tills det
-behövs: klick, Ctrl + F eller att börja skriva i mappen. Flikarna syns bara när de är två eller fler.
+behövs: klick, Ctrl + F eller att börja skriva i mappen. En ensam plats står mitt i fönstret med ett tyst +
+efter sig, och flikarna syns bara när de är två eller fler. Ingen bokstav kapas utan …: platsen går före, och
++, de andra namnen, programmets namn och sökvägens början ger vika i den ordningen (`desktop/tabstrip.py`).
 Sidopanelen har ingen rubrik; den aktiva raden har en svag accentton, en tunn accentlinje och lite
 fetare text. Systemmappar och egna mappar ritas med samma tunna, monokroma mapp, 40 px, med namnet
 centrerat under. Inga färgade kort.
