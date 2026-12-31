@@ -1,0 +1,9 @@
+# KLART OS: the text screen (the login, and the question for an encrypted disk's password) gets the
+# keyboard from /etc/default/keyboard. The letters stay the kernel's own, which follow the screen's
+# size: a chosen font would be tiny on a sharp screen.
+ACTIVE_CONSOLES="/dev/tty[1-6]"
+CHARMAP="UTF-8"
+CODESET="guess"
+FONTFACE=""
+FONTSIZE=""
+VIDEOMODE=

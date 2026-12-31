@@ -71,9 +71,20 @@ def test_answers(password, uefi=False):
                            "user-password-crypted password " + hashed)
 
 
+# Where a Swedish keyboard has what an English one has elsewhere, by the names QEMU gives the keys.
+SWEDISH = {" ": "spc", "å": "bracket_left", "ä": "apostrophe", "ö": "semicolon", "-": "slash", "?": "shift minus"}
+
+
+def keys_for(char):
+    """The keys to hold down for one character on a Swedish keyboard."""
+    if char.isascii() and char.isupper():
+        return ["shift", char.lower()]
+    return SWEDISH.get(char, char).split()
+
+
 def type_line(channel, text):
-    for key in [{" ": "spc"}.get(c, c) for c in text] + ["ret"]:
-        SMOKE["qmp"](channel, "send-key", keys=[{"type": "qcode", "data": key}],
+    for keys in [*(keys_for(char) for char in text), ["ret"]]:
+        SMOKE["qmp"](channel, "send-key", keys=[{"type": "qcode", "data": key} for key in keys],
                      **{"hold-time": 50})
         time.sleep(.15)
 

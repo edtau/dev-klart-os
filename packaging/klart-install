@@ -14,6 +14,8 @@ command line: it arrives on stdin and leaves on stdin to chpasswd. Progress line
 import json
 import os
 from pathlib import Path
+import re
+import shutil
 import subprocess
 import sys
 
@@ -60,6 +62,7 @@ def live_device():
 def unmount(disk, target):
     """Anything of the chosen disk that is mounted or used as swap, and an old target."""
     subprocess.run(["umount", "-R", target], capture_output=True)
+    close()  # From an installation that was stopped.
     listing = subprocess.run(["lsblk", "-n", "-r", "-o", "PATH,MOUNTPOINTS", disk],
                              capture_output=True, text=True).stdout
     for line in listing.splitlines():
@@ -67,6 +70,17 @@ def unmount(disk, target):
         if len(parts) == 2 and parts[1].strip():
             subprocess.run(["swapoff", parts[0]], capture_output=True)
             subprocess.run(["umount", "-l", parts[0]], capture_output=True)
+
+
+def close():
+    """The opened encrypted disk, when nothing of it is mounted any more."""
+    if Path("/dev/mapper", installer.MAPPER).exists():
+        subprocess.run(["udevadm", "settle"], capture_output=True)
+        subprocess.run(["cryptsetup", "close", installer.MAPPER], capture_output=True)
+
+
+def memory_kb():
+    return int(re.search(r"MemTotal:\s+(\d+)", Path("/proc/meminfo").read_text())[1])
 
 
 def main(argv):
@@ -88,13 +102,15 @@ def main(argv):
         choice = {d.path: d for d in installer.disks(listing, live_device())}.get(plan.disk)
         if choice is None or choice.reason:
             raise ValueError(f"{plan.disk} går inte att installera på: {choice.reason if choice else 'finns inte'}.")
+        if plan.encrypt and not shutil.which("cryptsetup"):
+            raise ValueError("Det här USB-minnet kan inte kryptera disken. Hämta en nyare KLART OS.")
         uefi = Path("/sys/firmware/efi").is_dir()
         if installer.secure_boot():
             raise ValueError("Secure Boot är på. Stäng av det i datorns inställningar, "
                              "eller välj Avancerad installation i startmenyn.")
         removal = MEDIUM / "live/filesystem.packages-remove"
         installed = set(run(["dpkg-query", "-W", "-f", "${Package}\\n"]).split())
-        remove = installer.removable_packages(removal.read_text() if removal.exists() else "", installed)
+        remove = installer.removable_packages(removal.read_text() if removal.exists() else "", installed, plan.encrypt)
         options = installer.console_options(Path("/proc/cmdline").read_text())
         steps = installer.steps(plan, uefi, str(MEDIUM), target, remove, options)
     except (ValueError, OSError, RuntimeError) as err:
@@ -112,11 +128,17 @@ def main(argv):
                     run(action)
                 elif action[0] == "sfdisk":
                     run(["sfdisk", "--wipe", "always", "--wipe-partitions", "always", "-q", action[1]],
-                        installer.sfdisk_script())
+                        installer.sfdisk_script(plan.encrypt))
+                elif action[0] == "crypt":
+                    for command, stdin in installer.crypt_commands(action[1], plan.password, memory_kb()):
+                        run(command, stdin)
                 elif action[0] == "uuid":
                     uuids[action[1]] = run(["blkid", "-s", "UUID", "-o", "value", action[2]]).strip()
                 elif action[0] == "fstab":
-                    (Path(target) / "etc/fstab").write_text(installer.fstab(uuids["root"], uuids["efi"]))
+                    (Path(target) / "etc/fstab").write_text(
+                        installer.fstab(uuids["root"], uuids["efi"], uuids.get("boot")))
+                elif action[0] == "crypttab":
+                    (Path(target) / "etc/crypttab").write_text(installer.crypttab(uuids["luks"]))
                 elif action[0] == "write":
                     path = Path(target) / action[1].lstrip("/")
                     path.parent.mkdir(parents=True, exist_ok=True)
@@ -154,6 +176,7 @@ def main(argv):
         return 1
     finally:
         subprocess.run(["umount", "-R", target], capture_output=True)
+        close()
 
 
 if __name__ == "__main__":

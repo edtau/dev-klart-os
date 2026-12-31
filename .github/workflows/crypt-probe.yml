@@ -1,0 +1,56 @@
+name: Crypt probe
+# The question for an encrypted disk's password at start and the login after it, on a Swedish keyboard,
+# in a small Debian 13 (tests/crypt_probe.py). In minutes, where the ISO's own trials take an hour.
+on:
+  workflow_dispatch:
+  push:
+    branches: [kryptering]
+    paths: ['desktop/installer.py', 'tests/crypt_probe.py', '.github/workflows/crypt-probe.yml', 'live/config/includes.chroot/etc/default/console-setup']
+permissions:
+  contents: read
+jobs:
+  start:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: A small Debian 13 on a disk encrypted as KLART's installer does it
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends qemu-system-x86 mmdebstrap debian-archive-keyring cryptsetup-bin python3-pil > /dev/null
+          sudo mmdebstrap --variant=minbase --include=linux-image-amd64,systemd-sysv,cryptsetup-initramfs,console-setup,kbd,login,passwd,python3 \
+            trixie /tmp/rot http://deb.debian.org/debian > /tmp/mm.log 2>&1 || { tail -30 /tmp/mm.log; exit 1; }
+          truncate -s 5G /tmp/disk.img
+          python3 - <<'PY' | sudo python3 -
+          import sys
+          sys.path[:0] = ["desktop", "tests"]
+          import crypt_probe, installer
+          print("import subprocess")
+          for command, _ in installer.crypt_commands("/tmp/disk.img", "", 2000000):
+              print(f"subprocess.run({command!r}, input={crypt_probe.PASSWORD!r}, text=True, check=True)")
+          PY
+          sudo mkfs.ext4 -q -L KLART /dev/mapper/klart
+          sudo mkdir /tmp/disk && sudo mount /dev/mapper/klart /tmp/disk
+          sudo cp -a /tmp/rot/. /tmp/disk/
+          uuid=$(sudo cryptsetup luksUUID /tmp/disk.img)
+          sudo python3 -B tests/crypt_probe.py files /tmp/disk "$uuid"
+          echo "UUID=$(sudo blkid -s UUID -o value /dev/mapper/klart) / ext4 defaults 0 1" | sudo tee /tmp/disk/etc/fstab
+          for d in dev proc sys; do sudo mount --rbind /$d /tmp/disk/$d; done
+          sudo chroot /tmp/disk setupcon --save-only
+          python3 -c 'import sys; sys.path.insert(0, "tests"); import crypt_probe; print("root:" + crypt_probe.PASSWORD)' | sudo chroot /tmp/disk chpasswd
+          echo klart-prov | sudo tee /tmp/disk/etc/hostname > /dev/null
+          python3 -c 'import sys; sys.path.insert(0, "desktop"); import installer; print(installer.INITRAMFS); ' > /tmp/start.sh
+          python3 -c 'import sys; sys.path.insert(0, "desktop"); import installer; print(installer.OPENS); ' > /tmp/opens.sh
+          sudo cp /tmp/start.sh /tmp/opens.sh /tmp/disk/
+          sudo chroot /tmp/disk sh /start.sh
+          ls -l /tmp/disk/boot
+          sudo chroot /tmp/disk sh -c 'lsinitramfs /boot/initrd.img-* | grep -E "crypt|disklas|kmap|askpass|setfont|loadkeys"; ls -l /etc/console-setup; cat /usr/share/initramfs-tools/conf-hooks.d/*'
+          sudo chroot /tmp/disk sh /opens.sh && echo "OPENS ok"
+          sudo cp /tmp/disk/boot/vmlinuz-* /tmp/vmlinuz; sudo cp /tmp/disk/boot/initrd.img-* /tmp/initrd
+          sudo chroot /tmp/disk sh -c 'dpkg --purge cryptsetup-initramfs && update-initramfs -c -t -k "$(ls /lib/modules)" && ls -l /boot' || true
+          sudo umount -R /tmp/disk && sudo cryptsetup close klart
+          sudo chown "$USER" /tmp/disk.img /tmp/vmlinuz /tmp/initrd; sudo chmod 666 /dev/kvm
+      - name: Start it and type
+        run: python3 -B tests/crypt_probe.py start /tmp

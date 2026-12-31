@@ -75,7 +75,7 @@ class Window(Gtk.ApplicationWindow):
         add(p, label("Installera KLART OS", "title"))
         add(p, wrapped("KLART OS installeras på en hel disk på den här datorn. Det tar ungefär tio minuter, "
                        "och du kan fortsätta använda livesystemet under tiden."))
-        add(p, wrapped("Vill du behålla Windows, kryptera disken eller dela upp den själv? Starta om och välj "
+        add(p, wrapped("Vill du behålla Windows eller dela upp disken själv? Starta om och välj "
                        "Avancerad installation (Install) i startmenyn i stället.", "small"))
         self.secure = add(p, wrapped("Secure Boot är på. KLART:s installation startar inte med det. Stäng av "
                                      "Secure Boot i datorns inställningar eller använd Avancerad installation.",
@@ -88,6 +88,14 @@ class Window(Gtk.ApplicationWindow):
         add(p, wrapped("Allt som finns på disken du väljer raderas.", "small"))
         self.disk_list = Gtk.ListBox(selection_mode=Gtk.SelectionMode.NONE)
         add(p, self.disk_list)
+        quick = installer.quick_encryption()
+        self.encrypt = add(p, Gtk.CheckButton(label=T("Kryptera disken")))
+        self.encrypt.set_active(quick)
+        add(p, wrapped("Bara ditt lösenord öppnar disken, även om någon flyttar den till en annan dator. Du skriver "
+                       "det varje gång datorn startar. Glömmer du det kan ingen få tillbaka filerna.", "small"))
+        if not quick:
+            add(p, wrapped("Den här datorns processor krypterar långsamt. Med kryptering blir disken märkbart "
+                           "långsammare.", "small"))
 
     def fill_disks(self):
         for old in self.disk_list.get_children():
@@ -161,7 +169,8 @@ class Window(Gtk.ApplicationWindow):
         f = {k: e.get_text() for k, e in self.fields.items()}
         if not f["name"].strip():
             return "Skriv ditt namn."
-        return (installer.check_username(f["user"]) or installer.check_password(f["password"], f["again"])
+        return (installer.check_username(f["user"])
+                or installer.check_password(f["password"], f["again"], self.encrypt.get_active())
                 or installer.check_hostname(f["host"]))
 
     def build_region(self):
@@ -192,6 +201,8 @@ class Window(Gtk.ApplicationWindow):
             grid.attach(label(title), 0, row, 1, 1)
             widget.set_hexpand(True)
             grid.attach(widget, 1, row, 1, 1)
+        self.keyboard.connect("changed", lambda *_: self.update())
+        self.region_note = add(p, wrapped("", "small"))
 
     def build_confirm(self):
         p = self.page_bekrafta
@@ -251,16 +262,20 @@ class Window(Gtk.ApplicationWindow):
             self.account_note.set_text(shown)
             ok = not problem
         elif name == "region":
-            ok = self.zone.get_child().get_text() in self.zones
+            problem = installer.check_letters(self.fields["password"].get_text(), self.keyboard.get_active_id())
+            self.region_note.set_text(problem)
+            ok = not problem and self.zone.get_child().get_text() in self.zones
         elif name == "bekrafta":
             ok = self.understood.get_active()
         self.next.set_sensitive(ok)
 
     def fill_summary(self):
         f = {k: e.get_text() for k, e in self.fields.items()}
-        self.summary.set_text(T("Disk: {disk}\nKonto: {name} ({user})\nDatorns namn: {host}\n"
+        locked = T("Disken krypteras och öppnas med ditt lösenord." if self.encrypt.get_active()
+                   else "Disken krypteras inte.")
+        self.summary.set_text(T("Disk: {disk}\n{locked}\nKonto: {name} ({user})\nDatorns namn: {host}\n"
                                 "Språk: {language}, tangentbord: {keyboard}\nTidszon: {zone}",
-                                disk=self.disk.label, name=f["name"], user=f["user"], host=f["host"],
+                                disk=self.disk.label, locked=locked, name=f["name"], user=f["user"], host=f["host"],
                                 language=self.language.get_active_text(), keyboard=self.keyboard.get_active_text(),
                                 zone=self.zone.get_child().get_text()))
         content = (" " + T("Där finns nu: {list}.", list=", ".join(self.disk.contents))) if self.disk.contents else ""
@@ -283,7 +298,7 @@ class Window(Gtk.ApplicationWindow):
         return {"disk": self.disk.path, "confirm": self.disk.path, "full_name": f["name"].strip(),
                 "user": f["user"], "hostname": f["host"], "password": f["password"],
                 "timezone": self.zone.get_child().get_text(), "keyboard": self.keyboard.get_active_id(),
-                "locale": self.language.get_active_id()}
+                "locale": self.language.get_active_id(), "encrypt": self.encrypt.get_active()}
 
     def start_install(self):
         plan = self.plan()
@@ -293,6 +308,9 @@ class Window(Gtk.ApplicationWindow):
             message(self, str(err))
             return
         self.installing = True
+        if plan["encrypt"]:
+            self.done_text.set_text(T("Starta om datorn och ta ut USB-minnet när skärmen blir svart. Skriv ditt "
+                                      "lösenord när datorn frågar efter det, och logga sedan in som vanligt."))
         self.show_page("installerar")
         try:
             proc = subprocess.Popen(BACKEND, stdin=subprocess.PIPE, stdout=subprocess.PIPE,

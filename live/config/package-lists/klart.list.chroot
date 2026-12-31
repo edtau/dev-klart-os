@@ -92,3 +92,9 @@ webp-pixbuf-loader
 squashfs-tools
 fdisk
 dosfstools
+# Krypterad disk: öppnas ur startfilen med ditt lösenord (installer.py). Tas bort när disken inte krypteras.
+cryptsetup
+cryptsetup-initramfs
+# Rätt tangentbord på textskärmen: inloggningen och frågan om diskens lösenord kommer före skrivbordet.
+console-setup
+kbd

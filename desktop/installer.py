@@ -7,9 +7,17 @@ again and runs the steps listed here. KLART takes the whole disk:
     512 MiB EFI        so GRUB starts on UEFI computers, also with the disk in another one
     rest   ext4 KLART  the system, the home folder and a 2 GiB swap file
 
+With an encrypted disk the last part is two, since GRUB cannot open a LUKS2 disk:
+
+    1 GiB  ext4 START  /boot: the kernel and the start file, which ask for the password
+    rest   LUKS2       and in it the same ext4 KLART, so the swap file is encrypted too
+
+The password is the account's own. Without it nobody can read the disk, not even in another
+computer, and nobody can get the files back.
+
 The system is a copy of the live image's squashfs, the same files the live session runs,
 with the live-only packages removed afterwards. Debian's own installer stays on the boot
-menu for everything this does not do: keeping Windows, encryption, own partitions.
+menu for everything this does not do: keeping Windows, own partitions.
 """
 from dataclasses import dataclass
 import json
@@ -35,7 +43,9 @@ CODE_OF = {lang.info(code)["#locale"]: code for code, _name in lang.LANGUAGES}
 SECURE_BOOT = "/sys/firmware/efi/efivars/SecureBoot-8be4df61-93ca-11d2-aa0d-00e098032b8c"
 TYPES = {"bios": "21686148-6449-6E6F-744E-656564454649",
          "efi": "C12A7328-F81F-11D2-BA4B-00A0C93EC93B",
-         "linux": "0FC63DAF-8483-4772-8E79-3D69D8477DE4"}
+         "linux": "0FC63DAF-8483-4772-8E79-3D69D8477DE4",
+         "luks": "CA7D7CCB-63ED-4C53-861C-1742536059CC"}
+MAPPER = "klart"  # The opened disk: /dev/mapper/klart.
 FILESYSTEMS = {"ntfs": "Windows", "vfat": "FAT", "exfat": "exFAT", "ext4": "Linux", "ext3": "Linux",
                "btrfs": "Linux", "xfs": "Linux", "apfs": "macOS", "hfsplus": "macOS",
                "crypto_LUKS": "krypterad", "swap": "växlingsutrymme"}
@@ -106,6 +116,15 @@ def secure_boot(read=lambda p: Path(p).read_bytes()):
     return len(data) >= 5 and data[4] == 1
 
 
+def quick_encryption(read=lambda: Path("/proc/cpuinfo").read_text()):
+    """Whether the processor has instructions of its own for AES. Without them (before about 2010) an
+    encrypted disk works, but reads several times slower."""
+    try:
+        return any("aes" in line.split() for line in read().splitlines() if line.startswith("flags"))
+    except OSError:
+        return False
+
+
 # ---------------------------------------------------------------------------- the person
 def username_from(name):
     """'Åsa Öberg' -> 'asa'. A suggestion the user can change."""
@@ -129,11 +148,28 @@ def check_hostname(name):
     return ""
 
 
-def check_password(password, again):
-    if len(password) < 6:
-        return T("Lösenordet behöver minst 6 tecken.")
+SHORTEST = {False: 6, True: 8}  # Characters in a password, without and with an encrypted disk.
+# What each keyboard has beside a–z, digits and the ordinary signs, and that the text screen can write
+# too: the login and the question for the disk's password come before the desktop.
+LETTERS = {"se": "åäöÅÄÖ§", "fi": "åäöÅÄÖ§", "no": "æøåÆØÅ§", "dk": "æøåÆØÅ§", "de": "äöüßÄÖÜ§", "us": "", "gb": ""}
+
+
+def check_password(password, again, encrypt=False):
+    least = SHORTEST[bool(encrypt)]
+    if len(password) < least:
+        return (T("Lösenordet öppnar också disken och behöver minst {n} tecken.", n=least) if encrypt
+                else T("Lösenordet behöver minst 6 tecken."))
     if password != again:
         return T("Lösenorden är inte lika.")
+    return ""
+
+
+def check_letters(password, keyboard):
+    """A password that cannot be typed when the computer starts would shut its owner out."""
+    for char in password:
+        if not (" " <= char <= "~" or char in LETTERS.get(keyboard, "")):
+            return T("Tecknet {char} går inte att skriva med det tangentbordet när datorn startar. "
+                     "Byt tangentbord, eller gå tillbaka och byt lösenord.", char=char)
     return ""
 
 
@@ -153,6 +189,7 @@ class Plan:
     locale: str
     password: str = ""
     password_hash: str = ""
+    encrypt: bool = False
 
 
 def plan_from(data, zones=None):
@@ -161,7 +198,8 @@ def plan_from(data, zones=None):
         plan = Plan(disk=data["disk"], full_name=data.get("full_name", ""), user=data["user"],
                     hostname=data["hostname"], timezone=data.get("timezone", "Europe/Stockholm"),
                     keyboard=data.get("keyboard", "se"), locale=data.get("locale", "sv_SE.UTF-8"),
-                    password=data.get("password", ""), password_hash=data.get("password_hash", ""))
+                    password=data.get("password", ""), password_hash=data.get("password_hash", ""),
+                    encrypt=data.get("encrypt", False) is True)
     except (KeyError, TypeError) as err:
         raise ValueError(T("Svar saknas: {error}", error=err)) from err
     if data.get("confirm") != plan.disk:
@@ -171,15 +209,17 @@ def plan_from(data, zones=None):
     for message in (check_username(plan.user), check_hostname(plan.hostname)):
         if message:
             raise ValueError(message)
-    if plan.password_hash:
+    if plan.password_hash and not plan.encrypt:  # A disk needs the password itself.
         if not re.fullmatch(r"\$(6|y|7)\$[!-~]+", plan.password_hash):
             raise ValueError(T("Okänt lösenordsformat."))
-    elif check_password(plan.password, plan.password):
-        raise ValueError(check_password(plan.password, plan.password))
+    elif check_password(plan.password, plan.password, plan.encrypt):
+        raise ValueError(check_password(plan.password, plan.password, plan.encrypt))
     if any(c in plan.full_name for c in ":,\n\0"):
         raise ValueError(T("Namnet får inte innehålla kolon eller komma."))
     if plan.keyboard not in dict(KEYBOARDS) or plan.locale not in dict(LANGUAGES):
         raise ValueError(T("Okänt tangentbord eller språk."))
+    if check_letters(plan.password, plan.keyboard):
+        raise ValueError(check_letters(plan.password, plan.keyboard))
     if not re.fullmatch(r"[A-Za-z_]+(/[A-Za-z0-9_+-]+){1,2}|UTC", plan.timezone) or (
             zones is not None and plan.timezone not in zones):
         raise ValueError(T("Okänd tidszon."))
@@ -209,18 +249,61 @@ def zones(tab_text):
 
 
 # ---------------------------------------------------------------------------- files written
-def sfdisk_script():
+def sfdisk_script(encrypt=False):
+    rest = (f"size=1GiB, type={TYPES['linux']}, name=\"START\"\ntype={TYPES['luks']}, name=\"KLART\"\n" if encrypt
+            else f"type={TYPES['linux']}, name=\"KLART\"\n")
     return (f"label: gpt\n"
             f"size=1MiB, type={TYPES['bios']}, name=\"BIOS\"\n"
-            f"size=512MiB, type={TYPES['efi']}, name=\"EFI\"\n"
-            f"type={TYPES['linux']}, name=\"KLART\"\n")
+            f"size=512MiB, type={TYPES['efi']}, name=\"EFI\"\n" + rest)
 
 
-def fstab(root_uuid, efi_uuid):
+def fstab(root_uuid, efi_uuid, boot_uuid=None):
+    boot = f"UUID={boot_uuid}  /boot      ext4  defaults           0  2\n" if boot_uuid else ""
     return (f"# KLART OS, written by the installer.\n"
-            f"UUID={root_uuid}  /          ext4  errors=remount-ro  0  1\n"
+            f"UUID={root_uuid}  /          ext4  errors=remount-ro  0  1\n" + boot +
             f"UUID={efi_uuid}  /boot/efi  vfat  umask=0077         0  1\n"
             f"/swapfile  none  swap  sw  0  0\n")
+
+
+# ---------------------------------------------------------------------------- the encrypted disk
+ASK = "/etc/klart/disklas"  # Written by the installer, not by a package: without it nothing starts.
+
+
+def crypttab(luks_uuid):
+    """discard lets an SSD know what is free, as Debian's installer does. tries=0 asks until the
+    password is right, instead of giving up with a command line."""
+    return ("# KLART OS, written by the installer.\n"
+            f"{MAPPER}  UUID={luks_uuid}  none  luks,discard,tries=0,initramfs,keyscript={ASK}\n")
+
+
+def ask_script(code="sv"):
+    """The question for the password when the computer starts, from the start file: KLART's colours and
+    name as at the login, and nothing else. cryptsetup reads the answer from standard output."""
+    import palette
+
+    def text(words):
+        return words if code == "sv" else lang.texts(code).get(words, words)
+    screen = palette.console_issue().replace("\\e{bold}", "\\033[1m").replace("\\e{reset}", "\\033[0m")
+    screen = screen.replace("\\e", "\\033").replace("\n", "\\n")
+    return f"""#!/bin/sh
+# KLART OS, written by the installer: asks for the disk's password when the computer starts.
+{{
+    printf '{screen}'
+    if [ "${{CRYPTTAB_TRIED:-0}}" != 0 ]; then printf '    {text("Fel lösenord. Försök igen.")}\\n\\n'; fi
+}} > /dev/console 2>&1
+answer=$(/lib/cryptsetup/askpass '    {text("Lösenord för disken:")} ') || {{ sleep 1; exit 1; }}
+printf '\\n    {text("Öppnar disken")}\\n' > /dev/console 2>&1
+printf '%s' "$answer"
+"""
+
+
+def crypt_commands(part, password, memory_kb):
+    """LUKS2 with its own defaults (AES-XTS and Argon2id), the password on stdin only. Argon2id takes
+    up to 1 GiB of memory, which a small computer running from the USB stick may not have free."""
+    memory = max(65536, min(1048576, memory_kb // 4))
+    return [(["cryptsetup", "luksFormat", "--type", "luks2", "--batch-mode", "--label", "KLART-DISK",
+              "--pbkdf-memory", str(memory), "--key-file", "-", part], password),
+            (["cryptsetup", "open", "--type", "luks2", "--allow-discards", "--key-file", "-", part, MAPPER], password)]
 
 
 def hosts(hostname):
@@ -271,13 +354,22 @@ def steps(plan, uefi, medium="/run/live/medium", target=TARGET, remove=(), boot_
 
     ("write", path, text, mode)   a file in the new system
     ("sfdisk", disk)              the partition table, from sfdisk_script() on stdin
+    ("crypt", device)             encrypts it and opens it, with the password on stdin only
     ("copy", command)             the squashfs copy, which reports percent
     ("uuid", name, device)        remember a filesystem UUID
     ("fstab",)                    /etc/fstab from the remembered UUIDs
+    ("crypttab",)                 /etc/crypttab likewise
     ("account",)                  the user, with the password on stdin only
     """
     disk, t = plan.disk, target
     efi, root = partition(disk, 2), partition(disk, 3)
+    opened, start, ask = [], [], []  # What an encrypted disk needs besides.
+    if plan.encrypt:
+        boot, locked, root = partition(disk, 3), partition(disk, 4), f"/dev/mapper/{MAPPER}"
+        opened = [["mkfs.ext4", "-F", "-q", "-L", "START", boot], ("crypt", locked),
+                  ("uuid", "boot", boot), ("uuid", "luks", locked)]
+        start = [["mkdir", "-p", t + "/boot"], ["mount", boot, t + "/boot"]]
+        ask = [("crypttab",), ("write", ASK, ask_script(CODE_OF.get(plan.locale, "sv")), 0o755)]
     chroot = ["chroot", t]
     locale_line = plan.locale.replace(".UTF-8", ".UTF-8 UTF-8")
     lang_short = plan.locale.split("_")[0]
@@ -306,11 +398,13 @@ def steps(plan, uefi, medium="/run/live/medium", target=TARGET, remove=(), boot_
         ]),
         ("Formaterar", 3, [
             ["mkfs.vfat", "-F", "32", "-n", "EFI", efi],
+            *opened,
             ["mkfs.ext4", "-F", "-q", "-L", "KLART", root],
             ("uuid", "root", root),
             ("uuid", "efi", efi),
             ["mkdir", "-p", t],
             ["mount", root, t],
+            *start,
             ["mkdir", "-p", t + "/boot/efi"],
             ["mount", efi, t + "/boot/efi"],
         ]),
@@ -319,6 +413,7 @@ def steps(plan, uefi, medium="/run/live/medium", target=TARGET, remove=(), boot_
         ]),
         ("Ställer in systemet", 3, [
             ("fstab",),
+            *ask,
             ("write", "/etc/hostname", plan.hostname + "\n", 0o644),
             ("write", "/etc/hosts", hosts(plan.hostname), 0o644),
             ("write", "/etc/default/locale", f"LANG={plan.locale}\nLANGUAGE={lang_short}\n", 0o644),
@@ -345,6 +440,8 @@ def steps(plan, uefi, medium="/run/live/medium", target=TARGET, remove=(), boot_
             ["mount", "--rbind", "/sys", t + "/sys"],
             ["mount", "-t", "tmpfs", "tmpfs", t + "/run"],
             chroot + ["locale-gen"],
+            # The text screen's keyboard, for the login and for the start file made below.
+            chroot + ["setupcon", "--save-only"],
         ]),
         ("Tar bort livesystemets delar", 6, purge),
         ("Skapar ditt konto", 2, [
@@ -353,6 +450,7 @@ def steps(plan, uefi, medium="/run/live/medium", target=TARGET, remove=(), boot_
         ]),
         ("Gör startfilen", 7, [
             chroot + ["sh", "-c", INITRAMFS],
+            *([chroot + ["sh", "-c", OPENS]] if plan.encrypt else []),
         ]),
         ("Installerar startmenyn", 5, grub),
         ("Avslutar", 1, [
@@ -416,6 +514,13 @@ INITRAMFS = ("set -e; u=update-initramfs; "
              "ls /boot/initrd.img-* > /dev/null")
 
 
+# An encrypted disk opens only if every start file has these: cryptsetup, the disk's line, the question
+# and the keyboard. Looked for before the installation says it is done, not at the first start.
+OPENS = ("set -e; for file in /boot/initrd.img-*; do inside=$(lsinitramfs \"$file\"); "
+         "for part in sbin/cryptsetup cryptroot/crypttab " + Path(ASK).name + " lib/cryptsetup/askpass etc/boottime.kmap.gz; do "
+         "case \"$inside\" in *\"$part\"*) ;; *) echo \"$part saknas i $file\" >&2; exit 1;; esac; done; done")
+
+
 # The live system's own parts, which an installed KLART must not keep: live-boot in the start file
 # would look for a live medium at every start. KLART's build makes no filesystem.packages-remove
 # (that list comes with Debian's installer), so KLART names them itself and adds any list there is.
@@ -423,8 +528,13 @@ LIVE_PACKAGES = ("live-boot", "live-boot-doc", "live-boot-initramfs-tools", "liv
                  "live-config-systemd", "live-tools")
 
 
-def removable_packages(text, installed):
+# Opens an encrypted disk from the start file. On a disk that is not, it would only make that larger.
+CRYPT_PACKAGES = ("cryptsetup-initramfs",)
+
+
+def removable_packages(text, installed, encrypt=True):
     """The live system's packages that are installed, and any that live-build lists for removal."""
     listed = [name.strip() for name in text.split() if re.fullmatch(r"[a-z0-9][a-z0-9+.-]+", name.strip())]
-    wanted = list(dict.fromkeys([*LIVE_PACKAGES, *listed]))
-    return [name for name in wanted if name in installed and name not in KEEP]
+    wanted = list(dict.fromkeys([*LIVE_PACKAGES, *(() if encrypt else CRYPT_PACKAGES), *listed]))
+    kept = KEEP | set(CRYPT_PACKAGES) if encrypt else KEEP
+    return [name for name in wanted if name in installed and name not in kept]
