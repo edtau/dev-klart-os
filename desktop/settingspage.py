@@ -499,21 +499,11 @@ class Settings(Gtk.Box):
         self.toggle("Samma färger i andra program", "app_theme", "Andra program byter när de startas om.")
         self.section("Färgtema")
         self.theme_picker()
-        self.note("Teman med en känsla bredvid namnet bygger på forskning om färg. Effekterna är små och kommer "
-                  "mest av ljushet och färgstyrka, så välj det som känns bra. Systemets egna fönster byter tema "
-                  "direkt, andra program när de startas om.")
-        self.section("Bakgrund")
         self.wallpaper_choice()
-        plain = self.toggle("Enfärgad bakgrund", "flat", "En lugn färg ur färgtemat i stället för en bild.")
-        plain.connect("notify::state", lambda *_a: GLib.idle_add(self.again))  # The marks.
-        self.section("Läsläge")
+        self.section("Lugnare för ögonen")
         self.choice("Varmare färger", "warm", (("auto", "När det är mörkt"), ("on", "Alltid"), ("off", "Av")))
         if P["warm"] != "off":
             self.choice("Värme", "warm_k", ((5000, "Lätt"), (4500, "Lagom"), (4000, "Varm"), (3400, "Mycket varm")))
-        self.note("Läsläget tonar skärmen gulare så att den blir lugnare för ögonen på "
-                  "kvällen. Systemets egna fönster byter mellan ljust och mörkt direkt, "
-                  "andra program när de startas om.")
-        self.section("Rörelse")
         self.toggle("Animationer", "motion")
         if entries.has_touchpad():
             self.section("Pekplatta")
@@ -725,27 +715,38 @@ class Settings(Gtk.Box):
     def wallpaper_choice(self):
         """The packs that follow the day, one for each colour theme, then the pictures that stay the
         same. A card is the choice itself; a click changes the marks and leaves the page where it is."""
-        self.cards = []
+        self.cards, self.own_card, self.theme_pack = [], None, None
+        kind = ("flat" if P["flat"] else "theme" if P["pack"] == wallpapers.THEMED else "place" if P["pack"] else "picture")
+        picker = Gtk.ComboBoxText()
+        picker.get_accessible().set_name(T("Bakgrund"))
+        for key, title in (("theme", "Följer färgtemat"), ("place", "En plats"), ("picture", "En bild"), ("flat", "Enfärgad")):
+            picker.append(key, T(title))
+        picker.set_active_id(kind)
+        picker.connect("changed", lambda c: self.wallpaper_kind(c.get_active_id()))
+        self.row("Bakgrund", picker)
         self.pack_note = self.note("")
-        follow = self.theme_pack = Gtk.Switch()
-        follow.get_accessible().set_name(T("Följ färgtemat"))
-        follow.connect("notify::active", self.follow_theme)
-        self.row("Följ färgtemat", follow).words += " " + T("Bakgrund").casefold()
-        self.note("Varje färgtema har en egen plats, och bilden byts när du byter färgtema.", 60).set_margin_top(-4)
-        packs = self.gallery()
-        for key, title, _theme in wallpapers.PACKS:
-            self.card(packs, title, wallpapers.card(HERE, key), lambda k=key: self.pack(k),
-                      lambda k=key: wallpapers.pack_in_use(P["pack"], P["theme"]) == k)
-        self.note("Samma bild hela dygnet")
-        still = self.gallery()
-        for title, path in wallpapers.builtin(HERE):
-            self.card(still, title, path, lambda p=path: self.background(str(p)),
-                      lambda p=path: not P["pack"] and wallpaper().resolve() == p.resolve())
-        # The own picture is the last card: no Välj bild or Återställ rows (Gryning is the original).
-        self.own_card = self.card(still, "Egen bild …", None, self.choose, self.own_picture)
-        for shown in (packs, still):
-            shown.words = " ".join([T("Bakgrund"), *(title for _pick, _text, title, _on in self.cards)]).casefold()
+        if kind == "place":
+            packs = self.gallery()
+            for key, title, _theme in wallpapers.PACKS:
+                self.card(packs, title, wallpapers.card(HERE, key), lambda k=key: self.pack(k),
+                          lambda k=key: wallpapers.pack_in_use(P["pack"], P["theme"]) == k)
+        if kind == "picture":
+            still = self.gallery()
+            for title, path in wallpapers.builtin(HERE):
+                self.card(still, title, path, lambda p=path: self.background(str(p)),
+                          lambda p=path: not P["pack"] and wallpaper().resolve() == p.resolve())
+            self.own_card = self.card(still, "Egen bild …", None, self.choose, self.own_picture)
         self.show_wallpaper()
+
+    def wallpaper_kind(self, kind):
+        app = self.win.app
+        if kind == "flat":
+            app.change(flat=True)
+        elif kind == "picture":
+            app.use_wallpaper(str(wallpapers.builtin(HERE)[0][1]), self.win)
+        else:
+            app.use_pack(wallpapers.THEMED if kind == "theme" else wallpapers.pack_for(P["theme"]))
+        GLib.idle_add(self.again)
 
     def gallery(self):
         """Five across, when the window is wide enough."""
@@ -781,6 +782,13 @@ class Settings(Gtk.Box):
             on = not P["flat"] and chosen()
             text.set_text(title + ("  ✓" if on else ""))
             mark(pick, "current", on)
+        text = T("Följer dygnet: gryning, dag, kväll och natt, med samma klockslag som ljust och mörkt.")
+        if P["pack"] and not P["flat"]:
+            text += " " + daylight.describe_phase(P, datetime.now())
+        self.pack_note.set_text(text if P["pack"] and not P["flat"] else "")
+        self.pack_note.set_visible(bool(self.pack_note.get_text()))
+        if self.own_card is None:
+            return
         for child in self.own_card.picture.get_children():
             child.destroy()
         small = gallery_picture(wallpaper()) if self.own_picture() else None
@@ -791,11 +799,6 @@ class Settings(Gtk.Box):
             plus.set_size_request(96, 54)
             plus.set_xalign(.5)
         self.own_card.picture.show_all()
-        self.theme_pack.set_active(P["pack"] == wallpapers.THEMED and not P["flat"])
-        text = T("Följer dygnet: gryning, dag, kväll och natt, med samma klockslag som ljust och mörkt.")
-        if P["pack"] and not P["flat"]:
-            text += " " + daylight.describe_phase(P, datetime.now())
-        self.pack_note.set_text(text)
 
     def pack(self, key):
         plain = P["flat"]
