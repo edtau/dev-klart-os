@@ -124,6 +124,11 @@ button.hit label.hit-note { font-size: $text_body; color: @muted; }
 .sok button.hit { background: transparent; border-width: 0; min-height: $row; padding: 0 $space; margin: 0 $vspace; }
 .sok button.hit.current { background: @sel; box-shadow: inset 2px 0 @accent; }
 .sok .hits > label.small { padding: $vspace $content; }
+/* A word from KLART (notice.py): the same quiet surface as Sök, over whatever is on the screen. */
+window.notice, window.notice.background { background: transparent; }
+.notice .frame { background: @paper; border: $border solid @line; padding: $vspace $content; }
+label.notice-heading { font-weight: 600; font-size: $text_reading; }
+label.notice-text { color: @muted; }
 /* Retain a visible keyboard position with both palettes. */
 entry.editing { box-shadow: inset 0 -2px @mark; }
 switch:focus, treeview:focus, list row:focus, .switcher button:focus {

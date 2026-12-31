@@ -115,6 +115,17 @@ def shown(entries):
     return {SEP.join(T(part) for part in key.split(SEP)): command for key, command in entries.items()}
 
 
+def charge():
+    """The battery in Ström's own field, where a laptop is put to sleep or turned off: Batteri 64 %,
+    räcker ungefär 3 timmar. Empty without a battery."""
+    try:
+        import battery
+        found = battery.read()
+        return f"{T('Batteri')} {battery.line(found)}" if found else ""
+    except (ImportError, OSError):
+        return ""
+
+
 def look(title, placeholder=""):
     """fuzzel in KLART's colours and type. Plain fuzzel if KLART's files are missing."""
     try:
@@ -475,7 +486,7 @@ def main(action, *rest):
         except subprocess.TimeoutExpired:
             pass
     label = choose(entries, T({"settings": "Inställningar", "search": "Sök", "power": "Ström"}[action]),
-                   placeholder=T(PLACEHOLDER[action]) if PLACEHOLDER[action] else "", typed=typed.append)
+                   placeholder=T(PLACEHOLDER[action]) if PLACEHOLDER[action] else charge(), typed=typed.append)
     if not label:
         question = ai_question(typed[0]) if typed and action == "search" else None
         if question:  # ? fråga: the AI answers, in a thread of its own.

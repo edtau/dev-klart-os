@@ -119,7 +119,7 @@ class Panel:
         self.memory = search.Memory(search.memory_path(), P["search_memory"])
         if self.items is None:  # The first time: KLART's own at once, the programs in a moment.
             self.items = entries.items((), lang.current(), entries.is_live())
-        self.engine = search.Search(self.items, self.files, self.memory, self.open_windows(), HOME)
+        self.engine = search.Search(self.items + entries.battery(), self.files, self.memory, self.open_windows(), HOME)
         self.accent = colors()["accent"]
         self.entry.set_text("")
         self.search()
@@ -186,7 +186,7 @@ class Panel:
             if not self.is_open():
                 return  # Only the programs are kept: they are few.
             self.files = files
-            self.engine = search.Search(self.items, files, self.memory, self.open_windows(), HOME)
+            self.engine = search.Search(self.items + entries.battery(), files, self.memory, self.open_windows(), HOME)
             place = self.selected
             self.search()
             self.move_to(place)

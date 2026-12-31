@@ -451,3 +451,5 @@ Provet på en HP Pavilion med 13-tums skärm visade för liten text, en kolumn s
 - [x] Långa filnamn på två rader i rutnätet, kortkommandon i en egen spalt i menyerna, besked i KLART:s egna fönster, och rityta i Pencil2D från första start. `tests/test_icons.py`, `tests/test_quiet_titlebar.py`, `tests/test_storethemes.py`.
 - [x] Datorn låses innan den somnar, och släcks och låses när ingen är där. `desktop/rest.py`, `tests/test_rest.py`, `tests/rest_probe.py` (Labwc i `gui.sh`, Wayfire i `wayfire-probe.yml`).
 - [ ] Prova på en riktig laptop: stäng locket, öppna det och lås upp. Lämna datorn tio minuter och väck den med tangentbordet.
+- [x] Besked när batteriet är lågt, och aldrig annars; vila vid 3 % så att arbetet finns kvar; nivån i Sök, Ström och Datorns hälsa. `desktop/battery.py`, `desktop/notice.py`, `tests/test_battery.py`, `tests/battery_probe.py`.
+- [ ] Prova på en riktig laptop: dra ur laddaren, sök `batteri`, och låt batteriet gå ned till 15 % och 5 %.

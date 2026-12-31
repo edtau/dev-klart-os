@@ -19,6 +19,7 @@ import time
 
 import accel
 import ai
+import battery
 import lang
 from lang import T
 import xdg
@@ -237,11 +238,13 @@ def collect(proc=Path("/proc"), sysfs=Path("/sys"), home=None, run=subprocess.ru
         except (OSError, ValueError):
             pass
     facts["temp_c"] = round(max(temps), 0) if temps else None
+    charge = battery.read(sysfs)
+    facts["battery_now"] = battery.line(charge) if charge else None
     facts["battery_pct"] = None
-    for battery in sysfs.glob("class/power_supply/BAT*"):
+    for pack in sysfs.glob("class/power_supply/BAT*"):
         for full, design in (("energy_full", "energy_full_design"), ("charge_full", "charge_full_design")):
             try:
-                facts["battery_pct"] = round(100 * int((battery / full).read_text()) / int((battery / design).read_text()))
+                facts["battery_pct"] = round(100 * int((pack / full).read_text()) / int((pack / design).read_text()))
                 break
             except (OSError, ValueError, ZeroDivisionError):
                 continue
@@ -347,6 +350,8 @@ def report(f, found):
                      T("Installerad med {how} i dag", how=how))
     if f.get("temp_c") is not None:
         lines.append(T("Temperatur: {c} °C", c=int(f["temp_c"])))
+    if f.get("battery_now"):
+        lines.append(T("Batteri: {line}", line=f["battery_now"]))
     if f.get("battery_pct") is not None:
         lines.append(T("Batteri: {p} % av ursprunglig kapacitet", p=f["battery_pct"]))
     lines.append(T("AI-modeller: {gb} GB, som passar: {writing} och {code}", gb=_n(f.get("models_gb")),

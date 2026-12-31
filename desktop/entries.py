@@ -133,6 +133,18 @@ def is_live():
     return os.path.isdir("/run/live/medium")
 
 
+def battery(sysfs=None):
+    """[the row for the battery, as it is now], or [] on a computer without one."""
+    import battery as pack
+    from lang import T
+    from search import Item
+    found = pack.read(sysfs) if sysfs else pack.read()
+    if found is None:
+        return []
+    return [Item(T("Batteri"), pack.line(found), ("klart", "settings", "System", "Datorns hälsa"), "setting",
+                 "batteri battery laddning laddare ström tid kvar")]
+
+
 NOTES = "Anteckningar/"  # Where KLART Anteckningar keeps its books, in home (notes.root).
 
 

@@ -155,7 +155,7 @@ def pages(win):
 class Session(Gtk.Application):
     def __init__(self):
         super().__init__(application_id="se.klart.Workspace", flags=Gio.ApplicationFlags.HANDLES_COMMAND_LINE)
-        self.last = self.copied = self.desktop = self.bg = self.indexer = self.sunset = self.backdrop = self.agent = self.keeper = None
+        self.last = self.copied = self.desktop = self.bg = self.indexer = self.sunset = self.backdrop = self.agent = self.keeper = self.battery = None
         self.connect("window-removed", self.closed)
         self.tidying = self.transferring = self.leaving = False
         self.sok = None  # Sök's panel (searchwindow.py), made the first time and then only hidden.
@@ -552,6 +552,7 @@ class Session(Gtk.Application):
                 import entries
                 import rest  # Locked before the computer sleeps, dark and locked when nobody is there.
                 self.keeper = rest.Keeper(self.desktop.forget, self.desktop.fills, P["rest"], entries.is_live())
+                self.watch_battery()
                 import welcome
                 if welcome.due(xdg.config(), os.environ):  # Once per person: the keys and the menu.
                     GLib.timeout_add_seconds(2, lambda: welcome.show(self, xdg.config()) and False)
@@ -561,6 +562,17 @@ class Session(Gtk.Application):
             self.welcome()
             return 0
         return self.open_view(args or ["files"])
+
+    def watch_battery(self):
+        """Only on a computer with a battery: a word when it is low (battery.py)."""
+        import battery
+        if battery.read() is None:
+            return
+        import notice
+        word = notice.Notice()
+        self.battery = battery.Guard(battery.read, word.show, word.hide,
+                                     lambda: subprocess.Popen(["systemctl", "suspend"]),
+                                     lambda wait, call: GLib.timeout_add_seconds(wait, lambda: call() and False))
 
     def desktop_command(self, command):
         """An entry in the desktop's menu. Utforskaren and its pages open here, in this process;

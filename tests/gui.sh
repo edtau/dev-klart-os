@@ -64,6 +64,10 @@ if grep -E 'Traceback|CRITICAL|Error:' evidence/auth.log; then exit 1; fi
 python3 -B tests/rest_probe.py > evidence/rest.log 2>&1 || { cat evidence/rest.log; exit 1; }
 grep '^PASS' evidence/rest.log
 if grep -E 'Traceback|CRITICAL|Error:' evidence/rest.log; then exit 1; fi
+# The battery's words: once, without taking the keyboard, away with a click or the charger.
+python3 -B tests/battery_probe.py > evidence/battery.log 2>&1 || { cat evidence/battery.log; exit 1; }
+grep '^PASS' evidence/battery.log
+if grep -E 'Traceback|CRITICAL|Error:' evidence/battery.log; then exit 1; fi
 # Anteckningar: saved in every language, formatted right after every edit, lists that stay.
 python3 -B tests/notes_probe.py > evidence/notes.log 2>&1 || { cat evidence/notes.log; exit 1; }
 grep '^PASS' evidence/notes.log
