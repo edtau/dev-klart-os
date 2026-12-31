@@ -1,0 +1,52 @@
+#!/usr/bin/python3
+"""Lists models with their sizes from Ollama's registry, Hugging Face and the engines' releases."""
+import json, os, sys, urllib.request, urllib.error
+
+def get(url, **headers):
+    with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "klart", **headers}), timeout=30) as r:
+        return json.load(r)
+
+OLLAMA = """qwen3.5:0.8b qwen3.5:2b qwen3.5:4b qwen3.5:9b gemma4:e2b gemma4:e4b gemma4:12b ministral-3:3b ministral-3:8b ministral-3:14b
+llama3.2:1b llama3.2:3b mistral-nemo:12b hermes3:3b hermes3:8b phi4-mini:3.8b gpt-oss:20b qwen2.5-coder:0.5b qwen2.5-coder:1.5b qwen2.5-coder:3b
+qwen2.5-coder:7b qwen2.5-coder:14b qwen3-coder:30b devstral-small-2:24b deepseek-coder-v2:16b qwen3:1.7b qwen3:4b qwen3:8b deepseek-r1:1.5b deepseek-r1:8b
+granite4.1:3b granite4.1:8b lfm3:1.7b lfm2.5:8b dolphin3:8b dolphin-phi:2.7b dolphin-mistral:7b tinydolphin:1.1b mimo-v2.6:9b bonsai-2:4b
+huihui_ai/qwen3-abliterated:4b huihui_ai/qwen3-abliterated:8b huihui_ai/qwen3.5-abliterated:4b huihui_ai/gemma3-abliterated:4b qwen3.8:27b qwen3.6:27b translategemma:4b""".split()
+for name in OLLAMA:
+    model, tag = name.split(":")
+    path = model if "/" in model else "library/" + model
+    try:
+        m = get(f"https://registry.ollama.ai/v2/{path}/manifests/{tag}", Accept="application/vnd.docker.distribution.manifest.v2+json")
+        size = sum(layer["size"] for layer in m["layers"])
+        kinds = [layer["mediaType"].rsplit(".", 1)[-1] for layer in m["layers"]]
+        print(f"OLLAMA {name} {size/1e9:.2f} GB {','.join(kinds)}")
+    except urllib.error.HTTPError as e:
+        print("OLLAMA", name, "SAKNAS", e.code)
+
+HF = """leejet/Z-Image-Turbo-GGUF leejet/FLUX.2-klein-4B-GGUF unsloth/FLUX.2-klein-4B-GGUF city96/FLUX.2-klein-4B-gguf unsloth/Qwen3-4B-GGUF Comfy-Org/flux2-klein-4B Comfy-Org/z_image_turbo
+Comfy-Org/Z-Image-Turbo black-forest-labs/FLUX.2-small-decoder second-state/stable-diffusion-v1-5-GGUF second-state/sd-turbo-GGUF Green-Sky/SD-Turbo-GGUF gpustack/stable-diffusion-v1-5-GGUF
+Serveurperso/ACE-Step-1.5-GGUF madebyollin/taef2 leejet/FLUX.3-klein-GGUF unsloth/Z-Image-Turbo-GGUF""".split()
+for repo in HF:
+    try:
+        info = get(f"https://huggingface.co/api/models/{repo}")
+        print("HF", repo, "licens", [t for t in info.get("tags", []) if t.startswith("license")], "nedladdat", info.get("downloads"), "gated", info.get("gated"), info.get("sha"))
+        for f in get(f"https://huggingface.co/api/models/{repo}/tree/main?recursive=true"):
+            if f["type"] == "file" and f["size"] > 5e6:
+                print(f"   {f['path']} {f['size']} {f.get('lfs', {}).get('oid', '')}")
+    except urllib.error.HTTPError as e:
+        print("HF", repo, "SAKNAS", e.code)
+
+for q in ("FLUX.2-klein-4B GGUF", "Z-Image-Turbo GGUF", "sd-turbo gguf", "stable audio gguf", "FLUX.2 small decoder"):
+    print("SOK", q, [(m["id"], m.get("downloads")) for m in get("https://huggingface.co/api/models?sort=downloads&limit=8&search=" + urllib.request.quote(q))])
+
+for repo in ("leejet/stable-diffusion.cpp", "ServeurpersoCom/acestep.cpp", "ggml-org/llama.cpp"):
+    try:
+        auth = {"Authorization": "Bearer " + os.environ["GH_TOKEN"]} if os.environ.get("GH_TOKEN") else {}
+        info = get(f"https://api.github.com/repos/{repo}", **auth)
+        print("GIT", repo, (info.get("license") or {}).get("spdx_id"), info["pushed_at"], info["stargazers_count"])
+        for rel in get(f"https://api.github.com/repos/{repo}/releases?per_page=2", **auth):
+            print("  ", rel["tag_name"], rel["published_at"])
+            for a in rel["assets"]:
+                if "linux" in a["name"].lower() or "ubuntu" in a["name"].lower():
+                    print("     ", a["name"], a["size"], a.get("digest"))
+    except urllib.error.HTTPError as e:
+        print("GIT", repo, "FEL", e.code)

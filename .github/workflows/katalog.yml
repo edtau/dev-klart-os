@@ -1,0 +1,21 @@
+name: Modellkatalog
+# What the model store offers still exists, with the sizes and checksums KLART says. Asks only for lists, never
+# for a model.
+on:
+  workflow_dispatch:
+  push:
+    branches: [modeller]
+    paths: ['scripts/model-lista', '.github/workflows/katalog.yml']
+permissions:
+  contents: read
+jobs:
+  lista:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python3 -I scripts/model-lista
+        env:
+          GH_TOKEN: ${{ github.token }}
