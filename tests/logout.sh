@@ -151,6 +151,17 @@ python3 "$HOME/annat.py" &
 wait_for 10 "the other window did not open" sh -c 'wlrctl toplevel list | grep -q Annat'
 sleep 2
 grim "$HOME/annat.png"
+# The first start's one button, by the keyboard alone: Enter opens Sök, and the first letter lands in it.
+klart welcome
+wait_for 10 "the first start did not open" sh -c 'wlrctl toplevel list | grep -q "Välkommen till KLART"'
+sleep 1
+grim "$HOME/forsta.png"
+wtype -k Shift_L -s 300 -k Return -s 700 papperskorg -s 400 -k Shift_R; sleep .5
+grim "$HOME/forsta-sok.png"
+wlrctl toplevel list | grep -q "Välkommen till KLART" && fail "the first start is still there"
+wtype -k Shift_L -s 200 -k Return -s 200 -k Shift_R
+wait_for 5 "what was typed after Öppna Sök did not reach Sök" sh -c 'wlrctl toplevel list | grep -q Papperskorg'
+echo "PASS Öppna Sök gives Sök the keyboard on Wayfire, from the first letter"
 # Out again, with a menu still open.
 wlrctl pointer move -5000 -5000; wlrctl pointer move 900 600; sleep .3
 wlrctl pointer click right; sleep 1

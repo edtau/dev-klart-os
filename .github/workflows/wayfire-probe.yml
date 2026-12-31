@@ -222,7 +222,7 @@ jobs:
           python3 - <<'PY'
           import base64, os
           from PIL import Image
-          for name in ("glas", "meny", "maximerat", "sortera", "tangenter", "annat"):
+          for name in ("glas", "meny", "maximerat", "sortera", "tangenter", "annat", "forsta", "forsta-sok"):
               path = f"/home/klart/{name}.png"
               if not os.path.exists(path):
                   continue
