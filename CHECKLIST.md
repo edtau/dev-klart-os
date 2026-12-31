@@ -454,7 +454,7 @@ Provet på en HP Pavilion med 13-tums skärm visade för liten text, en kolumn s
 - [x] Besked när batteriet är lågt, och aldrig annars; vila vid 3 % så att arbetet finns kvar; nivån i Sök, Ström och Datorns hälsa. `desktop/battery.py`, `desktop/notice.py`, `tests/test_battery.py`, `tests/battery_probe.py`.
 - [x] Volym, mikrofon och ljusstyrka syns kort när tangenterna ändrar dem, och aldrig annars. `desktop/level.py`, `desktop/notice.py`, `tests/test_level.py`, `tests/level_probe.py`.
 - [x] En laptop som glöms på batteri somnar efter tio lugna minuter i mörker, och en dator som väcks av något annat än en människa släcks igen. `desktop/forgotten.py`, `tests/test_forgotten.py`, `tests/rest_probe.py`.
-- [x] Minnet komprimeras (`zswap` i kärnan) innan något skrivs till växlingsfilen. Uppmätt med 4 GB och 5 GB program: på hårddisk tog vart tionde programbyte över 16 s och tar nu över 0,03 s; på SSD samma tid men inga skrivningar. `packaging/klart-minne.conf`, `tests/memory_probe.py`, `memory-probe.yml`.
+- [x] Minnet komprimeras (`zswap` i kärnan) innan något skrivs till växlingsfilen. Uppmätt med 4 GB och 5 GB program: på hårddisk tog vart tionde programbyte över 16 s och tar nu över 0,03 s; på SSD samma tid men inga skrivningar. `packaging/klart-minne.conf`, `tests/swap_probe.py`, `swap-probe.yml`.
 - [ ] Prova på en riktig laptop: dra ur laddaren, sök `batteri`, och låt batteriet gå ned till 15 % och 5 %.
 - [x] Pekplattan vilar medan man skriver (Wayfires standard är tvärtom), och två val på datorer med pekplatta. `desktop/wayfire.py`, `desktop/entries.py`, `tests/test_wayfire.py`.
 - [ ] Prova på en riktig laptop: skriv med handflatan på pekplattan, och byt rullriktning i Inställningar.

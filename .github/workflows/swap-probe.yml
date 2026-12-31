@@ -1,7 +1,7 @@
-name: Memory probe
+name: Swap probe
 # How it is to go between programs when they do not all fit in 4 GB: KLART's swap file alone, with the
 # kernel's compressed cache in front of it (zswap), and with compressed memory of its own (zram). On
-# a slow hard disk and on an ordinary SSD. Run by hand; tests/memory_probe.py says what it does.
+# a slow hard disk and on an ordinary SSD. Run by hand; tests/swap_probe.py says what it does.
 on:
   workflow_dispatch:
 permissions:
@@ -25,13 +25,13 @@ jobs:
           sudo apt-get install -y --no-install-recommends qemu-system-x86 mmdebstrap debian-archive-keyring > /dev/null
           sudo mmdebstrap --variant=minbase --include=linux-image-amd64,python3,kmod,util-linux,mount,systemd \
             --skip=cleanup/apt trixie /tmp/rot http://deb.debian.org/debian > /tmp/mm.log 2>&1 || { tail -30 /tmp/mm.log; exit 1; }
-          sudo cp tests/memory_probe.py packaging/klart-minne.conf /tmp/rot/
+          sudo cp tests/swap_probe.py packaging/klart-minne.conf /tmp/rot/
           sudo tee /tmp/rot/prov.sh > /dev/null <<'SH'
           #!/bin/sh
           mount -t proc proc /proc; mount -t sysfs sys /sys; mount -t devtmpfs dev /dev 2>/dev/null
           mount -o remount,rw /
           uname -r
-          python3 -B /memory_probe.py $(sed 's/.*sort=\([a-z]*\).*/\1/' /proc/cmdline) 2>&1 || dmesg | grep -i "out of memory" | tail -3
+          python3 -B /swap_probe.py $(sed 's/.*sort=\([a-z]*\).*/\1/' /proc/cmdline) 2>&1 || dmesg | grep -i "out of memory" | tail -3
           echo SLUT  # The first process ends, the kernel stops and QEMU with it.
           SH
           sudo chmod +x /tmp/rot/prov.sh
