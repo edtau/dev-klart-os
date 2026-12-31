@@ -316,6 +316,7 @@ with patch.object(ui.subprocess, "run", return_value=Mock(returncode=0)) as ran,
     app.stayed = (open_now[0], app.stayed[1] - 121)
     app.open_view(["power", "Starta om"])
     assert hinted() == "Starta om?", "an old answer is not remembered"
+    pump(lambda: False, .5)  # Seen before it closes, as by a person: Labwc 0.8 else leaves the keyboard with it.
     panel.close()
 app.stay_word.hide()
 app.desktop = None
@@ -330,10 +331,11 @@ def first_start():
     return shown
 
 
-assert first_start().start.get_label() == "Öppna Sök"
+pump(lambda: False, .5)
+assert not panel.is_open() and first_start().start.get_label() == "Öppna Sök"
 frame("valkommen")
 press("-k", "Return")
-assert pump(lambda: panel.active), "Enter opens Sök with the keyboard in it"
+assert pump(lambda: panel.is_open() and panel.choice is None and panel.active), "Enter opens Sök with the keyboard in it"
 press("ström")
 assert panel.entry.get_text() == "ström" and rows()[0] == "Ström", (panel.entry.get_text(), rows())
 frame("fran-valkommen")
