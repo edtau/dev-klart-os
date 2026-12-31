@@ -37,7 +37,9 @@ Gäller KLART OS 0.5 Alfa 20. Uppdateras med varje utgåva. Det som provas autom
 - De minsta AI-modellerna gör fel, särskilt på svenska.
 - Ollama (`klart-ollama`) uppdateras med en ny ISO, inte genom uppdateringskanalen.
 - Utforskaren saknar massomdöpning, som Thunar hade.
-- KLART:s installationsprogram tar alltid en hel disk och krypterar inte. För att behålla Windows eller kryptera, välj Avancerad installation i startmenyn. Den har kvar Debians namn och utseende. Secure Boot måste vara avstängt.
+- Kryptering väljs när KLART installeras. En dator som redan är installerad kan inte krypteras i efterhand. Diskens lösenord byts bara i terminalen (se [installationsguiden](INSTALLERA.md)) och följer inte med när kontots lösenord ändras.
+- Kärnan och startfilen är inte krypterade. Den som har datorn i sin hand kan byta ut dem, och utan Secure Boot märks det inte.
+- KLART:s installationsprogram tar alltid en hel disk. För att behålla Windows, välj Avancerad installation i startmenyn. Den har kvar Debians namn och utseende. Secure Boot måste vara avstängt.
 - ModemManager ingår inte, så mobilt bredband via inbyggt modem eller USB-modem fungerar inte. Wi-Fi, kabel och delning från telefonen fungerar.
 - Nätverksskrivare läggs inte till av sig själva (cups-browsed startar inte). Lägg till skrivaren under Inställningar → Skrivare.
 - Ljust, mörkt och färgtema byter direkt i KLART:s egna program och i VSCodium. Firefox, LibreOffice och andra program byter först när de startas om. LibreOffice väljer ljusa eller mörka symboler när det startas från KLART; är det redan igång behåller det sina.

@@ -109,6 +109,7 @@ Skicka gärna hela filen till Claude efteråt, så blir fynden nästa steg.
 ## 10. Installera på disk
 
 - [ ] Sök "Installera KLART OS" och installera på en disk som får raderas →
+- [ ] Med Kryptera disken ikryssat: frågan om lösenordet kommer vid start, å ä ö går att skriva, och fel lösenord går att rätta →
 - [ ] Datorn startar från disken utan USB-minnet →
 - [ ] Lösenord vid inloggning och Super + L låser →
 - [ ] Installera ett program: KLART:s eget lösenordsfönster frågar, och ett fel lösenord går att rätta →

@@ -58,18 +58,26 @@ Startar datorn inte från USB-minnet, stäng av Secure Boot i datorns inställni
 I livesystemet: sök efter **Installera KLART OS** med Super + Mellanslag, eller öppna **Inställningar → System → Installera KLART OS**. Installationen har fem steg:
 
 1. **Välkommen.** KLART OS tar en hel disk. Tar ungefär tio minuter.
-2. **Välj disk.** Diskar som inte går att använda står med orsaken, till exempel USB-minnet du startade från eller en disk under 16 GB.
-3. **Ditt konto.** Namn, användarnamn, lösenord två gånger och datorns namn. Användarnamn och datorns namn föreslås från ditt namn.
+2. **Välj disk.** Diskar som inte går att använda står med orsaken, till exempel USB-minnet du startade från eller en disk under 16 GB. **Kryptera disken** är förvalt om processorn kan kryptera snabbt (nästan alla från 2010 och framåt).
+3. **Ditt konto.** Namn, användarnamn, lösenord två gånger och datorns namn. Lösenordet är minst 6 tecken, och minst 8 när det också öppnar disken. Användarnamn och datorns namn föreslås från ditt namn.
 4. **Språk och plats.** Svenska, svenskt tangentbord och Europe/Stockholm är förvalda.
 5. **Bekräfta.** Allt på disken visas, till exempel "Windows 120 GB". **Den raderas**, och knappen **Radera disken och installera** går först att trycka på när du kryssat i att du förstår det.
 
-Sedan visar ett förlopp vad som händer. Du kan använda livesystemet under tiden. Starta om, ta ut USB-minnet och logga in med ditt konto.
+Sedan visar ett förlopp vad som händer. Du kan använda livesystemet under tiden. Starta om, ta ut USB-minnet och logga in med ditt konto. Är disken krypterad frågar datorn först efter lösenordet till disken. Det är samma lösenord som till kontot.
 
-Disken får en liten BIOS-del, en EFI-del och resten som ext4 med en växlingsfil på 2 GB. När programmen inte får plats i arbetsminnet komprimeras det som vilat längst och ligger kvar där, och först därefter används växlingsfilen. Den startar både på äldre datorer (BIOS) och nyare (UEFI), även om disken flyttas till en annan dator. Det som händer står i `/var/log/klart-install.log` (bara root kan läsa den).
+**Krypterad disk.** Utan lösenordet går disken inte att läsa, inte heller om den flyttas till en annan dator. Glömmer du det kan ingen få tillbaka filerna, så ha en säkerhetskopia. Krypteringen skyddar en avstängd dator; en som är igång eller i vänteläge skyddas av skärmlåset. Byter du lösenord på kontot ändras inte diskens. Det byter du i en terminal:
+
+```sh
+sudo cryptsetup luksChangeKey "$(sudo blkid -L KLART-DISK)"
+```
+
+En dator som redan har KLART blir inte krypterad av en uppdatering. Det kräver en ny installation.
+
+Disken får en liten BIOS-del, en EFI-del och resten som ext4 med en växlingsfil på 2 GB. Med kryptering finns också en del på 1 GB med kärnan och startfilen, som inte är krypterad, och resten ligger i LUKS2 (AES-XTS och Argon2id), växlingsfilen också. När programmen inte får plats i arbetsminnet komprimeras det som vilat längst och ligger kvar där, och först därefter används växlingsfilen. Den startar både på äldre datorer (BIOS) och nyare (UEFI), även om disken flyttas till en annan dator. Det som händer står i `/var/log/klart-install.log` (bara root kan läsa den).
 
 Startmenyn visas inte, eftersom disken bara har KLART OS: datorn startar efter en sekund. Tryck Esc (eller håll Shift) under den sekunden för att se menyn, till exempel för att välja en äldre kärna.
 
-**Avancerad installation.** Vill du behålla Windows, kryptera disken eller dela upp den själv: starta om från USB-minnet och välj **Avancerad installation** i startmenyn. Det är installationsprogrammet från Debian, som KLART OS bygger på, och det har kvar sitt eget namn och utseende. Det frågar efter språk, användare och disk.
+**Avancerad installation.** Vill du behålla Windows eller dela upp disken själv: starta om från USB-minnet och välj **Avancerad installation** i startmenyn. Det är installationsprogrammet från Debian, som KLART OS bygger på, och det har kvar sitt eget namn och utseende. Det frågar efter språk, användare och disk.
 
 KLART:s installation fungerar inte med Secure Boot påslaget. Den säger till innan något händer.
 
@@ -88,4 +96,5 @@ KLART:s installation fungerar inte med Secure Boot påslaget. Den säger till in
 | Svart skärm efter startmenyn | Stäng av Secure Boot. Prova ett annat grafikuttag. Notera grafikkortets modell. |
 | Inget nätverk | Använd sladd. Nyare USB-adaptrar för Wi-Fi kan sakna drivrutin i kärnan 6.12. |
 | Fel tangentbord | Ändra med `localectl` eller skriv in ett ärende. |
+| Disken säger fel lösenord | Kontrollera Caps Lock. Den frågar hur många gånger som helst. |
 | Något annat | Ta ett foto av skärmen och notera datorns modell, processor och grafikkort. |

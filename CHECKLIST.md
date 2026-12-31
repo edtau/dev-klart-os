@@ -306,7 +306,10 @@ Provet på en HP Pavilion med 13-tums skärm visade för liten text, en kolumn s
 - [x] Klockan ställs efter nätet med systemd-timesyncd (i ISO:n och som beroende till klart-desktop). Utan den gick gamla HP:ns klocka fel och Firefox vägrade HTTPS. `tests/test_desktop_deb.py`.
 - [ ] Prova på HP:n att klockan blir rätt och att Firefox öppnar HTTPS-sidor.
 - [x] Alt + Tab: raden stannar så länge Alt hålls nere och fönstret byts när Alt släpps, som i Windows. Esc behåller fönstret, piltangenter flyttar. Ett snabbt tryck byter direkt.
-- [ ] Secure Boot (shim) och kryptering.
+- [ ] Secure Boot (shim).
+- [x] Krypterad disk som val i KLART:s installation: LUKS2, växlingsfilen med i den, frågan vid start i KLART:s färger på valt språk och tangentbord, och en kontroll att startfilen kan öppna disken innan installationen säger klart. `desktop/installer.py`, `tests/test_installer.py`, `tests/crypt_probe.py`, `scripts/install-smoke --encrypt` på BIOS och UEFI.
+- [x] Textskärmen har datorns tangentbord. Före det kunde ett lösenord med å, ä, ö eller bindestreck inte skrivas vid inloggningen efter KLART:s installation, bara i låsskärmen. `console-setup` och `kbd` i ISO:n, `install-smoke --klart` skriver ett sådant lösenord.
+- [ ] Prova krypterad disk på en riktig dator: frågan syns, tangentbordet fungerar, och tiden från rätt lösenord till inloggningen.
 
 ## 28. 0.5 Alfa 17 · Programbutik, VSCodium, engelska, Datorns hälsa och KLART Terminal
 
