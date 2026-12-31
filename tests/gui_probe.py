@@ -947,14 +947,14 @@ def check():
     settings.select("Skrivbord")
     settings.select("System")
     # Changed from the standard: a quiet dot and Återställ on the same line.
-    assert app.change(flat=True)
+    assert app.change(app_theme=False)
     settings.select("Skrivbord")
-    row = next(c for c in settings.content.get_children() if getattr(c, "changed", None) == "flat")
+    row = next(c for c in settings.content.get_children() if getattr(c, "changed", None) == "app_theme")
     assert any(isinstance(w, Gtk.Label) and w.get_style_context().has_class("changed") for w in walk(row))
     frame("installningar-andrat")
     next(b for b in walk(row) if isinstance(b, Gtk.Button) and b.get_label() == "Återställ").clicked()
-    wait(lambda: ui.P["flat"] is False, "Återställ")
-    wait(lambda: not any(getattr(c, "changed", None) == "flat" for c in settings.content.get_children()), "the dot goes")
+    wait(lambda: ui.P["app_theme"] is True, "Återställ")
+    wait(lambda: not any(getattr(c, "changed", None) == "app_theme" for c in settings.content.get_children()), "the dot goes")
     print("PASS Inställningar: Sök in every section, changed values marked with Återställ")
     # The language is the computer's: first in System, not among the desktop's looks.
     def language_choices():
