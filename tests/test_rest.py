@@ -3,6 +3,7 @@ import os
 from pathlib import Path
 import struct
 import sys
+import tempfile
 import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -221,6 +222,23 @@ class Wire(unittest.TestCase):
         self.assertEqual(there.client.error, "fel")
         with self.assertRaises(ValueError):
             there.client.feed(struct.pack("=II", 2, 4 << 16))
+
+
+class Locked(unittest.TestCase):
+    def test_only_a_living_swaylock_of_ones_own(self):
+        with tempfile.TemporaryDirectory() as place:
+            proc = Path(place)
+
+            def runs(pid, name, state):
+                (proc / str(pid)).mkdir(exist_ok=True)
+                (proc / str(pid) / "stat").write_text(f"{pid} ({name}) {state} 1 1\n")
+            runs(1, "systemd", "S")
+            runs(20, "a) swaylock (b", "S")
+            runs(30, "swaylock", "Z")  # Ended, and nobody has asked how it went.
+            self.assertFalse(rest.locked(proc))
+            runs(40, "swaylock", "S")
+            self.assertTrue(rest.locked(proc))
+            self.assertFalse(rest.locked(proc, user=os.getuid() + 1))
 
 
 class Error(Exception):

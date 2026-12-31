@@ -173,6 +173,20 @@ class Wayland:
         return [name for name, field in self.WANTED.items() if not getattr(self, field)]
 
 
+def locked(proc=Path("/proc"), user=None):
+    """Whether the person's swaylock is there already: Super + L, or KLART before. One that has ended
+    but still stands in the list (Z) is not."""
+    user = os.getuid() if user is None else user
+    for stat in proc.glob("[0-9]*/stat"):
+        try:
+            name, _, rest_of_it = stat.read_text(errors="replace").partition("(")[2].rpartition(")")
+            if name == "swaylock" and rest_of_it.split()[0] not in "ZX" and stat.stat().st_uid == user:
+                return True
+        except (OSError, IndexError):
+            continue
+    return False
+
+
 LOGIN, MANAGER, PATH = "org.freedesktop.login1", "org.freedesktop.login1.Manager", "/org/freedesktop/login1"
 
 
@@ -237,9 +251,9 @@ class Keeper:
         self.sleep = Sleep(self.lock, self.rest.back, GLib, Gio)
 
     def lock(self, done):
-        """swaylock in KLART's colours, through before done is called: -f returns when the screen is
-        locked. It fails at once when it is locked already, which is as good."""
-        if self.live:  # The live system has no password to open it with.
+        """swaylock in KLART's colours, up before done is called: -f returns when the screen is
+        locked."""
+        if self.live or locked():  # The live system has no password to open it with.
             done()
             return
         import palette

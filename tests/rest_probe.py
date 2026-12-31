@@ -80,13 +80,10 @@ def near(one, other):
     return one is not None and all(abs(a - b) < 12 for a, b in zip(one, other))
 
 
-def locked():
-    return subprocess.run(["pgrep", "-u", str(os.getuid()), "-x", "swaylock"], stdout=subprocess.DEVNULL).returncode == 0
-
-
 def unlock():
+    """As the right password does: swaylock opens and ends."""
     subprocess.run(["pkill", "-USR1", "-u", str(os.getuid()), "-x", "swaylock"], check=True)
-    wait(lambda: not locked(), "swaylock did not let go")
+    wait(lambda: not rest.locked(), "swaylock did not let go")
     pause(0.5)
 
 
@@ -120,17 +117,17 @@ def main():
     logind.sleep(True)
     wait(lambda: not logind.held(), "KLART never let the computer sleep")
     took = time.monotonic() - began
-    assert locked() and forgot, "the computer slept unlocked"
+    assert rest.locked() and forgot, "the computer slept unlocked"
     colour = shown()
     assert near(colour, paper), f"the screen shows {colour} when the computer sleeps, not the lock"
     assert took < 4, f"{took:.1f} s: logind waits no more than five"
     logind.sleep(False)
     wait(logind.held, "nothing holds the next sleep back")
-    assert locked(), "waking up opened the computer"
-    # Asleep again while it is locked: the second swaylock gives up, and the first one stays.
+    assert rest.locked(), "waking up opened the computer"
+    # Asleep again while it is locked: the lock that is there stays.
     logind.sleep(True)
     wait(lambda: not logind.held(), "a locked computer cannot sleep")
-    assert locked() and near(shown(), paper)
+    assert rest.locked() and near(shown(), paper)
     logind.sleep(False)
     wait(logind.held, "nothing holds the third sleep back")
     unlock()
@@ -141,12 +138,12 @@ def main():
     del modes[:]
     keeper.watch(0.02)  # 1.2 seconds
     wait(lambda: modes[-1:] == [0], "the screen never went dark")
-    assert locked(), "dark, but not locked"
+    assert rest.locked(), "dark, but not locked"
     subprocess.run(["wlrctl", "pointer", "move", "15", "15"], check=True)
     wait(lambda: modes[-1:] == [1], "the pointer does not light the screen")
     keeper.watch(0)
     pause(0.5)
-    assert locked() and near(shown(), paper), f"back to {shown()}, not to the lock"
+    assert rest.locked() and near(shown(), paper), f"back to {shown()}, not to the lock"
     unlock()
     assert near(shown(), SECRET)
     print("PASS dark and locked when nobody is there, lit by the pointer")
@@ -156,12 +153,12 @@ def main():
     busy[0] = True
     keeper.watch(0.02)
     pause(2.5)
-    assert not locked() and not modes, "a game was locked"
+    assert not rest.locked() and not modes, "a game was locked"
     subprocess.run(["wlrctl", "pointer", "move", "15", "15"], check=True)
     busy[0] = False
     keeper.watch(0)
     pause(2.5)
-    assert not locked() and not modes, "locked although the choice is never"
+    assert not rest.locked() and not modes, "locked although the choice is never"
     print("PASS a window in full screen, and never")
 
     # ---- The desktop stops while the screen is dark, and klart-vakt starts it again.
@@ -172,7 +169,7 @@ def main():
     again = rest.Keeper(lambda: None, lambda: False, 0)
     wait(lambda: again.wayland.ready, "no answer the second time")
     wait(lambda: near(shown(), paper), "the screen stayed dark when the desktop came back")
-    assert locked()
+    assert rest.locked()
     unlock()
     print("PASS lit again after a restart, and still locked")
     Path("evidence").is_dir() and subprocess.run(["grim", "evidence/efter-vila.png"], check=False)
