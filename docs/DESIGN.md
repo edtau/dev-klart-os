@@ -212,6 +212,16 @@ många linjer stör ögonen. Det gäller allt nytt gränssnitt.
 - Kvar får bara linjer som bär något: fönstrets kant mot skrivbordet (mjuk, `daylight.labwc_theme`),
   menyer och popup-fönster som ligger över annat, och indragslinjer i kod.
 
+**Takt**
+
+- Alla rader i Inställningar är lika höga (40 px), vad de än har till höger, och börjar i samma kant.
+  En förklaring står nära sin rad och längre från nästa. Före ett nytt avsnitt är luften alltid densamma.
+- En sida har ett enda rutnät. Systemmappar och Mappar på Hem står i samma kolumner, från rubrikens kant.
+- Ett namn står en gång. Med flera flikar säger fliken vad sidan heter, och rubriken ovanför tiger.
+- Tangenter står i en egen kolumn, en aning starkare än texten, utan låda runt var och en.
+- Program nämns med namnet folk känner, aldrig med sitt interna namn, och bara om de finns på datorn.
+- `tests/rhythm_probe.py` mäter det på riktiga fönster.
+
 **Knappar**
 
 - En rad som öppnar något är själv knappen, med ett stilla › i slutet (`Settings.link_row`), inte

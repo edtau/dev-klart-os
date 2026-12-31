@@ -79,7 +79,15 @@ treeview:hover { background-color: @panel; }
 treeview:selected { background-color: @sel; color: @ink; }
 .title { font-weight: bold; font-size: $text_title; }
 .section { font-weight: bold; font-size: $text_body; color: @accent; margin-top: $vspace; }
-.setting { padding: 9px 0; }
+/* Inställningar in one beat: every row is as high as the next, whether it holds a switch, a list, a
+   value or only a ›. What explains a row stands close to it and further from the one after, and a
+   section begins after the same air wherever it comes. */
+.setting { padding: 4px 0; min-height: $target; }
+.setting combobox button { padding-top: 4px; }  /* GTK makes room for its arrow: a pixel too high. */
+.settings > .section { margin-top: $section; }
+.settings > .title { margin-bottom: 4px; }
+.settings > .title + .section { margin-top: $vspace; }
+.settings > label.small { margin-bottom: 8px; }
 .preview { padding: 9px; }
 /* The chosen picture or theme: filled, with its ✓; no frame. */
 button.current { background: @sel; }
@@ -298,10 +306,10 @@ label.theme-name { font-weight: 600; margin-top: 4px; }
 label.signal { font-family: "DejaVu Sans", sans-serif; color: @muted; }
 /* Bildskärm: a new resolution asks to be kept, on a quiet surface at the top of the page. */
 .screen-confirm { background: @sel; padding: 10px 12px; margin-bottom: $section; }
-/* Kortkommandon: keys as quiet caps, square like everything in KLART. */
+/* Kortkommandon: the keys in a column of their own, a little stronger, and no box around each. */
 .keys .section { margin-top: $section; }
-label.keycap { font-family: Inter, sans-serif; font-feature-settings: "tnum"; padding: 3px 9px; margin: 0;
-  background: alpha(@ink, 0.07); color: @ink; border: 0; border-radius: 0; box-shadow: none; }
+label.keycap { font-family: Inter, sans-serif; font-feature-settings: "tnum"; padding: 3px 0; margin: 0;
+  font-weight: 500; background: transparent; color: @ink; border: 0; border-radius: 0; box-shadow: none; }
 /* Inställningar: a value changed from the standard. */
 .setting label.changed { color: @mark; font-size: $text_dot; }
 .setting label.important { color: @warn; font-size: $text_dot; }
@@ -309,7 +317,7 @@ label.keycap { font-family: Inter, sans-serif; font-feature-settings: "tnum"; pa
 .setting button.reset { opacity: 0; }
 .setting:hover button.reset, .setting button.reset:focus { opacity: 1; }
 /* A row that opens something: the whole row is the button, with a quiet › at its end. */
-button.link-row { background: transparent; padding: 9px 0; }
+button.link-row { background: transparent; padding: 4px 0; min-height: $target; border: 0; }
 button.link-row:hover { background: @sel; }
 button.link-row label.chevron { color: @dim; font-size: $text_reading; }
 label.add-tile { background: alpha(@ink, 0.06); color: @muted; font-size: $text_title; }

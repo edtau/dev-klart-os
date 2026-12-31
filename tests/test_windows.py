@@ -176,6 +176,16 @@ class Pictures(unittest.TestCase):
             return f"picture of {window.app}"
         self.pictures = thumbs.Pictures(grab, thumbs.allowed(self.prefs))
 
+    def test_private_programs_by_the_names_people_know(self):
+        standard = ["org.keepassxc.KeePassXC", "keepassxc"]
+        # Two ids, one program, and nothing about a program that is not on the computer.
+        self.assertEqual(thumbs.private_programs(standard, standard, lambda app: None), [])
+        self.assertEqual(thumbs.private_programs(standard, standard, {"org.keepassxc.KeePassXC": "KeePassXC"}.get),
+                         [("KeePassXC", standard)])
+        # One that the person chose is always there, so that it can be taken back.
+        self.assertEqual(thumbs.private_programs([*standard, "org.gnome.Calculator", "bank"], standard, lambda app: None),
+                         [("Calculator", ["org.gnome.Calculator"]), ("bank", ["bank"])])
+
     def test_take_keep_and_drop(self):
         files = Window("se.klart.Workspace")
         self.assertEqual(self.pictures.take(files), "picture of se.klart.Workspace")

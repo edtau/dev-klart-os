@@ -73,11 +73,12 @@ class TrashPage(Gtk.Box):
         add(holder, self.empty_label, True)
         stack.add_named(holder, "empty")
         add(content, stack, True)
-        status = add(content, box(space=12, cls="status"))
+        status = self.status = add(content, box(space=12, cls="status"))
+        status.set_no_show_all(True)  # Only with something to say: an empty trash has no foot.
         self.count = add(status, label("", limit=60), True)
         # The keys only while something is marked for them: an empty trash has nothing to restore.
         self.keys = add(status, label("Enter  Återställ   ·   Delete  Radera för alltid", "small"))
-        self.keys.set_no_show_all(True)
+        self.count.show()
         home = trash.home_trash()
         try:
             (home / "info").mkdir(parents=True, exist_ok=True)
@@ -113,7 +114,7 @@ class TrashPage(Gtk.Box):
     def load(self):
         tops = mounts()
         run_async(lambda: trash.read(trash.places(trash.home_trash(), tops)), self.loaded,
-                  lambda err: self.count.set_text(T("Kunde inte läsa papperskorgen: {err}", err=err)))
+                  lambda err: self.say(T("Kunde inte läsa papperskorgen: {err}", err=err)))
 
     def loaded(self, items):
         if not self.alive:
@@ -145,7 +146,11 @@ class TrashPage(Gtk.Box):
         text = T("{n} objekt", n=total) if total else ""
         if chosen:
             text += "  ·  " + (T("{n} markerade", n=chosen) if chosen > 1 else T("1 markerat"))
+        self.say(text)
+
+    def say(self, text):
         self.count.set_text(text)
+        self.status.set_visible(bool(text))
 
     def chosen(self):
         model, rows = self.tree.get_selection().get_selected_rows()
