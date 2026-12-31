@@ -94,7 +94,7 @@ def main():
     for mode, title in (("settings", "Inställningar"), ("keys", "Kortkommandon"), ("trash", "Papperskorg")):
         app.open_view([mode])
         turn(0.6)
-        assert title not in names(), f"{title} stands in the header and in the tab under it"
+        assert names().count(title) == 1, f"{title} stands {names().count(title)} times in the header with its tabs: {names()}"
     trash = page_of("TrashPage")
     trash.loaded([])
     turn(0.3)

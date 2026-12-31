@@ -6,6 +6,7 @@ import sys
 import time
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "desktop"))
+import tabstrip  # noqa: E402
 import terminal  # noqa: E402
 from terminal import Gtk, Gdk  # noqa: E402
 
@@ -42,7 +43,8 @@ app.register(None)  # Runs do_startup: KLART's CSS and the light/dark watch.
 win = app.window(str(HOME / "Projekt"))
 page = win.current()
 wait(lambda: page.pid is not None, "the shell")
-assert win.tabs.get_show_tabs() is False, "one tab: no tab bar"
+assert not win.tabs.get_show_tabs() and not page.head.shut.get_visible(), "one tab: only its place"
+top = page.translate_coordinates(win, 0, 0)[1]
 type_line(page, "echo KLART-$((40+2))")
 wait(lambda: "KLART-42" in text(page), "the shell's answer")
 wait(lambda: win.get_title() == "Projekt · Terminal", "the folder in the title: " + win.get_title())
@@ -50,13 +52,24 @@ print("PASS shell in the folder asked for, title", win.get_title())
 
 second = win.tab(page.folder())
 wait(lambda: second.pid is not None, "the second shell")
-assert win.tabs.get_show_tabs() is True, "two tabs: the tab bar shows"
-assert not win.header.app.get_visible(), "with tabs the header does not say Terminal again"
+assert page.head.name.get_mapped() and second.head.place.get_mapped() and second.head.shut.get_mapped(), "both in the header"
+assert second.translate_coordinates(win, 0, 0)[1] == top, "the text begins where it did: no row of tabs"
+
+
+def programs_named():
+    return [w for w in tabstrip.program_names(win.strip) if w.get_mapped()]
+
+
+assert not programs_named(), "with tabs the header does not say Terminal again"
 type_line(second, "cd ~")
 wait(lambda: win.get_title() == "Hem · Terminal", "Hem in the title: " + win.get_title())
+assert second.heading.get_text() == "Hem" and page.head.caption.get_text() == "Projekt"
+page.head.name.clicked()
+wait(lambda: win.current() is page and page.term.has_focus(), "a click on its name goes there, with the keyboard in the terminal")
+win.tabs.set_current_page(1)
 win.close_tab(second)
-wait(lambda: win.tabs.get_n_pages() == 1 and not win.tabs.get_show_tabs(), "back to one tab")
-assert win.header.app.get_visible() and win.header.app.get_text().endswith("Terminal")
+wait(lambda: win.tabs.get_n_pages() == 1 and not page.head.shut.get_visible(), "back to one tab")
+assert [w.get_text() for w in programs_named()] == ["·  Terminal"]
 print("PASS tabs only once there are two, and then the header drops the program's name")
 
 win.restyle()  # What follow() runs when the desktop turns light or dark.

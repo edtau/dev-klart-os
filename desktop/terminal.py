@@ -17,13 +17,14 @@ from urllib.parse import unquote, urlparse
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 # widgets first: it selects GTK 3 before gi loads it.
-from widgets import T, P, CombinedHeader, Sheet, add, box, button, follow, glass, label, mark, menu, message, use_style, wallpaper_extremes
+from widgets import T, P, CombinedHeader, Sheet, add, box, follow, glass, label, mark, menu, message, use_style, wallpaper_extremes
 import gi
 gi.require_version("Vte", "2.91")
 from gi.repository import Gtk, Gdk, Gio, GLib, Pango, Vte
 import design
 import palette
 import termopts
+from tabstrip import TabStrip
 from termopts import folder_title, parse
 
 GLib.set_prgname("se.klart.Terminal")
@@ -290,13 +291,13 @@ class Window(Gtk.ApplicationWindow):
         mark(self, "see-through", P["terminal_glass"])
         self.set_default_size(820, 500)
         self.set_icon_name("utilities-terminal")
-        self.tabs = Gtk.Notebook(scrollable=True, show_border=False)
-        self.tabs.set_show_tabs(False)
+        self.tabs = Gtk.Notebook(show_border=False)
         self.tabs.connect("switch-page", lambda *_: GLib.idle_add(self.retitle))
         # KLART LUFT 2.0: the same combined header as KLART's other windows, here with only the
-        # folder and Terminal in the middle and the window's own controls.
+        # folder and Terminal in the middle, or the tabs, and the window's own controls.
         column = box(True)
-        self.header = add(column, CombinedHeader(self))
+        self.strip = TabStrip(self.tabs, self.ask_close_tab)
+        self.header = add(column, CombinedHeader(self, title=self.strip))
         add(column, self.tabs, True)
         self.sheet = Sheet(self, column, design.WIDE, changed=self.restyle)
         self.connect("delete-event", self.closing)
@@ -315,18 +316,13 @@ class Window(Gtk.ApplicationWindow):
 
     def tab(self, cwd=None, command=(), hold=False, title=None):
         page = Tab(self, cwd, command, hold, title)
-        head = box(space=7)
-        head.set_size_request(130, -1)
-        page.dot = add(head, label("●", "done-dot", raw=True))
-        page.dot.get_accessible().set_name(T("Klart"))
-        page.dot.set_no_show_all(True)
-        page.caption = add(head, label(page.title(), limit=18, raw=True), True)
-        add(head, button("Stäng flik", lambda: self.ask_close_tab(page), glyph="×"))
-        head.show_all()
+        place = box(space=6)
+        page.heading = add(place, label(page.title(), "title", limit=40, raw=True))
+        add(place, label("·  " + T("Terminal"), "app-name", raw=True))
+        page.head = self.strip.tab(page, page.title(), place)
+        page.dot = page.head.dot
         page.show_all()
-        self.tabs.append_page(page, head)
-        self.tabs.set_tab_reorderable(page, True)
-        self.tabbed()
+        self.tabs.append_page(page, None)
         self.tabs.set_current_page(self.tabs.page_num(page))
         page.term.grab_focus()
         self.retitle()
@@ -335,19 +331,10 @@ class Window(Gtk.ApplicationWindow):
     def current(self):
         return self.tabs.get_nth_page(self.tabs.get_current_page())
 
-    def tabbed(self):
-        """The tab row appears with the second tab, and then names each folder itself: the header
-        says the program's name no more, as in Utforskaren (KLART LUFT: each thing once)."""
-        tabs = self.tabs.get_n_pages() > 1
-        self.tabs.set_show_tabs(tabs)
-        name = getattr(self.header, "app", None)
-        if name is not None:
-            name.set_no_show_all(True)
-            name.set_visible(not tabs)
-
     def retitle(self):
         for page in self.tabs.get_children():
-            page.caption.set_text(page.title())
+            page.head.rename(page.title())
+            page.heading.set_text(page.title())
         page = self.current()
         if page is not None:
             self.set_title(page.title() + " · " + T("Terminal"))
@@ -362,7 +349,6 @@ class Window(Gtk.ApplicationWindow):
         if number >= 0:
             self.tabs.remove_page(number)
         page.destroy()
-        self.tabbed()
         self.retitle()
 
     def closing(self, *_):

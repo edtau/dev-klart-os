@@ -6,6 +6,7 @@ import design
 from folder import CTRL, SHIFT, Folder
 from programspage import Programs
 from settingspage import Settings
+from tabstrip import TabStrip
 from trashpage import TrashPage
 from keyspage import KeysPage
 
@@ -35,7 +36,7 @@ def fitting_size(width=900, height=720, area=None):
 
 
 def header_stack():
-    """One of the header's three places: it shows the part of the tab in front, at that part's
+    """One end of the header: it shows the part of the tab in front, at that part's
     own width, with no animation."""
     return Gtk.Stack(hhomogeneous=False, vhomogeneous=False, transition_type=Gtk.StackTransitionType.NONE)
 
@@ -46,56 +47,34 @@ class Explorer(Gtk.ApplicationWindow):
         glass(self)
         self.app = app
         self.set_default_size(*fitting_size())
-        # KLART LUFT 2.0: one combined header instead of a title bar and a toolbar. To the left
-        # Bakåt and Framåt, in the middle the place and the program's name, to the right search,
-        # Mer, then Minimera, Maximera and Stäng (gtk-decoration-layout). Each tab brings its own
-        # parts (page.header); a tab without them shows its name. The header is the window's
-        # handle: drag it to move the window and double-click it to fill the screen.
-        self.header_parts = [header_stack(), header_stack(), header_stack()]
+        # KLART LUFT 2.0: one combined header instead of a title bar, a toolbar and a row of tabs. To
+        # the left Bakåt and Framåt, in the middle the place and the program's name, or the tabs when
+        # there are two or more, to the right search, Mer, then Minimera, Maximera and Stäng
+        # (gtk-decoration-layout). Each tab brings its own parts (page.header); a tab without them
+        # shows its name. The header is the window's handle: drag it to move the window and
+        # double-click it to fill the screen.
+        self.tabs = Gtk.Notebook(show_border=False)
+        self.plus = button(NEW_TAB, self.duplicate, glyph="+")
+        self.strip = TabStrip(self.tabs, self.close_page, self.plus)
+        self.header_parts = [header_stack(), self.strip, header_stack()]
         handle = CombinedHeader(self, start=[self.header_parts[0]], end=[self.header_parts[2]],
                                 title=self.header_parts[1])
         self.header = handle.bar
         column = box(True)
         add(column, handle)
-        self.tabs = Gtk.Notebook(scrollable=True, show_border=False)
         add(column, self.tabs, True)
         Sheet(self, column, design.WIDE).show_all()
-        plus = self.plus = button(NEW_TAB, self.duplicate, glyph="+")
-        self.tabs.set_action_widget(plus, Gtk.PackType.END)
-        self.connect("destroy", lambda *_: plus.destroy())  # GTK's Notebook does not, and it held the window.
-        plus.show_all()
         self.tabs.connect("switch-page", self.switched)
-        # One tab needs no tab bar (KLART LUFT): it appears with the second, Ctrl+T or "Öppna i ny flik".
-        for signal in ("page-added", "page-removed"):
-            self.tabs.connect(signal, lambda *_: self.tabbed())
+        for signal in ("page-added", "page-removed"):  # With tabs ← → keep their room: no name moves by itself.
+            self.tabs.connect(signal, lambda *_: self.header_parts[0].set_hhomogeneous(self.tabs.get_n_pages() > 1))
         self.connect("key-press-event", self.key)
         self.connect("focus-in-event", lambda *_: app.remember(self))
         mark(self, "compact", P["compact"])
 
-    def tabbed(self):
-        """With two tabs or more the tab row names each place, so the header says neither the
-        program's name nor the page's: only a folder's path, which the tab has no room for (KLART
-        LUFT: each thing once, fewer words in two rows that sit together)."""
-        tabs = self.tabs.get_n_pages() > 1
-        self.tabs.set_show_tabs(tabs)
-        mark(self, "tabbed", tabs)
-        found = []
-
-        def collect(widget):
-            if isinstance(widget, Gtk.Label) and (widget.get_style_context().has_class("app-name")
-                                                  or widget.get_style_context().has_class("page-name")):
-                found.append(widget)
-            elif isinstance(widget, Gtk.Container):
-                widget.forall(collect)
-        for stack in self.header_parts:
-            collect(stack)
-        for name in found:
-            name.set_no_show_all(True)
-            name.set_visible(not tabs)
-
     def switched(self, _, page, index):
         self.set_title(page.title + "  ·  " + T("Utforskaren"))
-        for stack in self.header_parts:
+        self.strip.show()  # A search in a narrow window may have taken its room (Folder.show_place).
+        for stack in self.header_parts[::2]:
             if stack.get_child_by_name(page.header_name) is not None:
                 stack.set_visible_child_name(page.header_name)
         if getattr(page, "header_title", None) is not None:
@@ -116,14 +95,15 @@ class Explorer(Gtk.ApplicationWindow):
         # hidden, and a part may be (Program's category list waits for a narrow window), which
         # left the tab before's ← → standing in the header.
         holders = []
-        for stack, part in zip(self.header_parts, (start, title, end)):
+        for stack, part in zip(self.header_parts[::2], (start, end)):
             holder = box()
             if part is not None:
-                add(holder, part, stack is self.header_parts[1])
+                add(holder, part)
             stack.add_named(holder, page.header_name)
             holder.show_all()
             holders.append(holder)
         page.connect("destroy", lambda *_: [holder.destroy() for holder in holders])
+        page.head = self.strip.tab(page, page.title, title)
 
     def current(self):
         return self.tabs.get_nth_page(self.tabs.get_current_page())
@@ -157,20 +137,13 @@ class Explorer(Gtk.ApplicationWindow):
         else:
             page, title = Programs(self), T("Program")
         page.kind, page.title = kind, title
-        tab = box(space=7)
-        tab.set_size_request(145, -1)
-        page.caption = add(tab, label(title, limit=17, raw=True), True)
-        page.caption.set_width_chars(10)
-        add(tab, button("Stäng flik", lambda: self.close_page(page), glyph="×"))
-        tab.show_all()
         page.show_all()
         self.add_header(page)
         if replaced is not None:
-            self.tabs.insert_page(page, tab, self.tabs.page_num(replaced))
+            self.tabs.insert_page(page, None, self.tabs.page_num(replaced))
             replaced.destroy()
         else:
-            self.tabs.append_page(page, tab)
-        self.tabs.set_tab_reorderable(page, True)
+            self.tabs.append_page(page, None)
         self.tabs.set_current_page(self.tabs.page_num(page))
         if isinstance(page, Folder):
             page.view().grab_focus()
@@ -218,8 +191,7 @@ class Explorer(Gtk.ApplicationWindow):
 
     def caption(self, page, title):
         page.title = title
-        page.caption.set_text(title)
-        page.caption.set_tooltip_text(title)
+        page.head.rename(title)
         if page == self.current():
             self.switched(None, page, 0)
 

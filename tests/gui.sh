@@ -72,6 +72,10 @@ if grep -E 'Traceback|CRITICAL|Error:' evidence/battery.log; then exit 1; fi
 python3 -B tests/level_probe.py > evidence/level.log 2>&1 || { cat evidence/level.log; exit 1; }
 grep '^PASS' evidence/level.log
 if grep -E 'Traceback|CRITICAL|Error:' evidence/level.log; then exit 1; fi
+# Tabs stand in the header: no row of their own, in view, moved and closed.
+python3 -B tests/tabs_probe.py > evidence/tabs.log 2>&1 || { cat evidence/tabs.log; exit 1; }
+cat evidence/tabs.log
+if grep -E 'Traceback|CRITICAL|Error:' evidence/tabs.log; then exit 1; fi
 # Calm to look at: rows of one height, one set of columns, each name once.
 python3 -B tests/rhythm_probe.py > evidence/rhythm.log 2>&1 || { cat evidence/rhythm.log; exit 1; }
 grep '^PASS' evidence/rhythm.log

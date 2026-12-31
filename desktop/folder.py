@@ -137,10 +137,11 @@ class Folder(Gtk.Box):
         crumbs = Gtk.EventBox()
         crumbs.connect("button-press-event", lambda _c, event: event.button == 1 and self.edit_address())
         # The parts and the name may be wider than a narrow window: then they scroll instead of
-        # holding the window open.
+        # holding the window open, and show their end: the folder itself.
         holder = Gtk.ScrolledWindow(hscrollbar_policy=Gtk.PolicyType.EXTERNAL,
                                     vscrollbar_policy=Gtk.PolicyType.NEVER, propagate_natural_width=True)
         holder.set_min_content_width(60)
+        holder.get_hadjustment().connect("changed", lambda view: view.set_value(view.get_upper() - view.get_page_size()))
         row = box(space=2)
         self.crumbs = add(row, box(space=2, cls="crumbs"))
         add(row, label("·  " + T("Utforskaren"), "app-name", raw=True))
@@ -478,6 +479,8 @@ class Folder(Gtk.Box):
         """The path (crumbs or field) shows or hides as one; compact windows trade it for search."""
         self.place.set_visible(shown)
         self.address.set_visible(shown)
+        if self.get_mapped():
+            self.win.strip.set_visible(shown)  # The tabs too.
 
     def edit_address(self):
         self.show_place(True)

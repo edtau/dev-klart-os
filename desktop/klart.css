@@ -31,16 +31,8 @@ entry image { color: @ink; -gtk-icon-style: symbolic; }
 /* Lås and Stäng av at the foot of every side panel, below the rows that scroll. */
 .side-foot { background: @panel; color: @ink; padding: 0 0 9px; }
 .side-foot button { border-width: 0; background: transparent; padding: 0 14px; margin: 0 10px; min-height: $row; }
-.side button.current label, tab:checked label { font-weight: 600; }
+.side button.current label { font-weight: 600; }
 entry selection, textview text selection { background: @nav; color:white; }
-notebook > header { background: @tabs; border: 0; padding: 4px 4px 0; }
-notebook > header > tabs > tab {
-  color: @muted; padding: 0 9px; margin: 0; min-height: 35px; box-shadow: none; border: 0;
-}
-notebook > header > tabs > tab:checked { background: @panel; color: @ink; }
-/* A tab's × shows on the tab in use and under the pointer; Ctrl + W closes any. */
-notebook tab button { min-width: 12px; min-height: 14px; padding: 2px; opacity: 0; }
-notebook tab:checked button, notebook tab:hover button, notebook tab button:focus { opacity: 1; }
 .bar, .side, .status, .preview { background: @panel; color: @ink; }
 .bar { padding: 6px 9px; }
 .side { padding: 9px 0; }
@@ -193,6 +185,13 @@ headerbar.combined button, headerbar.combined entry, headerbar.combined stack > 
 headerbar.combined button:disabled { opacity: 0.35; }
 headerbar.combined button:hover { background: @sel; }
 headerbar.combined label.app-name { color: @muted; font-weight: 400; }
+/* Tabs stand in the header (tabstrip.py): the one in front on the page's own surface, the others only names. */
+headerbar.combined .tab.front { background: @panel; }
+headerbar.combined .tab > button { color: @muted; padding: 0 10px; min-height: 30px; }
+headerbar.combined .tab > button:hover { color: @ink; }
+headerbar.combined .tab > button.glyph { padding: 0 8px; min-width: 14px; }
+headerbar.combined .tab.front .title { font-size: $text_body; font-weight: 400; padding: 0 0 0 14px; }
+headerbar.combined .tabs > button.glyph { color: @muted; }
 /* The window in use stands out where windows overlap: a deeper shadow and a firmer edge. Others step
    back: a faint shadow, and their header in the panel's quieter tone with dimmer text and controls. */
 dialog.csd > decoration, window.csd > decoration { border-radius: $radius;
