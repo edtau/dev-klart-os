@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
   push:
     branches: [visionen]
-    paths: ['tests/ask_trial.py', '.github/workflows/be.yml']
+    paths: ['desktop/ask.py', 'tests/ask_trial.py', '.github/workflows/be.yml']
 permissions:
   contents: read
 jobs:

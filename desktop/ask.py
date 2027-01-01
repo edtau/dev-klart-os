@@ -486,7 +486,10 @@ TASK = ("You sort a request about files into fields. Answer only with JSON. verb
         "first and last: a file that is to lie first or last. name: what the result is to be called. Leave out what is not said. Copy words as they are, and never translate them.")
 EXAMPLES = (("jag skulle vilja ha kapitlen 1, 2 och 3 som en enda bok där kartan kommer allra först", {"verb": "book", "what": "kapitel 1, 2 och 3", "first": "kartan"}),
             ("fotona från i somras ligger i Hämtat, kan de inte ligga i Bilder i stället", {"verb": "move", "what": "fotona i Hämtat", "where": "Bilder"}),
-            ("vad är klockan i Tokyo", {"verb": "none", "what": ""}))
+            ("kvittot ska vara kvar men behövs i Bokföring också", {"verb": "copy", "what": "kvittot", "where": "Bokföring"}),
+            ("hunden.png heter fel, den heter Molly", {"verb": "rename", "what": "hunden.png", "where": "Molly"}),
+            ("I need what is inside photos.rar", {"verb": "unpack", "what": "photos.rar"}),
+            ("är det fint väder i dag", {"verb": "none", "what": ""}))
 
 
 def by_model(client, model, text, cancelled=lambda: False):
