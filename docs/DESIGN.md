@@ -209,6 +209,7 @@ många linjer stör ögonen. Det gäller allt nytt gränssnitt.
 - Tangentbordets plats visas med en kontur som GTK bara ritar när tangentbordet används.
 - Det valda (en bild, en flik) är fyllt med `@sel`, utan ram. Den aktiva raden i en sidopanel och
   det valda temat har dessutom en tunn accentlinje (KLART LUFT 2.0).
+- Program har en hårlinje framför varje namn (se Program nedan). Det är det enda undantaget i en lista.
 - Kvar får bara linjer som bär något: fönstrets kant mot skrivbordet (mjuk, `daylight.labwc_theme`),
   menyer och popup-fönster som ligger över annat, och indragslinjer i kod.
 
@@ -279,7 +280,10 @@ centrerat under. Inga färgade kort.
 
 **Program** visar alla program på datorn på en gång, i ett nytt fönster utan att rulla: namnet och ett
 eller två ord om vad det är, i raka kolumner, med kategorin i accentfärgen till vänster. Inget behöver
-klickas fram, och det som kan installeras står inte emellan utan under Hämta fler. En kategori eller en
+klickas fram, och det som kan installeras står inte emellan utan under Hämta fler. Varje program har en egen
+hårlinje framför namnet, i temats linjefärg och så hög som orden, så att ett program skiljs från nästa (Eddies
+önskan, januari 2027: utan den flöt raderna ihop). Under pekaren blir den accentfärgad, som den aktiva raden i
+en sidopanel. Inga linjer emellan på tvären och inga rutor. En kategori eller en
 sökning är en lista där varje program har en mening. `tests/program_probe.py` mäter att allt ryms.
 
 **Sök** (`desktop/searchwindow.py`) är ett fält och svaret under det, 640 brett och mitt på skärmen. Ingen

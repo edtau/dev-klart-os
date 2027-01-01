@@ -16,6 +16,7 @@ import design
 import lang
 
 ALL, STORE = "all", "store"
+INSET = 9  # From a row's edge, with its hairline, to its words.
 # What is being installed or removed now, by store key: {key: {"action", "fraction", "note"}}. For
 # the whole desktop process, not one page: a second Program tab, or the list built anew while apt
 # works, shows the same work and never offers Installera again until it is done.
@@ -154,6 +155,8 @@ class Programs(Gtk.Box):
         self.picker.connect("changed", lambda c: c.get_active_id() and self.pick(c.get_active_id()))
         self.list = Gtk.ListBox(selection_mode=Gtk.SelectionMode.SINGLE)
         self.list.get_style_context().add_class("programs")
+        self.list.set_margin_start(design.CONTENT - INSET)  # The names on the same line as in Alla program.
+        self.list.set_margin_end(design.CONTENT - INSET)
         self.empty = label("Inga program hittades", "small")
         self.empty.set_halign(Gtk.Align.CENTER)
         self.empty.set_margin_top(24)
@@ -203,7 +206,7 @@ class Programs(Gtk.Box):
             row = Gtk.ListBoxRow()
             row.entry = entry
             line = box(space=12)
-            line.set_border_width(9)
+            line.set_border_width(INSET)
             words = add(line, box(True, space=2), True)
             name = add(words, label(entry.name, "program-name", limit=40, raw=True))
             name.set_ellipsize(Pango.EllipsizeMode.END)
@@ -283,7 +286,7 @@ class Programs(Gtk.Box):
             row.set_header(None)
             return
         head = label(catalog.title(row.entry.category, lang.current()), "section", raw=True)
-        head.set_margin_start(12)
+        head.set_margin_start(INSET)
         head.set_margin_top(6 if before is None else 16)
         row.set_header(head)
 
