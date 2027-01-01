@@ -5,11 +5,13 @@ suggestion at a time, in the writer's own sentence, with Enter for yes and Delet
 bookjob's and goes on without this window. The book is never changed: what is said yes to goes into a copy.
 """
 from pathlib import Path
+import subprocess
 import threading
 
 # widgets first: it selects GTK 3 before gi loads it.
-from widgets import T, P, CombinedHeader, Notice, Sheet, add, box, button, confirm, follow, glass, label, launch, mark, menu, run_async, scroll
-from gi.repository import Gdk, GLib, Gtk, Pango
+from widgets import (T, P, CombinedHeader, Notice, Sheet, add, box, button, confirm, follow, glass, label, launch, mark, menu, run_async,
+                     scroll)
+from gi.repository import Gdk, GLib, Gtk
 import ai
 import bookjob
 import create
@@ -20,6 +22,7 @@ import models
 import palette
 import proof
 
+LINE = 62  # Letters in a line of the book.
 LOOK = 2  # Seconds between two looks at how far the work has come.
 
 
@@ -32,6 +35,7 @@ class Window(Gtk.ApplicationWindow):
         super().__init__(application=app, title=T("Boken"))
         glass(self)
         self.set_default_size(760, 560)
+        self.noted = True  # After an error in the desktop it is not opened again by itself: the work never stopped.
         self.closed, self.client = threading.Event(), ai.Ollama()
         self.hardware = ai.read_hardware()
         self.book = self.job = self.answers = None  # The document, what is asked for, and what has been said.
@@ -51,8 +55,9 @@ class Window(Gtk.ApplicationWindow):
         follow(self.show_change, self)
         self.show_all()
         GLib.timeout_add_seconds(LOOK, self.look)
-        self.job = bookjob.Job.now()
+        self.job = bookjob.Job.latest()
         self.show_state()
+        bookjob.seen(True)
 
     # ------------------------------------------------------------------ the three pages
     def centred(self):
@@ -71,7 +76,7 @@ class Window(Gtk.ApplicationWindow):
         text.set_line_wrap(True)
         text.set_justify(Gtk.Justification.CENTER)
         text.set_xalign(.5)
-        text.set_max_width_chars(58)
+        text.set_max_width_chars(LINE)
         return text
 
     def buttons(self, parent, *made):
@@ -103,25 +108,24 @@ class Window(Gtk.ApplicationWindow):
         self.note = self.words(inner)
         self.go, self.rest, self.stop = self.buttons(inner, mark(button("Gå igenom förslagen", self.review), "suggested-action"),
                                                      button("Pausa", self.pause), button("Avbryt", self.leave))
-        for hidden in (self.go, self.rest, self.stop, self.bar):
+        for hidden in (self.go, self.rest, self.stop, self.bar, self.note):
             hidden.set_no_show_all(True)
         return outer
 
     def review_page(self):
         outer = box(True, cls="reading")
-        self.where = add(outer, label("", "small", raw=True))
-        self.where.set_margin_top(design.CONTENT)
-        self.where.set_margin_start(design.CONTENT)
-        self.sentence = label("", "reading-text", raw=True)
+        column = box(True, space=design.VSPACE)
+        column.set_halign(Gtk.Align.CENTER)
+        column.set_valign(Gtk.Align.CENTER)
+        for side in ("start", "end", "top", "bottom"):
+            getattr(column, f"set_margin_{side}")(design.CONTENT)
+        self.where = add(column, label("", "small", raw=True))
+        self.sentence = add(column, label("", "sentence", raw=True))
         self.sentence.set_line_wrap(True)
         self.sentence.set_xalign(0)
-        self.sentence.set_yalign(0)
-        self.sentence.set_max_width_chars(74)
-        self.sentence.set_halign(Gtk.Align.START)
-        self.sentence.set_valign(Gtk.Align.CENTER)
-        for side in ("start", "end", "top", "bottom"):
-            getattr(self.sentence, f"set_margin_{side}")(design.CONTENT)
-        add(outer, scroll(self.sentence), True)
+        self.sentence.set_width_chars(LINE // 2)  # A short reply stands where a long paragraph does.
+        self.sentence.set_max_width_chars(LINE)
+        add(outer, scroll(column), True)
         row = add(outer, box(space=8))
         row.set_halign(Gtk.Align.CENTER)
         row.set_margin_bottom(design.CONTENT)
@@ -189,7 +193,7 @@ class Window(Gtk.ApplicationWindow):
             each.set_visible(bool(self.book))
         if not self.book:
             self.name.set_text(T("Låt datorn rätta boken medan du sover"))
-            self.about.set_text(T("Stavfel, särskrivningar, upprepade ord och grammatik. Inte stilen, replikerna eller innehållet."))
+            self.about.set_text(T("Stavfel, särskrivningar, upprepade ord och grammatik.\nInte stilen, replikerna eller innehållet."))
             self.how.set_text(T("Dokumentet ändras aldrig. Det du säger ja till hamnar i en kopia bredvid."))
             mark(self.other, "suggested-action")
             self.other.grab_focus()
@@ -221,10 +225,11 @@ class Window(Gtk.ApplicationWindow):
         if self.has is False:
             return self.fetch()
         try:
-            self.job = bookjob.Job.new(self.book.path, self.chapter, self.model(), "ratta" if self.language == "sv" else "ratta-en")
+            self.job = bookjob.Job.new(self.book.path, self.chapter, self.model(), self.language)
         except manuscript.Trouble as err:
             return self.status.set_text(str(err))
         bookjob.start()
+        self.status.set_text("")
         self.book = None
         self.show_state()
 
@@ -248,7 +253,8 @@ class Window(Gtk.ApplicationWindow):
         if self.closed.is_set():
             return False
         if self.job and self.is_active():
-            self.job = bookjob.Job.now() or self.job
+            self.job = bookjob.Job.latest() or self.job
+            bookjob.seen(self.job.over)
             if self.pages.get_visible_child_name() == "meanwhile":
                 self.show_meanwhile()
             elif self.pages.get_visible_child_name() == "review":
@@ -286,6 +292,7 @@ class Window(Gtk.ApplicationWindow):
                                               " · " + T("ungefär {time} kvar", time=create.said(job.left))))
             self.note.set_text(job.trouble if job.trouble and not paused else "" if job.over else
                                T("Du kan stänga fönstret och stänga av datorn. Den fortsätter där den var."))
+        self.note.set_visible(bool(self.note.get_text()))
         self.go.set_visible(bool(found) or bool(self.saved))
         self.go.set_label(T("Öppna") if self.saved else T("Gå igenom förslagen") if waiting else T("Spara kopian") if yes else T("Ändra svaren"))
         self.rest.set_visible(not job.over)
@@ -436,3 +443,28 @@ def show(app, path=None):
         win.open(path)
     win.present()
     return win
+
+
+def tell():
+    """The work is done and nobody may be there: a word that stays until it is clicked, and then the suggestions."""
+    import notice
+    from widgets import use_style
+    job = bookjob.Job.latest()
+    if not job:
+        return
+    use_style()
+    word, found = notice.Notice(), job.count()
+
+    def opened():
+        subprocess.run(["klart", "ai", "bok"], check=False)
+        Gtk.main_quit()
+    word.show(T("{name} är läst", name=job.title), T("{n} förslag väntar. Klicka för att gå igenom dem.", n=number(found)) if found else
+              T("Inga fel hittades."), 0, opened)
+    GLib.timeout_add_seconds(LOOK, lambda: Gtk.main_quit() if bookjob.seen() else True)
+    if word.window:
+        Gtk.main()
+
+
+if __name__ == "__main__":
+    GLib.set_prgname("se.klart.Bok")
+    tell()

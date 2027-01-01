@@ -13,6 +13,7 @@ import wallpapers
 from model import History, address_target, child, crumb_parts, natural, read_folder, transfer
 import healthsettings
 from ai import DOCUMENTS as AI_DOCUMENTS
+from aiactions import BOOK, BOOKS
 from tabstrip import Place
 
 
@@ -908,9 +909,11 @@ class Folder(Gtk.Box):
             if wallpapers.usable(target):
                 out.append(("Använd som bakgrund", lambda: self.win.app.use_wallpaper(target, self.win)))
             if target.is_file() and target.suffix.lower() in AI_DOCUMENTS:
-                # The local AI reads it: a summary saved beside it, or a question of your own.
+                # The local AI reads it: a summary saved beside it, a question of your own, or all of it corrected.
                 out.append(("AI", [("Sammanfatta", lambda: launch(self.win, "klart", "ai", "sammanfatta:" + str(target))),
                                    ("Fråga om filen", lambda: launch(self.win, "klart", "ai", str(target)))]))
+                if target.suffix.lower() in BOOKS:
+                    out[-1][1].append(("Rätta hela dokumentet", lambda: launch(self.win, "klart", "ai", BOOK + str(target))))
         out += [("Kopiera   Ctrl + C", lambda: self.copy(targets)),
                 ("Klipp ut   Ctrl + X", lambda: self.copy(targets, move=True)),
                 ("Flytta till papperskorgen   Delete", lambda: self.trash(targets))]

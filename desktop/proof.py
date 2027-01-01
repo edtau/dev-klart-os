@@ -13,10 +13,10 @@ ROOM = 900  # Characters in one reading: a dialogue needs its neighbours, and a 
 TOKEN = re.compile(r"\w+(?:[-’']\w+)*|\s+|[^\w\s]")
 QUOTES, DASHES = "\"”“„»«", "-–—"
 TELL = {
-    "ratta": """Du är korrekturläsare för en svensk roman. Rätta stavfel, särskrivningar, upprepade ord och fel i grammatiken.
+    "sv": """Du är korrekturläsare för en svensk roman. Rätta stavfel, särskrivningar, upprepade ord och fel i grammatiken.
 Ändra inget annat: inte stilen, ordvalet, talspråket, namnen, siffrorna eller innehållet. Korta och ofullständiga meningar är avsiktliga.
 Svara med hela texten, med samma styckeindelning, och inget mer. Det som redan är rätt skriver du av precis som det står.""",
-    "ratta-en": """You are the proofreader of a novel. Correct spelling, wrongly split words, repeated words and faults in grammar.
+    "en": """You are the proofreader of a novel. Correct spelling, wrongly split words, repeated words and faults in grammar.
 Change nothing else: not the style, the choice of words, the spoken language, the names, the numbers or the content. Short and incomplete sentences are intended.
 Answer with the whole text, in the same paragraphs, and nothing more. What is already right you copy exactly as it stands.""",
 }
@@ -143,7 +143,7 @@ def readings(paragraphs, room=ROOM):
     return out
 
 
-def read(paragraphs, indexes, chat, task="ratta", names=frozenset(), tell=None):
+def read(paragraphs, indexes, chat, task="sv", names=frozenset(), tell=None):
     """{index: [Change, ...]} for paragraphs read together. chat(messages) asks the model. When it loses count
     of the paragraphs they are read one by one."""
     texts = [paragraphs[index].strip() for index in indexes]

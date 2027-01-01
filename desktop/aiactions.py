@@ -19,6 +19,7 @@ import ai
 import notes
 
 SUMMARY = "sammanfatta:"
+BOOK, BOOKS = "bok:", (".odt", ".docx")  # Asked to correct a whole document, and those that can be (manuscript.py).
 EXTENSIONS = {"python": ".py", "py": ".py", "bash": ".sh", "sh": ".sh", "shell": ".sh", "javascript": ".js",
               "js": ".js", "typescript": ".ts", "ts": ".ts", "html": ".html", "css": ".css", "json": ".json",
               "rust": ".rs", "go": ".go", "c": ".c", "cpp": ".cpp", "c++": ".cpp", "java": ".java",
@@ -31,8 +32,8 @@ def request(argument):
     if argument.startswith("förklara:"):  # The terminal's Förklara med AI.
         text = argument[len("förklara:"):].strip()
         return ("förklara", text) if text else None
-    if argument == "bok" or argument.startswith("bok:"):
-        return ("bok", argument[4:])
+    if argument == BOOK[:-1] or argument.startswith(BOOK):
+        return ("bok", argument[len(BOOK):])
     if argument.startswith("?"):
         text = argument[1:].strip()
         return ("fråga", text) if text else None

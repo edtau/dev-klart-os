@@ -74,7 +74,7 @@ class Notice:
     def __init__(self):
         self.window, self.timer = None, 0
 
-    def show(self, heading, text, seconds=0):
+    def show(self, heading, text, seconds=0, then=lambda: None):
         self.hide()
         if not Layer.is_supported():
             return
@@ -89,7 +89,7 @@ class Notice:
         words.set_max_width_chars(WIDTH)
         clicked = Gtk.EventBox()
         clicked.add(frame)
-        clicked.connect("button-release-event", lambda *_: self.hide() or True)
+        clicked.connect("button-release-event", lambda *_: (self.hide(), then()) and True)
         window.add(clicked)
         window.show_all()
         if seconds:

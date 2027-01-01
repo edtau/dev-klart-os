@@ -11,6 +11,10 @@
   klart-ai skapa bild TEXT       make a picture of a description, on this computer
   klart-ai skapa musik TEXT      make music from a description; words after an empty line are sung
   klart-ai hamta rita|musik      download what makes pictures or music
+  klart-ai bok FIL [KAPITEL]     read a whole book for faults (.odt, .docx), for hours and on its own
+  klart-ai bok                   how far it has come
+  klart-ai bok paus|fortsatt     stop for now, and go on
+  klart-ai bok spara             a copy beside the book, with every suggestion as a tracked change
   klart-ai matt                  how fast the writing model answers on the processor and the graphics card
   klart-ai hf ORD                GGUF models on Hugging Face that fit this computer
 """
@@ -62,6 +66,54 @@ def makes(command, rest, client, prefs, advice, hw, out):
         return 1
 
 
+def book(rest, prefs, hw, out):
+    """A whole book (bookjob.py), in the window or here. The suggestions are gone through in the window or in Writer."""
+    import subprocess
+    import bookjob
+    import manuscript
+    import proof
+    asked = rest[0] if rest else ""
+
+    def told(job):
+        print(f"{job.part:.0%}  {job.now}  " + T("{n} förslag", n=job.count()), file=sys.stderr, flush=True)
+    try:
+        if asked == "paus":
+            bookjob.pause()
+        elif asked == "spara":
+            job = bookjob.Job.latest()
+            if not job:
+                raise manuscript.Trouble(T("Ingen bok väntar på att läsas."))
+            path, _lost = bookjob.save(job)
+            out(str(path))
+        elif asked == "uppta":  # The desktop has started: on with what was under way when it ended.
+            if bookjob.unfinished():
+                bookjob.start()
+        elif asked == "fortsatt":
+            (bookjob.place() / "paus").unlink(missing_ok=True)
+            job = bookjob.work(told=told, gpu=prefs.get("ai_gpu", "auto") != "off")
+            if job.over and os.environ.get("WAYLAND_DISPLAY") and not bookjob.seen():
+                # Waited for: what this starts ends with it, in the systemd unit it runs in.
+                subprocess.run([sys.executable, "-B", os.path.join(os.path.dirname(bookjob.__file__), "bookapp.py")], check=False)
+        elif asked:
+            document, name = manuscript.Manuscript(asked), proof.model(hw.ram_gb)
+            chapter = " ".join(rest[1:])
+            bookjob.part_of(document, chapter)
+            client = ai.Ollama()
+            ai.start(client)
+            if not client.has(name):
+                print(T("Hämtar {name} …", name=name), file=sys.stderr)
+                client.pull(name)
+            bookjob.Job.new(asked, chapter, name, bookjob.language("\n".join(document.paragraphs)))
+            bookjob.start()
+        job = bookjob.Job.latest()
+        if asked in ("", "paus") and job:
+            out(f"{job.title}  {job.part:.0%}  " + T("{n} förslag", n=job.count()))
+        return 0
+    except (manuscript.Trouble, ai.Unavailable) as err:
+        print(f"klart-ai: {err}", file=sys.stderr)
+        return 1
+
+
 def main(argv, out=print):
     if not argv or argv[0] in ("-h", "--help", "hjalp"):
         out(__doc__.strip())
@@ -90,6 +142,8 @@ def main(argv, out=print):
         for note in advice.notes:
             out(T(note))
         return 0
+    if command == "bok":
+        return book(rest, prefs, hw, out)
     client = ai.Ollama()
     import create
     if command == "hamta" and rest and rest[0] in create.KINDS or command == "skapa" and len(rest) > 1 and rest[0] in ("bild", "musik"):

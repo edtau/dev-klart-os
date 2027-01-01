@@ -98,6 +98,13 @@ SECTIONS = [
         ("Ctrl + S", "Spara svaret som fil"),
         ("Esc", "Avbryt svaret"),
     ]),
+    ("Boken", [
+        ("Enter", "Ta med förslaget"),
+        ("Delete", "Hoppa över förslaget"),
+        ("Shift + Enter", "Ta med alla likadana"),
+        ("Vänsterpil", "Förra förslaget"),
+        ("Esc", "Från förslagen, som väntar"),
+    ]),
     ("Anteckningar", [
         ("Ctrl + N", "Ny sida"),
         ("Ctrl + Shift + N", "Nytt avsnitt"),
@@ -115,7 +122,7 @@ SECTIONS = [
 ]
 
 
-WORDS = {"Mellanslag", "Skriv", "Högerklick", "Ctrl + klick", "Menytangenten", "? fråga", "fortsätt"}  # Keys written as words, in the interface language.
+WORDS = {"Mellanslag", "Skriv", "Högerklick", "Ctrl + klick", "Menytangenten", "? fråga", "fortsätt", "Vänsterpil"}  # Keys written as words, in the interface language.
 
 
 def key_text(binding):

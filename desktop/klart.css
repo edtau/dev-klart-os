@@ -229,6 +229,7 @@ dialog.csd.quiet-header.background, window.csd.quiet-header.background { border-
 .ai-head .modes button:checked { color: @ink; font-weight: 600; }
 .ai-head .modes button:hover { color: @ink; }
 label.ai-question { font-size: $text_title; font-weight: 500; color: @ink; }
+label.sentence { font-size: $text_heading; }
 label.ai-subline { font-size: $text_reading; color: @muted; }
 .ask { padding: 10px 14px; }
 /* What to do with an answer, and Bifoga: words, not boxes. */

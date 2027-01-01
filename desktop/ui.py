@@ -562,6 +562,8 @@ class Session(Gtk.Application):
                 import rest  # Locked before the computer sleeps, dark and locked when nobody is there.
                 self.keeper = rest.Keeper(self.desktop.forget, self.desktop.fills, P["rest"], entries.is_live())
                 self.watch_battery()
+                if (xdg.state() / "klart/bok/jobb.json").exists():  # A book that was being read (bookjob.py).
+                    GLib.timeout_add_seconds(60, lambda: subprocess.Popen(["klart-ai", "bok", "uppta"], start_new_session=True) and False)
                 import welcome
                 if welcome.due(xdg.config(), os.environ):  # Once per person: the keys and the menu.
                     GLib.timeout_add_seconds(2, lambda: welcome.show(self, xdg.config()) and False)

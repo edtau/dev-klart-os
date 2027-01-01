@@ -43,9 +43,10 @@ def load(name, default=None):
 def keep(name, data):
     folder = place()
     folder.mkdir(parents=True, exist_ok=True, mode=0o700)
+    text = json.dumps(data, ensure_ascii=False)
     handle, temporary = tempfile.mkstemp(dir=folder, prefix=".")
     with os.fdopen(handle, "w", encoding="utf-8") as out:
-        json.dump(data, out, ensure_ascii=False)
+        out.write(text)
     os.replace(temporary, folder / name)
 
 
@@ -60,7 +61,7 @@ class Job:
         self.data = data
 
     @classmethod
-    def now(cls):
+    def latest(cls):
         data = load("jobb.json")
         return cls(data) if isinstance(data, dict) and data.get("book") else None
 
@@ -69,7 +70,7 @@ class Job:
         """chapter is "" for the whole book, else the chapter's title. An earlier job is forgotten."""
         if alive():
             raise Trouble(T("En bok läses redan. Vänta tills den är klar eller avbryt den."))
-        for name in ("svar.json", "paus"):
+        for name in ("svar.json", "paus", "sedd"):
             (place() / name).unlink(missing_ok=True)
         job = cls({"book": str(Path(book).resolve()), "chapter": chapter, "model": model, "language": language, "found": [], "read": [],
                    "letters": 0, "seconds": 0, "left": None, "part": 0, "now": "", "over": False, "trouble": ""})
@@ -141,7 +142,8 @@ def start(run=subprocess.run, spawn=subprocess.Popen):
     (place() / "paus").unlink(missing_ok=True)
     command = [shutil.which("klart-ai") or "klart-ai", "bok", "fortsatt"]
     asked = ["systemd-run", "--user", "--collect", "--quiet", f"--unit={UNIT}", "--property=Nice=10"]
-    asked += [f"--setenv={name}={os.environ[name]}" for name in ("LANGUAGE", "KLART_SHARE", "KLART_BOK", "OLLAMA_HOST") if os.environ.get(name)]
+    asked += [f"--setenv={name}={os.environ[name]}" for name in
+              ("LANGUAGE", "KLART_SHARE", "KLART_BOK", "OLLAMA_HOST", "WAYLAND_DISPLAY", "XDG_CURRENT_DESKTOP") if os.environ.get(name)]
     try:
         if run([*asked, *command], capture_output=True, timeout=20).returncode == 0:
             return
@@ -162,12 +164,19 @@ def paused():
 
 def unfinished():
     """A job that was under way when the computer was turned off: it goes on by itself."""
-    job = Job.now()
+    job = Job.latest()
     return bool(job and not job.over and not job.trouble and not paused() and not alive())
 
 
+def seen(now=None):
+    """Whether the writer has looked at a finished job. seen(True) says so: nothing is said about it then."""
+    if now and place().is_dir():
+        (place() / "sedd").touch()
+    return (place() / "sedd").exists()
+
+
 def forget():
-    for name in ("jobb.json", "svar.json", "paus"):
+    for name in ("jobb.json", "svar.json", "paus", "sedd"):
         (place() / name).unlink(missing_ok=True)
 
 
@@ -179,7 +188,7 @@ def work(client=None, told=lambda job: None, clock=time.monotonic, gpu=True):
             fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         except BlockingIOError:
             raise Trouble(T("En bok läses redan. Vänta tills den är klar eller avbryt den.")) from None
-        job = Job.now()
+        job = Job.latest()
         if not job:
             raise Trouble(T("Ingen bok väntar på att läsas."))
         try:
@@ -202,6 +211,9 @@ def _work(job, client, told, clock, gpu):
     total = sum(len(text) for text in book.paragraphs[first:last] if proof.worth(text)) or 1
     waiting = sum(len(book.paragraphs[index]) for index in left)
 
+    def chapter(index):
+        return next((title for title, start, end in chapters if start <= index < end), "")
+
     def chat(messages):
         text = client.chat(job.model, messages, temperature=0, gpu=gpu, limit=proof.ROOM, cancelled=paused)
         if paused():
@@ -209,8 +221,7 @@ def _work(job, client, told, clock, gpu):
         return text
     speed = pace(job.model)
     for together in proof.readings([book.paragraphs[index] if index in set(left) else "" for index in range(len(book.paragraphs))]):
-        job.data.update(part=round(1 - waiting / total, 4), left=round(waiting / speed),
-                        now=next((title for title, start, end in chapters if start <= together[0] < end), ""))
+        job.data.update(part=round(1 - waiting / total, 4), left=round(waiting / speed), now=chapter(together[0]))
         job.save()
         told(job)
         begun = clock()
@@ -222,7 +233,7 @@ def _work(job, client, told, clock, gpu):
         for index in together:
             changes = [change for change in found.get(index, ()) if book.fits(index, change)]
             if changes and key(book.paragraphs[index]) not in known:
-                job.data["found"].append({"text": book.paragraphs[index], "chapter": job.now, "changes": [[c.start, c.end, c.old, c.new] for c in changes]})
+                job.data["found"].append({"text": book.paragraphs[index], "chapter": chapter(index), "changes": [[c.start, c.end, c.old, c.new] for c in changes]})
             known.add(key(book.paragraphs[index]))
         job.data["read"] = sorted(known)
         job.data["letters"] += letters
@@ -231,6 +242,7 @@ def _work(job, client, told, clock, gpu):
         if job.data["letters"] > 3 * proof.ROOM:  # The first answer also loads the model.
             speed = job.data["letters"] / job.data["seconds"]
             keep("takt.json", {**(load("takt.json") or {}), job.model: round(speed, 2)})
+    (place() / "sedd").unlink(missing_ok=True)
     job.data.update(part=1, left=0, over=True, now="")
     job.save()
     told(job)

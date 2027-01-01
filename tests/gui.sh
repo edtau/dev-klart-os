@@ -80,6 +80,10 @@ if grep -E 'Traceback|CRITICAL|Error:' evidence/tabs.log; then exit 1; fi
 python3 -B tests/make_probe.py > evidence/gora.log 2>&1 || { cat evidence/gora.log; exit 1; }
 grep '^PASS' evidence/gora.log
 if grep -E 'Traceback|CRITICAL|Error:' evidence/gora.log; then exit 1; fi
+# A whole book: opened, read, paused, its suggestions answered from the keyboard, and the copy saved.
+python3 -B tests/book_probe.py > evidence/bok.log 2>&1 || { cat evidence/bok.log; exit 1; }
+grep '^PASS' evidence/bok.log
+if grep -E 'Traceback|CRITICAL|Error:' evidence/bok.log; then exit 1; fi
 # The model store: fetched several at once, stopped, removed, chosen. With an Ollama made for the test.
 python3 -B tests/models_probe.py > evidence/models.log 2>&1 || { cat evidence/models.log; exit 1; }
 grep '^PASS' evidence/models.log

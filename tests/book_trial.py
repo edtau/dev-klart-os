@@ -34,7 +34,7 @@ WAYS = {  # name: (told, characters in a reading, times)
 def trial(model, way, name):
     told, room, times = WAYS[way]
     english = name.endswith("-en")
-    tell = (EN if english else SV) if told else proof.TELL["ratta-en" if english else "ratta"]
+    tell = (EN if english else SV) if told else proof.TELL["en" if english else "sv"]
     marked = [part for part in (HERE / f"prov/{name}.txt").read_text().split("\n\n") if part.strip()]
     wrong = [FAULT.sub(r"\1", part).strip() for part in marked]
     client, rates, known = ai.Ollama(), [], proof.names("\n".join(wrong))

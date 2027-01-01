@@ -269,10 +269,9 @@ class Writer:
         paragraph.text += piece.text
 
     @staticmethod
-    def text(words):
-        """A space that would be lost is written out: the first one, and every one after another."""
-        return re.sub(r"(?:^| )( +)|^ ", lambda m: (" " if m[1] and m.start(1) > m.start() else "") + "<text:s/>" * (len(m[1]) if m[1] else 1),
-                      escape(words)) if words else ""
+    def text(words, last=" "):
+        """A space that would be lost is written out: one after another, or first in a paragraph. last is what stands before."""
+        return re.sub("(?<= ) ", "<text:s/>", last[-1:] + escape(words))[len(last[-1:]):]
 
     @classmethod
     def write(cls, reader, work, when):
@@ -286,7 +285,7 @@ class Writer:
                            f"</text:{kind}></text:changed-region>")
             return name
         for paragraph, changes in work:
-            style, at = attribute(paragraph.opening, "text:style-name"), 0
+            style, at, last = attribute(paragraph.opening, "text:style-name"), 0, " "
             for run in paragraph.runs:
                 piece, = run.pieces
                 end, here, out = at + len(piece.text), at, []
@@ -296,9 +295,11 @@ class Writer:
                     if not piece.plain or not inside and not added:
                         continue
                     a, b = max(change.start, at), min(change.end, end)
-                    out.append(cls.text(piece.text[here - at:a - at]))
+                    out.append(cls.text(piece.text[here - at:a - at], last))
+                    last = piece.text[here - at:a - at] or last
                     here = b
-                    new = cls.text(change.new) if change.start >= at else ""
+                    new = cls.text(change.new, last) if change.start >= at else ""
+                    last = change.new if new else last
                     if not tracked:
                         out.append(new)
                         continue
@@ -311,9 +312,10 @@ class Writer:
                         name = region("insertion")
                         out.append(f'<text:change-start text:change-id="{name}"/>{new}<text:change-end text:change-id="{name}"/>')
                 if out:
-                    tokens[run.first] = "".join(out) + cls.text(piece.text[here - at:])
+                    tokens[run.first] = "".join(out) + cls.text(piece.text[here - at:], last)
                     for index in range(run.first + 1, run.last + 1):
                         tokens[index] = ""
+                last = piece.text[here - at:] or last
                 at = end
         if regions:
             cls.declare(reader, tokens, "".join(regions))
