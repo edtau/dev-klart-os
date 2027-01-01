@@ -1434,5 +1434,17 @@
  "Stäng av, Starta om och Logga ut fungerar, och Logga ut stannar vid ett osparat dokument": "Shut down, Restart and Log out work, and Log out stops at an unsaved document",
  "Ett USB-minne syns i sidopanelen och går att mata ut": "A USB stick shows in the side panel and can be ejected",
  "Spel: ett retrospel startar från Spel-mappen": "Games: a retro game starts from the Games folder",
- "Boken (sök efter Boken): låt den läsa ett kapitel. Stämde tiden, och är förslagen bra?": "The book (search for The book): let it read a chapter. Was the time right, and are the suggestions good?"
+ "Boken (sök efter Boken): låt den läsa ett kapitel. Stämde tiden, och är förslagen bra?": "The book (search for The book): let it read a chapter. Was the time right, and are the suggestions good?",
+ "Kopiera till {place}": "Copy to {place}",
+ "Flytta till {place}": "Move to {place}",
+ "En överföring pågår redan": "A transfer is already under way",
+ "Flyttade {what} till {place}   ·   Ctrl + Z ångrar": "Moved {what} to {place}   ·   Ctrl + Z takes it back",
+ "Kopierade {what} till {place}   ·   Ctrl + Z ångrar": "Copied {what} to {place}   ·   Ctrl + Z takes it back",
+ "Ångrat": "Taken back",
+ "Ångra   Ctrl + Z": "Undo   Ctrl + Z",
+ "Dra": "Drag",
+ "Flytta till en mapp, en flik eller sidopanelen": "Move to a folder, a tab or the side panel",
+ "Ctrl, sedan dra": "Ctrl, then drag",
+ "Kopiera dit i stället": "Copy there instead",
+ "Ångra senaste flytt eller kopia": "Undo the last move or copy"
 }

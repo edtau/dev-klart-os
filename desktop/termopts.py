@@ -5,7 +5,9 @@
 The options are foot's, so KLART can start either terminal with the same words.
 """
 from pathlib import Path
+import shlex
 import shutil
+from urllib.parse import unquote, urlparse
 
 from lang import T
 
@@ -116,3 +118,10 @@ class Finished:
             took, self.since = now - self.since, None
             return took >= self.long
         return False
+
+
+def dropped(uris):
+    """Files dropped on the terminal, as words for the shell: quoted, and a space for what comes next. Never a
+    line break, so nothing is run."""
+    paths = [unquote(urlparse(uri).path) for uri in uris or () if uri.startswith("file://")]
+    return "".join(shlex.quote(path) + " " for path in paths if not any(ord(c) < 32 for c in path))

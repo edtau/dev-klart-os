@@ -3,6 +3,7 @@
 from widgets import HOME, P, T, CombinedHeader, Sheet, add, glass, box, button, label, mark
 from gi.repository import Gtk, Gdk, GLib
 import design
+from dragging import Target
 from folder import CTRL, SHIFT, Folder
 from programspage import Programs
 from settingspage import Settings
@@ -111,6 +112,8 @@ class Explorer(Gtk.ApplicationWindow):
             holders.append(holder)
         page.connect("destroy", lambda *_: [holder.destroy() for holder in holders])
         page.head = self.strip.tab(page, page.title, title)
+        if isinstance(page, Folder):  # Files can be dropped on a tab, or held over it until it comes to the front.
+            Target(page.head.name, lambda _x, _y: page.history.path, page.take, arrive=lambda: page.alive and self.strip.go(page))
 
     def current(self):
         return self.tabs.get_nth_page(self.tabs.get_current_page())

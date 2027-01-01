@@ -86,6 +86,9 @@ class Tab(Gtk.Box):
         self.term.connect("window-title-changed", lambda *_: self.win.retitle())
         self.term.connect("button-press-event", self.pressed)
         self.term.connect("key-press-event", self.key)
+        # A file or folder dropped here is its path, quoted, where the cursor stands.
+        self.term.drag_dest_set(Gtk.DestDefaults.ALL, [Gtk.TargetEntry.new("text/uri-list", 0, 0)], Gdk.DragAction.COPY)
+        self.term.connect("drag-data-received", lambda term, _c, _x, _y, data, *_: term.paste_text(termopts.dropped(data.get_uris())))
         self.colours()
         # The scroll bar lies over the terminal's right edge, so a see-through background is one
         # even surface to the window's edge.

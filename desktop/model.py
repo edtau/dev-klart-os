@@ -529,6 +529,34 @@ def rename_new(source, dest):
         os.rename(source, dest)
 
 
+COPY, MOVE, TRASH = "copy", "move", "trash"
+
+
+def drop_action(paths, place, copy=False, move=False, kept=()):
+    """What files dropped on a folder (or TRASH) would do: COPY, MOVE, TRASH or None, nothing. paths is None
+    for another program's files, which are not known before they are dropped. kept: folders everyone has
+    (Dokument, Bilder …): they are copied, never moved by a hand that slipped."""
+    fixed = bool(paths) and any(path in kept for path in paths)
+    if place == TRASH:
+        return TRASH if paths and not fixed else None
+    place = place.resolve()
+    if not os.access(place, os.W_OK | os.X_OK):
+        return None
+    if paths is None:
+        return COPY
+    if any(path.parent == place or place.is_relative_to(path) for path in paths):
+        return None  # Already there, or a folder in itself.
+    if copy or fixed:
+        return COPY
+    if move:
+        return MOVE
+    try:
+        here = place.stat().st_dev
+        return MOVE if all(path.lstat().st_dev == here for path in paths) else COPY
+    except OSError:
+        return None
+
+
 def move_across(src, meta, dest):
     """Move to another disk: a complete copy appears under its name, then the original goes."""
     import shutil

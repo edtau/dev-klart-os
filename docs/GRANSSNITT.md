@@ -20,6 +20,8 @@ Tryck **Super + E** för ett nytt fönster. Öppna en mapp med Enter eller dubbe
 | Skapa mapp eller byt namn | Ctrl + Skift + N eller F2 |
 | Markera allt i mappen | Ctrl + A |
 | Kopiera eller flytta filer och mappar | Ctrl + C eller Ctrl + X, sedan Ctrl + V |
+| Flytta med musen | Dra till en mapp, en flik, sökvägen eller sidopanelen. Håll Ctrl innan du drar för att kopiera |
+| Ångra senaste flytt eller kopia | Ctrl + Z |
 | Flytta till papperskorgen efter bekräftelse | Delete |
 | Visa eller dölj dolda filer | Ctrl + H |
 | Läs om mappen | F5 |
@@ -28,6 +30,8 @@ Tryck **Super + E** för ett nytt fönster. Öppna en mapp med Enter eller dubbe
 Mappar har fetstil och texten **Mapp**. Symboliska länkar har texten **Länk**. För vanliga filer visas storleken. **Mer** innehåller bland annat **Ny mapp**, **Sortera** och **Läs om mappen**. I smala fönster hittar du även platserna från det dolda sidofältet där. Under 440 pixlar delar sökning och adress på samma yta. **Ctrl + L** visar sökvägen, **Esc** avbryter redigering. [Exempel](prov/14/narrow-search.jpg).
 
 Sortera efter namn, storlek eller ändrad under **Mer → Sortera**, i rutnätet som i listan. Ordningen gäller alla mappar och finns kvar nästa gång. I listan går det också att klicka på kolumnnamnen. Namn sorteras som en person gör det: Sida 2 före Sida 10, och å, ä, ö sist. Högerklicka på en fil eller mapp för det man kan göra med den: öppna, öppna med ett annat program (en gång eller alltid), titta på den i Snabbvisning, byta namn, kopiera, klippa ut eller flytta till papperskorgen. Högerklicka på en tom yta för det man gör i mappen: klistra in, ny mapp, terminal här och visning. **Program** visar alla program på en gång. Skriv ett namn och tryck Enter för att starta den första träffen. **Fler filåtgärder i Thunar** hanterar bland annat kopiering av katalogträd. Papperskorgen öppnas också i Thunar.
+
+**Dra och släpp.** Ta tag i en fil eller mapp och dra den. Är flera markerade följer alla med. En liten lapp vid pekaren säger vad som händer, till exempel "Flytta till Bilder", och mappen under pekaren får en ram. Håll något över en flik en kort stund så kommer fliken fram. På samma disk flyttas filerna, till ett USB-minne eller en annan disk kopieras de, och det som kommer från ett annat program kopieras alltid. Dokument, Bilder och de andra systemmapparna kopieras, så att en hand som slinter aldrig flyttar dem. Det går också att dra till andra program, till exempel för att ladda upp i Firefox, och till terminalen, som får sökvägen.
 
 Använd Ctrl eller Skift när du klickar för att välja flera objekt. Kopiering och flytt fungerar mellan KLART-fönster. Ett befintligt mål ger ett fel. Ett misslyckat försök att använda papperskorgen övergår aldrig till permanent radering. Sökningen i en mapp filtrerar filnamnen i den mappen. Använd **Super + Mellanslag** för systemets globala sökning.
 

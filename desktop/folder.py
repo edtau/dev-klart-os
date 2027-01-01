@@ -10,7 +10,8 @@ import design
 import icons
 import palette
 import wallpapers
-from model import History, address_target, child, crumb_parts, natural, read_folder, transfer
+from model import MOVE, TRASH, History, address_target, child, crumb_parts, natural, read_folder, transfer
+from dragging import Source, Target, called
 import healthsettings
 from ai import DOCUMENTS as AI_DOCUMENTS
 from aiactions import BOOK, BOOKS
@@ -93,7 +94,7 @@ class Folder(Gtk.Box):
         super().__init__(orientation=Gtk.Orientation.VERTICAL)
         self.win, self.history = win, History(path)
         self.serial, self.monitor, self.timer, self.rows = 0, None, 0, []
-        self.alive = True
+        self.alive, self.told = True, None
         self.connect("destroy", self.dispose_page)
         self.build_header()
         body = add(self, box(), True)
@@ -110,6 +111,8 @@ class Folder(Gtk.Box):
         # The full-width date column must not set the minimum width of every tab.
         self.views.add_named(scroll(self.build_list(), Gtk.PolicyType.AUTOMATIC), "list")
         self.views.add_named(self.build_grid(), "grid")
+        for view in (self.tree, self.grid):  # Files and folders can be dropped here, from any window.
+            self.into(view, lambda pos: self.store[pos][4], view.get_parent().get_vadjustment())
         self.views.show_all()
         self.views.set_visible_child_name(P["view"])
         # KLART LUFT: no status bar. This line appears only when it has something to say:
@@ -169,6 +172,8 @@ class Folder(Gtk.Box):
         side = box(True, cls="side")
         self.sidebar = add(body, side_panel(side, win=self.win))
         self.links = side_places(side, self.load)
+        for folder, link in self.links.items():
+            self.takes(link, folder)
         # USB disks and other partitions, as udisks2 reports them through GIO.
         self.drives, self.drive_links = add(side, box(True)), {}
         self.volumes = Gio.VolumeMonitor.get()
@@ -178,7 +183,7 @@ class Folder(Gtk.Box):
         self.fill_drives()
         add(side, Gtk.Separator())
         add(side, button("Program", lambda: self.win.link("apps"), side=True))
-        add(side, button("Papperskorg", lambda: self.win.link("trash"), side=True))
+        self.takes(add(side, button("Papperskorg", lambda: self.win.link("trash"), side=True)), TRASH)
         add(side, button("Inställningar", lambda: self.win.link("settings"), side=True))
 
     def build_list(self):
@@ -202,6 +207,7 @@ class Folder(Gtk.Box):
         tree.connect("button-press-event", self.mouse)
         tree.get_selection().set_mode(Gtk.SelectionMode.MULTIPLE)
         tree.get_selection().connect("changed", lambda *_: self.update_count())
+        Source(tree, loosely(self.selection, ()))
         return tree
 
     def build_grid(self):
@@ -223,6 +229,7 @@ class Folder(Gtk.Box):
         grid.connect("item-activated", lambda _, pos: self.open_path(self.store[pos][4]))
         grid.connect("button-press-event", self.mouse)
         grid.connect("selection-changed", lambda *_: self.update_count())
+        Source(grid, loosely(self.selection, ()))
         # Home in the grid: the folders everyone has under Systemmappar, the user's own below, all
         # with the same thin folder and the name centred beneath it (KLART LUFT 2.0).
         self.tiles = Gtk.ListStore(str, str, GdkPixbuf.Pixbuf)  # Title, filename, folder picture.
@@ -238,6 +245,7 @@ class Folder(Gtk.Box):
         system.get_style_context().add_class("tiles")
         system.set_selection_mode(Gtk.SelectionMode.SINGLE)
         system.connect("item-activated", lambda _, pos: self.open_path(self.tiles[pos][1]))
+        self.into(system, lambda pos: self.tiles[pos][1])
         self.system_names = set()
         page = box(True, cls="grid-page")
         self.system_title = add(page, label("Systemmappar", "group"))
@@ -289,7 +297,7 @@ class Folder(Gtk.Box):
         if not self.alive:
             return []  # The grid still reports its selection while the tab is destroyed.
         if self.views.get_visible_child_name() == "grid":
-            return self.grid.get_selected_items()
+            return sorted(self.grid.get_selected_items(), key=Gtk.TreePath.get_indices)  # As they stand: GTK gives the last first.
         selection = self.tree.get_selection()
         return selection.get_selected_rows()[1] if selection else []
 
@@ -338,6 +346,7 @@ class Folder(Gtk.Box):
                 (CTRL, Gdk.KEY_c): lambda: self.copy(self.selection(), move=False),
                 (CTRL, Gdk.KEY_x): lambda: self.copy(self.selection(), move=True),
                 (CTRL, Gdk.KEY_v): self.paste,
+                (CTRL, Gdk.KEY_z): self.undo,
             }.get((state, k))
         if act is None and self.has_view_focus():
             if state in (0, SHIFT) and letter:
@@ -376,6 +385,9 @@ class Folder(Gtk.Box):
 
     def dispose_page(self, *_):
         self.alive = False
+        if self.told:
+            GLib.source_remove(self.told[1])
+            self.told = None
         self.cancel_monitor()
         for handler in self.volume_signals:
             self.volumes.disconnect(handler)
@@ -398,6 +410,7 @@ class Folder(Gtk.Box):
             link = add(line, mark(button(name, lambda v=volume: self.open_volume(v), side=True, raw=True), "drive"), True)
             if root:
                 self.drive_links[Path(root)] = link
+                self.takes(link, Path(root))
             if mount and (mount.can_eject() or mount.can_unmount()):
                 add(line, mark(button(T("Mata ut {name}", name=name), lambda m=mount, n=name: self.eject(m, n), glyph="⏏",
                                       raw=True), "eject"))
@@ -497,6 +510,7 @@ class Folder(Gtk.Box):
                 part = button("…", self.edit_address, raw=True)
             else:
                 part = mark(button(titles.get(target, name), lambda t=target: self.load(t), raw=True), "crumb")
+                self.takes(part, target)
                 part.get_child().set_ellipsize(Pango.EllipsizeMode.END)
             parts.append([label("›", "crumb-sep", raw=True), part] if parts else [part])
         mark(parts[-1][-1], "current")
@@ -749,6 +763,18 @@ class Folder(Gtk.Box):
         self.count.set_text(text)
         self.status.show()
 
+    def tell(self, text):
+        """Said for a while, also when the folder is read again just after: what was moved, and the way back."""
+        def over():
+            self.told = None
+            if self.alive:
+                self.update_count()
+            return False
+        if self.told:
+            GLib.source_remove(self.told[1])
+        self.told = text, GLib.timeout_add_seconds(10, over)
+        self.say(text)
+
     def update_count(self):
         if not self.alive:
             return
@@ -760,8 +786,10 @@ class Folder(Gtk.Box):
         selected = len(self.chosen_paths())
         if selected:
             text += "  ·  " + (T("{n} markerade", n=selected) if selected > 1 else T("1 markerat"))
+        if self.told and not self.needle:
+            text = self.told[0]
         self.count.set_text(text)
-        self.status.set_visible(bool(selected or self.needle))
+        self.status.set_visible(bool(selected or self.needle or self.told))
 
     def selection(self):
         return tuple(self.history.path / self.store[idx][4] for idx in self.chosen_paths())
@@ -924,6 +952,8 @@ class Folder(Gtk.Box):
         out = []
         if self.win.app.copied:
             out.append(("Klistra in   Ctrl + V", self.paste))
+        if self.win.app.undo:
+            out.append(("Ångra   Ctrl + Z", self.undo))
         out += [("Ny mapp   Ctrl + Shift + N", self.mkdir),
                 ("Markera allt   Ctrl + A", self.select_all)]
         if not self.search.get_visible():
@@ -999,16 +1029,95 @@ class Folder(Gtk.Box):
         if not clip or app.transferring:
             return
         items, move = clip
-        app.transferring = True
-        self.say(T("Överför {n} objekt …", n=len(items)))
-        def finish(error=None):
-            app.transferring = False
+
+        def done():
             if move and app.copied is clip:
                 app.copied = None
+        self.carry(items, folder, move, done)
+
+    # ------------------------------------------------------------------ Dra och släpp
+    def takes(self, widget, place):
+        """A place outside the view, in the side panel or the path, that files can be dropped on."""
+        Target(widget, lambda _x, _y: place, loosely(self.take))
+
+    def into(self, view, name_at, adjustment=None):
+        """A view files can be dropped in: on a folder in it, and, in the folder's own view, beside them."""
+        grid = isinstance(view, Gtk.IconView)
+
+        def under(x, y):
+            found = view.get_dest_item_at_pos(x, y) if grid else view.get_dest_row_at_pos(x, y)
+            if not found or found[0] is None or not self.alive:
+                return None
+            path = self.history.path / name_at(found[0])
+            return (found[0], path) if path.is_dir() else None
+
+        def where(x, y):
+            at["row"] = found = under(x, y)
+            return found[1] if found else None if view is self.system else self.history.path
+
+        def show(place):
+            row = at["row"][0] if place is not None and at["row"] else None
+            if grid:
+                mark(view, "takes", row is not None)
+                view.set_drag_dest_item(row, Gtk.IconViewDropPosition.DROP_INTO)
+            else:
+                view.set_drag_dest_row(row, Gtk.TreeViewDropPosition.INTO_OR_AFTER)
+        at = {"row": None}
+        Target(view, where, loosely(self.take), show, scrolls=adjustment)
+
+    def take(self, paths, place, action):
+        """What was dropped, here or on a place in this window."""
+        if action == TRASH:
+            self.trash(paths)
+        else:
+            self.carry(paths, place, action == MOVE)
+
+    def carry(self, items, folder, move, done=None):
+        """Copy or move, off the GTK loop, and say how to take it back."""
+        app = self.win.app
+        if app.transferring:
+            self.tell(T("En överföring pågår redan"))
+            return
+        app.transferring, app.undo = True, None
+        self.say(T("Överför {n} objekt …", n=len(items)))
+
+        def finish(made=(), error=None):
+            app.transferring = False
+            if done is not None:
+                done()
+            if made:
+                app.undo = move, [(new, old.parent) for new, old in zip(made, items)]
+                what = items[0].name if len(items) == 1 else T("{n} objekt", n=len(items))
+                text = "Flyttade {what} till {place}   ·   Ctrl + Z ångrar" if move else "Kopierade {what} till {place}   ·   Ctrl + Z ångrar"
+                if self.alive:
+                    self.tell(T(text, what=what, place=called(folder)))
             self.reload()
             if error is not None:
                 message(self.win if self.alive else None, str(error))
-        run_async(lambda: transfer(items, folder, move), lambda _: finish(), finish)
+        run_async(lambda: transfer(items, folder, move), finish, lambda error: finish(error=error))
+
+    def undo(self):
+        """Ctrl + Z: what was moved goes back where it was, and a copy goes to Papperskorgen."""
+        app = self.win.app
+        if not app.undo or app.transferring:
+            return
+        (move, made), app.undo, app.transferring = app.undo, None, True
+
+        def work():
+            for new, home in made:
+                if move:
+                    transfer((new,), home, True)
+                else:
+                    Gio.File.new_for_path(str(new)).trash(None)
+
+        def finish(error=None):
+            app.transferring = False
+            if self.alive:
+                self.tell(T("Ångrat"))
+            self.reload()
+            if error is not None:
+                message(self.win if self.alive else None, str(error))
+        run_async(work, lambda _: finish(), finish)
 
 
 def portrait(path):
