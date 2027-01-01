@@ -1458,5 +1458,6 @@
  "Fönstret följde inte med när rubriken drogs.": "The window did not follow when the header was dragged.",
  "Högerklick gav ingen meny.": "A right-click gave no menu.",
  "Dubbelklick fyllde inte skärmen.": "A double-click did not fill the screen.",
- "{time}, och {first} allra första gången": "{time}, and {first} the very first time"
+ "{time}, och {first} allra första gången": "{time}, and {first} the very first time",
+ "Kunde inte nå programmets eget arkiv. Inget installerades.": "Could not reach the program's own archive. Nothing was installed."
 }

@@ -58,6 +58,9 @@ NAMES = {
                            "KLART Flow", "focus music", "Create and play focus music offline."),
     "firefox-esr.desktop": ("Firefox", "webbläsare", "Webben, med KLART:s utseende.",
                             "Firefox", "web browser", "The web, in KLART's look."),
+    "unityhub.desktop": ("Unity", "spelmotor", "Bygg spel i 2D och 3D.", "Unity", "game engine", "Build games in 2D and 3D."),
+    "klart-spark.desktop": ("Unity Spark", "spel med AI", "Beskriv ett spel och bygg det i webbläsaren.",
+                            "Unity Spark", "games with AI", "Describe a game and build it in the browser."),
     "com.visualstudio.CodeOSS.desktop": ("VSCodium", "kod", "Skriv och redigera kod, utan telemetri.",
                                          "VSCodium", "code", "Write and edit code, without telemetry."),
     "libreoffice-writer.desktop": ("Writer", "dokument", "Skriv brev, rapporter och böcker.",
@@ -224,6 +227,18 @@ class Download:
 
 
 @dataclass(frozen=True)
+class Archive:
+    """A program whose maker has a signed apt archive of its own. klart-program writes the source with the key that
+    KLART ships in /usr/share/klart/<key>/, never one fetched beside the program, and a pin that lets apt take this
+    offer's packages from there and nothing else. Removing the program removes both files."""
+    uri: str
+    suite: str
+    component: str
+    key: str  # The file with the key.
+    source: str  # The name of the file in sources.list.d: the maker's own, so that its package finds one there.
+
+
+@dataclass(frozen=True)
 class Offer:
     """A program the store can install. packages are Debian 13 package names; a program that
     comes from its own project instead has download set and no packages. kit: a small KLART
@@ -238,6 +253,7 @@ class Offer:
     packages: tuple
     download: Download = None
     kit: bool = False
+    archive: Archive = None
     en_name: str = ""  # A name that is a Swedish word (Diskar) has its English one here.
 
     @property
@@ -260,7 +276,12 @@ GODOT = Download(
     "Godot_v4.8-stable_linux.x86_64", 66987858)
 
 
-# Debian 13 main, so apt on every KLART computer finds them, and Godot 4 from its own project.
+# Unity Hub, which fetches the editor into the home folder: Unity's own archive for Debian and Ubuntu, and the key
+# A08C A7CD 4D00 6A41 28EC 2850 BE3E 6EA5 34E8 243F. Its package writes the same file unless there is one.
+UNITY = Archive("https://hub.unity3d.com/linux/repos/deb", "stable", "main", "unityhub.asc", "unityhub.sources")
+
+
+# Debian 13 main, so apt on every KLART computer finds them, Godot 4 from its own project and Unity from its maker.
 # One program per task, and nothing KLART already has (LibreOffice, Firefox, VSCodium, MyPaint,
 # Pencil2D, Pitivi, mpv).
 STORE = (
@@ -291,6 +312,13 @@ STORE = (
           "obs", ("obs-studio", "qt6ct", "qt6-gtk-platformtheme")),  # Qt 6: KLART's palette through qt6ct.
     Offer("godot", "Godot", "code", "Gör spel i 2D och 3D med Godot 4.",
           "Make 2D and 3D games with Godot 4.", "godot", (), GODOT),
+    Offer("unity", "Unity", "code", "Bygg spel i 2D och 3D. Redigeraren tar 9 GB, och du behöver ett konto hos Unity.",
+          "Build games in 2D and 3D. The editor takes 9 GB, and you need an account with Unity.", "unityhub",
+          ("unityhub",), archive=UNITY),
+    # In Chromium: it needs WebGPU, which Firefox does not have on Linux.
+    Offer("spark", "Unity Spark", "code", "Beskriv ett spel och bygg det med AI i webbläsaren. Kräver Unitys inbjudan.",
+          "Describe a game and build it with AI in the browser. Needs Unity's invitation.", "klart-unity-spark",
+          ("chromium", "chromium-l10n"), kit=True),
     Offer("git", "Git", "code", "Versionshantera dina projekt.", "Version control for your projects.",
           "git", ("git",)),
     # Flutter and Dart for apps on Android, Linux and the web: the system's part from Debian (Java,
@@ -368,7 +396,8 @@ def progress_line(line):
 # The helper's own words, which the store shows under the row. apt's lines pass through as they are.
 HELPER_TEXTS = ("Hämtar paketlistor …", "Packar upp …", "Klart att starta", "Klart", "Okänt program",
                 "Att ta bort programmet skulle ta bort mer än programmet självt.", "Hämtningen lämnade HTTPS",
-                "Kunde inte hämta paketlistorna. Är datorn ansluten till internet?")
+                "Kunde inte hämta paketlistorna. Är datorn ansluten till internet?",
+                "Kunde inte nå programmets eget arkiv. Inget installerades.")
 
 
 def helper_text(text):
@@ -385,7 +414,7 @@ def install_command(offer):
     """What the terminal runs to install an offer. apt may never remove anything, and it still
     asks before it installs, so the person sees exactly what comes with the program. A program
     from its own project goes through the same checked helper as in the window."""
-    if offer.download or offer.kit:
+    if offer.download or offer.kit or offer.archive:
         return ["sudo", HELPER, "install", offer.key]
     return ["sudo", "apt-get", "--no-remove", "install", *offer.packages]
 

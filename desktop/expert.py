@@ -33,7 +33,7 @@ HERE = Path(__file__).resolve().parent
 # In the package: /usr/share/klart/kunskap (scripts/desktop-deb). From the source tree: the repository.
 SHIPPED = HERE / "kunskap"
 SOURCE = HERE.parent
-DOCS = ("README.md", "docs/UPPDATERING.md", "docs/INSTALLERA.md", "docs/AI.md", "docs/FLUTTER.md",
+DOCS = ("README.md", "docs/UPPDATERING.md", "docs/INSTALLERA.md", "docs/AI.md", "docs/FLUTTER.md", "docs/UNITY.md",
         "docs/BEGRANSNINGAR.md", "docs/ANTECKNINGAR.md", "docs/GRANSSNITT.md", "docs/FARGTEMAN.md",
         "docs/kunskap/debian.md")
 LIMIT = 1600         # Characters of documentation per question: a small model on a processor
@@ -400,7 +400,7 @@ def material(question, run=subprocess.run, which=shutil.which, root=Path("/"), e
 
 
 NAMES = {"README": "Om KLART", "UPPDATERING": "Uppdatering", "INSTALLERA": "Installera", "AI": "AI",
-         "FLUTTER": "Flutter", "BEGRANSNINGAR": "Begränsningar", "ANTECKNINGAR": "Anteckningar",
+         "FLUTTER": "Flutter", "UNITY": "Unity", "BEGRANSNINGAR": "Begränsningar", "ANTECKNINGAR": "Anteckningar",
          "GRANSSNITT": "Gränssnitt", "FARGTEMAN": "Färgteman", "debian": "Systemet", "KLART": "KLART:s tangenter och program"}
 
 

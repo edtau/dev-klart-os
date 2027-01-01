@@ -10,7 +10,7 @@ folders directly in home, such as Dokument and Hämtningar, are places and never
 """
 import os
 
-SIGNS = (".git", "pubspec.yaml", "project.godot", "Cargo.toml", "package.json", "pyproject.toml", "CMakeLists.txt", "Makefile")
+SIGNS = (".git", "pubspec.yaml", "project.godot", "ProjectSettings/ProjectVersion.txt", "Cargo.toml", "package.json", "pyproject.toml", "CMakeLists.txt", "Makefile")
 SITTING = 12 * 3600  # Opened this near the last one: the same sitting. A day's work, not a week's.
 FILES = 5  # Opened again at the most. More windows than that is not where you were.
 SHOWN = 8

@@ -201,7 +201,7 @@ class Rows(unittest.TestCase):
         rows = catalog.entries(self.APPS, lambda command: False, "en")
         self.assertTrue(any(r.text == "Kart racing, alone or together." for r in rows))
         games = [r.name for r in rows if catalog.matches(r, "games")]
-        self.assertEqual(set(games), {"Games", "SuperTuxKart", "Godot"})  # Godot makes games.
+        self.assertEqual(set(games), {"Games", "SuperTuxKart", "Godot", "Unity"})  # The last two make games.
         installed, present, offers = catalog.counts(rows)
         self.assertEqual(installed["games"], 1)  # Spel; SuperTuxKart is in the store.
         self.assertEqual(installed["office"], 1)
@@ -440,6 +440,52 @@ class Helper(unittest.TestCase):
         entry = (ROOT / "packaging/godot/godot.desktop").read_text()
         self.assertIn("Exec=godot %f", entry)
         self.assertIn("Icon=klart-godot", entry)
+
+    def test_unity_comes_from_its_makers_archive_and_nothing_else_does(self):
+        import io
+        import contextlib
+        import tempfile
+        offer = catalog.BY_KEY["unity"]
+        self.assertEqual(catalog.install_command(offer), ["sudo", "/usr/sbin/klart-program", "install", "unity"])
+        key = ROOT / "packaging/unity" / offer.archive.key
+        shown = subprocess.run(["gpg", "--show-keys", "--with-colons", str(key)], capture_output=True, text=True)
+        if shown.returncode == 0:  # The key itself, as its owner has it, not only a file by that name.
+            self.assertIn("A08CA7CD4D006A4128EC2850BE3E6EA534E8243F", shown.stdout)
+        with tempfile.TemporaryDirectory() as root:
+            def run(action, apt, plan=""):
+                self.plan, out = plan, io.StringIO()
+                with contextlib.redirect_stdout(out):
+                    return self.H["main"]([action, "unity"], catalog, self.fake_run, apt, Path(root)), out.getvalue().splitlines()
+            source, pin = Path(root, "etc/apt/sources.list.d/unityhub.sources"), Path(root, "etc/apt/preferences.d/klart-unity")
+
+            def install(args):
+                text = source.read_text()  # There before apt is asked.
+                self.assertIn("URIs: https://hub.unity3d.com/linux/repos/deb\n", text)
+                self.assertIn("Signed-By: /usr/share/klart/unity/unityhub.asc\n", text)
+                self.assertEqual(args, ["install", "-y", "--no-remove", "unityhub"])
+                return 0, ""
+            self.assertEqual(run("install", install)[0], 0)
+            rules = pin.read_text().split("\n\n")
+            self.assertEqual(rules[0], 'Package: *\nPin: origin "hub.unity3d.com"\nPin-Priority: -1')
+            self.assertEqual(rules[1], 'Package: unityhub\nPin: origin "hub.unity3d.com"\nPin-Priority: 500\n')
+            code, lines = run("remove", lambda args: (0, ""), "Remv unityhub [4.0.4]\n")
+            self.assertEqual((code, source.exists(), pin.exists()), (0, False, False), lines)
+            # An installation that did not work leaves no source behind: apt would ask it for ever.
+            self.assertEqual(run("install", lambda args: (100, "E: No space left"))[0], 1)
+            self.assertFalse(source.exists() or pin.exists())
+
+    def test_spark_has_webgpu_in_a_profile_of_its_own(self):
+        offer = catalog.BY_KEY["spark"]
+        self.assertTrue(offer.kit and not offer.local)
+        script = (ROOT / "packaging/spark/klart-unity-spark").read_text()
+        self.assertIn('--user-data-dir="${XDG_DATA_HOME:-$HOME/.local/share}/klart/unity-spark"', script)
+        self.assertIn("--enable-unsafe-webgpu --app=https://spark.unity.com/", script)
+        self.assertNotIn("--no-sandbox", script)
+        self.assertNotIn("--ignore-gpu-blocklist ", script)
+        entry = (ROOT / "packaging/spark/spark.desktop").read_text()
+        self.assertIn("Exec=klart-unity-spark\nIcon=klart-spark\n", entry)
+        # Chromium is Flutter's and its own too: taking Spark away leaves it to them.
+        self.assertEqual(self.H["own_packages"](offer, catalog), ())
 
     def download_offer(self, data):
         import hashlib

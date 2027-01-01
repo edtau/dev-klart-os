@@ -1,26 +1,69 @@
 name: Unity på Debian 13
+# KLART's store against the real things: Unity Hub from Unity's own archive, with the key KLART ships, and only that
+# from there; opened, and gone again with its archive. And Unity Spark in its Chromium window, where WebGPU is on.
+# Nothing is signed in to, and no terms are accepted.
 on:
+  workflow_dispatch:
   push:
-    branches: [dra-och-slapp]
-    paths: ['.github/workflows/unity.yml']
+    branches: [main, dra-och-slapp]
+    paths: ['desktop/catalog.py', 'packaging/klart-program', 'packaging/unity/**', 'packaging/spark/**', '.github/workflows/unity.yml']
 permissions:
   contents: read
 jobs:
-  hub:
+  butiken:
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 20
     container:
       image: debian:trixie
+      options: --privileged
     steps:
-      - name: The key and what the package does when it is installed
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: KLART's store, and a desktop
         run: |
           apt-get update -qq
-          DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends curl gpg ca-certificates > /dev/null
+          DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends python3 ca-certificates gnupg dbus-daemon labwc grim wlrctl \
+            mesa-vulkan-drivers libgl1-mesa-dri libegl1 libwayland-egl1 libwayland-client0 libwayland-cursor0 fonts-inter procps > /dev/null
+          ln -s "$PWD/desktop" /usr/share/klart
+          cp -r packaging/unity packaging/spark desktop/  # As scripts/desktop-deb puts them.
+          install -m755 packaging/klart-program /usr/sbin/klart-program
+          useradd -m klart; install -d -o klart -m 700 /tmp/seat
+      - name: Install
+        run: |
+          klart-program install unity | tee /tmp/ut | tail -3; grep -qx klart /tmp/ut
+          test "$(ls /etc/apt/sources.list.d | tr '\n' ' ')" = "debian.sources unityhub.sources "
+          cat /etc/apt/sources.list.d/unityhub.sources /etc/apt/preferences.d/klart-unity
+          test ! -e /usr/share/keyrings/Unity_Technologies_ApS.gpg || ls -la /usr/share/keyrings/Unity_Technologies_ApS.gpg
+          apt-get update 2>&1 | grep -i 'warn\|err\|conflict' && exit 1 || true
+          apt-cache policy unityhub | head -6
+          klart-program install spark | tail -2
+          ls -la /usr/local/bin /usr/local/share/applications
+      - name: Open them
+        run: |
+          mkdir /tmp/page; echo '<script>(async()=>{let a=await navigator.gpu?.requestAdapter();fetch("/SVAR?"+(a?(a.info.isFallbackAdapter?"programvara":"grafikkort"):"inget"))})()</script>' > /tmp/page/index.html
+          cat > /tmp/run.sh <<'SH'
+          cd /tmp/page; python3 -u -m http.server 8123 >> /tmp/seat/web.log 2>&1 &
+          labwc > /tmp/seat/labwc.log 2>&1 &
+          for _ in $(seq 50); do WAYLAND_DISPLAY=$(ls "$XDG_RUNTIME_DIR" | grep -m1 '^wayland-[0-9]*$') && break; sleep .2; done
+          export WAYLAND_DISPLAY; sleep 2
+          unityhub > /tmp/seat/hub.log 2>&1 &
+          for _ in $(seq 40); do wlrctl toplevel list | grep -qi unity && break; sleep 1; done
+          sleep 4; wlrctl toplevel list; grim /tmp/seat/hub.png; pkill -f /unityhub; sleep 2
+          sed 's|https://spark.unity.com/|http://localhost:8123/|; s/--no-first-run/--no-first-run --no-sandbox/' /usr/local/bin/klart-unity-spark > /tmp/seat/prov; sh /tmp/seat/prov > /tmp/seat/prov.log 2>&1 &
+          for _ in $(seq 30); do grep -ao 'SVAR?[a-z]*' /tmp/seat/web.log && break; sleep 1; done
+          pkill chromium; sleep 3
+          sed 's/--no-first-run/--no-first-run --no-sandbox/' /usr/local/bin/klart-unity-spark > /tmp/seat/spark; sh /tmp/seat/spark > /tmp/seat/spark.log 2>&1 &
+          sleep 25; wlrctl toplevel list; grim /tmp/seat/spark.png; ls /home/klart/.local/share/klart
+          SH
+          runuser -u klart -- env -i HOME=/home/klart PATH=/usr/local/bin:/usr/bin:/bin LANG=C.UTF-8 XDG_RUNTIME_DIR=/tmp/seat XDG_SESSION_TYPE=wayland \
+            WLR_BACKENDS=headless WLR_LIBINPUT_NO_DEVICES=1 WLR_RENDERER=pixman dbus-run-session -- bash /tmp/run.sh > /tmp/log 2>&1 || true
+          cat /tmp/log
           set +x
-          curl -fsSL https://hub.unity3d.com/linux/keys/public -o /tmp/key.asc
-          gpg --show-keys --with-fingerprint /tmp/key.asc
-          curl -fsSL https://hub.unity3d.com/linux/repos/deb/pool/main/u/unity/unityhub_amd64/UnityHubSetup-4.0.4-amd64.deb -o /tmp/u.deb
-          sha256sum /tmp/u.deb; dpkg-deb -e /tmp/u.deb /tmp/c; ls -la /tmp/c
-          curl -fsSL https://hub.unity3d.com/linux/repos/deb/dists/stable/Release -o /tmp/c/Release || true
-          cp /tmp/key.asc /tmp/c/key.asc
-          for f in /tmp/c/*; do base64 -w 3000 "$f" | sed "s|^|SHOT_$(basename $f) |"; done
+          for n in hub spark; do base64 -w 3000 /tmp/seat/$n.png | sed "s/^/SHOT_$n.png /"; done
+          grep -q 'SVAR?programvara\|SVAR?grafikkort' /tmp/log; grep -qi '^unity' /tmp/log; grep -q 'spark.unity.com' /tmp/log
+      - name: Gone again
+        run: |
+          klart-program remove unity | tail -1; klart-program remove spark | tail -1
+          test "$(ls /etc/apt/sources.list.d)" = debian.sources; test ! -e /etc/apt/preferences.d/klart-unity; ! command -v unityhub
+          test ! -e /usr/local/bin/klart-unity-spark; command -v chromium

@@ -1,0 +1,7 @@
+#!/bin/sh
+# Unity Spark, from KLART's store: Unity's game maker in a window of its own. It runs in the browser and needs WebGPU.
+# Firefox on Linux does not have it, and Chromium keeps it off for most graphics cards here, so it is turned on for
+# this window only, in a profile of its own: no other page gets it, and nothing of Firefox's or Chromium's is shared.
+# Chromium's own list of graphics drivers that hang is left in force.
+exec chromium --user-data-dir="${XDG_DATA_HOME:-$HOME/.local/share}/klart/unity-spark" --no-first-run --no-default-browser-check \
+    --ozone-platform-hint=auto --enable-unsafe-webgpu --app=https://spark.unity.com/

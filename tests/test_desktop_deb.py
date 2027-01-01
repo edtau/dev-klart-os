@@ -29,6 +29,7 @@ class DesktopPackage(TestCase):
                                  "usr/share/geany/colorschemes/klart.conf", "usr/share/geany/colorschemes/klart-mork.conf",
                                  *(D["CODIUM_THEME"] + "/" + name for name in ("package.json", "themes/dag.json", "themes/natt.json")),
                                  *("usr/share/klart/godot/" + name for name in ("godot.desktop", "godot.svg", "LOGO-LICENSE.txt")),
+                         "usr/share/klart/unity/unityhub.asc", *("usr/share/klart/spark/" + name for name in ("klart-unity-spark", "spark.desktop", "spark.svg")),
                          *("usr/share/klart/flutter/" + name for name in ("klart-flutter", "flutter.desktop", "flutter.svg")),
                          *("usr/share/klart/flow/" + name for name in ("klart-flow", "flow.desktop", "flow.svg",
                                                                        "core.py", "main.py", "gui.py", "libflow.so", "flow.c.sha256")),

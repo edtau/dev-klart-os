@@ -207,6 +207,12 @@ def build(version, out):
         for name in ("klart-flutter", "flutter.desktop", "flutter.svg"):
             shutil.copyfile(ROOT / "packaging/flutter" / name, flutter / name)
             (flutter / name).chmod(0o755 if name == "klart-flutter" else 0o644)
+        # Unity Hub's key, for its maker's own archive, and Unity Spark in a window of its own (Chromium).
+        for key, names in (("unity", ("unityhub.asc",)), ("spark", ("klart-unity-spark", "spark.desktop", "spark.svg"))):
+            (data / key).mkdir()
+            for name in names:
+                shutil.copyfile(ROOT / "packaging" / key / name, data / key / name)
+                (data / key / name).chmod(0o755 if name.startswith("klart-") else 0o644)
         build_flow(data / "flow")
         meta = root / "DEBIAN"
         meta.mkdir()

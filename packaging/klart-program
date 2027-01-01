@@ -12,6 +12,10 @@ catalog, checked against the pinned SHA-512 before it is opened, and placed in /
 with a link in /usr/local/bin and its menu entry and icon in /usr/local/share. Removing it
 removes exactly those files.
 
+A program from its maker's own apt archive (Unity) gets a source with the key KLART ships and a pin that
+lets apt take that program from there and nothing else. Both go when the program is removed, and when the
+installation did not work.
+
 Progress goes to standard output as "percent<TAB>text" lines; the last line is "klart" or
 "fel<TAB>message". Exit status 0 on success.
 """
@@ -23,6 +27,7 @@ import shutil
 import subprocess as sp
 import sys
 import urllib.request
+from urllib.parse import urlsplit
 import zipfile
 
 SHARE = Path("/usr/share/klart")
@@ -69,6 +74,7 @@ def progress(line):
 
 
 OFFLINE = "Kunde inte hämta paketlistorna. Är datorn ansluten till internet?"
+UNREACHED = "Kunde inte nå programmets eget arkiv. Inget installerades."
 
 
 def say(*parts):
@@ -225,6 +231,32 @@ def local_kit(offer, action, share, root):
         raise
 
 
+def archive_files(offer, root=Path("/"), share=SHARE):
+    """{file: what it says} for a program from its maker's own archive."""
+    a = offer.archive
+    host = urlsplit(a.uri).hostname
+    return {
+        root / "etc/apt/sources.list.d" / a.source:
+            f"# {offer.name}, från KLART:s butik. Försvinner när programmet tas bort.\n"
+            f"Types: deb\nURIs: {a.uri}\nSuites: {a.suite}\nComponents: {a.component}\nArchitectures: amd64\n"
+            f"Signed-By: {share / offer.key / a.key}\n",
+        root / "etc/apt/preferences.d" / f"klart-{offer.key}":
+            f'Package: *\nPin: origin "{host}"\nPin-Priority: -1\n\n'
+            f'Package: {" ".join(offer.packages)}\nPin: origin "{host}"\nPin-Priority: 500\n'}
+
+
+def place_archive(offer, root=Path("/"), share=SHARE):
+    for path, text in archive_files(offer, root, share).items():
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text, encoding="utf-8")
+        path.chmod(0o644)
+
+
+def remove_archive(offer, root=Path("/"), share=SHARE):
+    for path in archive_files(offer, root, share):
+        path.unlink(missing_ok=True)
+
+
 def main(argv, catalog=None, run=sp.run, apt=run_apt, root=Path("/"), share=SHARE, get=fetch):
     if len(argv) != 2 or argv[0] not in ("install", "remove"):
         say("fel", "Användning: klart-program install|remove NYCKEL")
@@ -257,12 +289,16 @@ def main(argv, catalog=None, run=sp.run, apt=run_apt, root=Path("/"), share=SHAR
         return 0
     if argv[0] == "install":
         say(0, "Hämtar paketlistor …")
+        if offer.archive:
+            place_archive(offer, root, share)
         # The image carries no package lists (live/config/rootfs/excludes): apt knows of nothing
         # to install until this has worked, so a failure here is almost always the network.
         updated = run([*APT, "update"], env=ENV, stdout=sp.DEVNULL, stderr=sp.DEVNULL, check=False)
         code, err = apt(["install", "-y", "--no-remove", *offer.packages])
+        if code != 0 and offer.archive:
+            remove_archive(offer, root, share)
         if code != 0 and updated.returncode != 0:
-            say("fel", OFFLINE)
+            say("fel", UNREACHED if offer.archive else OFFLINE)
             return 1
     else:
         packages = own_packages(offer, catalog)
@@ -273,6 +309,8 @@ def main(argv, catalog=None, run=sp.run, apt=run_apt, root=Path("/"), share=SHAR
                 say("fel", "Att ta bort programmet skulle ta bort mer än programmet självt.")
                 return 1
             code, err = apt(["remove", "-y", *packages])
+            if code == 0 and offer.archive:
+                remove_archive(offer, root, share)
     if code != 0:
         last = [line for line in err.splitlines() if line.strip()][-1:] or ["apt misslyckades"]
         say("fel", last[0][:200])

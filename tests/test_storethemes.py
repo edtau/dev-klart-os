@@ -18,6 +18,7 @@ HOW = {
     "supertuxkart": "none", "xarchiver": "gtk", "disks": "gtk4", "godot": "own",
     "flow": "own",  # Native KLART widgets and palette, just like Anteckningar.
     "flutter": "none",  # No window of its own: it works in KLART Terminal and VSCodium, already KLART's.
+    "unity": "none", "spark": "none",  # Unity draws everything itself, and has its own light and dark.
     "chromium": "none",  # A tool for web development, in Chrome's own look; Firefox is KLART's browser.
 }
 

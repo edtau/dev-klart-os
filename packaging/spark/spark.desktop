@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Name=Unity Spark
+GenericName=Game maker with AI
+GenericName[sv]=Spelbyggare med AI
+Comment=Describe a game and build it in the browser
+Comment[sv]=Beskriv ett spel och bygg det i webbläsaren
+Keywords=unity;spark;game;ai;webgpu;spel;spelmotor;
+Exec=klart-unity-spark
+Icon=klart-spark
+Terminal=false
+Categories=Development;
+StartupWMClass=chrome-spark.unity.com__-Default
