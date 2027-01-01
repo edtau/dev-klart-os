@@ -2,6 +2,7 @@
 typed, shows tabs only once there are two, names the window after the folder, follows light and
 dark, and with --hold stays until Enter."""
 from pathlib import Path
+import subprocess
 import sys
 import time
 
@@ -85,6 +86,8 @@ print("PASS restyle")
 
 type_line(page, "sleep 30")
 wait(lambda: page.busy(), "a program in the foreground")
+# Busy is known already when the shell has made the process, before it is sleep. A Ctrl + C just then is the shell's, and lost.
+wait(lambda: subprocess.run(["pgrep", "-x", "sleep"], capture_output=True).returncode == 0, "sleep itself")
 type_line(page, "\x03")
 wait(lambda: not page.busy(), "the shell again")
 print("PASS knows when a program runs (asks before closing)")
