@@ -65,6 +65,16 @@ Filer du har markerat i Utforskaren heter `de här`. Det går också på engelsk
 
 Meningen tolkas av enkla regler på datorn. Förstår de inte, och Ollama finns, kan AI:n på datorn läsa den i stället. Den svarar bara med vad som ska göras och vilka ord du skrev. Den får inga sökvägar, kan inte lägga till ord och gör inget själv: svaret visas som allt annat, och du trycker Enter.
 
+Så bra förstår modellerna tretton meningar som reglerna inte kan (`tests/ask_trial.py`, på en molndators processor):
+
+| Modell | Rätt | Förstods inte | Fel | Tid |
+|---|---|---|---|---|
+| qwen3.5:0.8b | 7 | 3 | 3 | 4 s |
+| qwen3.5:2b | 11 | 1 | 1 | 7 s |
+| qwen3.5:4b | 11 | 1 | 1 | 13 s |
+
+Den minsta används därför inte till det här. Felet de två andra gör är att läsa *kopiera* som *flytta*, och det syns innan du trycker Enter.
+
 Inget skrivs över och inget raderas. Det som kastas ligger i Papperskorgen.
 
 ## 6 Arket

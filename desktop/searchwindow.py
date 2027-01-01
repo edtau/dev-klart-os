@@ -277,7 +277,7 @@ class Panel:
             self.found = self.engine.find(text)
             if self.app.undo and not self.app.transferring and search.fold(text).strip() in ("angra", "undo"):
                 self.found.insert(0, search.Item(T("Ångra"), T("Det som gjordes senast"), ("undo",), "own"))
-            if not self.found and not doubt and len(text.split()) > 2 and shutil.which("ollama"):
+            if not self.found and not doubt and len(text.split()) > 2 and self.interpreter():
                 self.found = [search.Item(T("Låt AI:n här på datorn tolka det"), "", ("tolka", text), "own")]
         self.top = self.selected = 0
         self.draw("" if asked else text)
@@ -333,6 +333,15 @@ class Panel:
         self.place()
         self.window.resize(1, 1)
 
+    def interpreter(self):
+        """The local model that reads a request put in another way, or nothing. Not the very smallest: it took
+        every fourth sentence for something else (tests/ask_trial.py)."""
+        if not shutil.which("ollama"):
+            return None
+        import ai
+        model = ai.model_for("skriva", P, ai.recommend(ai.read_hardware()))
+        return None if model == ai.TIERS[0][2] else model
+
     def interpret(self, text):
         """The local model puts the sentence as a verb and its files. It is shown like any other, and not done."""
         import ai
@@ -360,8 +369,8 @@ class Panel:
             self.entry.set_sensitive(True)
             self.entry.grab_focus_without_selecting()
             self.say(str(err))
-        client = ai.Ollama()
-        run_async(lambda: (ai.start(client), ask.by_model(client, ai.model_for("skriva", P, ai.recommend(ai.read_hardware())), text, lambda: not self.is_open()))[1], done, failed)
+        client, model = ai.Ollama(), self.interpreter() or ai.TIERS[0][2]
+        run_async(lambda: (ai.start(client), ask.by_model(client, model, text, lambda: not self.is_open()))[1], done, failed)
 
     def draw(self, text=None):
         text = self.entry.get_text() if text is None else text

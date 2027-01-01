@@ -174,6 +174,8 @@ class Still(Gtk.Window):
         text.apply_tag(tag, text.get_iter_at_offset(last), end)
 
     def follow(self):
+        if self.view.get_buffer() != self.notes.text:
+            return False  # It has closed since.
         self.view.scroll_to_mark(self.notes.text.get_insert(), 0, True, 0, HEIGHT)
         return False
 

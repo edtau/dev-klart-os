@@ -421,7 +421,7 @@ class Window(Gtk.ApplicationWindow):
         self.view.grab_focus()
 
     def to_cursor(self, page):
-        if page == self.page:
+        if page == self.page and self.view.get_buffer() == self.text:  # A window that has closed since has let go of its text.
             self.view.scroll_to_mark(self.text.get_insert(), .1, False, 0, 0)
         return False
 
