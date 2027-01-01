@@ -144,7 +144,7 @@ class Aside:
             self.stood.setdefault(view["id"], compositor.box(view["geometry"]))
             self.now[view["id"]] = compositor.box(view["geometry"])
             self.titles[view["id"]] = view.get("title") or ""
-        self.line.see([view["id"] for view in reversed(here)], here[0]["id"])
+        self.line.see(sorted(view["id"] for view in here), here[0]["id"])  # The first time: as they were opened.
         return self.arrange(screen)
 
     def arrange(self, screen):
