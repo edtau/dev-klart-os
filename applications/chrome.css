@@ -81,7 +81,7 @@ scale slider:disabled, switch:disabled slider { background-image: none; backgrou
 .sidebar, placessidebar list, placessidebar viewport { background-color: @panel; color: @ink; }
 .view:selected, .view text selection, textview text selection, entry selection, iconview:selected, treeview.view:selected,
 row:selected, flowboxchild:selected, label selection, placessidebar row:selected {
-  background-image: none; background-color: @chosen; color: @ink;
+  background-image: none; background-color: @picked; color: @ink;
 }
 row:hover { background-color: alpha(@ink, 0.05); }
 treeview.view header button:not(.color):not(.flat):not(.titlebutton):not(.suggested-action):not(.destructive-action) {

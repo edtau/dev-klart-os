@@ -66,8 +66,8 @@ roller. Där originalets text var för ljus för WCAG AA har den gjorts mörkare
 - **Aldrig rent vitt eller svart.** Ren vit text på mörkt ser ut att blöda ut i bakgrunden, och
   Material Design rekommenderar en mörkgrå yta (#121212) i stället för svart. Ljus text på svart ger
   ett suddigt sken (halation) för många med astigmatism.
-- **Kontrast mellan 7 och 15.** Minst 7:1 (WCAG AAA) för brödtext, men inte hårdare än KLART:s egen
-  (14,6). APCA:s arbete pekar på ett tak för kontrasten i mörkt läge.
+- **Kontrast mellan 7 och 15.** Minst 7:1 (WCAG AAA) för brödtext, men inte hårdare än KLART:s eget ljusa läge
+  (14,6). KLART:s eget mörka läge har 11,8. APCA:s arbete pekar på ett tak för kontrasten i mörkt läge.
 - **Dämpade färger i mörkt läge.** Mättade färger vibrerar mot mörk bakgrund, så accenterna är ljusa
   och avmättade.
 - **En accentfärg.** Resten är gråskala med en ton, som i Radix Colors skalor.

@@ -488,3 +488,5 @@ Provet på en HP Pavilion med 13-tums skärm visade för liten text, en kolumn s
 - [ ] Ollama uppdaterad genom kanalen på en riktig dator. Går först när `packaging/OLLAMA` får en ny version.
 - [x] Prova datorn: KLART öppnar sina fönster, mäter, tar bilder, ber om riktiga tangenter och skriver en PDF och en ifylld testlista. Egen tom hemmapp, inget av användarens syns. `desktop/selftest.py`, `selftestapp.py`, `selftestpdf.py`, `tests/test_selftest.py`, `tests/selftest_probe.py`, `prov.yml` (Wayfire med frostat glas och ljud).
 - [ ] Prova datorn på en riktig dator: grafikkortet, skärmen, ljudet, ljustangenterna och viloläget.
+- [x] KLART:s eget mörka läge vilar ögonen: text utan sken (11,8:1 mot 14,0 förut), rubrikrad och sidopanel som en yta, accenten bara där du är, tydligare ton för markerade filer och markerad text, och en dämpad sjö på natten. `desktop/palette.py`, `tests/test_palette.py`, `tests/test_wallpapers.py`.
+- [ ] Prova det nya mörka läget på en riktig skärm en hel kväll, med frostat glas: syns raden du står på, och markerade filer, även på en äldre laptop?
