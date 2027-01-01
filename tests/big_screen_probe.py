@@ -125,6 +125,8 @@ own = place(win)
 assert not veiled(win), "an ordinary window has a veil"
 maximised(win, big, design.WIDE)
 page = win.current()
+page.select("Skrivbord")  # The first section is the computer in sentences (plainpage.py).
+pump(.4)
 row = next(w for w in walk(page.content) if w.get_style_context().has_class("setting"))
 assert row.get_allocated_width() <= design.COLUMN, "a setting's name and its control far apart"
 side = page.sidebar.get_allocated_width()

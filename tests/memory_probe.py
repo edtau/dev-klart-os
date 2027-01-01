@@ -91,14 +91,14 @@ build = settingspage.Settings.build
 settingspage.Settings.build = lambda self, title: (built.append(title), build(self, title))[1]
 win = app.window("settings")
 pump(.3)
-check(built == ["Skrivbord"], f"Inställningar is built once when it opens: {built}")
+check(built == ["Datorn"], f"Inställningar is built once when it opens: {built}")
 page = win.current()
 win.page("files", HOME, new_tab=True)
 pump(.2)
 built.clear()
 win.tabs.set_current_page(win.tabs.page_num(page))
 pump(.2)
-check(built == ["Skrivbord"], f"and again when its tab comes to the front: {built}")
+check(built == ["Datorn"], f"and again when its tab comes to the front: {built}")
 settingspage.Settings.build = build
 win.destroy()
 del page

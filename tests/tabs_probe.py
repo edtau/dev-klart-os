@@ -222,14 +222,14 @@ settings = next(page for page in win.tabs.get_children() if page.kind == "settin
 win.tabs.set_current_page(win.tabs.page_num(settings))
 turn()
 words = each_width("installningar-manga")
-assert "Skrivbord" in words[380] and "Skrivbord" in words[400] and "Inställningar" in words[900], words
+assert "Datorn" in words[380] and "Datorn" in words[400] and "Inställningar" in words[900], words
 assert not win.plus.get_mapped() or win.klart_header.bar.get_allocated_width() == 900
 only(settings, first)
 words = each_width("installningar-tva")
-assert "Skrivbord" in words[380] and "1 ▾" in words[380] and "Ekonomi" in words[900], words
+assert "Datorn" in words[380] and "1 ▾" in words[380] and "Ekonomi" in words[900], words
 only(settings)
 words = each_width("installningar-en")
-assert "Skrivbord" in words[380] and win.plus.get_mapped(), words
+assert "Datorn" in words[380] and win.plus.get_mapped(), words
 first = win.page("files", HOME / "Dokument/Ekonomi/Kvitton 2026")
 second = win.page("files", HOME / "Bilder")
 turn()
