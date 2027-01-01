@@ -59,9 +59,9 @@ jobs:
           sleep 1
           pw-cli create-node adapter '{ factory.name=support.null-audio-sink node.name=prov media.class=Audio/Sink object.linger=true audio.position=[FL FR] }' || true
           sleep 1; wpctl status | sed -n '/Audio/,/Video/p' | head -12
+          timeout 200 python3 -B tests/drag_probe.py  # Before KLART's own desktop: they have the same name on the bus.
           KLART_WELCOME=0 klart desktop > /tmp/seat/skrivbord.log 2>&1 &
           sleep 5
-          timeout 200 python3 -B tests/drag_probe.py
           timeout 400 klart prov --sjalv
           echo "== $?"
           KLART_LJUD=1 timeout 400 python3 -B tests/selftest_probe.py

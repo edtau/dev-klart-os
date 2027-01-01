@@ -31,7 +31,7 @@ jobs:
           apt-get install -s --no-install-recommends unityhub | tail -30
       - name: Install it
         run: |
-          DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends unityhub labwc grim dbus-daemon xwayland libgl1-mesa-dri libglx-mesa0 libegl1 fonts-inter procps | tail -5
+          DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends unityhub labwc grim dbus-daemon xwayland curl libwayland-egl1 libwayland-client0 libwayland-cursor0 mesa-vulkan-drivers libgl1-mesa-dri libglx-mesa0 libegl1 fonts-inter procps | tail -5
           dpkg -L unityhub | grep -v '/opt/unityhub/locales' | head -60
           cat /usr/share/applications/unityhub.desktop
           dpkg -s unityhub | grep Installed-Size
@@ -48,9 +48,8 @@ jobs:
           unityhub > /tmp/seat/hub.log 2>&1 &
           sleep 25; grim /tmp/seat/hub.png
           head -20 /tmp/seat/hub.log
-          pkill -f unityhub; sleep 3
-          timeout 120 unityhub --headless help 2>&1 | head -40
-          timeout 200 unityhub --headless editors --releases 2>&1 | head -20
+          head -60 /tmp/seat/hub.log
+          ls -la $HOME/.config | head -20
           SH
           runuser -u klart -- env -i HOME=/home/klart PATH=/usr/bin:/bin LANG=C.UTF-8 XDG_RUNTIME_DIR=/tmp/seat XDG_SESSION_TYPE=wayland \
             WLR_BACKENDS=headless WLR_LIBINPUT_NO_DEVICES=1 WLR_RENDERER=pixman dbus-run-session -- sh /tmp/run.sh 2>&1 | head -120 || true
@@ -59,15 +58,23 @@ jobs:
       - name: The editor
         run: |
           cat > /tmp/ed.sh <<'SH'
-          v=$(timeout 200 unityhub --headless editors --releases 2>/dev/null | grep -o '6000\.[0-9]*\.[0-9]*f[0-9]*' | sort -V | head -1); echo "editor $v"
-          timeout 1500 unityhub --headless install --version "$v" 2>&1 | tail -5
-          e=$(ls -d $HOME/Unity/Hub/Editor/*/Editor/Unity | head -1); echo "$e"; du -sh "$(dirname "$(dirname "$e")")"
-          ldd "$e" | grep -i 'not found' || echo "no library is missing"
+          curl -fsSL https://unity.com/install.sh -o /tmp/seat/install.sh; head -30 /tmp/seat/install.sh
+          bash /tmp/seat/install.sh 2>&1 | tail -12
+          export PATH=$PATH:$HOME/.local/bin:$HOME/.unity/bin:$HOME/.unity/cli/bin
+          u=$(command -v unity || find $HOME -name unity -type f -perm /111 2>/dev/null | head -1); echo "cli $u"
+          "$u" --version; "$u" --help 2>&1 | head -40
+          "$u" editors --help 2>&1 | head -30; "$u" install --help 2>&1 | head -40
+          "$u" editors --releases 2>&1 | head -20
+          v=$("$u" editors --releases 2>/dev/null | grep -o '6000\.[0-9]*\.[0-9]*f[0-9]*' | sort -Vr | head -1); echo "editor $v"
+          timeout 1500 "$u" install "$v" 2>&1 | tail -8
+          e=$(find $HOME /opt -path '*Editor/Unity' -type f 2>/dev/null | head -1); echo "$e"
+          [ -n "$e" ] || exit 0
+          du -sh "$(dirname "$(dirname "$e")")"
+          ldd "$e" | grep -i 'not found' || echo "no library is missing for the editor"
           "$e" -version 2>&1 | head -5
-          ldd "$(dirname "$e")/Data/Resources/Licensing/Client/Unity.Licensing.Client" 2>&1 | grep 'not found' || true
+          "$e" -batchmode -nographics -quit -createProject /tmp/seat/p -logFile - 2>&1 | head -60 | cut -c1-200
           SH
-          runuser -u klart -- env -i HOME=/home/klart PATH=/usr/bin:/bin LANG=C.UTF-8 XDG_RUNTIME_DIR=/tmp/seat xvfb-run true 2>/dev/null || true
-          runuser -u klart -- env -i HOME=/home/klart PATH=/usr/bin:/bin LANG=C.UTF-8 XDG_RUNTIME_DIR=/tmp/seat dbus-run-session -- sh /tmp/ed.sh 2>&1 | tail -40
+          runuser -u klart -- env -i HOME=/home/klart PATH=/usr/bin:/bin LANG=C.UTF-8 XDG_RUNTIME_DIR=/tmp/seat dbus-run-session -- bash /tmp/ed.sh 2>&1 | tail -230
   spark:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
@@ -91,11 +98,11 @@ jobs:
           </script></body>
           H
           cat > /tmp/run.sh <<'SH'
-          cd /tmp/page; python3 -m http.server 8123 > /tmp/seat/web.log 2>&1 &
+          cd /tmp/page; python3 -u -m http.server 8123 >> /tmp/seat/web.log 2>&1 &
           labwc > /tmp/seat/labwc.log 2>&1 &
           for _ in $(seq 50); do WAYLAND_DISPLAY=$(ls "$XDG_RUNTIME_DIR" | grep -m1 '^wayland-[0-9]*$') && break; sleep .2; done
           export WAYLAND_DISPLAY; sleep 1
-          try() { echo "== $*"; : > /tmp/seat/web.log; timeout 25 chromium --no-first-run --no-sandbox --user-data-dir=/tmp/seat/c$1 --ozone-platform=wayland "$@" --app=http://localhost:8123/ > /tmp/seat/chromium.log 2>&1; grep -o 'SVAR?[^ ]*' /tmp/seat/web.log | head -1 | python3 -c 'import sys, urllib.parse; print(urllib.parse.unquote(sys.stdin.read()))'; }
+          try() { echo "== $*"; : > /tmp/seat/web.log; timeout 25 chromium --no-first-run --no-sandbox --user-data-dir=/tmp/seat/c$1 --ozone-platform=wayland "$@" --app=http://localhost:8123/ > /tmp/seat/chromium.log 2>&1; grim /tmp/seat/x.png; grep -ao 'SVAR?[^ ]*' /tmp/seat/web.log | head -1 | python3 -c 'import sys, urllib.parse; print(urllib.parse.unquote(sys.stdin.read()))'; grep -ai 'vulkan\|webgpu\|dawn\|gpu' /tmp/seat/chromium.log | head -5 | cut -c1-200; }
           try
           try --enable-unsafe-webgpu
           try --enable-unsafe-webgpu --enable-features=Vulkan
