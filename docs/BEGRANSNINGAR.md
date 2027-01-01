@@ -36,7 +36,7 @@ Gäller KLART OS 0.5 Alfa 20. Uppdateras med varje utgåva. Det som provas autom
 - Det frostade glaset kan inte fotograferas i CI, eftersom Wayfire behöver en grafikdrivrutin som molndatorerna saknar. Det provas bara på riktig hårdvara.
 - Flutter bygger Android-appar först när du har godkänt Androids licenser. CI bygger därför bara för Linux och webben. iOS-appar kan bara byggas på en Mac, till exempel hos GitHub (`klart-flutter ios`).
 - De minsta AI-modellerna gör fel, särskilt på svenska.
-- Ollama (`klart-ollama`) uppdateras med en ny ISO, inte genom uppdateringskanalen.
+- Ollama (`klart-ollama`) kommer genom kanalen när `packaging/OLLAMA` får en ny version. Ingen letar efter den av sig själv. En dator med äldre KLART får Ollama dagen efter skrivbordet.
 - Utforskaren saknar massomdöpning, som Thunar hade.
 - Kryptering väljs när KLART installeras. En dator som redan är installerad kan inte krypteras i efterhand. Diskens lösenord byts bara i terminalen (se [installationsguiden](INSTALLERA.md)) och följer inte med när kontots lösenord ändras.
 - Kärnan och startfilen är inte krypterade. Den som har datorn i sin hand kan byta ut dem, och utan Secure Boot märks det inte.

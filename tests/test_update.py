@@ -215,7 +215,7 @@ class BuildNumbers(TestCase):
     def test_apt_reads_the_package_in_its_sandbox(self):
         code = (ROOT / "packaging/klart-update").read_text()
         self.assertIn("os.chmod(work, 0o755)", code)
-        self.assertLess(code.index("os.chmod(work, 0o755)"), code.index('"download",PACKAGE'))
+        self.assertLess(code.index("os.chmod(work, 0o755)"), code.index('"download",package'))
         # klart-update is in /usr/sbin: the documented status command works for anyone.
         self.assertNotIn("\nklart-update status\n", (ROOT / "docs/UPPDATERING.md").read_text())
 
@@ -235,3 +235,87 @@ class BuildNumbers(TestCase):
             self.assertEqual(settingspage.version(), "0.5 · Alfa 20 · bygge 264")
         with patch("health._run", return_value="0.5.0~alpha20"):
             self.assertEqual(settingspage.version(), "0.5 · Alfa 20")
+
+
+class Ollama(TestCase):
+    """Ollama came only with a new ISO, while the models it has to run are fetched from a store that moves on."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.state = Path(self.tmp.name)
+        self.said, self.ran = [], []
+        self.parts = {"installed": Mock(return_value="0.40.21-1klart"), "candidate": Mock(return_value="0.41.0-1klart"),
+                      "at_work": Mock(return_value=False), "fetch_ollama": Mock(), "token_text": Mock(return_value=None),
+                      "take": Mock(return_value=("deb", ["apt-get", "install"])), "repack": Mock(), "answers": Mock(),
+                      "ollama_back": Mock(), "let_go": Mock(), "run": Mock(), "STATE": self.state, "FEED": self.state,
+                      "OLLAMA_SKIPPED": self.state / "skipped", "PAUSED": self.state / "paused", "OLLAMA_ROOM": 0,
+                      "print": lambda *words: self.said.append(" ".join(map(str, words)))}
+
+    def go(self, there="installed", **parts):
+        self.parts.update(parts)
+        with patch.dict(UP["ollama"].__globals__, self.parts), patch.object(UP["sp"], "run", Mock(return_value=Mock(stdout=there))):
+            UP["ollama"]([], {"repo": "a/b"})
+
+    def test_a_newer_one_is_fetched_tried_and_told(self):
+        self.go()
+        self.parts["fetch_ollama"].assert_called_once()
+        self.parts["answers"].assert_called_once_with("0.41.0-1klart")
+        self.parts["let_go"].assert_called_once()
+        self.assertEqual(self.said, ["Ollama uppdaterad till 0.41.0-1klart"])
+
+    def test_nothing_is_fetched_without_need(self):
+        for parts in ({"there": ""}, {"candidate": Mock(return_value=None)}, {"at_work": Mock(return_value=True)}, {"OLLAMA_ROOM": 2**80}):
+            self.setUp()
+            self.go(**parts)
+            self.parts["fetch_ollama"].assert_not_called()
+            self.parts["run"].assert_not_called()
+
+    def test_a_question_asked_while_it_was_fetched_is_answered(self):
+        self.go(at_work=Mock(side_effect=[False, True]))
+        self.parts["run"].assert_not_called()
+
+    def test_a_bad_one_goes_back_and_the_desktop_is_not_paused(self):
+        with self.assertRaises(RuntimeError):
+            self.go(answers=Mock(side_effect=RuntimeError("nej")))
+        self.parts["ollama_back"].assert_called_once_with("0.41.0-1klart")
+        self.assertFalse((self.state / "paused").exists())
+        (self.state / "skipped").write_text("0.41.0-1klart")
+        self.parts["fetch_ollama"].reset_mock()
+        self.go()
+        self.parts["fetch_ollama"].assert_not_called()
+        self.go(candidate=Mock(return_value="0.41.1-1klart"), answers=Mock())
+        self.parts["fetch_ollama"].assert_called_once()
+
+    def test_the_large_package_is_not_fetched_with_the_others(self):
+        settings = UP["github_settings"]("edtau/dev-klart-os")
+        files = dict(FILES, **{"klart-ollama.deb": b"ollama" * 9})
+        feed = self.state / "cache/feed"
+        opener = FakeOpener(settings["api"], release(settings["api"], files=files), files=files)
+        self.assertEqual(UP["fetch"](settings, None, feed, opener), sorted(FILES))
+        self.assertFalse((feed / "klart-ollama.deb").exists())
+        UP["fetch_ollama"](settings, None, feed, opener)
+        self.assertEqual((feed / "klart-ollama.deb").read_bytes(), b"ollama" * 9)
+        with self.assertRaisesRegex(ValueError, "klart-ollama.deb"):
+            UP["fetch_ollama"](settings, None, feed, FakeOpener(settings["api"], release(settings["api"])))
+
+    def test_at_work_is_a_connection_or_a_model_in_memory(self):
+        table = self.state / "tcp"
+        head = "  sl  local_address rem_address   st\n"
+        for rows, models, busy in (("", [], False), ("", [{"name": "x"}], True),
+                                   ("   0: 0100007F:2CAA 00000000:0000 0A 0\n", [], False),
+                                   ("   1: 0100007F:2CAA 0100007F:9C40 01 0\n", [], True),
+                                   ("   1: 0100007F:9C40 0100007F:2CAA 06 0\n", [], False)):
+            table.write_text(head + rows)
+            with patch.dict(UP["at_work"].__globals__, local=lambda port, path: {"models": models}):
+                self.assertEqual(UP["at_work"](table=table), busy, rows)
+
+    def test_only_the_replaced_server_is_let_go(self):
+        for pid, program, words in ((10, UP["OLLAMA_PROGRAM"] + " (deleted)", b"ollama\0serve\0"), (11, UP["OLLAMA_PROGRAM"], b"ollama\0run\0x\0"),
+                                    (12, "/opt/other/ollama", b"ollama\0serve\0")):
+            (self.state / str(pid)).mkdir()
+            (self.state / str(pid) / "exe").symlink_to(program)
+            (self.state / str(pid) / "cmdline").write_bytes(words)
+        with patch.object(UP["os"], "kill") as kill:
+            UP["let_go"](self.state)
+        kill.assert_called_once_with(10, 9)

@@ -22,6 +22,8 @@ ROOT = Path(__file__).resolve().parents[1]
 ASSET = "ollama-linux-amd64.tar.zst"
 RELEASES = "https://github.com/ollama/ollama/releases/download"
 PREFIX = "usr/lib/klart-ollama"
+# Raise it when this file changes what is in the package: a computer that has the same version is not updated.
+REVISION = 1
 LIMIT = 450 * 1024 * 1024  # The ISO must stay small. Fail loudly if Ollama grows.
 GPU_VENDOR = re.compile(r"^(cuda|rocm|hip|mlx|jetpack)", re.IGNORECASE)
 
@@ -145,7 +147,7 @@ def unpack(archive, dest):
 
 def build(version, out, archive):
     out.mkdir(parents=True, exist_ok=True)
-    debversion = version.lstrip("v") + "-1klart"
+    debversion = f"{version.lstrip('v')}-{REVISION}klart"
     deb = out / f"klart-ollama_{debversion}_amd64.deb"
     with tempfile.TemporaryDirectory() as tmp:
         root = Path(tmp) / "root"

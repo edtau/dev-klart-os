@@ -58,8 +58,16 @@ class OllamaPackage(unittest.TestCase):
         self.assertNotIn("cuda", listing)
         self.assertIn("./usr/bin/ollama -> /usr/lib/klart-ollama/bin/ollama", listing)
         self.assertIn("./usr/lib/systemd/user/ollama.service", listing)
-        self.assertIn("Version: 0.40.21-1klart", control)
+        self.assertIn(f"Version: 0.40.21-{O['REVISION']}klart", control)
         self.assertIn("libvulkan1", control)
+
+    def test_a_changed_package_has_a_new_number(self):
+        """A computer that already has this version would never get the change."""
+        import hashlib
+        text = (ROOT / "scripts/ollama-deb").read_text()
+        inside = text[text.index("GPU_VENDOR ="):text.index("def pinned")] + text[text.index("def keep"):text.index("def fetch")]
+        self.assertEqual((O["REVISION"], hashlib.sha256(inside.encode()).hexdigest()[:16]), (1, "f530eaf9b3148685"),
+                         "raise REVISION in scripts/ollama-deb, and write both here")
 
     def test_service_listens_on_this_computer_only(self):
         self.assertIn("OLLAMA_HOST=127.0.0.1:11434", O["SERVICE"])

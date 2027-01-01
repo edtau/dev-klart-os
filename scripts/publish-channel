@@ -5,6 +5,7 @@
 # Needs the secret KLART_SIGNING_KEY and the variable KLART_SIGNING_FINGERPRINT.
 set -euo pipefail
 deb=${1:?Pass the klart-desktop .deb}
+ollama=${2:-}  # klart-ollama from the same build. Without it the one in the channel stays.
 tag=uppdatering
 if [[ -z ${KLART_SIGNING_KEY:-} ]]; then
   echo "::notice::Ingen signeringsnyckel. Uppdateringskanalen publiceras inte. Se docs/UPPDATERING.md."
@@ -20,7 +21,18 @@ mkdir -m 700 "$GNUPGHOME"
 trap 'gpgconf --kill all 2>/dev/null || true; rm -rf "$work"' EXIT
 gpg --batch --quiet --import <<< "$KLART_SIGNING_KEY"
 gpg --batch --list-secret-keys "$KLART_SIGNING_FINGERPRINT" > /dev/null
-bash scripts/publish-apt "$deb" "$work/feed" "$KLART_SIGNING_FINGERPRINT"
+# Ollama is seldom new. The same version stays as it lies in the channel, byte for byte: every
+# build packs it a little differently, and the signed index must name the file that is there.
+mkdir "$work/there"
+new=
+if gh release download "$tag" -R "$GITHUB_REPOSITORY" -p klart-ollama.deb -D "$work/there" 2> /dev/null &&
+    there=$(dpkg-deb -f "$work/there/klart-ollama.deb" Version) &&
+    [[ -z $ollama || $there == "$(dpkg-deb -f "$ollama" Version)" ]]; then
+  ollama=$work/there/klart-ollama.deb
+elif [[ -n $ollama ]]; then
+  new=klart-ollama.deb
+fi
+bash scripts/publish-apt "$deb" "$work/feed" "$KLART_SIGNING_FINGERPRINT" ${ollama:+"$ollama"}
 gpgv --keyring "$work/feed/klart.gpg" "$work/feed/InRelease"
 version=$(dpkg-deb -f "$deb" Version)
 if ! gh release view "$tag" -R "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
@@ -40,9 +52,9 @@ put() {
   return 1
 }
 # Package first and signed index last, so a reader never sees an index for a missing package.
-for name in klart-desktop.deb Packages Packages.gz klart.gpg InRelease; do put "$work/feed/$name"; done
+for name in $new klart-desktop.deb Packages Packages.gz klart.gpg InRelease; do put "$work/feed/$name"; done
 gh release edit "$tag" -R "$GITHUB_REPOSITORY" --notes "Signerad uppdateringskanal för klart-update.
 
-klart-desktop $version · git $GITHUB_SHA · signerad $(date -u +%F) · giltig i 10 dagar, förnyas varje vecka.
+klart-desktop $version${ollama:+ · klart-ollama $(dpkg-deb -f "$ollama" Version)} · git $GITHUB_SHA · signerad $(date -u +%F) · giltig i 10 dagar, förnyas varje vecka.
 Nyckel: $KLART_SIGNING_FINGERPRINT"
 echo "Uppdateringskanalen har klart-desktop $version" | tee -a "${GITHUB_STEP_SUMMARY:-/dev/null}"

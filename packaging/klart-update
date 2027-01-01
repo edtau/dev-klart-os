@@ -9,9 +9,12 @@ import os
 from pathlib import Path
 import re
 import shutil
+import signal
+import socket
 import subprocess as sp
 import sys
 import tempfile
+import time
 import urllib.error
 import urllib.request
 from urllib.parse import urlsplit
@@ -28,6 +31,14 @@ BACKUP = STATE / "previous.deb"
 INSTALLED = STATE / "installed.deb"
 PRISTINE = STATE / "previous.pristine"
 PACKAGE = "klart-desktop"
+# Ollama, for the local AI, in the same signed index. It is seldom new, so it is fetched only when the index
+# has a newer one, and it has a way back of its own: a bad Ollama never stops the desktop's updates.
+OLLAMA = "klart-ollama"
+OLLAMA_DEB = "klart-ollama.deb"
+OLLAMA_PROGRAM = "/usr/lib/klart-ollama/bin/ollama"
+OLLAMA_BACKUP = STATE / "ollama-previous.deb"
+OLLAMA_SKIPPED = STATE / "ollama-skipped"  # The version that did not work here, or was taken back.
+OLLAMA_ROOM = 512 * 2**20  # 120 MB unpacked beside the old one while it is installed, and the packages.
 # GitHub Release channel. The token file is optional: without it the release must be public.
 GITHUB = Path("/etc/klart/github.json")
 TOKEN = Path("/etc/klart/github-token")
@@ -66,6 +77,7 @@ def T(text, **fields):
 
 
 def run(*args, **kw):
+    sys.stdout.flush()  # What was said before the command stands before what the command says.
     sp.run(args, check=True, **kw)
 
 
@@ -73,8 +85,8 @@ def read(*args, **kw):
     return sp.check_output(args, text=True, **kw).strip()
 
 
-def installed():
-    return read("dpkg-query", "-W", "-f=${Version}", PACKAGE)
+def installed(package=PACKAGE):
+    return read("dpkg-query", "-W", "-f=${Version}", package)
 
 
 def source_text(url, fingerprint):
@@ -156,9 +168,8 @@ def download(opener, req, dest, size, limit=LIMIT):
         raise ValueError(T("{name} blev ofullständig.", name=dest.name))
 
 
-def fetch(settings, token, feed=FEED, opener=None):
-    """Copy the signed channel into a local folder. APT verifies it afterwards, so a bad copy is only refused."""
-    opener = opener or urllib.request.build_opener()
+def published(settings, token, opener):
+    """{name: (address, size)} of the channel's own files in the release."""
     api, repo, tag = settings["api"], settings["repo"], settings["tag"]
     req = request(f"{api}/repos/{repo}/releases/tags/{tag}", token, "application/vnd.github+json")
     try:
@@ -173,8 +184,16 @@ def fetch(settings, token, feed=FEED, opener=None):
     assets = {}
     for asset in release.get("assets", []):
         name, url, size = asset.get("name"), asset.get("url", ""), asset.get("size")
-        if name in ASSETS and url.startswith(prefix) and url[len(prefix):].isdigit() and isinstance(size, int):
+        if name in (*ASSETS, OLLAMA_DEB) and url.startswith(prefix) and url[len(prefix):].isdigit() and isinstance(size, int):
             assets[name] = (url, size)
+    return assets
+
+
+def fetch(settings, token, feed=FEED, opener=None):
+    """Copy the signed channel into a local folder. APT verifies it afterwards, so a bad copy is only refused.
+    Ollama's package waits until it is known to be newer (fetch_ollama)."""
+    opener = opener or urllib.request.build_opener()
+    assets = {name: where for name, where in published(settings, token, opener).items() if name in ASSETS}
     missing = [name for name in NEEDED if name not in assets]
     if missing:
         raise ValueError(T("Releasen saknar {files}.", files=", ".join(missing)))
@@ -194,6 +213,20 @@ def fetch(settings, token, feed=FEED, opener=None):
     finally:
         shutil.rmtree(work, ignore_errors=True)
     return sorted(assets)
+
+
+def fetch_ollama(settings, token, feed=FEED, opener=None):
+    opener = opener or urllib.request.build_opener()
+    found = published(settings, token, opener).get(OLLAMA_DEB)
+    if not found:
+        raise ValueError(T("Releasen saknar {files}.", files=OLLAMA_DEB))
+    part = feed / (OLLAMA_DEB + ".part")
+    try:
+        download(opener, request(found[0], token, "application/octet-stream"), part, found[1])
+        part.chmod(0o644)
+        part.replace(feed / OLLAMA_DEB)
+    finally:
+        part.unlink(missing_ok=True)
 
 
 def load_github():
@@ -254,13 +287,18 @@ def snapshot():
         PRISTINE.touch()
         return
     PRISTINE.unlink(missing_ok=True)
+    repack(PACKAGE, BACKUP)
+
+
+def repack(package, dest, *options):
+    """The installed package as a file again, from what is on the disk."""
     with tempfile.TemporaryDirectory(dir=STATE) as folder:
-        run("dpkg-repack", PACKAGE, cwd=folder)
+        run("dpkg-repack", *options, package, cwd=folder)
         backup, = Path(folder).glob("*.deb")
-        if read("dpkg-deb","-f",backup,"Version") != installed():
+        if read("dpkg-deb","-f",backup,"Version") != installed(package):
             raise ValueError(T("Fel version i säkerhetskopian."))
         backup.chmod(0o600)
-        backup.replace(BACKUP)
+        backup.replace(dest)
 
 
 def restore():
@@ -293,37 +331,160 @@ def apply():
                "-o", "APT::Get::AllowUnauthenticated=false"]
     (CACHE / "lists").mkdir(exist_ok=True)
     run("apt-get",*options,"--error-on=any","update")
-    policy = read("apt-cache",*options,"policy",PACKAGE)
-    candidate = next(line.split(":",1)[1].strip() for line in policy.splitlines()
-                     if line.strip().startswith("Candidate:"))
-    if candidate == "(none)" or sp.call(["dpkg","--compare-versions",candidate,"gt",installed()]):
+    desktop(options)
+    ollama(options, github)
+
+
+def candidate(options, package):
+    """The version in the signed index when it is newer than the installed one, else None."""
+    policy = read("apt-cache",*options,"policy",package)
+    found = next((line.split(":",1)[1].strip() for line in policy.splitlines()
+                  if line.strip().startswith("Candidate:")), "(none)")
+    if found == "(none)" or sp.call(["dpkg","--compare-versions",found,"gt",installed(package)]):
+        return None
+    return found
+
+
+def take(options, package, version, work):
+    """The package from the signed source, checked by APT, and the command that installs it."""
+    # Readable by apt's own user _apt, so apt opens the package in its sandbox and does not
+    # note that it read it as root. The package is still only root's to change.
+    os.chmod(work, 0o755)
+    run("apt-get",*options,"download",package+"="+version,cwd=work)
+    deb, = Path(work).glob("*.deb")
+    for field, expected in (("Package",package),("Version",version),("Architecture","amd64")):
+        if read("dpkg-deb","-f",deb,field) != expected:
+            raise ValueError(T("Felaktig paketidentitet."))
+    command = ["apt-get","--no-remove","--no-install-recommends","-o","DPkg::Lock::Timeout=120","-o",
+               "Dpkg::Options::=--force-confold","-y","install",str(deb)]
+    run(*command,"--simulate")
+    return deb, command
+
+
+def desktop(options):
+    version = candidate(options, PACKAGE)
+    if not version:
         print(T("Ingen nyare version."))
         return
     with tempfile.TemporaryDirectory(dir=STATE) as work:
-        # Readable by apt's own user _apt, so apt opens the package in its sandbox and does not
-        # note that it read it as root. The package is still only root's to change.
-        os.chmod(work, 0o755)
-        run("apt-get",*options,"download",PACKAGE+"="+candidate,cwd=work)
-        deb, = Path(work).glob("*.deb")
-        for field, expected in (("Package",PACKAGE),("Version",candidate),("Architecture","amd64")):
-            if read("dpkg-deb","-f",deb,field) != expected:
-                raise ValueError(T("Felaktig paketidentitet."))
-        command = ["apt-get","--no-remove","--no-install-recommends","-o","DPkg::Lock::Timeout=120","-o",
-                   "Dpkg::Options::=--force-confold","-y","install",str(deb)]
-        run(*command,"--simulate")
+        deb, command = take(options, PACKAGE, version, work)
         snapshot()
         PAUSED.touch()
         try:
             run(*command)
             check()
-            if installed() != candidate:
+            if installed() != version:
                 raise RuntimeError(T("Fel version efter installation."))
         except Exception:
             restore()
             raise
         keep(deb, INSTALLED)
         PAUSED.unlink()
-        print(T("Uppdaterad till {version}", version=candidate))
+        print(T("Uppdaterad till {version}", version=version))
+
+
+def ollama(options, github):
+    """Ollama from the same signed index, when it is installed, has a newer version and is not at work."""
+    if sp.run(["dpkg-query","-W","-f=${db:Status-Status}",OLLAMA], capture_output=True, text=True).stdout != "installed":
+        return
+    version = candidate(options, OLLAMA)
+    if not version:
+        return
+    if OLLAMA_SKIPPED.is_file() and OLLAMA_SKIPPED.read_text().strip() == version:
+        print(T("Ollama {version} hoppas över. Den fungerade inte här eller togs tillbaka.", version=version))
+        return
+    if shutil.disk_usage(STATE).free < OLLAMA_ROOM:
+        print(T("Ollama {version} finns, men disken har för lite plats.", version=version))
+        return
+    if at_work():
+        print(T("Ollama arbetar. Den uppdateras nästa gång."))
+        return
+    try:
+        if github:
+            fetch_ollama(github, token_text())
+        with tempfile.TemporaryDirectory(dir=STATE) as work:
+            _deb, command = take(options, OLLAMA, version, work)
+            repack(OLLAMA, OLLAMA_BACKUP, "--deb-option=-Zzstd", "--deb-option=-z3")
+            if at_work():  # Fetching takes its time, and someone may have asked something.
+                print(T("Ollama arbetar. Den uppdateras nästa gång."))
+                return
+            try:
+                run(*command)
+                answers(version)
+            except Exception:
+                ollama_back(version)
+                raise
+        let_go()
+        print(T("Ollama uppdaterad till {version}", version=version))
+    finally:
+        if github:
+            (FEED / OLLAMA_DEB).unlink(missing_ok=True)
+
+
+def ollama_back(skip=None):
+    """The Ollama from before. The version that is left is not taken again, until resume or a newer one."""
+    if not OLLAMA_BACKUP.is_file() or read("dpkg-deb","-f",OLLAMA_BACKUP,"Package") != OLLAMA:
+        raise ValueError(T("Ingen giltig säkerhetskopia."))
+    skip = skip or installed(OLLAMA)
+    if skip != read("dpkg-deb","-f",OLLAMA_BACKUP,"Version"):
+        write(OLLAMA_SKIPPED, skip.encode())
+    run("dpkg","--install",OLLAMA_BACKUP)
+    let_go()
+    print(T("Ollama återställd till {version}.", version=installed(OLLAMA)))
+
+
+def at_work(port=11434, table=Path("/proc/net/tcp")):
+    """Whether someone waits for Ollama (an answer, a model that is fetched) or has a model in memory."""
+    if any(row[1:4:2] == [f"0100007F:{port:04X}", "01"] for row in map(str.split, table.read_text().splitlines()[1:])):
+        return True
+    return bool(local(port, "/api/ps").get("models"))
+
+
+def local(port, path):
+    """Ollama's own answer on this computer, past any proxy. Empty when it is not running."""
+    try:
+        with urllib.request.build_opener(urllib.request.ProxyHandler({})).open(f"http://127.0.0.1:{port}{path}", timeout=5) as reply:
+            return json.load(reply)
+    except (OSError, ValueError):
+        return {}
+
+
+def answers(version, program="/usr/bin/ollama", tries=60):
+    """The new Ollama starts on this computer and says its version, as nobody and on a port of its own."""
+    with socket.socket() as free:
+        free.bind(("127.0.0.1", 0))
+        port = free.getsockname()[1]
+    with tempfile.TemporaryDirectory() as home:
+        shutil.chown(home, "nobody", "nogroup")
+        server = sp.Popen([program, "serve"], user="nobody", group="nogroup", extra_groups=[], cwd=home,
+                          env={"HOME": home, "PATH": os.environ["PATH"], "OLLAMA_HOST": f"127.0.0.1:{port}"},
+                          stdout=sp.DEVNULL, stderr=sp.DEVNULL)
+        try:
+            for _ in range(tries):
+                said = local(port, "/api/version").get("version")
+                if said or server.poll() is not None:
+                    break
+                time.sleep(.5)
+        finally:
+            server.terminate()
+            try:
+                server.wait(10)
+            except sp.TimeoutExpired:
+                server.kill()
+                server.wait()
+    if said != version.rpartition("-")[0]:
+        raise RuntimeError(T("Nya Ollama svarar inte på den här datorn."))
+
+
+def let_go(proc=Path("/proc")):
+    """Servers that still run the replaced program. Killed, not asked: then the user's systemd starts the new
+    one (Restart=on-failure), and an open AI window goes on. They have no model and no one waiting (at_work)."""
+    for exe in proc.glob("[0-9]*/exe"):
+        try:
+            if os.readlink(exe).removesuffix(" (deleted)") == OLLAMA_PROGRAM and b"serve" in (exe.parent / "cmdline").read_bytes().split(b"\0"):
+                os.kill(int(exe.parent.name), signal.SIGKILL)
+        except (FileNotFoundError, ProcessLookupError, PermissionError):
+            continue
 
 
 def main():
@@ -335,6 +496,10 @@ def main():
     os.environ.update(PATH="/usr/sbin:/usr/bin:/sbin:/bin", LC_ALL="C", DEBIAN_FRONTEND="noninteractive")
     if args.action == "status":
         print("KLART OS", installed())
+        try:
+            print("Ollama", installed(OLLAMA))
+        except sp.CalledProcessError:
+            pass
         print(T("Signerad källa"), T("konfigurerad") if SOURCE.is_file() and KEY.is_file() else T("saknas"))
         try:
             github = load_github()
@@ -367,10 +532,16 @@ def main():
         elif args.action == "apply":
             apply()
         elif args.action == "rollback":
-            restore()
+            if args.params not in ([], ["ollama"]):
+                parser.error("rollback [ollama]")
+            if args.params:
+                ollama_back()
+            else:
+                restore()
         else:
             check()
             PAUSED.unlink(missing_ok=True)
+            OLLAMA_SKIPPED.unlink(missing_ok=True)
 
 
 if __name__ == "__main__":

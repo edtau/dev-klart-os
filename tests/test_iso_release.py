@@ -112,7 +112,7 @@ cp "$file" {there}/; basename "$file" >> {work}/order
 """)
             gh.chmod(0o755)
             done = subprocess.run(["bash", "-euo", "pipefail", "-c", part], capture_output=True, text=True, env={
-                "PATH": f"{tmp}:/usr/bin:/bin", "tag": "uppdatering", "GITHUB_REPOSITORY": "a/b", "work": tmp,
+                "PATH": f"{tmp}:/usr/bin:/bin", "tag": "uppdatering", "GITHUB_REPOSITORY": "a/b", "work": tmp, "new": "",
                 "KLART_RETRY_SECONDS": "0"})
             order = (work / "order").read_text().split() if (work / "order").exists() else []
             return done.returncode, order, {f.name: f.read_text() for f in there.iterdir()}
@@ -124,6 +124,29 @@ cp "$file" {there}/; basename "$file" >> {work}/order
             self.assertEqual(order[0], "klart-desktop.deb")
             self.assertEqual(order[-1], "InRelease")  # The signed index last.
             self.assertEqual((len(there), set(there.values())), (5, {"new"}))
+
+    def ollama(self, built, there):
+        """Which klart-ollama goes into the index, and whether it is sent."""
+        text = (ROOT / "scripts/publish-channel").read_text()
+        part = text[text.index('mkdir "$work/there"'):text.index("bash scripts/publish-apt")]
+        with tempfile.TemporaryDirectory() as tmp:
+            work = Path(tmp)
+            for name, body in (("gh", 'test -n "$THERE" && echo "$THERE" > "${!#}/klart-ollama.deb"'), ("dpkg-deb", 'cat "$2"')):
+                (work / name).write_text("#!/bin/bash\n" + body + "\n")
+                (work / name).chmod(0o755)
+            (work / "built.deb").write_text(built or "")
+            done = subprocess.run(["bash", "-euo", "pipefail", "-c", part + 'echo "${ollama:+$(cat "$ollama")} ${ollama##*/} new=$new"'],
+                                  capture_output=True, text=True, check=True, env={
+                "PATH": f"{tmp}:/usr/bin:/bin", "tag": "uppdatering", "GITHUB_REPOSITORY": "a/b", "work": tmp, "THERE": there,
+                "ollama": str(work / "built.deb") if built else ""})
+            return done.stdout.strip()
+
+    def test_ollama_is_only_sent_when_it_has_another_version(self):
+        self.assertEqual(self.ollama("2", ""), "2 built.deb new=klart-ollama.deb")
+        self.assertEqual(self.ollama("2", "1"), "2 built.deb new=klart-ollama.deb")
+        self.assertEqual(self.ollama("2", "2"), "2 klart-ollama.deb new=")  # The file that is there, byte for byte.
+        self.assertEqual(self.ollama("", "2"), "2 klart-ollama.deb new=")   # The weekly signature.
+        self.assertEqual(self.ollama("", ""), "new=")
 
     def test_a_github_that_is_down_is_said(self):
         code, order, _there = self.send(99)
