@@ -127,6 +127,15 @@ button.hit label.hit-note { font-size: $text_body; color: @muted; }
 .sok button.hit { background: transparent; border-width: 0; min-height: $row; padding: 0 $space; margin: 0 $vspace; }
 .sok button.hit.current { background: @sel; box-shadow: inset 2px 0 @accent; }
 .sok .hits > label.small { padding: $vspace $content; }
+/* Be (askview.py): what will happen, on a surface of its own under the field, with the sheets beside it. */
+.asked { background: @panel; padding: $content; }
+.asked label { font-size: $text_reading; }
+.asked label.ask-heading { color: @muted; }
+.asked label.ask-promise { font-weight: 600; }
+.ask-sheet { box-shadow: 0 1px 6px alpha(black, .28); margin: 0 0 8px; }
+.ask-keys { padding: $vspace $content 0; }
+.ask-keys label { font-size: $text_body; }
+.ask-keys label.ask-how { color: @muted; }
 /* Undan (edges.py): glass over the neighbours at the screen's edges, with their names on a small card. */
 window.edge, window.edge.background { background: alpha(@paper, .7); border-width: 0; box-shadow: none; }
 window.edge.clear, window.edge.clear.background { background: alpha(@paper, .25); }

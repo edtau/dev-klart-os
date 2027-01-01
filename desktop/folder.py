@@ -1136,10 +1136,14 @@ class Folder(Gtk.Box):
         app = self.win.app
         if not app.undo or app.transferring:
             return
-        (move, made), app.undo, app.transferring = app.undo, None, True
+        made, app.undo, app.transferring = app.undo, None, True
 
         def work():
-            for new, home in made:
+            if callable(made):  # Asked for in Sök (askview.py).
+                made()
+                return
+            move, each = made
+            for new, home in each:
                 if move:
                     transfer((new,), home, True)
                 else:

@@ -10,6 +10,7 @@ moves. A row is the name, and to the right in a quieter tone what it is or where
 The same panel shows KLART's own short lists: Ström, the question before something ends, and the menu
 on Super + Escape (offer). One place on the screen, one look and one set of keys for all of them.
 """
+import shutil
 import sys
 
 # widgets first: it selects GTK 3 before gi loads it.
@@ -93,6 +94,8 @@ class Panel:
         self.list = add(frame, mark(box(True), "hits"))
         self.rows, self.room = [], 0
         self.make_room(design.HITS)
+        self.plan, self.finder, self.wished = None, None, ""  # Be (ask.py): what a sentence will come to.
+        self.view, self.by_model = None, False
         self.silence = add(self.list, label("", "small", raw=True))  # When nothing is called that.
         self.silence.set_no_show_all(True)
         self.window.add(frame)
@@ -148,7 +151,7 @@ class Panel:
         self.entry.grab_focus()
 
     def open(self):
-        self.choice = None
+        self.choice = self.finder = None
         self.memory = search.Memory(search.memory_path(), P["search_memory"])
         if self.items is None:  # The first time: KLART's own at once, the programs in a moment.
             self.items = entries.items((), lang.current(), entries.is_live())
@@ -180,19 +183,22 @@ class Panel:
         # A big screen stands further away: the text takes the same step as on a sheet (design.ROOMY).
         large = min(screen.width for screen in screens) >= design.BIG
         mark(self.window, "roomy", large)
-        self.frame.set_size_request(round(design.SEARCH * (design.ROOMY if large else 1)), -1)
+        size = design.SEARCH * (design.ROOMY if large else 1) * (design.ASK if self.plan else 1)
+        self.frame.set_size_request(min(round(size), min(screen.width for screen in screens) - 2 * design.CONTENT), -1)
         full = design.SEARCH_FIELD + design.HITS * design.ROW + 2 * design.VSPACE
         top = max(0, (height - full) // 2)
         self.layer.set_margin(self.window, self.layer.Edge.TOP, top)
         size = design.ROOMY if large else 1
         fits = int((height - top - size * (design.SEARCH_FIELD + design.VSPACE + 4)) // (size * design.ROW))
-        self.make_room(min(len(self.choice), fits) if self.choice else design.HITS)
+        if not self.plan:
+            self.make_room(min(len(self.choice), fits) if self.choice else design.HITS)
 
     def close(self):
         if not self.is_open():
             return
         self.active = self.pending = False
-        self.choice = None
+        self.choice = self.plan = None
+        self.planned(None)
         self.layer.set_keyboard_mode(self.window, self.layer.KeyboardMode.NONE)
         self.window.hide()
         self.window.get_display().flush()  # Off the screen before a picture of it is taken.
@@ -212,6 +218,7 @@ class Panel:
         self.release = 0
         self.files = self.engine = self.memory = None
         self.found, self.windows = [], []
+        self.plan = self.finder = None
         self.app.tidy_soon()
         return False
 
@@ -231,6 +238,7 @@ class Panel:
             self.files = files
             self.engine = search.Search(self.items + entries.battery(), files, self.memory, self.open_windows(), HOME,
                                             self.app.desk and self.app.desk.together)
+            self.finder = None
             place = self.selected
             self.search()
             self.move_to(place)
@@ -247,6 +255,14 @@ class Panel:
     def search(self):
         text = self.entry.get_text()
         self.hint.set_visible(not text)
+        doubt = self.request(text)
+        if self.plan:
+            self.found = []
+            self.draw("")
+            self.say("")
+            self.planned(self.plan)
+            return
+        self.planned(None)
         asked = None if self.choice else search.question(text)
         if self.choice:
             self.found = [search.Item(title, "", ("choice", str(n)), "own") for n, (title, _act, _ask)
@@ -259,8 +275,93 @@ class Panel:
             self.found = []
         else:
             self.found = self.engine.find(text)
+            if self.app.undo and not self.app.transferring and search.fold(text).strip() in ("angra", "undo"):
+                self.found.insert(0, search.Item(T("Ångra"), T("Det som gjordes senast"), ("undo",), "own"))
+            if not self.found and not doubt and len(text.split()) > 2 and shutil.which("ollama"):
+                self.found = [search.Item(T("Låt AI:n här på datorn tolka det"), "", ("tolka", text), "own")]
         self.top = self.selected = 0
         self.draw("" if asked else text)
+        if doubt and not self.found:
+            self.say(doubt)
+
+    # ------------------------------------------------------------ Be
+    def request(self, text):
+        """Finds out whether this is something to be done: then self.plan is what it comes to. Returns what is
+        not clear in it, for the one who wrote it."""
+        import ask
+        self.plan, wish = None, None if self.choice else ask.read(text)
+        if wish is None or self.loading:
+            return ""
+        words = search.fold(text).split()
+        if any(item.kind in ("own", "setting", "program") and search.worth(words, item.name, item.also) for item in self.items or ()):
+            return ""  # Its name is a sentence of this kind: it is meant.
+        return self.understood(wish)
+
+    def understood(self, wish, by_model=False):
+        import ask
+        if self.finder is None:
+            import askview
+            make = askview.finder(self.app, self.files, self.memory)
+            if self.files is None:  # No index: the folders are looked through, off the loop.
+                def ready(found):
+                    self.finder = found
+                    if self.is_open():
+                        self.search()
+                run_async(make, ready, lambda err: print("KLART:", err, file=sys.stderr, flush=True))
+                return ""
+            self.finder = make()
+        try:
+            self.plan = ask.plan(wish, self.finder)
+            self.by_model = by_model
+        except (ask.Doubt, OSError) as err:
+            return str(err)
+        return ""
+
+    def planned(self, plan):
+        """What will happen, under the field and as wide as it takes."""
+        if plan is None:
+            if self.view and self.view.get_visible():
+                self.view.clear()
+                self.place()
+                self.window.resize(1, 1)
+            return
+        if self.view is None:
+            import askview
+            self.view = askview.View()
+            self.frame.pack_start(self.view, False, False, 0)
+        self.view.show_plan(plan, self.by_model)
+        self.place()
+        self.window.resize(1, 1)
+
+    def interpret(self, text):
+        """The local model puts the sentence as a verb and its files. It is shown like any other, and not done."""
+        import ai
+        import ask
+        self.entry.set_sensitive(False)
+        for row in self.rows:
+            row.hide()
+        self.found = []
+        self.say(T("Tolkar …"))
+        self.window.resize(1, 1)
+
+        def done(wish):
+            self.entry.set_sensitive(True)
+            if not self.is_open() or self.entry.get_text() != text:
+                return
+            self.entry.grab_focus_without_selecting()
+            doubt = self.understood(wish, True)
+            if self.plan:
+                self.say("")
+                self.planned(self.plan)
+            else:
+                self.say(doubt)
+
+        def failed(err):
+            self.entry.set_sensitive(True)
+            self.entry.grab_focus_without_selecting()
+            self.say(str(err))
+        client = ai.Ollama()
+        run_async(lambda: (ai.start(client), ask.by_model(client, ai.model_for("skriva", P, ai.recommend(ai.read_hardware())), text, lambda: not self.is_open()))[1], done, failed)
 
     def draw(self, text=None):
         text = self.entry.get_text() if text is None else text
@@ -319,7 +420,21 @@ class Panel:
     # ------------------------------------------------------------ what is picked
     def pick(self, n, show=False):
         """Open the row; with show (Ctrl + Enter), the folder it is in."""
+        if self.plan:
+            import askview
+            plan = self.plan
+            self.close()
+            askview.carry_out(self.app, plan, self.open_file)
+            return
         if not 0 <= n < len(self.found):
+            return
+        if self.found[n].command[0] == "tolka":
+            self.interpret(self.found[n].command[1])
+            return
+        if self.found[n].command[0] == "undo":
+            import askview
+            self.close()
+            askview.take_back(self.app)
             return
         item = self.found[n]
         if self.choice:

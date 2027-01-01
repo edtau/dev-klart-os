@@ -33,6 +33,8 @@ jobs:
         run: bash tests/on_wayfire.sh 1280x720 tests/plain_probe.py
       - name: Årsringar
         run: bash tests/on_wayfire.sh 1280x720 tests/rings_probe.py
+      - name: Be
+        run: bash tests/on_wayfire.sh 1280x720 tests/ask_probe.py
       - name: Arket
         run: bash tests/on_wayfire.sh 1280x720 tests/sheet_probe.py
       - name: Stilla och Klart

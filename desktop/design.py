@@ -78,6 +78,7 @@ def sidebar(roomy=False, wide=False):
     return round((SIDEBAR_ROOMY if roomy else SIDEBAR) * (1.12 if wide else 1))
 PROGRAM = 132   # A program in Alla program, at the least: its name and what it is, in columns.
 SEARCH = 640    # Sök: room for a file's name and the folder it lives in.
+ASK = 1.3       # Times as wide when it shows what a sentence will come to (askview.py).
 HITS = 8        # The rows it shows at once. The arrows reach the rest.
 GROUP = 108     # The category's name to the left of its programs, "Film och musik" at the longest.
 CELL = 96       # A file or folder in the grid, with room for its name; CELL_ROOMY on a sheet.

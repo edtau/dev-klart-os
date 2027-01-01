@@ -115,7 +115,7 @@ class Catalog(unittest.TestCase):
                    if len(w) > 2 and w.lower() not in english} | {"och", "av", "för", "till", "med", "ord"}
 
         def machine(text):  # Not for people: metrics, the AI's markers, shell, CSS, protocol words.
-            return text.startswith(("METRIC", "sammanfatta:")) or "hälsorapport>" in text or "px;" in text \
+            return text.startswith(("METRIC", "sammanfatta:", "(?:")) or "hälsorapport>" in text or "px;" in text \
                 or "sed " in text or "-spel." in text
         found = []
         for path in sorted(DESKTOP.glob("*.py")):
