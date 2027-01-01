@@ -6,6 +6,7 @@ from pathlib import Path
 # widgets first: it selects GTK 3 before gi loads it.
 from widgets import T, HOME, P, add, box, button, label, launch, launch_context, loosely, mark, menu, message, place_titles, places, run_async, scroll, side_panel, side_places
 from gi.repository import Gtk, Gdk, GdkPixbuf, Gio, GLib, Pango
+import archives
 import design
 import icons
 import palette
@@ -94,7 +95,7 @@ class Folder(Gtk.Box):
         super().__init__(orientation=Gtk.Orientation.VERTICAL)
         self.win, self.history = win, History(path)
         self.serial, self.monitor, self.timer, self.rows = 0, None, 0, []
-        self.alive, self.told = True, None
+        self.alive, self.told, self.made = True, None, None  # made: what Packa upp just put here.
         self.connect("destroy", self.dispose_page)
         self.build_header()
         body = add(self, box(), True)
@@ -613,6 +614,8 @@ class Folder(Gtk.Box):
         if not self.alive:
             return
         selected = {p.name for p in self.selection()}
+        if self.made and self.made.parent == self.history.path:
+            selected, self.made = {self.made.name}, None
         dark = P["dark"]
         wanted, found = [], 0
         self.fill_tiles(dark)
@@ -881,7 +884,7 @@ class Folder(Gtk.Box):
             try:
                 app = target.query_default_handler(None)
             except GLib.Error:  # No program opens this kind: a choice, not an error.
-                self.open_with(path)
+                self.unpack(path) if archives.ending(path) else self.open_with(path)
                 return
             try:
                 app.launch([target], launch_context(app))
@@ -931,6 +934,8 @@ class Folder(Gtk.Box):
             if target.is_dir():
                 out.append(("Öppna i ny flik", lambda: self.win.page("files", target)))
             else:
+                if archives.ending(target):
+                    out.append(("Packa upp", lambda: self.unpack(target)))
                 out += [("Öppna med …", lambda: self.open_with(target)),
                         ("Snabbvisning   Mellanslag", self.quick_look)]
             out.append(("Byt namn   F2", lambda: self.rename(target)))
@@ -1095,6 +1100,36 @@ class Folder(Gtk.Box):
             if error is not None:
                 message(self.win if self.alive else None, str(error))
         run_async(lambda: transfer(items, folder, move), finish, lambda error: finish(error=error))
+
+    def unpack(self, path):
+        """What is in the archive, beside it. Ctrl + Z sends it to Papperskorgen; the archive stays."""
+        app = self.win.app
+        if app.transferring:
+            self.tell(T("En överföring pågår redan"))
+            return
+        app.transferring, app.undo = True, None
+        self.say(T("Packar upp {name} …", name=path.name))
+
+        def finish(made=None, error=None):
+            app.transferring = False
+            if made:
+                app.undo = False, [(made, made.parent)]
+                if self.alive:
+                    self.tell(T("Packade upp {name}   ·   Ctrl + Z ångrar", name=made.name))
+            self.made = made  # Marked when the folder is read again.
+            self.reload()
+            if error is None:
+                return
+            self.say("")
+            owner = self.win if self.alive else None
+            if isinstance(error, archives.Missing):
+                if message(owner, T("{name} packas upp av Xarchiver, som finns i Program. Visa det?", name=path.name), True):
+                    self.win.page("apps").look_for("Xarchiver")
+            elif isinstance(error, archives.Locked):
+                message(owner, T("{name} har ett lösenord. Öppna det med Xarchiver, som finns i Program.", name=path.name))
+            else:
+                message(owner, str(error))
+        run_async(lambda: archives.unpack(path), finish, lambda error: finish(error=error))
 
     def undo(self):
         """Ctrl + Z: what was moved goes back where it was, and a copy goes to Papperskorgen."""

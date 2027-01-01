@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['desktop/storethemes.py', 'desktop/catalog.py', 'tests/store_tour.sh', '.github/workflows/store.yml',
+    paths: ['desktop/archives.py', 'desktop/storethemes.py', 'desktop/catalog.py', 'tests/store_tour.sh', '.github/workflows/store.yml',
             'packaging/klart-program', 'packaging/godot/**']
 permissions:
   contents: read
@@ -29,6 +29,11 @@ jobs:
             gir1.2-gtklayershell-0.1 gir1.2-libxfce4windowing-0.0 adwaita-icon-theme librsvg2-common \
             fonts-dejavu-core fonts-inter wtype grim python3-pil xdg-user-dirs procps \
             qt5-gtk-platformtheme qt5ct qtwayland5 qt6-wayland libqt5svg5 mesa-utils libgl1-mesa-dri xwayland $packages > /tmp/apt.log
+      - name: Unpack 7z, rar and the others with the store's own programs
+        run: |
+          DEBIAN_FRONTEND=noninteractive apt-get install -y -qq zstd > /dev/null
+          python3 -B -m unittest -v tests.test_archives 2>&1 | tee /tmp/archives.log
+          ! grep -q skipped /tmp/archives.log  # Every kind, none of them left out.
       - name: Install KLART like the package does
         run: |
           mkdir -p /usr/share/klart /tmp/labtest

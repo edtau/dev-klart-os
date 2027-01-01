@@ -239,6 +239,8 @@ def items(apps, language="sv", live=False):
             taken.add(shown)
             # Found in Swedish and in English, whatever language KLART speaks.
             words = " ".join((title, note, english.get(title, ""), english.get(note, ""), ALSO.get(title, "")))
+            if title == "Program":  # Packa upp leads to where a program for it is.
+                words += " " + " ".join(name for offer in catalog.STORE for name in offer.called)
             tool = kind == "setting" and catalog.system_tool(command)
             out.append(Item(T(title), T(note), command, "tool" if tool else kind, words, called=CALLED.get(title, ())))
     if live:
@@ -256,7 +258,8 @@ def items(apps, language="sv", live=False):
         words = " ".join((name, text, keywords.replace(";", " "), *entry, ALSO.get(app_id, ""),
                           (executable or "").rsplit("/", 1)[-1]))
         tool = catalog.system_tool(executable or "") or "systemverktyg" in entry
-        programs.setdefault(shown, Item(title, note, ("program", app_id), "tool" if tool else "program", words))
+        programs.setdefault(shown, Item(title, note, ("program", app_id), "tool" if tool else "program", words,
+                                        called=catalog.called(executable)))
     own(SETTINGS, "setting")
     settings = [item for item in out if item.kind in ("setting", "tool")]
     del out[len(out) - len(settings):]

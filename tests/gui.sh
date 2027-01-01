@@ -42,6 +42,7 @@ grep '^PASS' evidence/memory.log
 if grep -E 'Traceback|CRITICAL|Error:' evidence/memory.log; then exit 1; fi
 # Large folders: the window does not stand still, and photos do not stay in memory.
 python3 -B tests/folder_probe.py > evidence/folder.log 2>&1 || { cat evidence/folder.log; exit 1; }
+python3 -B tests/unpack_probe.py > evidence/unpack.log 2>&1 || { cat evidence/unpack.log; exit 1; }
 grep -E '^(PASS|METRIC)' evidence/folder.log
 if grep -E 'Traceback|CRITICAL|Error:' evidence/folder.log; then exit 1; fi
 # The right-click menus from the keyboard, and that none of them stays in memory.

@@ -448,6 +448,12 @@ class Programs(Gtk.Box):
         """Ctrl + F: the search shows, in focus."""
         self.finder.open()
 
+    def look_for(self, name):
+        """Another part of KLART shows a program here, installed or not."""
+        self.pick(ALL)
+        self.finder.open()
+        self.search.set_text(name)
+
     def ready(self):
         """Program opening, also when its tab was there already: every program in view, the first in
         focus and the search behind its symbol. Typing a letter searches straight away (Utforskaren

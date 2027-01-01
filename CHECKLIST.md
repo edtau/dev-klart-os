@@ -502,3 +502,4 @@ Provet på en HP Pavilion med 13-tums skärm visade för liten text, en kolumn s
 - [ ] Prova det nya mörka läget på en riktig skärm en hel kväll, med frostat glas: syns raden du står på, och markerade filer, även på en äldre laptop?
 - [x] GitHub visar vad KLART kan: README efter område med bilder ur koden, och historiken i `docs/HISTORIK.md`.
 - [x] Varje utgåvas text börjar med vad som är nytt, ur historikens översta avsnitt. En ny Alfa utan eget avsnitt stoppar testerna. `scripts/publish-iso`, `tests/test_iso_release.py`.
+- [x] Packa upp i Utforskaren: zip och tar utan extra program, 7z och rar med Xarchiver, 7-Zip och The Unarchiver ur butiken. Inget skrivs utanför mappen, inget ersätts och ett avbrott lämnar inga spår. `desktop/archives.py`, `tests/test_archives.py`, `tests/unpack_probe.py`.

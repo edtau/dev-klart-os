@@ -15,6 +15,7 @@ Tryck **Super + E** för ett nytt fönster. Öppna en mapp med Enter eller dubbe
 | Uppgift | Tangenter |
 |---|---|
 | Nytt fönster | Super + E eller Ctrl + N |
+| Packa upp ett arkiv (zip, tar) | Enter, eller Packa upp i menyn. Hamnar bredvid, och Ctrl + Z tar tillbaka |
 | Titta på en fil utan att öppna den | Mellanslag. ← → bläddrar |
 | Ny flik, byt flik, stäng flik | Ctrl + T, Ctrl + Tab eller Ctrl + Skift + Tab, Ctrl + W |
 | Gå till en sökväg | Ctrl + L och Enter |

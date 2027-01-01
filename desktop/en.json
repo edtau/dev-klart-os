@@ -1550,5 +1550,15 @@
  "Kunde inte nå programmets eget arkiv. Inget installerades.": "Could not reach the program's own archive. Nothing was installed.",
  "Flytta till en mapp eller flik. Håll Ctrl först för att kopiera": "Move to a folder or tab. Hold Ctrl first to copy",
  "Ny flik, stäng fliken": "New tab, close the tab",
- "Bakåt, framåt och mappen ovanför": "Back, forward and the folder above"
+ "Bakåt, framåt och mappen ovanför": "Back, forward and the folder above",
+ "Packa upp": "Unpack",
+ "Packar upp {name} …": "Unpacking {name} …",
+ "Packade upp {name}   ·   Ctrl + Z ångrar": "Unpacked {name}   ·   Ctrl + Z undoes",
+ "{name} packas upp av Xarchiver, som finns i Program. Visa det?": "{name} is unpacked by Xarchiver, which is in Programs. Show it?",
+ "{name} har ett lösenord. Öppna det med Xarchiver, som finns i Program.": "{name} has a password. Open it with Xarchiver, which is in Programs.",
+ "Det som ligger i arkivet får inte plats på disken.": "What is in the archive does not fit on the disk.",
+ "Arkivet är skadat.": "The archive is damaged.",
+ "Arkivet är tomt.": "The archive is empty.",
+ "Det är inget arkiv.": "It is not an archive.",
+ "Packa upp och skapa arkiv: zip, 7z, rar och tar.": "Unpack and create archives: zip, 7z, rar and tar."
 }

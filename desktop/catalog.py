@@ -255,6 +255,7 @@ class Offer:
     kit: bool = False
     archive: Archive = None
     en_name: str = ""  # A name that is a Swedish word (Diskar) has its English one here.
+    called: tuple = ()  # What people type when they need it. Found in Program and in Sök, but never shown.
 
     @property
     def local(self):
@@ -338,8 +339,10 @@ STORE = (
           kit=True),
     Offer("supertuxkart", "SuperTuxKart", "games", "Racing med kartar, för en eller flera.",
           "Kart racing, alone or together.", "supertuxkart", ("supertuxkart",)),
-    Offer("xarchiver", "Xarchiver", "system", "Packa upp och skapa zip och andra arkiv.",
-          "Unpack and create zip and other archives.", "xarchiver", ("xarchiver", "unzip", "zip")),
+    # Utforskaren unpacks zip and tar by itself. With 7-Zip and The Unarchiver it reads 7z and rar too (archives.py).
+    Offer("xarchiver", "Xarchiver", "system", "Packa upp och skapa arkiv: zip, 7z, rar och tar.",
+          "Unpack and create archives: zip, 7z, rar and tar.", "xarchiver",
+          ("xarchiver", "unzip", "zip", "7zip", "unar"), called=("packa upp", "extrahera", "extract", "unpack", "winrar", "winzip")),
     Offer("disks", "Diskar", "system", "Se och formatera diskar och USB-minnen.",
           "View and format disks and USB sticks.", "gnome-disks", ("gnome-disk-utility",), en_name="Disks"),
 )
@@ -485,7 +488,8 @@ def entries(apps, have, lang="sv"):
         tool = system_tool(command)
         rows.append(Entry(name, text or "", "system" if tool else cat, True, app_id,
                           " ".join((name, text or "", own, words, *NAMES.get(app_id, ()), title(cat, "sv"),
-                                    title(cat, "en"), title(cat, lang), executable or "", "systemverktyg system tool" if tool else "")
+                                    title(cat, "en"), title(cat, lang), executable or "", "systemverktyg system tool" if tool else "",
+                                    *called(executable))
                                    ).casefold(),
                           by_command.get(command, ""), tool, kind(app_id, text or "", lang)))
     for offer in STORE:
@@ -494,9 +498,15 @@ def entries(apps, have, lang="sv"):
         rows.append(Entry(offer.title(lang), offer.text(lang), offer.category, False, offer.key,
                           " ".join((offer.name, offer.en_name, offer.sv, offer.en, title(offer.category, "sv"),
                                     title(offer.category, "en"), title(offer.category, lang), offer.text(lang),
-                                    *offer.packages)).casefold()))
+                                    *offer.called, *offer.packages)).casefold()))
     rows.sort(key=lambda e: (KEYS.index(e.category), e.tool, not e.installed, e.name.casefold()))
     return rows
+
+
+def called(executable):
+    """The store's other words for a program that is installed."""
+    command = (executable or "").rsplit("/", 1)[-1]
+    return next((offer.called for offer in STORE if offer.command == command), ())
 
 
 def matches(entry, query, category=None, store=False):

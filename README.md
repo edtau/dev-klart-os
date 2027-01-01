@@ -24,6 +24,7 @@ Ett lugnt Linuxskrivbord för koncentrerat arbete. Tangentbordet först, ingen p
 
 - **Utforskaren** med flikar i rubrikraden, snabbvisning med Mellanslag, sökning när du börjar skriva och USB-minnen med Mata ut.
 - **Dra och släpp** till mappar, flikar, sidopanelen, terminalen och andra program. Ctrl + Z tar tillbaka.
+- **Packa upp** zip och tar med Enter, och 7z och rar med Xarchiver från butiken.
 - **Papperskorg** som frågar innan något raderas för alltid. [Utforskaren och tangenterna](docs/GRANSSNITT.md).
 
 ### Skriva
