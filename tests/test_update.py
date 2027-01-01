@@ -311,7 +311,7 @@ class Ollama(TestCase):
                 self.assertEqual(UP["at_work"](table=table), busy, rows)
 
     def test_only_the_replaced_server_is_let_go(self):
-        for pid, program, words in ((10, UP["OLLAMA_PROGRAM"] + " (deleted)", b"ollama\0serve\0"), (11, UP["OLLAMA_PROGRAM"], b"ollama\0run\0x\0"),
+        for pid, program, words in ((10, UP["OLLAMA_PROGRAM"] + ".dpkg-tmp (deleted)", b"ollama\0serve\0"), (11, UP["OLLAMA_PROGRAM"], b"ollama\0run\0x\0"),
                                     (12, "/opt/other/ollama", b"ollama\0serve\0")):
             (self.state / str(pid)).mkdir()
             (self.state / str(pid) / "exe").symlink_to(program)

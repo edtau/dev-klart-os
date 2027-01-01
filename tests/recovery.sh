@@ -164,11 +164,11 @@ SECONDS=0
 echo "METRIC ollama_uppdatering_s $SECONDS"
 grep -q 'Ollama uppdaterad till' /tmp/said
 test "$(ollama)" = "$number-9klart"; check_version "$version"
-if pgrep -f 'ollama serve'; then exit 1; fi
+if pgrep -x ollama; then ls -l /proc/$(pgrep -xo ollama)/exe; exit 1; fi
 test ! -e /var/cache/klart-update/feed/klart-ollama.deb
 du -h /var/lib/klart-update/ollama-previous.deb
 serve; python3 -c "import urllib.request; print(urllib.request.urlopen('http://127.0.0.1:11434/api/version').read())" | grep -q "$number"
-pkill -f 'ollama serve'
+pkill -x ollama
 echo "PASS a newer Ollama from the signed channel, and the old server is gone"
 /usr/sbin/klart-update rollback ollama
 test "$(ollama)" = "$first"; check_version "$version"; test ! -e /var/lib/klart-update/paused

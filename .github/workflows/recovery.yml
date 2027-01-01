@@ -29,5 +29,5 @@ jobs:
           make test desktop-deb
           python3 previous/scripts/desktop-deb --out build/previous
           python3 scripts/ollama-deb --out build/ollama --cache .cache/ollama | tail -1
-          docker run --rm -v "$PWD:/src:ro" -w /tmp -e DEBIAN_FRONTEND=noninteractive \
+          docker run --rm --cap-add SYS_PTRACE -v "$PWD:/src:ro" -w /tmp -e DEBIAN_FRONTEND=noninteractive \
             -e KLART_TEST_DISPOSABLE=1 debian:trixie bash /src/tests/recovery.sh
