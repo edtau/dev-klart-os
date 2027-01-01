@@ -1,10 +1,12 @@
 # KLART OS 0.5 · Utforskaren och skrivbordet
 
-Ett program i taget fyller skärmen. Det du lämnade ligger som en bild i kolumnen bredvid. Mappar och inställningar ligger i flikar i Utforskaren.
+Skrivbordet är tomt: ingen panel, ingen klocka och inga filer på bakgrunden. **Super + Mellanslag** söker, **Super + E** öppnar Utforskaren och **Super + Esc** visar skrivbordets meny.
 
-KLART visar filnamn, sidofält, flikar och program utan programikoner. I sidofältet har bara **Hem** en symbol, och resten är ord från samma kant. Fönstren i kolumnen visas som bilder med titel. Pilar, sök och flikknappar följer textfärgen. Fönsterramarna i Labwc behåller minimera, maximera och stäng. **Alt + Tab** byter direkt till senaste fönstret i kolumnen.
+Fönstren öppnas i sin egen storlek och ligger kvar där du lägger dem. Mappar, Program, Papperskorgen och Inställningar är flikar i Utforskaren, och flikarna står i rubrikraden. I sidopanelen har bara **Hem** en symbol, och resten är ord från samma kant.
 
-Bilderna av fokusläget kommer från arbetsflödet **Skärmbilder** och uppdateras vid varje ändring av skrivbordet. Knappraden i webbläsarlabbet ligger utanför skrivbordet. Externa program och systemets filväljare kan ha egna ikoner.
+Bilderna här är tagna ur koden av arbetsflödet **Skärmbilder**, med påhittade filer.
+
+![Utforskaren med systemmappar](bilder/utforskaren.jpg)
 
 ## 1. Hitta filer
 
@@ -13,6 +15,7 @@ Tryck **Super + E** för ett nytt fönster. Öppna en mapp med Enter eller dubbe
 | Uppgift | Tangenter |
 |---|---|
 | Nytt fönster | Super + E eller Ctrl + N |
+| Titta på en fil utan att öppna den | Mellanslag. ← → bläddrar |
 | Ny flik, byt flik, stäng flik | Ctrl + T, Ctrl + Tab eller Ctrl + Skift + Tab, Ctrl + W |
 | Gå till en sökväg | Ctrl + L och Enter |
 | Sök i aktuell mapp | Ctrl + F, Enter för första träffen, ↓ för att välja eller Esc för att rensa |
@@ -27,9 +30,9 @@ Tryck **Super + E** för ett nytt fönster. Öppna en mapp med Enter eller dubbe
 | Läs om mappen | F5 |
 | Menyn för det markerade, eller för mappen när inget är markerat | Shift + F10 eller menytangenten |
 
-Mappar har fetstil och texten **Mapp**. Symboliska länkar har texten **Länk**. För vanliga filer visas storleken. **Mer** innehåller bland annat **Ny mapp**, **Sortera** och **Läs om mappen**. I smala fönster hittar du även platserna från det dolda sidofältet där. Under 440 pixlar delar sökning och adress på samma yta. **Ctrl + L** visar sökvägen, **Esc** avbryter redigering. [Exempel](prov/14/narrow-search.jpg).
+Mappar har fetstil och texten **Mapp**. Symboliska länkar har texten **Länk**. För vanliga filer visas storleken. **Mer** innehåller bland annat **Ny mapp**, **Sortera** och **Läs om mappen**. I smala fönster hittar du även platserna från det dolda sidofältet där. Under 440 pixlar delar sökning och adress på samma yta. **Ctrl + L** visar sökvägen, **Esc** avbryter redigering.
 
-Sortera efter namn, storlek eller ändrad under **Mer → Sortera**, i rutnätet som i listan. Ordningen gäller alla mappar och finns kvar nästa gång. I listan går det också att klicka på kolumnnamnen. Namn sorteras som en person gör det: Sida 2 före Sida 10, och å, ä, ö sist. Högerklicka på en fil eller mapp för det man kan göra med den: öppna, öppna med ett annat program (en gång eller alltid), titta på den i Snabbvisning, byta namn, kopiera, klippa ut eller flytta till papperskorgen. Högerklicka på en tom yta för det man gör i mappen: klistra in, ny mapp, terminal här och visning. **Program** visar alla program på en gång. Skriv ett namn och tryck Enter för att starta den första träffen. **Fler filåtgärder i Thunar** hanterar bland annat kopiering av katalogträd. Papperskorgen öppnas också i Thunar.
+Sortera efter namn, storlek eller ändrad under **Mer → Sortera**, i rutnätet som i listan. Ordningen gäller alla mappar och finns kvar nästa gång. I listan går det också att klicka på kolumnnamnen. Namn sorteras som en person gör det: Sida 2 före Sida 10, och å, ä, ö sist. Högerklicka på en fil eller mapp för det man kan göra med den: öppna, öppna med ett annat program (en gång eller alltid), titta på den i Snabbvisning, byta namn, kopiera, klippa ut eller flytta till papperskorgen. Högerklicka på en tom yta för det man gör i mappen: klistra in, ny mapp, terminal här och visning. **Program** visar alla program på en gång. Skriv ett namn och tryck Enter för att starta den första träffen.
 
 **Dra och släpp.** Ta tag i en fil eller mapp och dra den. Är flera markerade följer alla med. En liten lapp vid pekaren säger vad som händer, till exempel "Flytta till Bilder", och mappen under pekaren får en ram. Håll något över en flik en kort stund så kommer fliken fram. På samma disk flyttas filerna, till ett USB-minne eller en annan disk kopieras de, och det som kommer från ett annat program kopieras alltid. Dokument, Bilder och de andra systemmapparna kopieras, så att en hand som slinter aldrig flyttar dem. Det går också att dra till andra program, till exempel för att ladda upp i Firefox, och till terminalen, som får sökvägen.
 
@@ -37,18 +40,18 @@ Använd Ctrl eller Skift när du klickar för att välja flera objekt. Kopiering
 
 ## 2. Anpassa arbetsytan
 
-![Skrivbordsinställningar i en egen flik](prov/14/light.jpg)
+![Skrivbordsinställningar i en egen flik](bilder/installningar.jpg)
 
-**Super + I** öppnar Inställningar i senast använda utforskarfönster. **Ctrl + komma** fungerar i Utforskaren. Inställningsfliken återanvänds i samma fönster. Välj **Till filer** för att gå till en mapp. I ett [smalt fönster](prov/14/smal.jpg) finns kategorierna i listan högst upp.
+**Super + I** öppnar Inställningar i senast använda utforskarfönster. **Ctrl + komma** fungerar i Utforskaren. Inställningsfliken återanvänds i samma fönster. Välj **Hem** för att gå tillbaka till filerna. I ett [smalt fönster](bilder/smalt.jpg) finns kategorierna i fliken.
 
-- **Skrivbord** har femton bakgrundspaket som följer dygnet, fyra bilder som är likadana hela dygnet (Gryning, Kväll, Natt och Fjäll), val av egen bild, enfärgat läge, ljus eller mörk färgskala, animationer och minimerade fönster.
+- **Skrivbord** har femton bakgrundspaket som följer dygnet, fyra bilder som är likadana hela dygnet (Gryning, Kväll, Natt och Fjäll), val av egen bild, enfärgat läge, ljust och mörkt, femton färgteman och animationer.
 - **Fönster** har Alt + Tab, fönstrens yta med frostat glas och om Anteckningar och AI ska köras som egna program.
 - **Filer** styr radavstånd, dolda filer och filsökningen för **Super + Mellanslag**. Där kan du stänga av filnamnssökningen, begränsa den till valda mappar och välja om Sök ska minnas vad du öppnar.
 - **Program** i Utforskaren öppnas alltid med alla program på datorn synliga på en gång, i kolumner efter kategori: Kontor, Internet, Skapa, Programmera, Film och musik, Spel och System. Ett klick eller Enter startar, och piltangenterna går mellan programmen. En kategori i sidopanelen visar dess program som en lista med vad de gör, och sist de som kan hämtas med **Installera**; **Hämta fler** visar bara dem. Sökningen gäller allt. Installationen sker i raden med förlopp efter att lösenordet angetts en gång, i KLART:s eget lösenordsfönster; program från butiken kan tas bort på samma sätt. Temavalet **Samma färger i andra program** finns under **Inställningar → Skrivbord**.
 - **Papperskorg** öppnas i en egen flik. Enter återställer markerade filer till sin mapp och Delete raderar dem för alltid efter en fråga. Båda står också i ord under listan när något är markerat, och **Töm papperskorgen** tömmer allt.
 - **Bildskärm** ställer in varje skärms upplösning, och med flera skärmar deras skala, placering och vilka som är påslagna, genom wlr-randr. En ny upplösning eller placering går tillbaka av sig själv efter 15 sekunder om den inte behålls. Valet sparas i `~/.config/klart/skarmar.json` och gäller i både Wayfire och Labwc; wdisplays öppnas bara där wlr-randr inte kan läsa skärmarna.
 - **Ljud** har volym och mikrofon, och öppnar Pavucontrol för varje program för sig. **Nätverk** visar Wi-Fi-näten inom räckhåll i KLARTs eget fönster: ett klick ansluter, ett nytt skyddat nät frågar efter lösenordet i KLARTs eget fält och ett sparat har Glöm. Lösenordet går till NetworkManager via stdin, aldrig på en kommandorad. Anslutningsredigeraren finns kvar för VPN och fasta adresser, liksom Bluetooth och skrivare.
-- **System** visar version och ledigt utrymme. Klicka på **Mät** för att läsa av hur mycket minne KLART-processen använder just nu och som mest sedan start. Varje klick ger en ny mätning. Andra processer som Writer och Calc ingår inte. Här finns även **Hårdvarukontroll** och **Uppdateringsstatus**.
+- **System** har språket, datorns hälsa, version, ledigt utrymme och hur mycket minne skrivbordet använder. Andra program som Writer och Calc ingår inte. Här finns även **Hårdvarukontroll** och **Uppdateringsstatus**.
 
 **Super + Mellanslag** hittar program, inställningar, anteckningar, filer och mappar. Det som passar bäst står överst, och **Enter** öppnar det. **Ctrl + Enter** visar filen i sin mapp, **?** frågar AI och **Esc** eller Super + Mellanslag stänger.
 
@@ -122,9 +125,11 @@ Bilderna är ritade av `scripts/make-wallpaper-packs`, 2560 × 1440, och fria at
 
 **Pekplattan** vilar medan du skriver, så att handflatan inte flyttar pekaren mitt i en mening. På en dator med pekplatta finns två val under **Inställningar → Skrivbord → Pekplatta**: rulla som på en telefon, och tryck för att klicka. De gäller i Wayfire.
 
-![Mörkt läge i KLART](prov/14/dark.jpg)
+![Utforskaren i mörkt läge](bilder/morkt.jpg)
 
 ## 3. Byta fönster
+
+![Tre fönster ovanpå varandra på skrivbordet](bilder/fonster.jpg)
 
 Fönstren öppnas i sin egen storlek, där de täcker minst. Inget fönster flyttas eller göms när du byter.
 
@@ -140,9 +145,9 @@ KLART räknar ut skalan från skärmens fysiska storlek. En inbyggd skärm får 
 
 ## 4. Skriva, räkna och presentera
 
-![Program i Inställningar](prov/14/app-settings.jpg)
+![Alla program i kolumner efter kategori](bilder/program.jpg)
 
-Tryck **Super + Mellanslag** och skriv **Writer**, **Calc** eller **Impress**. Välj **Skriv dokument · Writer**, **Kalkylblad · Calc** eller **Presentation · Impress**. Du kan också starta programmen under **Super + I → Program**.
+Tryck **Super + Mellanslag** och skriv **Writer**, **Calc** eller **Impress**. Du kan också starta dem under **Program** i Utforskaren.
 
 **Samma färger i andra program** är på från början. Valet gäller alla GTK 3-program, hur de än startas, eftersom KLART skriver temat i `~/.config/gtk-3.0/settings.ini`. Dina egna rader i filen lämnas kvar. KLART lägger bara till GTK 3-program, så att allt följer temat. Välj ljust eller mörkt under **Skrivbord**. Spara arbetet och stäng alla LibreOffice-fönster innan du öppnar nästa dokument för att se ändringen. Ett program som redan körs kan återanvända sitt tidigare tema.
 

@@ -2,7 +2,7 @@
 
 ## Automatiska uppdateringar via GitHub
 
-Varje grönt bygge på `main` lägger det signerade paketet `klart-desktop` i releasen **uppdatering**. Samma paket finns i ISO:n. `klart-update` hämtar det en gång om dygnet, kontrollerar signaturen, sparar den gamla versionen och backar själv om installationen misslyckas. Förrådet är publikt, så datorn behöver ingen token.
+Varje grönt ISO-bygge på `main` lägger det signerade paketet `klart-desktop` i releasen **uppdatering**. Samma paket finns i ISO:n. `klart-update` hämtar det en gång om dygnet, kontrollerar signaturen, sparar den gamla versionen och backar själv om installationen misslyckas. Förrådet är publikt, så datorn behöver ingen token.
 
 Varje bygge har ett eget nummer i versionen, till exempel `0.5.0~alpha20+b264`. Ett nytt bygge är alltid nyare än det förra och äldre än nästa Alfa. Inställningar → System visar det som **0.5 · Alfa 20 · bygge 264**.
 
