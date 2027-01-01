@@ -7,8 +7,7 @@ on:
     branches: [main]
     types: [completed]
   push:
-    branches: [main]
-    paths: ['tests/apply.sh', 'scripts/older-iso', '.github/workflows/apply.yml']
+    branches: [prov-apply]
   workflow_dispatch:
 permissions:
   actions: read
@@ -26,7 +25,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        back: [1, 2]
+        back: [1]
+        fel: [signatur, paket, innehall, gammal]
     steps:
       - uses: actions/checkout@v4
         with:
@@ -60,5 +60,17 @@ jobs:
           FINGERPRINT: ${{ vars.KLART_SIGNING_FINGERPRINT }}
           BUILD: ${{ steps.iso.outputs.new_number }}
         run: |
-          docker run --rm -v "$PWD:/src:ro" -v "$PWD/prov:/prov:ro" -e FINGERPRINT -e BUILD \
-            debian:trixie bash /src/tests/apply.sh
+          cd prov/github/feed
+          case ${{ matrix.fel }} in
+            signatur) sed -i 's/Origin: KLART/Origin: Annan/' InRelease; grep Origin InRelease ;;
+            paket) rm klart-desktop.deb ;;
+            innehall) printf x >> klart-desktop.deb ;;
+            gammal) BUILD=999 ;;
+          esac
+          cd "$GITHUB_WORKSPACE"
+          printf '%s\n' '#!/bin/bash' 'if [[ $1 == github && $# == 3 ]]; then echo "KLART kunde inte slutföra åtgärden. HTTP Error 403: rate limit exceeded" >&2; exit 1; fi' 'exec /usr/sbin/klart-update "$@"' > prov/shim
+          if docker run --rm -v "$PWD:/src:ro" -v "$PWD/prov:/prov:ro" -e FINGERPRINT -e BUILD debian:trixie bash -c '
+              install -m755 /prov/shim /usr/local/sbin/klart-update; exec bash /src/tests/apply.sh'; then
+            echo "== PROVET MÄRKTE INGET"; exit 1
+          fi
+          echo "== RÖTT, SOM DET SKA"
