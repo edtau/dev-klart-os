@@ -58,8 +58,11 @@ def shot(name):
     subprocess.run(["grim", f"evidence/{name}.png"], check=True)
 
 
+KEYMAP = ("-s", "120")  # Every wtype has letters of its own: the window must have heard of them first.
+
+
 def write(text):
-    subprocess.run(["wtype", "-d", "15", text], check=True)
+    subprocess.run(["wtype", *KEYMAP, "-d", "15", text], check=True)
     settle(.3)
 
 
@@ -67,5 +70,5 @@ def press(*keys):
     """press("ctrl", "End"): the modifiers first."""
     held = keys[:-1]
     args = [part for key in held for part in ("-M", key)] + ["-k", keys[-1]] + [part for key in held for part in ("-m", key)]
-    subprocess.run(["wtype", *args], check=True)
+    subprocess.run(["wtype", *KEYMAP, *args], check=True)
     settle(.2)
