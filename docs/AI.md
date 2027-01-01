@@ -38,6 +38,7 @@ Sök efter **Boken**, eller högerklicka på ett dokument i Utforskaren → AI �
 - Arbetet pågår utan fönstret. Stäng det, logga ut eller stäng av datorn: det fortsätter där det var. **Pausa** stannar direkt.
 - Förslagen visas ett i taget i din egen mening. **Enter** tar med, **Delete** hoppar över, **Shift + Enter** tar med alla likadana, vänsterpilen går tillbaka.
 - Dokumentet ändras aldrig. Det du säger ja till skrivs i en kopia bredvid, **Boken rättad**. Förslag utan svar blir spårade ändringar, som Writer och Word frågar om.
+- Ställer du en fråga till AI:n under tiden väntar den på sin tur. Pausa boken om det är bråttom.
 - Du kan skriva vidare i boken under tiden. Bara det som är nytt läses, och förslag i stycken du har ändrat tas inte med.
 - KLART stoppar det som inte ser ut som en rättelse: andra siffror, andra namn, bortplockade eller utbytta ord, och talspråk som *nån*, *dom* och *va*.
 

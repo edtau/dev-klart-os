@@ -25,6 +25,7 @@ import proof
 import xdg
 
 UNIT = "klart-bok"
+TRIES, REST = 3, 30  # Times more that a reading is asked for when Ollama does not answer, and seconds between them.
 # Letters a second on an older processor, until this computer has shown its own: measured in bokprov.yml on two
 # cores without AVX2. The memory sets the pace there, so more cores are not counted on.
 PACE = {"gemma4:e2b": 26, "gemma4:e4b": 13.5, "gemma4:12b": 5}
@@ -180,7 +181,7 @@ def forget():
         (place() / name).unlink(missing_ok=True)
 
 
-def work(client=None, told=lambda job: None, clock=time.monotonic, gpu=True):
+def work(client=None, told=lambda job: None, clock=time.monotonic, gpu=True, rest=time.sleep):
     """Read what is left of the job. Returns it when there is no more to read, or it was paused."""
     place().mkdir(parents=True, exist_ok=True, mode=0o700)
     with open(place() / "lock", "a") as lock:
@@ -192,7 +193,7 @@ def work(client=None, told=lambda job: None, clock=time.monotonic, gpu=True):
         if not job:
             raise Trouble(T("Ingen bok väntar på att läsas."))
         try:
-            _work(job, client or ai.Ollama(), told, clock, gpu)
+            _work(job, client or ai.Ollama(), told, clock, gpu, rest)
         except (Trouble, ai.Unavailable) as err:
             job.data["trouble"] = str(err)
             job.save()
@@ -200,7 +201,7 @@ def work(client=None, told=lambda job: None, clock=time.monotonic, gpu=True):
         return job
 
 
-def _work(job, client, told, clock, gpu):
+def _work(job, client, told, clock, gpu, rest):
     job.data["trouble"] = ""
     ai.start(client)
     book = manuscript.Manuscript(job.book)
@@ -215,7 +216,15 @@ def _work(job, client, told, clock, gpu):
         return next((title for title, start, end in chapters if start <= index < end), "")
 
     def chat(messages):
-        text = client.chat(job.model, messages, temperature=0, gpu=gpu, limit=proof.ROOM, cancelled=paused)
+        for left in range(TRIES, -1, -1):
+            try:
+                text = client.chat(job.model, messages, temperature=0, gpu=gpu, limit=proof.ROOM, cancelled=paused)
+                break
+            except ai.Unavailable:  # Something else took its memory, or it was updated. The night is not over for that.
+                if not left or paused():
+                    raise
+                rest(REST)
+                ai.start(client)
         if paused():
             raise Paused
         return text

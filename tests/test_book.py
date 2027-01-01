@@ -235,6 +235,27 @@ class Nights(Base):
         self.assertTrue(bookjob.unfinished())
         self.assertEqual(bookjob.Job.latest().count(), 2)
 
+    def test_an_ollama_that_falls_over_is_asked_again(self):
+        bookjob.Job.new(self.book, "", "gemma4:e4b")
+
+        class Falls(Client):
+            falls = 3
+
+            def chat(self, *args, **more):
+                if self.falls:
+                    self.falls -= 1
+                    raise ai.Unavailable("Ollama svarar inte.")
+                return super().chat(*args, **more)
+        waited = []
+        self.assertTrue(bookjob.work(Falls(self), rest=waited.append).over)
+        self.assertEqual(waited, [bookjob.REST] * 3)
+        bookjob.Job.new(self.book, "", "gemma4:e4b")
+        gone = Falls(self)
+        gone.falls = 99
+        with self.assertRaises(ai.Unavailable):
+            bookjob.work(gone, rest=waited.append)
+        self.assertEqual(bookjob.Job.latest().trouble, "Ollama svarar inte.")
+
     def test_one_chapter(self):
         job = bookjob.Job.new(self.book, "Kapitel 2", "gemma4:e4b")
         self.assertEqual({part["chapter"] for part in self.work(Client(self)).found}, {"Kapitel 2"})
