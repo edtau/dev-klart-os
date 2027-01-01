@@ -12,6 +12,7 @@ import ui  # noqa: E402
 from gi.repository import Gtk, Pango  # noqa: E402
 import design  # noqa: E402
 import programspage  # noqa: E402
+from pointer import Mouse  # noqa: E402
 
 # The programs of the ISO (tests/iso-program.tsv) that Program lists, with their menu categories.
 ISO = {"libreoffice-calc": "Office;", "libreoffice-draw": "Office;", "libreoffice-impress": "Office;",
@@ -75,6 +76,45 @@ def look(page, what):
           f"{int(room.get_upper())} of {int(room.get_page_size())} px, no scrolling")
 
 
+def strip(x, y, width=1):
+    """The colours of some points beside each other on the screen, three bytes each."""
+    done = subprocess.run(["grim", "-t", "ppm", "-g", f"{round(x)},{round(y)} {width}x1", "-"], capture_output=True, check=True)
+    return done.stdout[-3 * width:]
+
+
+def only_words(win, mouse, widget, rest, what):
+    """Under the pointer the name and its line change colour, and nothing behind the words: a filled
+    row was as wide as the whole column. rest: another program, where the pointer waits first."""
+    def middle(of, across):
+        size = of.get_allocation()
+        return of.translate_coordinates(win, round(size.width * across), size.height // 2)
+    mouse.at(600, 300)
+    settle(.2)
+    mouse.at(602, 302)
+    settle(.2)
+    where = win.get_window().get_device_position(win.get_display().get_default_seat().get_pointer())
+    left, top = 602 - where[1], 302 - where[2]
+
+    def point(of, across):
+        x, y = middle(of, across)
+        return left + x, top + y
+    mouse.at(*point(rest, .9))
+    settle()
+    edge, (start, height) = point(widget, .97), point(widget, 0)
+
+    def look():
+        """Far from the words, and the line: somewhere in the first few points, before the name begins."""
+        return strip(*edge), strip(start - 2, height, 7)
+    before = look()
+    mouse.at(*point(widget, .9))
+    settle()
+    assert widget.get_state_flags() & Gtk.StateFlags.PRELIGHT, f"{what}: the pointer is not there"
+    after = look()
+    assert after[0] == before[0], f"{what}: filled under the pointer, {before[0].hex()} became {after[0].hex()}"
+    assert after[1] != before[1], f"{what}: nothing shows where the pointer is"
+    print(f"PASS {what}: only the line and the name change under the pointer")
+
+
 def main():
     assert Pango  # Loaded with GTK: is_ellipsized is Pango's.
     app = ui.Session()
@@ -131,6 +171,25 @@ def main():
         print("PASS Anteckningar and AI are among the programs, and open")
         win.destroy()
         subprocess.run(["wlr-randr", "--output", "HEADLESS-1", "--custom-mode", "1280x800"], check=True)
+        settle(1)
+        # Last, with a mouse: it lies over the window, and its tooltip with it, until it has gone.
+        app.open_view(["apps"])
+        win = app.last
+        page = win.current()
+        wait(lambda: page.overview.items() and page.overview.items()[-1].get_mapped(), "Program again")
+        settle()
+        screen = win.get_display().get_monitor(0).get_geometry()
+        mouse = Mouse(screen.width, screen.height)
+        items = page.overview.items()
+        only_words(win, mouse, items[9], items[0], "Alla program")
+        page.pick("games")
+        settle()
+        rows = page.visible_rows()
+        only_words(win, mouse, rows[3], rows[0], "A category's list")
+        mouse.at(screen.width - 2, screen.height - 2)  # And out of the way of the probes that come after.
+        settle(.8)
+        win.destroy()
+        settle()
 
 
 main()

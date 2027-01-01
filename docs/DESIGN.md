@@ -282,9 +282,11 @@ centrerat under. Inga färgade kort.
 eller två ord om vad det är, i raka kolumner, med kategorin i accentfärgen till vänster. Inget behöver
 klickas fram, och det som kan installeras står inte emellan utan under Hämta fler. Varje program har en egen
 hårlinje framför namnet, i temats linjefärg och så hög som orden, så att ett program skiljs från nästa (Eddies
-önskan, januari 2027: utan den flöt raderna ihop). Under pekaren blir den accentfärgad, som den aktiva raden i
-en sidopanel. Inga linjer emellan på tvären och inga rutor. En kategori eller en
-sökning är en lista där varje program har en mening. `tests/program_probe.py` mäter att allt ryms.
+önskan, januari 2027: utan den flöt raderna ihop). Där pekaren eller tangentbordet är blir hårlinjen och namnet
+accentfärgade. Ingen fylld yta bakom: den blev lika bred som kolumnen eller hela raden och syntes mer än orden
+(Eddies önskan, januari 2027). Inga linjer emellan på tvären och inga rutor. En kategori eller en
+sökning är en lista där varje program har en mening. `tests/program_probe.py` mäter att allt ryms och att
+ytan runt orden är densamma under pekaren.
 
 **Sök** (`desktop/searchwindow.py`) är ett fält och svaret under det, 640 brett och mitt på skärmen. Ingen
 rubrik, inga symboler, inga tips. Namnet står till vänster och vad det är, eller var det ligger, tystare till

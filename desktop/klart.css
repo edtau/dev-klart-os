@@ -262,17 +262,21 @@ list.programs button:hover { background: @sel; }
 /* Alla program: names in columns, the category beside its programs in the same quiet heading. Air
    between the categories, and no boxes. */
 .overview { padding: $vspace $content; }
-.overview button { background-color: transparent; padding: 4px 9px; }
-.overview button:hover { background-color: @sel; }
+.overview button { padding: 4px 9px; }
 /* Each program has its own mark: a hairline before its name, as high as its words, so one program is
-   told from the next. Under the pointer it takes the accent, as the current row in a side panel. */
+   told from the next. Where the pointer or the keyboard is, the line and the name take the accent.
+   Never a filled row: it is as wide as the column, and the text is what one reads. */
 .overview button, list.programs row {
   background-image: linear-gradient(to bottom, @line, @line);
   background-size: 1px 72%; background-position: 0 50%; background-repeat: no-repeat;
 }
+.overview button, .overview button:hover, .overview button:active,
+list.programs row, list.programs row:hover, list.programs row:selected { background-color: transparent; }
 .overview button:hover, list.programs row:hover, list.programs row:selected {
-  background-image: linear-gradient(to bottom, @accent, @accent); background-size: 2px 100%;
+  background-image: linear-gradient(to bottom, @accent, @accent); background-size: 2px 72%;
 }
+.overview button:hover label.program-name, list.programs row:hover label.program-name,
+list.programs row:selected label.program-name { color: @accent; }
 .overview label.program-name { font-weight: 500; }
 .overview button.group-first { margin-top: $vspace; }
 .overview label.section { margin-top: $section; padding-left: 9px; }
