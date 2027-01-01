@@ -3,6 +3,7 @@
 Super + N opens it at the last page. Everything is saved while you write.
 """
 from itertools import islice
+import json
 from pathlib import Path
 import sys
 
@@ -16,6 +17,8 @@ import palette
 import xdg
 
 LAST = xdg.config() / "klart/anteckningar-senast"
+PLACES = xdg.state() / "klart/anteckningar-stallen.json"  # Where in each page the cursor was.
+KEPT = 200
 OBJECT = "\ufffc"  # How GTK counts a picture in the text.
 PICTURE_WIDTH = 520
 ROWS = 30  # The side list grows by this many at a time: more than show in any window but the tallest.
@@ -213,12 +216,7 @@ class Window(Gtk.ApplicationWindow):
     # ------------------------------------------------------------------ navigation
     def start(self, target=None):
         notes.first_run(self.base)
-        if target is None:
-            try:
-                remembered = self.base / LAST.read_text(encoding="utf-8").strip()
-                target = remembered if remembered.is_file() and remembered.is_relative_to(self.base) else None
-            except (OSError, ValueError):
-                target = None
+        target = target or last(self.base)
         if target is None:
             book = notes.notebooks(self.base)[0]
             section = notes.sections(book)[0] if notes.sections(book) else notes.new_section(book, T("Allmänt"))
@@ -249,7 +247,10 @@ class Window(Gtk.ApplicationWindow):
         self.text.set_text(text)
         for line, picture in reversed(notes.pictures(page, text)):
             self.show_picture(self.text.get_iter_at_line(line), picture)
-        self.text.place_cursor(self.text.get_start_iter())
+        # Where you were, also yesterday. set_text and the pictures count alike: both are in the buffer.
+        where = places().get(str(page.relative_to(self.base)), 0)
+        self.text.place_cursor(self.text.get_iter_at_offset(min(where, self.text.get_char_count())))
+        GLib.idle_add(self.to_cursor, page)
         self.loading = self.dirty = False
         self.state = "Sparad"
         if self.style_timer:  # The page that was left.
@@ -259,6 +260,27 @@ class Window(Gtk.ApplicationWindow):
         self.set_title(f"{notes.title(page)}  ·  {T('Anteckningar')}")
         self.remember()
         self.view.grab_focus()
+
+    def to_cursor(self, page):
+        if page == self.page:
+            self.view.scroll_to_mark(self.text.get_insert(), .1, False, 0, 0)
+        return False
+
+    def remember_place(self):
+        """Where the cursor is in the page that is about to be left."""
+        if not self.page:
+            return
+        where = self.text.get_iter_at_mark(self.text.get_insert()).get_offset()
+        name = str(self.page.relative_to(self.base))
+        kept = places()
+        if kept.get(name, 0) != where:
+            kept.pop(name, None)
+            kept[name] = where  # Last in line: the oldest are forgotten first.
+            try:
+                PLACES.parent.mkdir(parents=True, exist_ok=True)
+                notes.write_atomic(PLACES, json.dumps(dict(list(kept.items())[-KEPT:]), ensure_ascii=False))
+            except OSError:
+                pass
 
     def remember(self):
         try:
@@ -485,6 +507,7 @@ class Window(Gtk.ApplicationWindow):
         """Save, before the page leaves the window. When it cannot be saved (a full disk, a folder that
         is gone), the person decides: nothing written disappears without a question."""
         self.flush()
+        self.remember_place()
         return not (self.page and self.dirty) or confirm(
             self, T("Sidan kunde inte sparas"), T("Det du skrev försvinner om du lämnar den nu."), "Lämna ändå")
 
@@ -741,6 +764,24 @@ class App(Gtk.Application):
     def do_command_line(self, line):
         show(self, self.base, line.get_arguments()[1:2], self.get_active_window())
         return 0
+
+
+def last(base):
+    """The page that was open last, or None."""
+    try:
+        page = base / LAST.read_text(encoding="utf-8").strip()
+        return page if page.is_file() and page.is_relative_to(base) else None
+    except (OSError, ValueError):
+        return None
+
+
+def places():
+    """{page: where in it the cursor was}."""
+    try:
+        found = json.loads(PLACES.read_text(encoding="utf-8"))
+        return {str(page): max(0, int(where)) for page, where in found.items()}
+    except (OSError, ValueError, TypeError, AttributeError):
+        return {}
 
 
 def show(app, base, args, win=None):

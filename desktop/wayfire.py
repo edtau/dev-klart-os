@@ -53,7 +53,9 @@ MEDIA = [
     ("brightness_down", "KEY_BRIGHTNESSDOWN", shown("brightnessctl -n set 5%-", "light")),
 ]
 
-PLUGINS = ("autostart blur command decoration foreign-toplevel grid gtk-shell move place resize "
+# ipc and ipc-rules: the desktop asks where windows stand and puts them back (compositor.py). Only the
+# person's own programs reach the socket.
+PLUGINS = ("autostart blur command decoration foreign-toplevel grid gtk-shell ipc ipc-rules move place resize "
            "session-lock shortcuts-inhibit window-rules wm-actions xdg-activation")
 
 # Blur only where KLART draws glass: its own windows, search and the switcher. Other programs

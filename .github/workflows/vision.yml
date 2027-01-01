@@ -1,0 +1,39 @@
+name: Visionen
+# Version 2 to 10 (docs/VISION.md) on Wayfire with KLART's own settings, with pictures.
+on:
+  workflow_dispatch:
+  push:
+    branches: [visionen]
+permissions:
+  contents: read
+jobs:
+  wayfire:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    container:
+      image: debian:trixie
+      options: --privileged
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Wayfire and what the windows need
+        run: |
+          apt-get update -qq
+          DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+            wayfire python3-gi python3-gi-cairo gir1.2-gtk-3.0 gir1.2-gtklayershell-0.1 \
+            gir1.2-libxfce4windowing-0.0 librsvg2-common webp-pixbuf-loader fonts-inter fonts-jetbrains-mono \
+            adwaita-icon-theme libgl1-mesa-dri libegl-mesa0 libgles2 dbus-daemon xdg-user-dirs desktop-file-utils \
+            wtype wlrctl grim kmod procps python3-pil > /dev/null
+      - name: Tråden
+        run: bash tests/on_wayfire.sh 1280x720 tests/thread_probe.py
+      - name: Pictures
+        if: always()
+        run: |
+          python3 - <<'PY'
+          import base64, glob, io, textwrap
+          from PIL import Image
+          for name in sorted(glob.glob("evidence/*.png")):
+              data = io.BytesIO(); Image.open(name).convert("RGB").save(data, format="JPEG", quality=88)
+              for line in textwrap.wrap(base64.b64encode(data.getvalue()).decode(), 2048): print("SHOT_" + name.split("/")[-1][:-4], line)
+          PY

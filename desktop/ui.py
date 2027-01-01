@@ -156,7 +156,7 @@ def pages(win):
 class Session(Gtk.Application):
     def __init__(self):
         super().__init__(application_id="se.klart.Workspace", flags=Gio.ApplicationFlags.HANDLES_COMMAND_LINE)
-        self.last = self.copied = self.undo = self.desktop = self.bg = self.indexer = self.sunset = self.backdrop = self.agent = self.keeper = self.battery = self.level = self.asked_level = None
+        self.last = self.copied = self.undo = self.desktop = self.bg = self.indexer = self.sunset = self.backdrop = self.agent = self.desk = self.keeper = self.battery = self.level = self.asked_level = None
         self.connect("window-removed", self.closed)
         self.tidying = self.transferring = self.leaving = self.reading_level = False
         self.stayed, self.stay_word = (None, 0), None  # The window that would not close (stay).
@@ -358,6 +358,8 @@ class Session(Gtk.Application):
         if updates.keys() & {"pad_natural", "pad_tap"}:
             import screensettings
             screensettings.write_wayfire()  # Wayfire rereads it at once.
+        if "search_memory" in updates and self.desk:
+            self.desk.remember(P["search_memory"])
         if "rest" in updates and self.keeper:
             self.keeper.watch(P["rest"])
         if not P["search_memory"] or updates.get("index_files") is False:  # No names of files are left behind.
@@ -545,6 +547,8 @@ class Session(Gtk.Application):
                 self.scale_screens()
                 Gdk.Display.get_default().connect("monitor-added", self.scale_screens)
                 self.desktop = Switcher()
+                import resume
+                self.desk = resume.Desk(self)  # Tråden: what is open together, and where.
                 self.follow_clock()
                 self.theme_programs()
                 self.reading_light()

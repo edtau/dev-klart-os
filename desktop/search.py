@@ -53,7 +53,7 @@ def padded(text):
 
 class Item:
     """One row: its title, what it is or where it lives, and what opens it."""
-    __slots__ = ("title", "note", "command", "kind", "path", "name", "also", "called", "key")
+    __slots__ = ("title", "note", "command", "kind", "path", "name", "also", "called", "key", "project")
 
     def __init__(self, title, note, command, kind, also="", path=None, called=()):
         self.title, self.note, self.command, self.kind, self.path = title, note, command, kind, path
@@ -210,8 +210,10 @@ def question(text):
 class Search:
     """The list to search in. items: programs, settings and notes in the order an empty search has."""
 
-    def __init__(self, items, files=None, memory=None, windows=(), home=None):
-        """windows: a row for each open window (window_item)."""
+    def __init__(self, items, files=None, memory=None, windows=(), home=None, together=None):
+        """windows: a row for each open window (window_item). together: adds what was open together, and
+        where, to the projects (resume.Desk.together)."""
+        self.together = together
         self.items, self.files, self.memory, self.home = [*windows, *items], files, memory, home
         self.open = {}  # {path: the window that shows it}
         for window in windows if files else ():
@@ -253,7 +255,8 @@ class Search:
         if rest is None or not self.memory or self.home is None:
             return []
         if self.projects is None:
-            self.projects = [project_item(one) for one in projects.latest(self.memory.opened, self.home)]
+            found = projects.latest(self.memory.opened, self.home)
+            self.projects = [project_item(one) for one in (self.together(found) if self.together else found)]
         return [item for item in self.projects if all(" " + word in item.name + item.also for word in rest)]
 
     def as_open(self, item):
@@ -396,10 +399,26 @@ def window_item(place, title, program, number):
 
 
 def project_item(project):
-    """The row for a project: its folder's name, and the files that Enter opens again."""
-    names = ", ".join(path.rpartition("/")[2] for path in project.files)
-    return Item(project.name, names, ("project", *(["--folder"] if project.code else []), *project.files), "project",
-                path=project.folder + "/")
+    """The row for a project: its folder's name, and what Enter brings back."""
+    item = Item(project.name, contents(project), ("project", *(["--folder"] if project.code else []), *project.files),
+                "project", path=project.folder + "/")
+    item.project = project
+    return item
+
+
+def contents(project):
+    """Kapitel 3.odt, fyren.jpg och sidan Personer."""
+    from lang import T
+    import works
+    if not project.things:
+        return ", ".join(path.rpartition("/")[2] for path in project.files)
+    said = []
+    for thing in project.things:
+        name = thing.path.rstrip("/").rpartition("/")[2]
+        said.append(T("sidan {name}", name=name.rpartition(".")[0]) if thing.kind == works.NOTE
+                    else T("terminalen") if thing.kind == works.TERMINAL else name)
+    said = list(dict.fromkeys(said))
+    return said[0] if len(said) == 1 else T("{some} och {last}", some=", ".join(said[:-1]), last=said[-1])
 
 
 def file_item(path, home):

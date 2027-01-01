@@ -1504,7 +1504,7 @@
  "hem": "home",
  "hämta och ta bort": "download and remove",
  "Minns vad du öppnar": "Remember what you open",
- "Det du brukar öppna kommer först. Bara här på datorn, aldrig vad du skriver.": "What you usually open comes first. Only on this computer, never what you type.",
+ "Det du brukar öppna kommer först, och fortsätt hittar tillbaka. Bara på datorn, aldrig vad du skriver.": "What you usually open comes first, and continue finds its way back. Only on this computer, never what you write.",
  "Devstral Small 2": "Devstral Small 2",
  "Dolphin 3": "Dolphin 3",
  "Dolphin Phi": "Dolphin Phi",
@@ -1560,5 +1560,8 @@
  "Arkivet är skadat.": "The archive is damaged.",
  "Arkivet är tomt.": "The archive is empty.",
  "Det är inget arkiv.": "It is not an archive.",
- "Packa upp och skapa arkiv: zip, 7z, rar och tar.": "Unpack and create archives: zip, 7z, rar and tar."
+ "Packa upp och skapa arkiv: zip, 7z, rar och tar.": "Unpack and create archives: zip, 7z, rar and tar.",
+ "sidan {name}": "the page {name}",
+ "terminalen": "the terminal",
+ "{some} och {last}": "{some} and {last}"
 }

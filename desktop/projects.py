@@ -1,9 +1,9 @@
 """Fortsätt: the projects you worked with last, and what was open in each. No GTK here.
 
-Nothing is saved by hand and nothing new is written down. Sök remembers the files that were opened
-and when (search.Memory). Files opened in the same project, near each other in time, are what you
-were doing. Typing "fortsätt" in Sök lists the projects, the latest first, and Enter opens the files
-again. Nowhere else is any of this seen.
+Nothing is saved by hand. Sök remembers the files that were opened and when (search.Memory). Files
+opened in the same project, near each other in time, are what you were doing. The desktop also notes
+what was open together and where it stood (works.py). Typing "fortsätt" in Sök lists the projects, the
+latest first, and Enter brings all of it back. Nowhere else is any of this seen.
 
 A project is the folder with a sign of one (.git, pubspec.yaml), or else the folder a file is in. The
 folders directly in home, such as Dokument and Hämtningar, are places and never projects.
@@ -19,10 +19,10 @@ ENOUGH = 5  # Letters of it. "fort" may be the beginning of a file's name.
 
 
 class Project:
-    __slots__ = ("folder", "files", "when", "code")
+    __slots__ = ("folder", "files", "when", "code", "things")
 
     def __init__(self, folder, code):
-        self.folder, self.code, self.files, self.when = folder, code, [], 0
+        self.folder, self.code, self.files, self.when, self.things = folder, code, [], 0, []
 
     @property
     def name(self):

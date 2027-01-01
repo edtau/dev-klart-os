@@ -572,7 +572,7 @@ class Settings(Gtk.Box):
             add(place, button("Välj …", self.add_folder)).get_accessible().set_name(T("Bara vissa mappar"))
             self.row("Söker i", place).words += " " + T("Bara vissa mappar").casefold()
         self.toggle("Minns vad du öppnar", "search_memory",
-                    "Det du brukar öppna kommer först. Bara här på datorn, aldrig vad du skriver.")
+                    "Det du brukar öppna kommer först, och fortsätt hittar tillbaka. Bara på datorn, aldrig vad du skriver.")
         self.index_status()
 
     def build_screen(self):

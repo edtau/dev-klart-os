@@ -30,6 +30,8 @@ if [ "${KLART_COMPOSITOR:-}" != labwc ] && [ ! -e "$config/labwc" ] && command -
         export WLR_RENDERER_ALLOW_SOFTWARE=1
     fi
     export XDG_CURRENT_DESKTOP=wayfire
+    # Where the desktop asks Wayfire about windows (compositor.py): in the person's own folder, not in /tmp.
+    export _WAYFIRE_SOCKET="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/klart-wayfire.socket"
     started=$(date +%s)
     wayfire -c "$config/wayfire.ini" >"$state/wayfire.log" 2>&1
     code=$?
