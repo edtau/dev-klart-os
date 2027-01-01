@@ -4,7 +4,7 @@ name: Be med en riktig modell
 on:
   workflow_dispatch:
   push:
-    branches: [visionen]
+    branches: [main]
     paths: ['desktop/ask.py', 'tests/ask_trial.py', '.github/workflows/be.yml']
 permissions:
   contents: read

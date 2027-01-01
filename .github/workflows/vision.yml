@@ -3,7 +3,8 @@ name: Visionen
 on:
   workflow_dispatch:
   push:
-    branches: [visionen]
+    branches: [main, visionen]
+    paths: ['desktop/**', 'tests/*_probe.py', 'tests/onscreen.py', 'tests/other_computer.py', 'tests/on_wayfire.sh', 'tests/test_table.py', '.github/workflows/vision.yml']
 permissions:
   contents: read
 jobs:
