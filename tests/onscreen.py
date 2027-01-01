@@ -1,4 +1,5 @@
 """What the vision's probes share: the desktop in a headless session, waiting, keys and pictures."""
+import atexit
 import os
 import subprocess
 import sys
@@ -11,6 +12,10 @@ from ui import Gtk, HOME
 
 assert HOME == Path("/home/klart") and os.getuid() != 0 and os.environ.get("WLR_BACKENDS") == "headless"
 WAYFIRE = os.environ.get("XDG_CURRENT_DESKTOP") == "wayfire"
+# A headless session has no keyboard, so no window has the focus. This one stays and does nothing: a
+# keyboard that comes and goes with every wtype is gone before the window has heard of it.
+KEYBOARD = subprocess.Popen(["wtype", "-s", "3600000"])
+atexit.register(KEYBOARD.kill)
 
 
 def desktop(name):

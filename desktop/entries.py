@@ -33,6 +33,7 @@ CORE = {
 SETTINGS = {
     # Every section of Inställningar (settingspage.SECTIONS), with what is in it, so that it is found
     # by that too. KLART's own come before Debian's tools: Ljud is KLART's volume first.
+    "Datorn" + SEP + "inställning: hela datorn i några meningar": ("klart", "settings", "Datorn"),
     "Skrivbord" + SEP + "inställning: utseende, läsläge och animationer": ("klart", "settings", "Skrivbord"),
     "Fönster" + SEP + "inställning: Alt + Tab och frostat glas": ("klart", "settings", "Fönster"),
     "Filer" + SEP + "inställning: dolda filer och vad Sök hittar": ("klart", "settings", "Filer"),

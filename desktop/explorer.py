@@ -264,7 +264,8 @@ class Explorer(Gtk.ApplicationWindow):
         if act is not None:
             act()
         elif (getattr(page, "finder", None) is not None and state in (0, SHIFT) and typed(event)
-              and not isinstance(self.get_focus(), (Gtk.Entry, Gtk.TextView))):
+              and not isinstance(self.get_focus(), (Gtk.Entry, Gtk.TextView))
+              and not hasattr(self.get_focus(), "word")):  # A word of Klarspråk is typed over (plainpage.py).
             page.finder.type(typed(event))  # Program and Inställningar: type to search.
         elif isinstance(page, Folder):
             return page.key(state, k, typed(event))

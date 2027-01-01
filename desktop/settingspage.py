@@ -24,7 +24,7 @@ from model import DEFAULTS, FOLDERS, SCALES, installed, memory_snapshot, securit
 
 # The two previews in Färgtema, light above dark, beside the list in a window 900 wide.
 PREVIEW = (220, 138)
-SECTIONS = ("Skrivbord", "Fönster", "Filer", "AI", "Bildskärm", "Ljud", "Nätverk", "System")
+SECTIONS = ("Datorn", "Skrivbord", "Fönster", "Filer", "AI", "Bildskärm", "Ljud", "Nätverk", "System")
 SEARCH = "Sök"  # Not a section: every section's rows that match what is typed.
 
 
@@ -69,7 +69,7 @@ class Settings(Gtk.Box):
     def __init__(self, win):
         super().__init__(orientation=Gtk.Orientation.VERTICAL)
         self.win = win
-        self.query, self.searching, self.subsection, self.chosen = "", False, "", "Skrivbord"
+        self.query, self.searching, self.subsection, self.chosen = "", False, "", "Datorn"
         # Ctrl + F: one field for every section. "glas" shows Frostat glas and Låt bakgrunden färga fönstren.
         # It sits in Utforskaren's combined header, behind its symbol until it is used (KLART LUFT 2.0).
         self.finder = HeaderSearch("Sök inställning", "Sök inställning")
@@ -102,7 +102,7 @@ class Settings(Gtk.Box):
         self.content = box(True, space=4, cls="settings")
         self.content.set_border_width(design.CONTENT)
         self.sw = add(body, scroll(Column(self.content), Gtk.PolicyType.AUTOMATIC), True)
-        self.select("Skrivbord")
+        self.select("Datorn")
         self.fresh = True
 
     def shown(self):
@@ -470,7 +470,8 @@ class Settings(Gtk.Box):
 
     def build(self, title):
         """One section's rows. Sök builds them all, in order, to find among them."""
-        {"Skrivbord": self.build_desktop,
+        {"Datorn": self.build_plain,
+         "Skrivbord": self.build_desktop,
          "Fönster": self.build_windows,
          "Filer": self.build_files,
          "Bildskärm": self.build_screen,
@@ -478,6 +479,12 @@ class Settings(Gtk.Box):
          "Ljud": self.build_sound,
          "Nätverk": self.build_network,
          "System": self.build_system}[title]()
+
+    def build_plain(self):
+        """Klarspråk: the whole computer in a few sentences. Each setting is also where it always was."""
+        if not self.searching:
+            import plainpage
+            self.plain = plainpage.fill(self)
 
     def build_desktop(self):
         # Three choices kept apart (KLART LUFT): light or dark first, then the palette, shown in

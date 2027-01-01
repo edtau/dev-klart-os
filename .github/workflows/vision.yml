@@ -27,6 +27,8 @@ jobs:
             wtype wlrctl grim kmod procps python3-pil > /dev/null
       - name: Tråden
         run: bash tests/on_wayfire.sh 1280x720 tests/thread_probe.py
+      - name: Klarspråk
+        run: bash tests/on_wayfire.sh 1280x720 tests/plain_probe.py
       - name: Pictures
         if: always()
         run: |

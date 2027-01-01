@@ -294,6 +294,17 @@ button.primary, button.suggested-action { background: @accent; border-color: @ac
 button.primary label, button.suggested-action label { color: @paper; font-weight: 600; }
 /* Under the pointer a step towards the text's colour, so the word on it only gets clearer. */
 button.primary:hover, button.suggested-action:hover { background: mix(@accent, @ink, 0.18); border-color: mix(@accent, @ink, 0.18); }
+.plain { margin-top: $vspace; }
+/* Klarspråk (plainpage.py): the computer in sentences. A word that can be another is the accent's colour. */
+.plain label.plain-text, .plain button.plain-word label { font-size: $text_heading; }
+button.plain-word, button.plain-choice { background: transparent; border-width: 0; min-height: 0; min-width: 0; padding: 0; margin: 0; }
+button.plain-word { color: @accent; }
+button.plain-word label { font-weight: 500; }
+button.plain-word:hover { background: @sel; }
+button.plain-word:focus { background: @sel; box-shadow: inset 0 -2px @accent; outline-width: 0; }
+button.plain-choice { color: @muted; }
+button.plain-choice:hover { color: @ink; }
+button.plain-choice.current { color: @ink; box-shadow: inset 0 -2px @accent; }
 button.quiet-action { background: transparent; color: @accent; }
 button.quiet-action:hover { background: @sel; }
 .languages button:first-child { margin-left: -10px; }  /* Its word from the same edge as the text above. */

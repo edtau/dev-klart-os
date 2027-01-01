@@ -6,7 +6,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from onscreen import HOME, WAYFIRE, settle, shot, ui, wait, whole
+from onscreen import HOME, WAYFIRE, settle, shot, wait, whole
 from ui import Gio, GLib
 import compositor
 import notes

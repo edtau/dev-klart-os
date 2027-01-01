@@ -198,6 +198,8 @@ class Desk:
             if was.box and screen:
                 try:
                     self.wayfire.place(view["id"], compositor.real(was.box, screen))
+                    if thing.kind == works.NOTE:  # The line you were on shows in the smaller window too.
+                        GLib.timeout_add(COMING_MS, self.to_cursor)
                 except OSError:
                     pass
             self.coming.remove(was)
@@ -207,6 +209,12 @@ class Desk:
         self.coming = []
         self.bring(here)
         self.look_soon()
+        return False
+
+    def to_cursor(self):
+        for window in self.app.get_windows():
+            if hasattr(window, "to_cursor"):
+                window.to_cursor(window.page)
         return False
 
     def bring(self, here):
