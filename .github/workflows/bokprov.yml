@@ -9,12 +9,25 @@ on:
         description: Ways of reading (book_trial.py), the one KLART uses when empty
         default: ''
   push:
-    branches: [bok]
-    paths: ['.github/workflows/bokprov.yml']
+    branches: [main, bok]
+    paths: ['.github/workflows/bokprov.yml', 'desktop/manuscript.py', 'tests/tracked_trial.py']
 permissions:
   contents: read
 jobs:
+  dokument:  # LibreOffice says yes and no to what was written in a .odt and a .docx.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    container: debian:trixie
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: |
+          apt-get update -qq
+          DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends libreoffice-writer-nogui python3-uno > /tmp/apt.log
+          python3 -B tests/tracked_trial.py
   bok:
+    if: github.event_name == 'workflow_dispatch'
     strategy:
       fail-fast: false
       matrix:
