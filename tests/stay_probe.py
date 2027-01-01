@@ -50,13 +50,15 @@ def aside(win, kind):
 
 
 def corner(win):
-    """Where the window's surface is on the screen: Wayland says only where the pointer is in it."""
+    """Where the window itself is on the screen: Wayland says only where the pointer is in its surface, and
+    that has the shadow too, which is wider in the dark. Without that this failed every evening after seven."""
     device = win.get_display().get_default_seat().get_pointer()
     subprocess.run(["wlrctl", "pointer", "move", "-9000", "-9000"], check=True)
     subprocess.run(["wlrctl", "pointer", "move", *map(str, AT)], check=True)
     pump(.4)
     _surface, x, y, _mask = win.get_window().get_device_position(device)
-    return AT[0] - x, AT[1] - y
+    left, top = win.get_titlebar().translate_coordinates(win, 0, 0)
+    return AT[0] - x + left, AT[1] - y + top
 
 
 folder = Path(tempfile.mkdtemp())
