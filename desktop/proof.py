@@ -130,11 +130,11 @@ def readings(paragraphs, room=ROOM):
     return out
 
 
-def read(paragraphs, indexes, chat, task="ratta", names=frozenset()):
+def read(paragraphs, indexes, chat, task="ratta", names=frozenset(), tell=None):
     """{index: [Change, ...]} for paragraphs read together. chat(messages) asks the model. When it loses count
     of the paragraphs they are read one by one."""
     texts = [paragraphs[index].strip() for index in indexes]
-    answer = clean(chat([{"role": "system", "content": TELL[task]}, {"role": "user", "content": "\n\n".join(texts)}]))
+    answer = clean(chat([{"role": "system", "content": tell or TELL[task]}, {"role": "user", "content": "\n\n".join(texts)}]))
     parts = [part for part in re.split(r"\n\s*\n", answer) if part.strip()]
     if len(parts) != len(texts):
         if len(texts) == 1:
@@ -142,7 +142,7 @@ def read(paragraphs, indexes, chat, task="ratta", names=frozenset()):
         else:
             out = {}
             for index in indexes:
-                out.update(read(paragraphs, [index], chat, task, names))
+                out.update(read(paragraphs, [index], chat, task, names, tell))
             return out
     out = {}
     for index, text, part in zip(indexes, texts, parts):

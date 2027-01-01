@@ -5,8 +5,9 @@ name: Redigera en bok på riktigt
 on:
   workflow_dispatch:
     inputs:
-      task:
-        default: ratta
+      ways:
+        description: Which ways of asking (book_trial.py), all when empty
+        default: ''
   push:
     branches: [bok]
     paths: ['.github/workflows/bokprov.yml']
@@ -17,9 +18,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        model: ['qwen3.5:2b', 'qwen3.5:4b', 'qwen3.5:9b', 'gemma4:e2b', 'gemma4:e4b', 'gemma4:12b', 'ministral-3:8b', 'qwen3:8b']
+        model: ['gemma4:e2b', 'gemma4:e4b', 'gemma4:12b', 'qwen3.5:9b', 'ministral-3:8b']
     runs-on: ubuntu-24.04
-    timeout-minutes: 75
+    timeout-minutes: 150
     container: debian:trixie
     steps:
       - uses: actions/checkout@v4
@@ -36,7 +37,7 @@ jobs:
       - name: A chapter with known faults
         env:
           MODEL: ${{ matrix.model }}
-          TASK: ${{ inputs.task || 'ratta' }}
+          WAYS: ${{ inputs.ways }}
         run: |
           python3 scripts/ollama-deb --out /tmp/pkg --cache .cache/ollama | tail -1
           DEBIAN_FRONTEND=noninteractive apt-get install -y -qq /tmp/pkg/klart-ollama_*.deb > /dev/null
@@ -44,11 +45,11 @@ jobs:
           ls $lib | grep cpu | tr '\n' ' '; echo; grep -m1 'model name' /proc/cpuinfo; nproc
           find $lib -name 'libggml-cpu-*.so' ! -name '*sandybridge*' ! -name '*x64*' ! -name '*sse42*' ! -name '*ivybridge*' ! -name '*piledriver*' -delete
           useradd -m klart
-          runuser -u klart -- env MODEL="$MODEL" TASK="$TASK" HOME=/home/klart SOURCE="$PWD" bash -euc '
+          runuser -u klart -- env MODEL="$MODEL" WAYS="$WAYS" HOME=/home/klart SOURCE="$PWD" bash -euc '
             cd ~; OLLAMA_HOST=127.0.0.1:11434 ollama serve > /tmp/ollama.log 2>&1 &
             sleep 3; ollama pull "$MODEL" > /dev/null 2>&1
             grep -ho "load_backend[^\n]*cpu[^\n]*" /tmp/ollama.log | sort -u | head -3 || true
-            python3 -B "$SOURCE/tests/book_trial.py" "$MODEL" "$TASK"
+            python3 -B "$SOURCE/tests/book_trial.py" "$MODEL" $WAYS
             ollama ps
-            grep -hoE "libggml-cpu-[a-z0-9]+|AVX2? = [01]" /tmp/ollama.log | sort | uniq -c | head || true
+            grep -hoE "libggml-cpu-[a-z0-9]+" /tmp/ollama.log | sort | uniq -c | head || true
           '
