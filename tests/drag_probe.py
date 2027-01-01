@@ -257,8 +257,12 @@ turn(.3)
 print("PASS a tab takes files, and comes to the front when one is held over it")
 
 # Another program's window behind Utforskaren, wider than it: given to, and taken from. Its files are copied.
-win.unmaximize()
-win.resize(720, 660)
+win.destroy()
+app.undo = None
+app.open_view(["files", str(DESK)])  # A new window stands in the middle of the screen, where origin() looks for it.
+win = app.last
+page = win.current()
+wait(lambda: page.monitor is not None and page.grid.get_mapped(), "a window of its usual size")
 turn(1)
 corner = origin()
 settled()
