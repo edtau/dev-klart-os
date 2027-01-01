@@ -78,6 +78,10 @@ class Shortcuts(unittest.TestCase):
         for word in shortcuts.WORDS:
             self.assertIn(word, EN)
 
+    def test_a_section_is_read_without_scrolling(self):
+        for title, rows in shortcuts.sections():
+            self.assertLessEqual(len(rows), 20, title)  # As gui_probe.py measures in a real window.
+
     def test_every_line_is_in_english_too(self):
         words = {"Mellanslag", *shortcuts.DESKTOP.values(), *(title for title, _r in shortcuts.SECTIONS)}
         words |= {what for _t, rows in shortcuts.SECTIONS if rows for _k, what in rows}

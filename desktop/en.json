@@ -890,7 +890,6 @@
  "grafik": "graphics",
  "grafik och processor": "graphics and processor",
  "Avbryt svaret": "Stop the answer",
- "Bakåt och framåt": "Back and forward",
  "Bifoga ett dokument eller en bild": "Attach a document or a picture",
  "Bockruta": "Checkbox",
  "Byt flik": "Switch tab",
@@ -906,7 +905,6 @@
  "Lägg i papperskorgen": "Move to the trash",
  "Läs om mappen": "Reload the folder",
  "Lås datorn": "Lock the computer",
- "Mappen ovanför": "The folder above",
  "Maximera": "Maximise",
  "Mellanslag": "Space",
  "Ny flik i samma mapp": "New tab in the same folder",
@@ -1458,5 +1456,6 @@
  "{time}, och {first} allra första gången": "{time}, and {first} the very first time",
  "Kunde inte nå programmets eget arkiv. Inget installerades.": "Could not reach the program's own archive. Nothing was installed.",
  "Flytta till en mapp eller flik. Håll Ctrl först för att kopiera": "Move to a folder or tab. Hold Ctrl first to copy",
- "Ny flik, stäng fliken": "New tab, close the tab"
+ "Ny flik, stäng fliken": "New tab, close the tab",
+ "Bakåt, framåt och mappen ovanför": "Back, forward and the folder above"
 }
