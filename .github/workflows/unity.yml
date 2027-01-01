@@ -31,7 +31,7 @@ jobs:
           apt-get install -s --no-install-recommends unityhub | tail -30
       - name: Install it
         run: |
-          DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends unityhub labwc grim dbus-daemon xwayland curl libwayland-egl1 libwayland-client0 libwayland-cursor0 mesa-vulkan-drivers libgl1-mesa-dri libglx-mesa0 libegl1 fonts-inter procps | tail -5
+          DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends unityhub labwc grim dbus-daemon xwayland curl xz-utils cpio libwayland-egl1 libwayland-client0 libwayland-cursor0 mesa-vulkan-drivers libgl1-mesa-dri libglx-mesa0 libegl1 fonts-inter procps | tail -5
           dpkg -L unityhub | grep -v '/opt/unityhub/locales' | head -60
           cat /usr/share/applications/unityhub.desktop
           dpkg -s unityhub | grep Installed-Size
@@ -105,10 +105,8 @@ jobs:
           try() { echo "== $*"; : > /tmp/seat/web.log; timeout 25 chromium --no-first-run --no-sandbox --user-data-dir=/tmp/seat/c$1 --ozone-platform=wayland "$@" --app=http://localhost:8123/ > /tmp/seat/chromium.log 2>&1; grim /tmp/seat/x.png; grep -ao 'SVAR?[^ ]*' /tmp/seat/web.log | head -1 | python3 -c 'import sys, urllib.parse; print(urllib.parse.unquote(sys.stdin.read()))'; grep -ai 'vulkan\|webgpu\|dawn\|gpu' /tmp/seat/chromium.log | head -5 | cut -c1-200; }
           try
           try --enable-unsafe-webgpu
-          try --enable-unsafe-webgpu --enable-features=Vulkan
-          try --enable-unsafe-webgpu --enable-features=Vulkan,VulkanFromANGLE,DefaultANGLEVulkan --use-angle=vulkan
-          try --enable-unsafe-webgpu --enable-features=Vulkan --ignore-gpu-blocklist
-          timeout 45 chromium --no-first-run --no-sandbox --user-data-dir=/tmp/seat/spark --ozone-platform=wayland --enable-unsafe-webgpu --enable-features=Vulkan --ignore-gpu-blocklist --app=https://spark.unity.com/ > /dev/null 2>&1 &
+          try --enable-unsafe-webgpu --ignore-gpu-blocklist
+          timeout 45 chromium --no-first-run --no-sandbox --user-data-dir=/tmp/seat/spark --ozone-platform=wayland --enable-unsafe-webgpu --ignore-gpu-blocklist --class=klart-unity-spark --app=https://spark.unity.com/ > /dev/null 2>&1 &
           sleep 35; grim /tmp/seat/spark.png
           SH
           runuser -u klart -- env -i HOME=/home/klart PATH=/usr/bin:/bin LANG=C.UTF-8 XDG_RUNTIME_DIR=/tmp/seat \
