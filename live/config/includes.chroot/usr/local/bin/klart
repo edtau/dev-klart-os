@@ -5,7 +5,7 @@ import sys
 
 # KLART Terminal, or foot where it is missing (both take the same options).
 TERM = "klart-terminal" if os.path.exists("/usr/bin/klart-terminal") else "foot"
-PAGES = ("files", "unpack", "settings", "apps", "trash", "keys", "models", "welcome", "notes", "ai")  # The desktop opens these.
+PAGES = ("files", "unpack", "settings", "apps", "trash", "keys", "models", "welcome", "notes", "ai", "klipp")  # The desktop opens these.
 WITH_ARGUMENT = ("files", "unpack", "settings", "ai", "models", "notes", "appearance", "warm", "power")
 # Answered in the terminal, at the end of this file, whatever is written after them.
 TYPED = ("logg", "fonster", "glas", "matning", "prov", "fråga", "fraga", "ask")
@@ -436,7 +436,8 @@ def main(action, *rest):
         return logout()
     if action in PAGES and ask_desktop(action, *page(action, rest)):
         return 0
-    if action in PAGES[:-2] or action == "desktop":  # Anteckningar and AI are programs of their own.
+    if action in PAGES[:-3] or action == "desktop":  # Anteckningar and AI are programs of their own, and
+        # Skärmklipp is the desktop's alone.
         return hand_over(["/usr/bin/python3", "-B", "/usr/share/klart/ui.py", action, *page(action, rest)])
     if action in LOOKS and len(rest) == 1:
         sys.path.insert(0, "/usr/share/klart")

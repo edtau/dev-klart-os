@@ -29,6 +29,9 @@ GLASS = {False: {"window": 0.94, "panel": 0.86, "reading": 0.985, "control": 0.9
 TERMINAL_SEE_THROUGH = {False: 0.93, True: 0.88}
 NAV = "#304e58"  # Title bars and the sidebar marker, the same in light and dark.
 FRAME = "#87959c"  # Window and menu borders against white.
+# Skärmklipp: the veil over what is not chosen, and the edge of what is, on a picture of any colours.
+CLIP_VEIL = (0, 0, 0, 0.45)
+CLIP_EDGE = (1, 1, 1, 0.9)
 FLAT = "#29485b"  # The plain background when no picture is wanted.
 SANS, MONO = "Inter", "JetBrains Mono"
 

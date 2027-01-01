@@ -29,6 +29,8 @@ COMMANDS = [
     ("ai", "<super> KEY_A", straight("ai")),
     ("files", "<super> KEY_E", straight("files")),
     ("scratch", "<super> KEY_S", "klart scratch"),
+    ("clip", "<super> <shift> KEY_S", straight("klipp")),
+    ("clip_print", "KEY_SYSRQ", straight("klipp")),  # Print Screen.
     ("settings", "<super> KEY_I", straight("settings")),
     ("lock", "<super> KEY_L", "klart lock"),
     ("shortcuts", "<super> KEY_F1", straight("keys")),

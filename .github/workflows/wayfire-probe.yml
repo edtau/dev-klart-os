@@ -6,7 +6,7 @@ permissions:
 jobs:
   stay:
     # A new colour theme leaves the window where it is, on Wayfire with KLART's own wayfire.ini, which
-    # the theme writes again and Wayfire rereads.
+    # the theme writes again and Wayfire rereads. And Skärmklipp: a rectangle pulled, pasted and saved.
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     container:
@@ -22,7 +22,7 @@ jobs:
           DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
             wayfire python3-gi python3-gi-cairo gir1.2-gtk-3.0 gir1.2-gtklayershell-0.1 \
             gir1.2-libxfce4windowing-0.0 librsvg2-common webp-pixbuf-loader fonts-inter fonts-jetbrains-mono \
-            adwaita-icon-theme libgl1-mesa-dri libegl-mesa0 libgles2 dbus-daemon xdg-user-dirs wtype wlrctl kmod > /dev/null
+            adwaita-icon-theme libgl1-mesa-dri libegl-mesa0 libgles2 dbus-daemon xdg-user-dirs wtype wlrctl grim wl-clipboard kmod > /dev/null
           modprobe vkms 2>/dev/null || nsenter -t 1 -m -- modprobe vkms 2>/dev/null || true
           chmod 666 /dev/dri/* 2>/dev/null || true
           useradd -m klart
@@ -41,14 +41,14 @@ jobs:
           done
           export WAYLAND_DISPLAY GDK_BACKEND=wayland NO_AT_BRIDGE=1
           sleep 1
-          timeout 200 python3 -B tests/stay_probe.py
+          timeout 200 python3 -B tests/stay_probe.py && timeout 90 python3 -B tests/clip_probe.py
           SH
           runuser -u klart -- env -i HOME=/home/klart PATH=/usr/bin:/bin LANG=C.UTF-8 XDG_CURRENT_DESKTOP=wayfire \
             XDG_RUNTIME_DIR=/tmp/seat WLR_BACKENDS=headless WLR_LIBINPUT_NO_DEVICES=1 WLR_HEADLESS_OUTPUTS=1 \
             WLR_RENDER_DRM_DEVICE=$card WLR_RENDERER=gles2 WLR_RENDERER_ALLOW_SOFTWARE=1 LIBGL_ALWAYS_SOFTWARE=1 \
             dbus-run-session -- sh /tmp/run.sh > /tmp/stay.log 2>&1 || { cat /tmp/stay.log; tail -20 /tmp/seat/wayfire.log; exit 1; }
           grep -v 'Gtk-WARNING\|^$' /tmp/stay.log
-          grep -q '^PASS' /tmp/stay.log
+          grep -q '^PASS a rectangle' /tmp/stay.log
           ! grep -E 'Traceback|CRITICAL|Error:' /tmp/stay.log
   rest:
     # Locked before the computer sleeps, dark and locked when nobody is there (desktop/rest.py), on

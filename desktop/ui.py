@@ -160,6 +160,7 @@ class Session(Gtk.Application):
         self.connect("window-removed", self.closed)
         self.tidying = self.transferring = self.leaving = self.reading_level = False
         self.stayed, self.stay_word = (None, 0), None  # The window that would not close (stay).
+        self.clipper = None  # Skärmklipp (clipper.py), loaded the first time.
         self.sok = None  # Sök's panel (searchwindow.py), made the first time and then only hidden.
         self.health, self.health_facts, self.health_found = [], None, []  # The round button on Hem.
 
@@ -681,6 +682,8 @@ class Session(Gtk.Application):
             return self.terminal(*args[1:2])
         if mode in ("power", "logout", "meny"):
             return self.choices(mode, *args[1:2])
+        if mode == "klipp":
+            return self.clip()
         # The picture of the window in front, before a KLART window covers it. grim takes it while
         # the window is built, which took as long again when it came first.
         picture = self.desktop.capture_soon() if self.desktop else (lambda: None)
@@ -729,6 +732,18 @@ class Session(Gtk.Application):
             print("KLART: Sök could not open:", repr(err), file=sys.stderr, flush=True)
             self.sok = None
             subprocess.Popen(["klart", "search"], start_new_session=True, env={**os.environ, "KLART_RESERV": "1"})
+        return 0
+
+    def clip(self):
+        """Super + Shift + S: a picture of a part of the screen, to paste and as a file (clipper.py)."""
+        if self.clipper is None:
+            try:
+                import clipper
+                self.clipper = clipper.Clipper(self)
+            except (ImportError, ValueError, OSError) as err:
+                print("KLART: Skärmklipp could not open:", repr(err), file=sys.stderr, flush=True)
+                return 1
+        self.clipper.open()
         return 0
 
     def choices(self, mode, chosen=""):

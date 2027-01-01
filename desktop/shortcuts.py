@@ -8,7 +8,7 @@ from lang import T
 
 # How keys are written on the page: Super + T, Ctrl + Shift + C.
 KEY_NAMES = {"<super>": "Super", "<alt>": "Alt", "<shift>": "Shift", "<ctrl>": "Ctrl", "KEY_SPACE": "Mellanslag",
-             "KEY_TAB": "Tab", "KEY_ESC": "Esc", "KEY_F1": "F1"}
+             "KEY_TAB": "Tab", "KEY_ESC": "Esc", "KEY_F1": "F1", "KEY_SYSRQ": "Print Screen"}
 
 # The desktop's commands by their name in wayfire.COMMANDS, and what they do.
 DESKTOP = {
@@ -18,6 +18,8 @@ DESKTOP = {
     "ai": "AI",
     "notes": "Anteckningar",
     "scratch": "Snabbanteckning",
+    "clip": "Skärmklipp. Dra en ruta, eller tryck Enter för hela skärmen",
+    "clip_print": "Skärmklipp",
     "settings": "Inställningar",
     "shortcuts": "Kortkommandon",
     "menu": "Skrivbordets meny: Sök, Program, Inställningar och mer",

@@ -19,7 +19,7 @@ function verify(read) {
   for (const match of (xml + menu).matchAll(/command="([^"]+)"/g)) {
     const [name, arg] = match[1].replace(/^sh -c '/, '').split(' ');
     if (name === 'klart') {
-      expect(['scratch','notes','settings','search','power','lock','files','apps','terminal','ai','shortcuts','meny','welcome'].includes(arg) && launcher.includes('"'+arg+'"'), match[1]);
+      expect(['scratch','notes','settings','search','power','lock','files','apps','terminal','ai','shortcuts','meny','welcome','klipp'].includes(arg) && launcher.includes('"'+arg+'"'), match[1]);
     } else {
       expect(packages.includes(providers[name] || name), 'Missing provider for '+name);
     }

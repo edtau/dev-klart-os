@@ -21,6 +21,8 @@
     <keybind key="W-a"><action name="Execute" command="sh -c 'busctl --user --timeout=2 call se.klart.Workspace /se/klart/Workspace org.gtk.Actions Activate sava{sv} open 1 as 1 ai 0 || klart ai'"/></keybind>
     <keybind key="W-e"><action name="Execute" command="sh -c 'busctl --user --timeout=2 call se.klart.Workspace /se/klart/Workspace org.gtk.Actions Activate sava{sv} open 1 as 1 files 0 || klart files'"/></keybind>
     <keybind key="W-s"><action name="Execute" command="klart scratch"/></keybind>
+    <keybind key="W-S-s"><action name="Execute" command="sh -c 'busctl --user --timeout=2 call se.klart.Workspace /se/klart/Workspace org.gtk.Actions Activate sava{sv} open 1 as 1 klipp 0 || klart klipp'"/></keybind>
+    <keybind key="Print"><action name="Execute" command="sh -c 'busctl --user --timeout=2 call se.klart.Workspace /se/klart/Workspace org.gtk.Actions Activate sava{sv} open 1 as 1 klipp 0 || klart klipp'"/></keybind>
     <keybind key="W-i"><action name="Execute" command="sh -c 'busctl --user --timeout=2 call se.klart.Workspace /se/klart/Workspace org.gtk.Actions Activate sava{sv} open 1 as 1 settings 0 || klart settings'"/></keybind>
     <keybind key="W-l"><action name="Execute" command="klart lock"/></keybind>
     <keybind key="W-F1"><action name="Execute" command="sh -c 'busctl --user --timeout=2 call se.klart.Workspace /se/klart/Workspace org.gtk.Actions Activate sava{sv} open 1 as 1 keys 0 || klart keys'"/></keybind>

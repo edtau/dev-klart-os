@@ -295,6 +295,10 @@ svar, och fältet står alltid stilla. Den markerade raden ser ut som den aktiva
 finns eftersom panelen ligger över andra fönster, även vita, precis som en meny. Namnen är 15 px, ett steg
 större än i en lista, och på en stor skärm tar texten och bredden samma steg som ett ark (`design.ROOMY`).
 
+**Skärmklipp** (`desktop/clipper.py`): skärmen står still under en slöja och det valda är klart. Inga verktyg och
+inga frågor: klippet är kopierat och sparat när knappen släpps. Kanten runt rutan är en linje som bär något,
+den syns även på en mörk skärm.
+
 **Ingen klocka.** KLART visar inte tid, datum, batteri eller nät av sig självt, inte heller i Sök. En klocka
 tar fokus från arbetet. Eddies beslut i december 2026; föreslå det inte igen.
 

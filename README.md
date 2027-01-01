@@ -100,6 +100,7 @@ Super är tangenten med Windows-symbolen. **Super + F1** visar alla.
 | Super + E / N / T | Utforskaren / Anteckningar / Terminal |
 | Super + A | Lokal AI |
 | Super + S | Snabbanteckning. Esc sparar och stänger |
+| Super + Shift + S eller Print Screen | Skärmklipp: dra en ruta. Det kopieras och sparas i Bilder |
 | Super + I | Inställningar |
 | Super + Esc | Skrivbordets meny, med Ström |
 | Alt + Tab | Byt fönster, med bilder när Alt hålls nere. Delete stänger det markerade, Shift + Delete alla |

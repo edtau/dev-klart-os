@@ -11,6 +11,7 @@ Nyast först. Det översta avsnittet följer med som text till varje utgåva und
 - **Zip och tar** packas upp bredvid sig själva när du öppnar dem. Ctrl + Z tar tillbaka.
 - **Alt + Tab stänger också fönster**: × på en bild eller Delete för ett, Stäng alla eller Shift + Delete för alla.
 - **Flikarna står i rubrikraden** i Utforskaren och Terminal, så att innehållet får mer plats.
+- **Skärmklipp** med Super + Shift + S eller Print Screen: dra en ruta och klistra in. Bilden sparas också i Skärmklipp i Bilder.
 - **Papperskorgen** skiljer Återställ från Radera för alltid, som alltid frågar först.
 
 **Skriva och skapa**

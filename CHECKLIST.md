@@ -506,3 +506,5 @@ Provet på en HP Pavilion med 13-tums skärm visade för liten text, en kolumn s
 - [x] KLART:s tabell över vilket program som öppnar vad gäller också i Wayfire. Den hette bara `labwc-mimeapps.list` och lästes därför bara i reserven. `scripts/desktop-deb`, `tests/test_unpack.py`.
 - [x] Alt + Tab stänger fönster: × på bilden, mittenknappen eller Delete för ett, Stäng alla eller Shift + Delete för alla. Det som har något att fråga om stannar och kommer fram. Provat med en riktig mus på Labwc. `desktop/switcher.py`, `tests/close_probe.py`.
 - [ ] Packa upp och Stäng alla på en riktig dator med Wayfire, och en zip-fil ur Firefox lista över hämtade filer.
+- [x] Skärmklipp: Super + Shift + S eller Print Screen, dra en ruta, klistra in. Sparas också i Bilder. Hela skärmen med Enter, inget med Esc. Inga nya paket. `desktop/clip.py`, `desktop/clipper.py`, `tests/test_clip.py`, `tests/clip_probe.py`.
+- [ ] Skärmklipp på en riktig dator: på Wayfire, med två skärmar, vid 125 och 150 %, och inklistrat i Firefox och Writer.

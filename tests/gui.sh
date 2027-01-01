@@ -68,6 +68,10 @@ if grep -E 'Traceback|CRITICAL|Error:' evidence/auth.log; then exit 1; fi
 python3 -B tests/rest_probe.py > evidence/rest.log 2>&1 || { cat evidence/rest.log; exit 1; }
 grep '^PASS' evidence/rest.log
 if grep -E 'Traceback|CRITICAL|Error:' evidence/rest.log; then exit 1; fi
+# Skärmklipp: a rectangle pulled with a mouse, pasted by another program and saved.
+python3 -B tests/clip_probe.py > evidence/klipp.log 2>&1 || { cat evidence/klipp.log; exit 1; }
+grep -E '^(PASS|METRIC)' evidence/klipp.log
+if grep -E 'Traceback|CRITICAL|Error:' evidence/klipp.log; then exit 1; fi
 # The battery's words: once, without taking the keyboard, away with a click or the charger.
 python3 -B tests/battery_probe.py > evidence/battery.log 2>&1 || { cat evidence/battery.log; exit 1; }
 grep '^PASS' evidence/battery.log
