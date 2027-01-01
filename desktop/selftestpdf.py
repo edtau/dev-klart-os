@@ -147,7 +147,7 @@ def write(results, facts, folder, today=None, documents=None):
         pages.room(60)
         pages.text(T("Kvar att prova för hand före beta"), 13, True, after=8)
         for row in left:
-            pages.text(f"{selftest.OPEN}  {row}".replace("`", ""), after=5)
+            pages.text(f"{selftest.OPEN}  {T(row)}".replace("`", ""), after=5)
     pictures = [picture for step in STEPS if step.key in results for picture in results[step.key].pictures]
     if pictures:
         pages.turn()

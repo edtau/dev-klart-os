@@ -1422,5 +1422,17 @@
  "datorn": "the computer",
  "öppen": "open",
  "Öppna det du arbetade med senast": "Open what you worked with last",
- "fortsätt": "continue"
+ "fortsätt": "continue",
+ "Minne": "Memory",
+ "Skalning i Inställningar → Bildskärm ändrar storleken direkt": "Scaling in Settings → Display changes the size at once",
+ "Rubriken: dra flyttar fönstret, dubbelklick fyller skärmen, högerklick visar fönstermenyn i KLART:s fönster": "The header: dragging moves the window, a double-click fills the screen, a right-click shows the window menu in KLART's windows",
+ "Inställningar → Fönster → Frostat glas av och på byter direkt": "Settings → Windows → Frosted glass turns it on and off at once",
+ "Installera ett program: KLART:s eget lösenordsfönster frågar, och ett fel lösenord går att rätta": "Install a program: KLART's own password window asks, and a wrong password can be corrected",
+ "Med Kryptera disken ikryssat: frågan om lösenordet kommer vid start, å ä ö går att skriva, och fel lösenord går att rätta": "With Encrypt the disk ticked: the password is asked for at the start, å ä ö can be typed, and a wrong password can be corrected",
+ "Datorn startar från disken utan USB-minnet": "The computer starts from the disk without the USB stick",
+ "Släckning: lämna datorn i tio minuter. Skärmen släcks, en tangent tänder den och låsskärmen frågar efter lösenordet": "Screen off: leave the computer for ten minutes. The screen goes off, a key turns it on and the lock screen asks for the password",
+ "Stäng av, Starta om och Logga ut fungerar, och Logga ut stannar vid ett osparat dokument": "Shut down, Restart and Log out work, and Log out stops at an unsaved document",
+ "Ett USB-minne syns i sidopanelen och går att mata ut": "A USB stick shows in the side panel and can be ejected",
+ "Spel: ett retrospel startar från Spel-mappen": "Games: a retro game starts from the Games folder",
+ "Boken (sök efter Boken): låt den läsa ett kapitel. Stämde tiden, och är förslagen bra?": "The book (search for The book): let it read a chapter. Was the time right, and are the suggestions good?"
 }

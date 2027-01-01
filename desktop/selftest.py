@@ -421,7 +421,7 @@ def computer(facts, sysfs=Path("/sys"), build=Path("/etc/klart-build")):
         model = " ".join(filter(None, (word(dmi / "board_vendor"), word(dmi / "board_name"))))
     return {"Dator och modell": model, "Processor": f"{facts.get('cpu', '?')} · {facts.get('cores', '?')} " + T("kärnor"),
             "Grafik": ", ".join(facts.get("gpus") or ()), "Minne": f"{number(facts.get('ram_gb', 0))} GB",
-            "KLART": facts.get("klart", "?"), "Kärna": facts.get("kernel", "?"),
+            "KLART": facts.get("klart", ""), "Kärna": facts.get("kernel", ""),
             "ISO (tagg och SHA-256 från Releases)": word(build)}
 
 

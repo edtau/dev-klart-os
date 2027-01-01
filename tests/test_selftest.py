@@ -50,6 +50,9 @@ class Steps(Base):
         for step in selftest.STEPS:
             for text in filter(None, (step.group, step.title, step.asks, step.does)):
                 self.assertIn(text, english)
+        said = selftest.computer({})
+        for text in (*selftest.by_hand(LIST, {}), *(name for name in said if name != "KLART" and "ISO" not in name)):
+            self.assertIn(text, english)  # The report's own words; the list itself is only in Swedish.
 
     def test_the_list_says_what_a_line_was_answered_with(self):
         results = {"paneler": Result(YES, "184 px"), "strom": Result(YES), "grafik": Result(NO, "Labwc körs."),
