@@ -76,6 +76,8 @@ Skicka gärna hela filen till Claude efteråt, så blir fynden nästa steg.
 - [ ] Ljust och mörkt efter klockan, och mörkt läge direkt →
 - [ ] Bakgrund: välj En plats. Bilden byts till kväll och natt av sig själv, och Följer färgtemat byter bild med temat →
 - [ ] Genomskinlig terminal på och av →
+- [ ] AI → Bild: beskriv en bild. Tog den ungefär så lång tid som det stod? →
+- [ ] AI → Musik: 30 sekunder gitarr. Låter det bra? →
 - [ ] Språk: English på välkomstbladet, och tillbaka i Settings → System → Language →
 - [ ] Datorns hälsa under System visar rimliga värden →
 

@@ -31,7 +31,8 @@ Gäller KLART OS 0.5 Alfa 20. Uppdateras med varje utgåva. Det som provas autom
 - Spelfönstret använder libadwaita. Det tar temats färger, men knapparnas form är libadwaitas egen.
 - Pencil2D är ett Qt-program. Det tar färger och typsnitt från KLART-temat genom `QT_QPA_PLATFORMTHEME=gtk3`, men knappar och menyer ser inte exakt ut som i GTK-programmen.
 - Synfig Studio finns inte i Debian 13 och ingår därför inte. Pencil2D används för animering.
-- Lokal AI räknar på processorn, eller på grafikkortet där Vulkan finns och Mät visar att det går fortare. NPU:er används inte än, och att skapa bilder ingår inte. Se [Lokal AI](AI.md).
+- Lokal AI räknar på processorn, eller på grafikkortet där Vulkan finns och Mät visar att det går fortare. NPU:er används inte än. Se [Lokal AI](AI.md).
+- Att göra en bild eller musik tar minuter utan grafikkort. Med ett riktigt grafikkort är det inte provat än. Motorn för bilder kan missa ord på svenska när modellen för Skriva inte är hämtad.
 - Det frostade glaset kan inte fotograferas i CI, eftersom Wayfire behöver en grafikdrivrutin som molndatorerna saknar. Det provas bara på riktig hårdvara.
 - Flutter bygger Android-appar först när du har godkänt Androids licenser. CI bygger därför bara för Linux och webben. iOS-appar kan bara byggas på en Mac, till exempel hos GitHub (`klart-flutter ios`).
 - De minsta AI-modellerna gör fel, särskilt på svenska.

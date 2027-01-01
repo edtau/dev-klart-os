@@ -1,19 +1,35 @@
 # Lokal AI i KLART OS
 
-KLART OS har lokal AI för att skriva, programmera och fråga om bilder. Allt körs på datorn med [Ollama](https://ollama.com). Frågor, svar och bilder lämnar aldrig datorn. Internet behövs bara när du hämtar en modell.
+KLART OS har lokal AI för att skriva, programmera, fråga om bilder och göra egna bilder och egen musik. Allt körs på datorn, det som skrivs med [Ollama](https://ollama.com). Frågor, svar och bilder lämnar aldrig datorn. Internet behövs bara när du hämtar en modell.
 
 ## Kom igång
 
 1. Tryck **Super + A** eller sök efter **AI** med Super + Mellanslag.
-2. Välj **Skriva**, **Kod**, **Bild**, **Datorn** eller **Samtal** (Ctrl + 1 till 5).
+2. Välj **Skriva**, **Kod**, **Bild**, **Datorn**, **Samtal** eller **Musik** (Ctrl + 1 till 6).
 3. Första gången visas vilken modell som behövs och hur stor den är. Klicka **Hämta**.
 4. Skriv en fråga och tryck Enter. Skift + Enter ger ny rad, Esc stoppar svaret och Ctrl + N börjar om.
 
-I **Bild** bifogar du en bild med knappen, med Ctrl + O, genom att dra in den eller genom att klistra in en skärmbild med Ctrl + V. Modellen beskriver bilden, läser av text och svarar på frågor om den.
+I **Bild** beskriver du en bild så görs den på datorn (se [Bilder och musik](#bilder-och-musik)). Vill du i stället fråga om en bild du har, bifogar du den med knappen, med Ctrl + O, genom att dra in den eller genom att klistra in en skärmbild med Ctrl + V. Modellen beskriver bilden, läser av text och svarar på frågor om den.
 
 I **Datorn** svarar KLART-hjälpen på frågor om KLART och Debian 13. Den läser KLART:s dokumentation och vad datorn har just nu (version, paketkällor, tjänster som misslyckats), men kör aldrig något själv. Direkt under frågan, innan modellen har börjat svara, visar KLART de rader ur dokumentationen som frågan gäller, ordagrant. Rätt kommando syns alltså på en sekund, även när modellen tar en minut på en äldre processor eller svarar fel. Samma sak i en terminal: `klart fråga hur uppdaterar jag?`. `klart fråga --prov` ställer tio provfrågor och räknar rätt svar.
 
 I **Samtal** resonerar AI med dig: den säger vad den håller med om och vad den tvivlar på, ger skäl och ställer högst en fråga tillbaka.
+
+## Bilder och musik
+
+**Bild** gör en bild av det du beskriver, och **Musik** gör musik. Första gången hämtas det som behövs: FLUX.2 klein för bilder (5,2 GB) och ACE-Step för musik (3,3 GB), var och en med en egen motor. Ollama behövs inte för dem.
+
+- **Tiden sägs innan du börjar.** Första gången är den en gissning från processorn, sedan vad din dator faktiskt har behövt. På fyra trådar i en server utan grafikkort tog en bild 7 minuter och 30 sekunder musik 2 minuter. En nyare laptop med åtta kärnor bör klara en bild på några minuter. Ett grafikkort med Vulkan används av sig självt, om det inte är avstängt under Inställningar → AI.
+- **Bilden syns medan den görs**, suddig först. Esc stoppar, och dina ord står kvar i fältet. Stäng gärna fönstret: bilden görs klart och KLART säger till. Allt annat på datorn går före.
+- **Formen säger du med ord**: `liggande`, `stående` eller `stor bild`. För musik säger du längden: `45 sekunder`, `2 minuter`, högst fyra.
+- **Sång**: skriv beskrivningen, en tom rad och sedan texten.
+- **Engelska ger bäst bilder.** Finns modellen för Skriva på datorn översätter den din svenska beskrivning först, och under bilden står hur den tolkades.
+- Allt sparas i **Gjort med AI** i Bilder eller Musik, med namn efter det du bad om. Filerna säger att de är gjorda med AI, men inte vad du skrev eller vems dator det var. Tystnaden efter sista tonen klipps bort.
+- Bilder görs bara av ord, aldrig av ett foto någon har tagit.
+
+På en långsam dator görs bilden i två steg i stället för fyra. Det halverar tiden och ger något mindre detaljer.
+
+Utan internet: lägg filerna i en mapp och starta med `KLART_SKAPA_HYLLA=/mappen klart-ai hamta rita`. Listan med adresser och kontrollsummor finns i `desktop/create.py`, och en fil med fel kontrollsumma kastas.
 
 ## Flera modeller: AI-modeller
 
@@ -21,7 +37,7 @@ I **Samtal** resonerar AI med dig: den säger vad den håller med om och vad den
 
 - Hämta så många du vill, även flera samtidigt. De ligger kvar tills du tar bort dem.
 - Listan visar först det som finns på datorn, sedan det som ryms i minnet med KLART:s eget val överst, och sist det som kräver mer minne.
-- Till vänster väljer du vad modellen ska användas till: skriva, samtal, kod, se på bilder, eller **Utan spärrar**: modeller som är tränade för att inte vägra svara. Kontrollera själv det de säger.
+- Till vänster väljer du vad modellen ska användas till: skriva, samtal, kod, se på bilder, skapa bilder, skapa musik, eller **Utan spärrar**: modeller som är tränade för att inte vägra svara. Kontrollera själv det de säger.
 - Skriv ett ord som inte finns i listan och tryck Enter för att söka på Hugging Face. Bara orden skickas. Bara modeller som ryms i datorns minne visas, och KLART har inte provat dem.
 - Varje läge i AI-fönstret minns sin egen modell. Skriva styr Datorn och Samtal tills du väljer något annat där.
 
@@ -55,6 +71,9 @@ klart-ai fraga --bild bild.png "..."  # fråga om en bild
 klart-ai modeller                     # butikens modeller: vad som finns, ryms och kräver mer
 klart-ai hamta                        # hämta modellen för att skriva och bilder
 klart-ai hamta dolphin3:8b            # hämta en annan modell
+klart-ai hamta rita                   # det som gör bilder (eller musik)
+klart-ai skapa bild "en röd stuga"    # en bild i Bilder → Gjort med AI
+klart-ai skapa musik "lugn gitarr"    # musik i Musik → Gjort med AI
 klart-ai hf "svenska"                 # fler modeller från Hugging Face som ryms
 ```
 
@@ -67,4 +86,3 @@ KLART söker bland GGUF-modeller, läser filstorlekarna och väljer den bästa k
 - Paketet `klart-ollama` är Ollamas officiella utgåva (versionen står i `packaging/OLLAMA`), kontrollerad mot utgåvans SHA256-lista. CUDA-, ROCm- och MLX-biblioteken är borttagna. Det gör paketet 23 MB i stället för 1,4 GB.
 - Ollama lyssnar bara på 127.0.0.1:11434. Den startas som användartjänst (`systemctl --user start ollama`) när AI-fönstret öppnas och släpper modellen ur minnet efter fem minuter utan frågor.
 - Modellerna sparas i `~/.ollama/models`. I livesystemet hamnar de i arbetsminnet och försvinner vid omstart.
-- Att skapa bilder och musik ingår inte i KLART än. Ollama gör det inte på Linux, så det kräver egna motorer.
