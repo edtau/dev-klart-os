@@ -1,0 +1,54 @@
+name: Redigera en bok på riktigt
+# Real models read Swedish prose with known faults (tests/prov/kapitel.txt): how many they put right, what they
+# spoil, and how fast. Only the instructions of an older processor are left to Ollama (AVX, not AVX2), as on an
+# AMD FX. Tens of gigabytes of models, so it is started by hand.
+on:
+  workflow_dispatch:
+    inputs:
+      task:
+        default: ratta
+  push:
+    branches: [bok]
+    paths: ['.github/workflows/bokprov.yml']
+permissions:
+  contents: read
+jobs:
+  bok:
+    strategy:
+      fail-fast: false
+      matrix:
+        model: ['qwen3.5:2b', 'qwen3.5:4b', 'qwen3.5:9b', 'gemma4:e2b', 'gemma4:e4b', 'gemma4:12b', 'ministral-3:8b', 'qwen3:8b']
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    container: debian:trixie
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: What a computer with KLART has
+        run: |
+          apt-get update -qq
+          DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends ca-certificates zstd dpkg-dev python3 systemd libvulkan1 > /tmp/apt.log
+      - uses: actions/cache@v4
+        with:
+          path: .cache/ollama
+          key: ollama-${{ hashFiles('packaging/OLLAMA') }}
+      - name: A chapter with known faults
+        env:
+          MODEL: ${{ matrix.model }}
+          TASK: ${{ inputs.task || 'ratta' }}
+        run: |
+          python3 scripts/ollama-deb --out /tmp/pkg --cache .cache/ollama | tail -1
+          DEBIAN_FRONTEND=noninteractive apt-get install -y -qq /tmp/pkg/klart-ollama_*.deb > /dev/null
+          lib=/usr/lib/klart-ollama/lib/ollama
+          ls $lib | grep cpu | tr '\n' ' '; echo; grep -m1 'model name' /proc/cpuinfo; nproc
+          find $lib -name 'libggml-cpu-*.so' ! -name '*sandybridge*' ! -name '*x64*' ! -name '*sse42*' ! -name '*ivybridge*' ! -name '*piledriver*' -delete
+          useradd -m klart
+          runuser -u klart -- env MODEL="$MODEL" TASK="$TASK" HOME=/home/klart SOURCE="$PWD" bash -euc '
+            cd ~; OLLAMA_HOST=127.0.0.1:11434 ollama serve > /tmp/ollama.log 2>&1 &
+            sleep 3; ollama pull "$MODEL" > /dev/null 2>&1
+            grep -ho "load_backend[^\n]*cpu[^\n]*" /tmp/ollama.log | sort -u | head -3 || true
+            python3 -B "$SOURCE/tests/book_trial.py" "$MODEL" "$TASK"
+            ollama ps
+            grep -hoE "libggml-cpu-[a-z0-9]+|AVX2? = [01]" /tmp/ollama.log | sort | uniq -c | head || true
+          '

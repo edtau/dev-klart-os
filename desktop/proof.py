@@ -1,0 +1,159 @@
+"""A manuscript read through by the local AI: what it would change, word by word. No GTK here.
+
+A small model is a poor editor and a tireless one. It reads a few paragraphs at a time and writes them again
+with the faults put right; what differs is found here, and each difference has to look like a correction before
+it is shown: not another number, not another name, not a sentence it liked better. What is left are suggestions.
+Nothing in the book is changed by them until the writer says so.
+"""
+from dataclasses import dataclass
+from difflib import SequenceMatcher
+import re
+
+ROOM = 900  # Characters in one reading: a dialogue needs its neighbours, and a small model loses long texts.
+TOKEN = re.compile(r"\w+(?:[-’']\w+)*|\s+|[^\w\s]")
+QUOTES, DASHES = "\"”“„»«", "-–—"
+TELL = {
+    "ratta": """Du är korrekturläsare för en svensk roman. Rätta stavfel, särskrivningar, upprepade ord och fel i grammatiken.
+Ändra inget annat: inte stilen, ordvalet, talspråket, namnen, siffrorna eller innehållet. Korta och ofullständiga meningar är avsiktliga.
+Svara med hela texten, med samma styckeindelning, och inget mer. Det som redan är rätt skriver du av precis som det står.""",
+    "ratta-en": """You are the proofreader of a novel. Correct spelling, wrongly split words, repeated words and faults in grammar.
+Change nothing else: not the style, the choice of words, the spoken language, the names, the numbers or the content. Short and incomplete sentences are intended.
+Answer with the whole text, in the same paragraphs, and nothing more. What is already right you copy exactly as it stands.""",
+}
+
+
+@dataclass(frozen=True)
+class Change:
+    start: int  # Where in the paragraph, in characters.
+    end: int
+    old: str
+    new: str
+
+
+def same(token):
+    """Tokens that only differ in how a quote or a dash is drawn are the same: the book's own stay."""
+    if token in QUOTES:
+        return '"'
+    if token in DASHES:
+        return "-"
+    return " " if token.isspace() else token
+
+
+def changes(before, after):
+    """Every difference between a paragraph and the model's, as whole words."""
+    one, two = TOKEN.findall(before), TOKEN.findall(after.replace("...", "…") if "…" in before else after)
+    places, at = [], 0
+    for token in one:
+        places.append(at)
+        at += len(token)
+    places.append(at)
+    spans = [[a, b, c, d] for kind, a, b, c, d in
+             SequenceMatcher(None, [same(t) for t in one], [same(t) for t in two], autojunk=False).get_opcodes() if kind != "equal"]
+    joined = []
+    for span in spans:  # Two with only a space between are one: "i hop" to "ihop", and a turned round pair of words.
+        if joined and "".join(one[joined[-1][1]:span[0]]).isspace():
+            joined[-1][1], joined[-1][3] = span[1], span[3]
+        else:
+            joined.append(span)
+    return [Change(places[a], places[b], "".join(one[a:b]), "".join(two[c:d])) for a, b, c, d in joined]
+
+
+def alike(old, new):
+    return SequenceMatcher(None, old.casefold(), new.casefold(), autojunk=False).ratio()
+
+
+SMALL = {frozenset(pair) for pair in (("de", "dem"), ("han", "honom"), ("hon", "henne"), ("sin", "hans"), ("sin", "hennes"), ("var", "vart"),
+                                      ("en", "ett"), ("den", "det"), ("jag", "mig"), ("du", "dig"), ("vi", "oss"), ("ni", "er"),
+                                      ("att", "och"), ("sitt", "hans"), ("sitt", "hennes"), ("sina", "deras"), ("enda", "ända"),
+                                      ("då", "när"), ("än", "ännu"), ("vem", "vilka"), ("i", "på"), ("som", "där"))}
+
+
+def correction(change, names=frozenset()):
+    """Whether a difference looks like a fault put right, and not like something the model would rather have written."""
+    old, new = change.old.strip(), change.new.strip()
+    was, now = re.findall(r"\w+", old), re.findall(r"\w+", new)
+    if re.findall(r"\d+", old) != re.findall(r"\d+", new):
+        return False
+    if any(word in names and word not in now for word in was):
+        return False
+    if len(was) > 6 or len(now) > 6:
+        return False
+    if not was and not now:  # A comma or a full stop.
+        return len(old) <= 2 and len(new) <= 2
+    if not now:  # Taken away: only one of two that were the same.
+        return len(was) == 1 and len(old) <= 12
+    if not was:  # A small word that was missing.
+        return len(now) == 1 and len(now[0]) <= 5
+    if "".join(was).casefold() == "".join(now).casefold():
+        return True  # Written apart or together, or a capital letter.
+    if len(was) == len(now):
+        return all(a == b or alike(a, b) >= .6 or frozenset((a.casefold(), b.casefold())) in SMALL for a, b in zip(was, now))
+    return alike(old, new) >= .7
+
+
+def repeated(before, change):
+    """Whether what is taken away stands twice."""
+    word = change.old.strip().casefold()
+    return bool(re.search(rf"\b{re.escape(word)}\s+{re.escape(word)}\b", before, re.I))
+
+
+def suggestions(before, after, names=frozenset()):
+    """What is worth showing of a paragraph the model has written again. None when it wrote something else."""
+    after = clean(after)
+    if not after or not .7 <= len(after) / max(1, len(before)) <= 1.4:
+        return None
+    found = changes(before, after)
+    if sum(len(change.old) for change in found) > .5 * len(before) and len(before) > 60:
+        return None
+    return [change for change in found if correction(change, names)
+            and (change.new.strip() or not re.search(r"\w", change.old) or repeated(before, change))]
+
+
+def clean(text):
+    """The model's text without what it put around it."""
+    text = re.sub(r"^```\w*\n|\n```$", "", text.strip())
+    return text.strip()
+
+
+def readings(paragraphs, room=ROOM):
+    """[[index, ...], ...]: which paragraphs are read together. Empty ones are left out."""
+    out, held = [], 0
+    for index, text in enumerate(paragraphs):
+        if not text.strip():
+            continue
+        if out and held + len(text) <= room:
+            out[-1].append(index)
+            held += len(text)
+        else:
+            out.append([index])
+            held = len(text)
+    return out
+
+
+def read(paragraphs, indexes, chat, task="ratta", names=frozenset()):
+    """{index: [Change, ...]} for paragraphs read together. chat(messages) asks the model. When it loses count
+    of the paragraphs they are read one by one."""
+    texts = [paragraphs[index].strip() for index in indexes]
+    answer = clean(chat([{"role": "system", "content": TELL[task]}, {"role": "user", "content": "\n\n".join(texts)}]))
+    parts = [part for part in re.split(r"\n\s*\n", answer) if part.strip()]
+    if len(parts) != len(texts):
+        if len(texts) == 1:
+            parts = [" ".join(parts)]
+        else:
+            out = {}
+            for index in indexes:
+                out.update(read(paragraphs, [index], chat, task, names))
+            return out
+    out = {}
+    for index, text, part in zip(indexes, texts, parts):
+        lead = len(paragraphs[index]) - len(paragraphs[index].lstrip())
+        out[index] = [Change(c.start + lead, c.end + lead, c.old, c.new) for c in suggestions(text, part, names) or ()]
+    return out
+
+
+def names(text):
+    """Words written with a capital in the middle of sentences, more than once: people and places, and never changed."""
+    found = {}
+    for word in re.findall(r"(?<=[\wåäö,] )([A-ZÅÄÖ][\wåäö]+)", text):
+        found[word] = found.get(word, 0) + 1
+    return frozenset(word for word, times in found.items() if times > 1)
