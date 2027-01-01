@@ -222,7 +222,6 @@ with patch.object(app, "asked") as asked:
     asked.assert_called_once_with(["files", str(HOME / "Dokument/Ekonomi")])
 print("PASS fortsätt opens the latest project's files again, from Sök and Utforskaren both, and only when it is typed")
 
-app.desk.look = lambda: None  # The next ones have no desktop.
 app.desktop = app.desk = None
 
 # ---------------------------------------------------------------- Ström, its question, and the menu

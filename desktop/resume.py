@@ -83,6 +83,8 @@ class Desk:
         except OSError:
             from windows import app_id
             desk = self.app.desktop
+            if desk is None:  # It is ending.
+                return [], {}
             return [{"id": None, "app-id": app_id(window), "title": window.get_name() or "", "pid": None,
                      "minimized": window.is_minimized()} for window in desk.order.used(desk.windows())], {}
 
