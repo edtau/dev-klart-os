@@ -1,0 +1,32 @@
+name: Be med en riktig modell
+# How well the local models understand a request that is put in another way (tests/ask_trial.py). By hand, and when
+# the words for the model change.
+on:
+  workflow_dispatch:
+  push:
+    branches: [visionen]
+    paths: ['tests/ask_trial.py', '.github/workflows/be.yml']
+permissions:
+  contents: read
+jobs:
+  be:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    container: debian:trixie
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: |
+          apt-get update -qq
+          DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends ca-certificates zstd dpkg-dev python3 systemd > /dev/null
+      - uses: actions/cache@v4
+        with:
+          path: .cache/ollama
+          key: ollama-${{ hashFiles('packaging/OLLAMA') }}
+      - run: |
+          python3 scripts/ollama-deb --out /tmp/pkg --cache .cache/ollama
+          DEBIAN_FRONTEND=noninteractive apt-get install -y -qq /tmp/pkg/klart-ollama_*.deb > /dev/null
+          OLLAMA_HOST=127.0.0.1:11434 ollama serve > /tmp/ollama.log 2>&1 &
+          sleep 3
+          python3 -B tests/ask_trial.py qwen3.5:0.8b qwen3.5:2b qwen3.5:4b
