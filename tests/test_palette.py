@@ -307,6 +307,59 @@ class GlassContrast(unittest.TestCase):
             self.assertGreater(glass["control"], glass["window"])
 
 
+class Evening(unittest.TestCase):
+    """KLART's own dark, made to rest the eyes (docs/DESIGN.md, Mörkt läge)."""
+
+    def tearDown(self):
+        palette.use("")
+
+    def test_text_is_crisp_without_glare(self):
+        c = palette.DARK
+        self.assertTrue(10 <= palette.contrast(c["ink"], c["paper"]) <= 12.5, "clear, and softer than in daylight")
+        self.assertGreater(c["ink"][1:3], c["ink"][5:7], "a little more red than blue: warm, not white")
+        for surface in ("paper", "panel", "tabs", "sel"):
+            for text in ("ink", "muted", "dim", "accent"):
+                with self.subTest(text=text, on=surface):
+                    self.assertGreaterEqual(palette.contrast(c[text], c[surface]), 4.5)
+
+    def test_header_and_side_panel_are_one_surface_and_the_page_is_lighter(self):
+        c = palette.DARK
+        light = {name: palette.luminance(c[name]) for name in ("panel", "tabs", "paper", "sel")}
+        self.assertLess(palette.contrast(c["panel"], c["tabs"]), 1.03, "the eye sees no edge between them")
+        self.assertLess(max(light["panel"], light["tabs"]), light["paper"])
+        self.assertLess(light["paper"], light["sel"])
+        self.assertGreaterEqual(light["panel"], palette.luminance("#121212"), "never black")
+        for name in light:  # One blue-grey, in different lightness: no surface has a hue of its own.
+            self.assertLessEqual(max(palette._rgb(c[name])) - min(palette._rgb(c[name])), 12, name)
+
+    def test_what_is_picked_is_seen_without_an_accent_line(self):
+        c = palette.DARK
+        picked = palette.picked(c, True)
+        self.assertGreaterEqual(palette.contrast(picked, c["paper"]), 1.45)
+        self.assertGreater(palette.contrast(picked, c["paper"]), palette.contrast(c["sel"], c["paper"]))
+        for text in ("ink", "muted"):
+            self.assertGreaterEqual(palette.contrast(c[text], picked), 4.5, text)
+        self.assertEqual("#" + palette.TERMINAL["selection-background"], picked)
+        self.assertEqual(palette.codium_theme(True)["colors"]["editor.selectionBackground"], picked)
+        for name, dark in (("gtk.css", False), ("gtk-dark.css", True)):
+            self.assertEqual(defines(ROOT / "applications" / name)["picked"], palette.picked(palette.colors(dark), dark))
+        self.assertIn("mix(@sel, @accent, 0.10)", palette.EVENING_CSS)  # The same in KLART's own lists.
+        self.assertEqual(palette.picked(palette.LIGHT, False), palette.LIGHT["sel"])
+
+    def test_only_klarts_own_dark_has_the_quiet_rules(self):
+        self.assertEqual(palette.evening_css(False), "")
+        css = palette.evening_css(True)
+        self.assertIn(".section, .overview label.section, list.programs label.section { color: @muted;", css)
+        # The tab in front stands on the page's surface: the panel's is the header's own here.
+        self.assertIn(".tab.front, .switcher .blank { background: @paper; }", css)
+        widgets = (ROOT / "desktop/widgets.py").read_text()
+        self.assertIn('palette.evening_css(P["dark"]) + glassy', widgets)  # After klart.css, before the glass.
+        for key in palette.THEMES:
+            palette.use(key)
+            self.assertEqual(palette.evening_css(True), "", key)
+            self.assertEqual(palette.picked(palette.colors(True), True), palette.colors(True)["sel"], key)
+
+
 class Themes(unittest.TestCase):
     """Colour themes to try (KLART_THEME): AA text on every surface, and back to KLART's own."""
 

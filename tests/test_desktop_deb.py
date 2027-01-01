@@ -40,7 +40,7 @@ class DesktopPackage(TestCase):
             self.assertNotRegex(english_menu.split("-->")[-1], r'label="[^"]*[åäöÅÄÖ]')
             # The login on screen 1: KLART's colours, and only for screen 1 of an installed KLART.
             issue = (stage / "usr/share/klart/issue").read_text()
-            self.assertIn("\\e]P01c2226", issue)
+            self.assertIn("\\e]P0181c1e", issue)
             self.assertIn("KLART OS", issue)
             getty = (stage / "usr/lib/systemd/system/getty@.service.d/00-klart.conf").read_text()
             self.assertIn("--issue-file /usr/share/klart/issue", getty)

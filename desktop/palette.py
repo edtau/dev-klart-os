@@ -8,12 +8,14 @@ from design import DERIVED, TYPE as TEXT  # The five text sizes, shared with kla
 # warn and danger are for warnings that must be read and for buttons that erase.
 NAMES = ("paper", "ink", "line", "muted", "panel", "tabs", "sel", "accent", "dim", "mark", "warn", "danger")
 # accent (light): one muted, cool lake blue (KLART LUFT, next level: #5a7a8a, a shade deeper so text
-# in it keeps WCAG AA on frosted glass over any backdrop). Dark keeps a light lake blue,
-# so text in the accent stays readable on the dark surfaces.
+# in it keeps WCAG AA on frosted glass over any backdrop). Dark is made to rest the eyes (Eddie's
+# choice in January 2027, docs/DESIGN.md): text in a warm, light grey that does not glare (11.8:1),
+# the header and the side panel as one dark surface with the page a step lighter, and every surface
+# in the same blue-grey, so they differ in lightness alone.
 LIGHT = dict(zip(NAMES, ("#ffffff", "#202a30", "#dce1e3", "#52616b", "#f6f8f8",
                          "#edf0f1", "#dfeaed", "#4e6b7a", "#56656d", "#376472", "#cb7960", "#b0503a")))
-DARK = dict(zip(NAMES, ("#1c2226", "#ecf0f1", "#384349", "#b3c0c6", "#222b30",
-                        "#182025", "#344a52", "#b9dbe4", "#a6b3b8", "#97c5d1", "#d08770", "#cb7c69")))
+DARK = dict(zip(NAMES, ("#181c1e", "#d5d6d2", "#2b3032", "#9ca5a6", "#121516",
+                        "#131719", "#232c2f", "#95c8d1", "#929a9c", "#73b0bc", "#d7a677", "#ce816e")))
 # Frosted glass: how opaque each layer is. Wayfire blurs only what lies behind the window's own
 # area. Text sits on at least the window layer, which is opaque enough for WCAG AA (4.5:1) even
 # over a black or white backdrop; tests/test_palette.py checks it.
@@ -32,12 +34,12 @@ SANS, MONO = "Inter", "JetBrains Mono"
 
 # The terminal at night (and foot): a quiet palette built from the same blue-green.
 TERMINAL = {
-    "background": "1c2226", "foreground": "dfe5e7",
-    "regular0": "2a3439", "regular1": "d08770", "regular2": "a3be8c", "regular3": "ebcb8b",
-    "regular4": "81a1c1", "regular5": "b48ead", "regular6": "88c0d0", "regular7": "d8dee0",
-    "bright0": "87969d", "bright1": "e0a08a", "bright2": "b8d0a2", "bright3": "f0d9a6",
-    "bright4": "97b7d4", "bright5": "c6a3c0", "bright6": "a3d3e0", "bright7": "f2f5f6",
-    "selection-background": "344a52", "selection-foreground": "ecf0f1",
+    "background": "181c1e", "foreground": "d5d6d2",
+    "regular0": "262d30", "regular1": "d08f7c", "regular2": "a3bf97", "regular3": "d9c08c",
+    "regular4": "8fb0cc", "regular5": "b79ab4", "regular6": "8cc0c8", "regular7": "c9ccc9",
+    "bright0": "8a9396", "bright1": "dea593", "bright2": "b7cfac", "bright3": "e6d2a8",
+    "bright4": "a7c3da", "bright5": "c9b0c6", "bright6": "a6d1d8", "bright7": "e4e5e1",
+    "selection-background": "2e3c3f", "selection-foreground": "d5d6d2",
 }
 
 
@@ -185,6 +187,36 @@ _STANDARD = {}
 THEME = ""  # The theme in use, a key in THEMES, or "" for KLART's own.
 
 
+# KLART's own dark (DARK), after klart.css: the same rows and the same air, but fewer things that shine.
+EVENING_CSS = """
+/* The accent shows where you are and what can be done, never a heading: those are quiet words. */
+.section, .overview label.section, list.programs label.section { color: @muted; font-weight: 500; }
+/* Light letters on dark look bolder than dark ones on light: a step lighter reads the same. */
+.title { font-weight: 600; }
+.side button.current label, .side list row:selected label, button.theme-row.current label { font-weight: 500; }
+/* The header and the side panel are one dark surface here, so what stands out from them is the page's. */
+headerbar.combined .tab.front, .switcher .blank { background: @paper; }
+treeview:hover { background-color: alpha(@ink, 0.04); }
+/* Files picked among others: no accent line beside them, so a clearer tone (picked below). */
+iconview.files:selected, treeview:selected { background-color: mix(@sel, @accent, 0.10); }
+/* A dark window on a dark picture: a faint light edge, where a shadow alone would be lost. */
+dialog.csd > decoration, window.csd > decoration {
+  box-shadow: 0 0 0 1px alpha(@ink, 0.09), 0 14px 40px alpha(black, 0.42), 0 2px 6px alpha(black, 0.2); }
+"""
+
+
+def evening_css(dark):
+    """EVENING_CSS when KLART's own dark is in use; the other themes keep their own look."""
+    return EVENING_CSS if dark and not THEME else ""
+
+
+def picked(c, dark):
+    """What is picked among others: files, and text marked in the terminal, in code and in other programs.
+    The row you stand on has the accent line too. This has only its tone, and KLART's own dark keeps @sel
+    quiet, so there it is a step clearer (1.5:1 against the page, and quieter text on it keeps AA)."""
+    return mix(c["sel"], c["accent"], .10) if dark and not THEME else c["sel"]
+
+
 def dark_only(key=None):
     """C64, Amiga and Kvällsvila have no light version: the desktop treats them as dark day and
     night, so every part that differs between light and dark (folder cards, symbols) takes its
@@ -325,10 +357,11 @@ def extremes(pixels, channels):
 
 def calm(tint, dark):
     """The wallpaper's average colour, softened: less saturated, and at the surface's lightness,
-    so a red sunset gives a warm hint and never a red window."""
+    so a red sunset gives a warm hint and never a red window. Dark surfaces take a little less:
+    the darker a surface is, the more the same colour shows in it."""
     r, g, b = _rgb(tint)
     grey = (r + g + b) / 3
-    soft = [grey + (c - grey) * .3 for c in (r, g, b)]
+    soft = [grey + (c - grey) * (.25 if dark else .3) for c in (r, g, b)]
     target = 40 if dark else 225
     shift = target - sum(soft) / 3
     return "#" + "".join(f"{max(0, min(255, round(c + shift))):02x}" for c in soft)
@@ -420,8 +453,8 @@ def swaylock_args():
 # Code in Geany: few colours, low contrast between them, high contrast against the page.
 CODE_LIGHT = {"comment": "#7a878e", "keyword": "#274e5b", "string": "#4f7a3a", "number": "#9a5b2e",
               "type": "#6b4f86", "function": "#2f5f8a", "preprocessor": "#8a5a2b", "error": "#b0503a"}
-CODE_DARK = {"comment": "#7f8c92", "keyword": "#97c5d1", "string": "#a3be8c", "number": "#d6a77a",
-             "type": "#b48ead", "function": "#81a1c1", "preprocessor": "#ebcb8b", "error": "#d08770"}
+CODE_DARK = {"comment": "#858f92", "keyword": "#8cc0c8", "string": "#a3bf97", "number": "#d7a677",
+             "type": "#b79ab4", "function": "#8fb0cc", "preprocessor": "#d9c08c", "error": "#d08f7c"}
 GEANY = {False: "klart.conf", True: "klart-mork.conf"}
 # Where a theme brings its own sixteen colours (C64, Amiga, Kvällsvila), code is written in them.
 _CODE_ANSI = {"keyword": "bright6", "string": "regular2", "number": "regular3", "type": "regular5",
@@ -448,7 +481,7 @@ def geany_scheme(dark):
     styles = {
         "default": style(c["ink"]),
         "error": style(k["error"], bold=True),
-        "selection": f"{c['ink']};{c['sel']};false;true",
+        "selection": f"{c['ink']};{picked(c, dark)};false;true",
         "current_line": f"{c['ink']};{c['panel']};true",
         "brace_good": style(c["mark"], bold=True),
         "brace_bad": style(k["error"], bold=True),
@@ -577,7 +610,7 @@ def gtk4_plain(c, dark):
         ("scale > trough > slider", f"background-image: none; background-color: {accent}; border-color: {c['paper']}; "
                                     "border-radius: 50%; box-shadow: none;"),
         ("row:selected, .view:selected, textview text > selection, entry > text > selection, label > selection, "
-         "listview > row:selected", f"background-color: {c['sel']}; color: {c['ink']};"),
+         "listview > row:selected", f"background-color: {picked(c, dark)}; color: {c['ink']};"),
         (".dim-label, .dimmed, .subtitle, scale > marks", f"opacity: 1; color: {c['muted']};"),
         ("*:link, button.link", f"color: {accent};"),
         ("separator", f"background-color: {c['line']};"),
@@ -684,7 +717,7 @@ _CODIUM_GROUPS = {
              "tab.inactiveForeground descriptionForeground statusBar.foreground",
     "line": "sideBar.border panel.border tab.border input.border editorGroup.border titleBar.border activityBar.border "
             "statusBar.border editorIndentGuide.background1",
-    "sel": "editor.selectionBackground list.activeSelectionBackground list.hoverBackground "
+    "sel": "list.activeSelectionBackground list.hoverBackground "
            "list.inactiveSelectionBackground quickInputList.focusBackground",
     "accent": "editorCursor.foreground editorLineNumber.activeForeground focusBorder tab.activeBorderTop "
               "activityBar.foreground activityBar.activeBorder progressBar.background textLink.foreground "
@@ -709,7 +742,7 @@ def codium_theme(dark):
         ui[key] = "#00000000"
     ui.update({"button.foreground": c["paper"], "badge.foreground": c["paper"],
                "editor.findMatchBackground": c["warn"] + "55",
-               "editor.inactiveSelectionBackground": c["sel"] + "88",
+               "editor.selectionBackground": picked(c, dark), "editor.inactiveSelectionBackground": picked(c, dark) + "88",
                "editor.selectionHighlightBackground": c["mark"] + "33",
                # The parts VSCodium otherwise paints in its own blue: banners (Restricted Mode),
                # the status bar's highlighted items, bracket and word highlights, scroll bars.
@@ -857,7 +890,7 @@ def gtk3_css(name, dark, tint=None):
     CSS, so KLART's windows keep theirs and nothing is left behind when the theme changes."""
     c = tinted(dark, tint)
     names = {"paper": c["paper"], "ink": c["ink"], "panel": c["panel"], "line": c["line"], "mark": c["mark"],
-             "chosen": c["sel"], "muted": c["muted"], "accent": strong(c), "theme_bg_color": c["panel"], "theme_fg_color": c["ink"],
+             "chosen": c["sel"], "picked": picked(c, dark), "muted": c["muted"], "accent": strong(c), "theme_bg_color": c["panel"], "theme_fg_color": c["ink"],
              "theme_base_color": c["paper"], "theme_text_color": c["ink"], "theme_selected_bg_color": c["sel"],
              "theme_selected_fg_color": c["ink"]}
     return (GTK3_MARK + "\n" + f'@import url("file:///usr/share/themes/KLART/gtk-3.0/{name}");\n'

@@ -971,9 +971,10 @@ PACKS = {
         "kvall": dict(sky=("#4f6a86", "#8d94a6", "#dba98d", "#f0bf92"), far="#7d8199", near="#13202f", mist="#dcae96",
                       snow="#eecdb8", water="#a58a90", deep="#22405c", shine="#efc9ab",
                       sun=(.62, .445, .055, "#f3603a", .3), halo="#f6b98a", glitter="#f59a6a"),
-        "natt": dict(sky=("#0b1826", "#13283a", "#234257", "#33576b"), far="#274557", near="#060e17", mist="#35596b",
-                     snow="#5f8092", water="#234254", deep="#0a1a28", shine="#7f9fae",
-                     sun=(.52, .2, .034, "#e9ecdf", .28), halo="#7fa3b2", glitter="#c9d6d4"),
+        # Dimmed and with little blue, for KLART's own dark: the eyes rest on it, and the moon does not glare.
+        "natt": dict(sky=("#0c1218", "#141e26", "#22323b", "#2e414a"), far="#25343c", near="#070b0f", mist="#2f424b",
+                     snow="#475c65", water="#22313a", deep="#0d141a", shine="#576d76",
+                     sun=(.52, .2, .034, "#c4bfae", .24), halo="#586e78", glitter="#718287"),
     }),
     "glaciar": (glaciar, {
         "gryning": dict(sky=("#86aede", "#bcd3ee", "#f1e3e6", "#fbe3d2"), far="#a9c0dd", near="#5f86b8", mist="#e8eaf3",

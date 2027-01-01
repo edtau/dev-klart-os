@@ -451,7 +451,7 @@ def main(action, *rest):
             import palette
             args = palette.swaylock_args()
         except ImportError:
-            args = ["-c", "1c2226"]
+            args = ["-c", "181c1e"]
         return subprocess.call(["swaylock", *args])
     picture = None
     if action in ("notes", "writer", "calc", "impress", "search", "ai"):

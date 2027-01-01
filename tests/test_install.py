@@ -1,5 +1,6 @@
 from pathlib import Path
 import runpy
+import sys
 from unittest import TestCase
 from unittest.mock import patch
 
@@ -122,11 +123,14 @@ class InstallerTest(TestCase):
     def test_the_question_is_known_by_klarts_dark_screen(self):
         def screen(colour):
             return b"P6\n40 30\n255\n" + bytes(colour) * 1200
-        self.assertTrue(D["paper"](screen((0x1c, 0x22, 0x26))))
+        sys.path.insert(0, str(ROOT / "desktop"))
+        import palette
+        self.assertEqual("#" + D["PAPER"].hex(), palette.DARK["paper"])
+        self.assertTrue(D["paper"](screen(D["PAPER"])))
         self.assertTrue(D["paper"](screen((0x20, 0x20, 0x28))))  # As the VGA text screen shows it.
         self.assertFalse(D["paper"](screen((0, 0, 0))))
         # UEFI on QEMU's standard card: the kernel's four bytes a pixel, shown as three.
-        striped = b"P6\n40 30\n255\n" + bytes.fromhex("1c222622260026001c001c22") * 300
+        striped = b"P6\n40 30\n255\n" + bytes.fromhex("181c1e1c1e001e001800181c") * 300
         self.assertTrue(D["paper"](striped))
 
     # What the console shows of the question about memory: the command itself, and then the answer.

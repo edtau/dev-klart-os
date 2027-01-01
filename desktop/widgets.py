@@ -207,7 +207,7 @@ def style():
     font = "" if palette.SANS == "Inter" else f'* {{ font-family: "{palette.SANS}", monospace; }}\n'
     sheet = design.css((HERE / "klart.css").read_text())
     CSS.load_from_data((data + f"@define-color nav {palette.NAV};\n" + sheet + design.roomy(sheet)
-                        + glassy + font + VEIL_CSS).encode())
+                        + palette.evening_css(P["dark"]) + glassy + font + VEIL_CSS).encode())
     for image, name, size in list(_GLYPHS):
         _draw_glyph(image, name, size)
     for window in Gtk.Window.list_toplevels():

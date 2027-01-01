@@ -89,10 +89,10 @@ def looks():
     sp.run(["klart", "appearance", "dark"], check=True, timeout=10)
     for _ in range(40):
         theme = config / "labwc/themerc-override"
-        if theme.exists() and "#1c2226" in theme.read_text():
+        if theme.exists() and "#181c1e" in theme.read_text():
             break
         time.sleep(.25)
-    assert "#1c2226" in (config / "labwc/themerc-override").read_text()
+    assert "#181c1e" in (config / "labwc/themerc-override").read_text()
     assert "gtk-application-prefer-dark-theme=true" in (config / "gtk-3.0/settings.ini").read_text()
     time.sleep(1.5)
     dark = shot()

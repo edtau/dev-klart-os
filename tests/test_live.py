@@ -167,7 +167,7 @@ class Desktop(TestCase):
         with patch.object(Path, "is_dir", return_value=False), patch("subprocess.call") as call:
             K["main"]("lock")
             args = call.call_args[0][0]
-            self.assertEqual(args[:3], ["swaylock", "-c", "1c2226"])
+            self.assertEqual(args[:3], ["swaylock", "-c", "181c1e"])
             self.assertIn("--font", args)
 
 

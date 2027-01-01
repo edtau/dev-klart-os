@@ -19,7 +19,7 @@ class Photos(unittest.TestCase):
     def make(self, folder, size=(1280, 720)):
         for light, dark in self.check["PAIRS"]:
             Image.new("RGB", size, "#f6f8f8").save(folder / f"{light}.png")
-            Image.new("RGB", size, "#1c2226").save(folder / f"{dark}.png")
+            Image.new("RGB", size, "#181c1e").save(folder / f"{dark}.png")
         for name in self.check["MUST"]:
             Image.new("RGB", size, "#f6f8f8").save(folder / f"{name}.png")
 
