@@ -194,6 +194,9 @@ pump(front.is_active, 3)
 print("PASS an open file is one row, and Enter goes to its window instead of opening it again")
 
 # ---------------------------------------------------------------- Fortsätt
+import resume  # noqa: E402
+app.desktop = ui.Switcher()
+app.desk = resume.Desk(app)  # What the desktop has: it opens the work (tests/thread_probe.py tries the places).
 page = front.page("files")
 page.load(HOME / "Dokument/Ekonomi")
 assert pump(lambda: page.history.path == HOME / "Dokument/Ekonomi")
@@ -218,6 +221,9 @@ with patch.object(app, "asked") as asked:
     press("-M", "ctrl", "-k", "Return", "-m", "ctrl")
     asked.assert_called_once_with(["files", str(HOME / "Dokument/Ekonomi")])
 print("PASS fortsätt opens the latest project's files again, from Sök and Utforskaren both, and only when it is typed")
+
+app.desk.look = lambda: None  # The next ones have no desktop.
+app.desktop = app.desk = None
 
 # ---------------------------------------------------------------- Ström, its question, and the menu
 def hinted():
