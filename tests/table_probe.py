@@ -76,7 +76,7 @@ settle(.4)
 code = next(child for child in inside(sheet) if isinstance(child, ui.Gtk.Label) and child.get_style_context().has_class("code-shown")).get_text()
 assert link.right_form(code), code
 button = next(child for child in inside(sheet) if isinstance(child, ui.Gtk.Label) and child.get_style_context().has_class("code-shown"))
-sheet.scroll_to(next(child for child in inside(sheet) if getattr(child, "inner", None) == "Samma bord"))
+sheet.scroll_to(next(child for child in inside(sheet) if getattr(child, "inner", None) == "Samma bord"), 20)
 settle(.4)
 shot("bord-1-koden")
 assert tell("code", code) == "skrivbordet"

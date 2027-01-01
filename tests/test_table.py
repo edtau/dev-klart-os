@@ -4,6 +4,7 @@ import json
 import os
 from pathlib import Path
 import random
+import shutil
 import socket
 import ssl
 import subprocess
@@ -387,6 +388,8 @@ class Computers(unittest.TestCase):
 
     def test_one_that_shows_a_certificate_instead_is_not_believed(self):
         """Somebody in between that answers in the other computer's place, without the key."""
+        if not shutil.which("openssl"):
+            self.skipTest("no openssl here")
         cert, key = self.work / "c.pem", self.work / "k.pem"
         made = subprocess.run(["openssl", "req", "-x509", "-newkey", "ec", "-pkeyopt", "ec_paramgen_curve:prime256v1", "-nodes", "-keyout", key, "-out", cert, "-subj", "/CN=x", "-days", "2"],
                               capture_output=True)
