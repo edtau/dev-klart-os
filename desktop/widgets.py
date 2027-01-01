@@ -159,7 +159,7 @@ window.glass headerbar:backdrop, window.glass .titlebar:backdrop { background: a
 window.glass headerbar.quiet, window.glass headerbar.quiet:backdrop { background: alpha(@paper, %(window)s); }
 window.glass headerbar button.titlebutton { background: transparent; border: 0; }
 window.glass headerbar button.titlebutton:hover { background: alpha(@sel, 0.95); }
-window.glass entry { background: alpha(@paper, %(control)s); border-color: transparent; }
+window.glass entry { background: alpha(@ink, 0.06); border-color: transparent; }  /* As a button: paper on glass that is nearly paper was a field nobody saw. */
 window.glass button { background: alpha(@ink, 0.06); border-color: transparent; }
 window.glass button.flat, window.glass .side button, window.glass .side-foot button,
 window.glass headerbar.combined button { background: transparent; }
