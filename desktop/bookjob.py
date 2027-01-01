@@ -25,8 +25,9 @@ import proof
 import xdg
 
 UNIT = "klart-bok"
-# Letters a second on a processor with AVX2 and two cores, until this computer has shown its own (bokprov.yml).
-PACE = {"gemma4:e2b": 29, "gemma4:e4b": 15, "gemma4:12b": 6}
+# Letters a second on an older processor, until this computer has shown its own: measured in bokprov.yml on two
+# cores without AVX2. The memory sets the pace there, so more cores are not counted on.
+PACE = {"gemma4:e2b": 26, "gemma4:e4b": 13.5, "gemma4:12b": 5}
 
 
 def place():
@@ -116,8 +117,7 @@ def pace(model):
     known = (load("takt.json") or {}).get(model)
     if isinstance(known, (int, float)) and known > 0:
         return known
-    size = next((letters for name, letters in PACE.items() if name == model), 10)
-    return size * (1 if ai.read_hardware().avx2 else .6) * (create.cores() / 2) ** .8
+    return PACE.get(model, 10) * (1.2 * (create.cores() / 2) ** .5 if ai.read_hardware().avx2 else 1)
 
 
 def seconds(letters, model):

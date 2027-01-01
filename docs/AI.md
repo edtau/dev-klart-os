@@ -31,6 +31,25 @@ På en långsam dator görs bilden i två steg i stället för fyra. Det halvera
 
 Utan internet: lägg filerna i en mapp och starta med `KLART_SKAPA_HYLLA=/mappen klart-ai hamta rita`. Listan med adresser och kontrollsummor finns i `desktop/create.py`, och en fil med fel kontrollsumma kastas.
 
+## En hel bok
+
+Sök efter **Boken**, eller högerklicka på ett dokument i Utforskaren → AI → **Rätta hela dokumentet**. KLART läser en `.odt` eller `.docx` några stycken i taget och letar stavfel, särskrivningar, upprepade ord och fel i grammatiken. Välj hela boken eller ett kapitel. Tiden står där innan du börjar.
+
+- Arbetet pågår utan fönstret. Stäng det, logga ut eller stäng av datorn: det fortsätter där det var. **Pausa** stannar direkt.
+- Förslagen visas ett i taget i din egen mening. **Enter** tar med, **Delete** hoppar över, **Shift + Enter** tar med alla likadana, vänsterpilen går tillbaka.
+- Dokumentet ändras aldrig. Det du säger ja till skrivs i en kopia bredvid, **Boken rättad**. Förslag utan svar blir spårade ändringar, som Writer och Word frågar om.
+- Du kan skriva vidare i boken under tiden. Bara det som är nytt läses, och förslag i stycken du har ändrat tas inte med.
+- KLART stoppar det som inte ser ut som en rättelse: andra siffror, andra namn, bortplockade eller utbytta ord, och talspråk som *nån*, *dom* och *va*.
+
+Det är en korrekturläsare, inte en redaktör. Mätt på egna kapitel med kända fel, med bara de instruktioner som en AMD FX har (`tests/book_trial.py`, `bokprov.yml`):
+
+| Modell | Hittade fel, svenska | Engelska | Onödiga förslag på 1 270 ord | Ord i timmen |
+|---|---|---|---|---|
+| Gemma 4 mellan (6,6 GB) | 24 av 32 | 14 av 16 | 2 | 8 500 |
+| Gemma 4 liten (4,6 GB) | 13 av 32 | 14 av 16 | 1 | 16 000 |
+
+KLART väljer den mellersta med 10 GB minne eller mer. Qwen 3.5 och Ministral 3 hittade färre fel eller ändrade sådant som var rätt.
+
 ## Flera modeller: AI-modeller
 
 **AI-modeller** är en butik för modeller. Sök efter `modeller`, klicka på modellens namn uppe till höger i AI-fönstret (**Ctrl + M**) och välj **Fler modeller …**, eller gå via **Inställningar → AI**.
@@ -74,6 +93,8 @@ klart-ai hamta dolphin3:8b            # hämta en annan modell
 klart-ai hamta rita                   # det som gör bilder (eller musik)
 klart-ai skapa bild "en röd stuga"    # en bild i Bilder → Gjort med AI
 klart-ai skapa musik "lugn gitarr"    # musik i Musik → Gjort med AI
+klart-ai bok Roman.odt                # rätta en hel bok, i timmar och av sig själv
+klart-ai bok                          # hur långt den har kommit
 klart-ai hf "svenska"                 # fler modeller från Hugging Face som ryms
 ```
 

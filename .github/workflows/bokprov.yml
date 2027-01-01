@@ -66,3 +66,55 @@ jobs:
             ollama ps
             grep -hoE "libggml-cpu-[a-z0-9]+" /tmp/ollama.log | sort | uniq -c | head || true
           '
+  hela:  # The whole way in a terminal: asked for, the power cut in the middle, on again, and the copy.
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    container: debian:trixie
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/cache@v4
+        with:
+          path: .cache/ollama
+          key: ollama-${{ hashFiles('packaging/OLLAMA') }}
+      - run: |
+          apt-get update -qq
+          DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends ca-certificates zstd dpkg-dev python3 systemd procps libvulkan1 > /tmp/apt.log
+          python3 scripts/ollama-deb --out /tmp/pkg --cache .cache/ollama | tail -1
+          DEBIAN_FRONTEND=noninteractive apt-get install -y -qq /tmp/pkg/klart-ollama_*.deb > /dev/null
+          useradd -m klart; ln -s "$PWD/desktop" /usr/share/klart; install -m755 packaging/klart-ai /usr/bin/klart-ai
+          runuser -u klart -- env HOME=/home/klart SOURCE="$PWD" bash -euc '
+            cd ~; OLLAMA_HOST=127.0.0.1:11434 ollama serve > /tmp/ollama.log 2>&1 &
+            sleep 3; cd ~
+            python3 -B - <<PY
+          import re, sys
+          sys.path[:0] = ["$SOURCE/tests", "/usr/share/klart"]
+          from test_book import word, heading
+          parts = []
+          for name in ("kapitel", "kapitel-2"):
+              parts += [heading(name.title(), ".docx"), *(p.strip() for p in re.sub(r"[{]([^|]+)[|][^}]+[}]", r"\\1", open(f"$SOURCE/tests/prov/{name}.txt").read()).split("\n\n") if p.strip())]
+          word("Roman.docx", *parts)
+          PY
+            before=$(sha256sum Roman.docx)
+            klart-ai bok Roman.docx 2> /dev/null
+            klart-ai bok
+            for _ in $(seq 120); do klart-ai bok | grep -qE " [1-9][0-9]* förslag" && break; sleep 2; done
+            klart-ai bok; pkill -KILL -f "klart-ai bok fortsatt"; sleep 1
+            klart-ai bok uppta
+            for _ in $(seq 300); do klart-ai bok | grep -q "100%" && break; sleep 2; done
+            klart-ai bok
+            test "$(sha256sum Roman.docx)" = "$before"
+            path=$(klart-ai bok spara); ls -l "$path"
+            python3 -B - "$path" <<PY
+          import json, sys, zipfile
+          from pathlib import Path
+          job = json.loads(Path("~/.local/state/klart/bok/jobb.json").expanduser().read_text())
+          assert job["over"] and job["found"]
+          text = zipfile.ZipFile(sys.argv[1]).read("word/document.xml").decode()
+          print("PASS read, cut off, on again and saved:", text.count("<w:del "), "tracked changes,", round(job["letters"] / job["seconds"], 1), "letters a second")
+          for part in job["found"]:
+              print("   ", part["chapter"], [(old, new) for _a, _b, old, new in part["changes"]])
+          PY
+          '

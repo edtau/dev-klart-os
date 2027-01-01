@@ -206,7 +206,8 @@ class Window(Gtk.ApplicationWindow):
                             T("ungefär {time} på den här datorn", time=create.said(bookjob.seconds(self.letters(), name))))
         self.which.set_label((self.chapter or T("Hela boken")) + "  ▾")
         self.which.set_visible(len(self.chapters) > 1)
-        self.how.set_text(T("Du kan stänga fönstret och stänga av datorn. Den fortsätter där den var."))
+        self.how.set_text(T("Du kan stänga fönstret och stänga av datorn. Den fortsätter där den var.") + (
+            "" if name == proof.MODELS[0][0] else "\n" + T("Datorns minne räcker till den mindre modellen. Den hittar ungefär hälften av felen.")))
         size = ai.SIZES.get(name)
         self.begin_button.set_label(T("Börja") if self.has is not False else
                                     T("Hämta {name}", name=T(models.title(name))) + (f" · {ai.size_text(size)}" if size else ""))
