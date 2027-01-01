@@ -50,6 +50,16 @@ def attempt(call, *args):
         return False
 
 
+def without(listed, selected, window):
+    """Alt + Tab's row when a window in it has closed: (the rest, which of them is marked). The mark stays
+    on its window, or goes to the one that takes the closed one's place."""
+    if window not in listed:
+        return listed, selected
+    place = listed.index(window)
+    rest = listed[:place] + listed[place + 1:]
+    return rest, max(0, min(selected - (place < selected), len(rest) - 1))
+
+
 class Order:
     """activate(window) is injected, so tests need no compositor."""
 

@@ -415,9 +415,8 @@ def pack(wish, items, _finder):
 def unpack(_wish, items, _finder):
     if len(items) > 1:
         raise Doubt(T("Packa upp ett arkiv i taget."))
-    import archives
-    target = archives.free(items[0].parent, archives.name_of(items[0]))
-    return Plan(UNPACK, items, target, [T("{name} packas upp.", name=items[0].name), T("Det som är i det läggs i {folder}.", folder=target.name)], T("Arkivet ligger kvar."))
+    return Plan(UNPACK, items, items[0].parent, [T("{name} packas upp.", name=items[0].name), T("Det som är i det läggs bredvid, i {folder}.", folder=items[0].parent.name)],
+                T("Arkivet ligger kvar."))
 
 
 def carry(wish, items, finder):

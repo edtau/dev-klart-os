@@ -56,6 +56,17 @@ class Order(unittest.TestCase):
         self.assertIsNone(self.order.number([a, c], 3))
         self.assertIsNone(self.order.number([a, c], 0))
 
+    def test_a_closed_window_leaves_the_row_and_the_mark_stays(self):
+        for listed, selected, gone, expected in (
+                ("abcd", 2, "a", ("bcd", 1)),  # Before the marked one: the mark stays on its window.
+                ("abcd", 1, "d", ("abc", 1)),
+                ("abcd", 1, "b", ("acd", 1)),  # The marked one: the next takes its place.
+                ("abcd", 3, "d", ("abc", 2)),
+                ("a", 0, "a", ("", 0)),
+                ("ab", 1, "x", ("ab", 1))):
+            rest, mark = windows.without(list(listed), selected, gone)
+            self.assertEqual(("".join(rest), mark), expected)
+
     def test_only_nine_numbers(self):
         many = [Window(f"app{i}") for i in range(12)]
         self.use(*many)

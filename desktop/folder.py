@@ -95,7 +95,7 @@ class Folder(Gtk.Box):
         super().__init__(orientation=Gtk.Orientation.VERTICAL)
         self.win, self.history = win, History(path)
         self.serial, self.monitor, self.timer, self.rows = 0, None, 0, []
-        self.alive, self.told, self.made = True, None, None  # made: what Packa upp just put here.
+        self.alive, self.told, self.arrived = True, None, None
         self.connect("destroy", self.dispose_page)
         self.build_header()
         body = add(self, box(), True)
@@ -386,9 +386,7 @@ class Folder(Gtk.Box):
 
     def dispose_page(self, *_):
         self.alive = False
-        if self.told:
-            GLib.source_remove(self.told[1])
-            self.told = None
+        self.hush()
         self.cancel_monitor()
         for handler in self.volume_signals:
             self.volumes.disconnect(handler)
@@ -613,9 +611,9 @@ class Folder(Gtk.Box):
     def render(self):
         if not self.alive:
             return
-        selected = {p.name for p in self.selection()}
-        if self.made and self.made.parent == self.history.path:
-            selected, self.made = {self.made.name}, None
+        # What was just unpacked is marked instead, as soon as the folder has been read with it there.
+        arrived = self.arrived if any(row[0] == self.arrived for row in self.rows) else None
+        selected = {arrived} if arrived else {p.name for p in self.selection()}
         dark = P["dark"]
         wanted, found = [], 0
         self.fill_tiles(dark)
@@ -668,6 +666,10 @@ class Folder(Gtk.Box):
             for i, row in enumerate(self.store):
                 if row[4] in selected:
                     self.select_path(Gtk.TreePath.new_from_indices([i]))
+                    if arrived:
+                        self.stand_at(Gtk.TreePath.new_from_indices([i]))
+        if arrived:
+            self.arrived = None
         self.show_tiles()
         self.update_count()
         self.load_previews(wanted[:max(0, icons.PREVIEWS_PER_FOLDER - found)])
@@ -766,16 +768,20 @@ class Folder(Gtk.Box):
         self.count.set_text(text)
         self.status.show()
 
-    def tell(self, text):
+    def hush(self):
+        if self.told:
+            GLib.source_remove(self.told[1])
+            self.told = None
+
+    def tell(self, text, seconds=10):
         """Said for a while, also when the folder is read again just after: what was moved, and the way back."""
         def over():
             self.told = None
             if self.alive:
                 self.update_count()
             return False
-        if self.told:
-            GLib.source_remove(self.told[1])
-        self.told = text, GLib.timeout_add_seconds(10, over)
+        self.hush()
+        self.told = text, GLib.timeout_add_seconds(seconds, over)
         self.say(text)
 
     def update_count(self):
@@ -845,12 +851,16 @@ class Folder(Gtk.Box):
         path = Gtk.TreePath.new_from_indices([index])
         self.unselect_all()
         self.select_path(path)
+        self.stand_at(path)
+        return self.history.path / name
+
+    def stand_at(self, path):
+        """The keyboard's place, scrolled into view."""
         if P["view"] == "grid":
             self.grid.set_cursor(path, None, False)
             self.grid.scroll_to_path(path, False, 0, 0)
         else:
             self.tree.set_cursor(path)
-        return self.history.path / name
 
     def type_to_find(self, char):
         """Typing in a folder searches it at once: "rap" shows Rapport.odt."""
@@ -880,11 +890,20 @@ class Folder(Gtk.Box):
         if path.is_dir():
             self.load(path)
         else:
+            import unpack
             target = Gio.File.new_for_path(str(path))
             try:
                 app = target.query_default_handler(None)
-            except GLib.Error:  # No program opens this kind: a choice, not an error.
-                self.unpack(path) if archives.ending(path) else self.open_with(path)
+            except GLib.Error:
+                app = None
+            # Zip and tar whatever opens them, and the kinds that nothing else here opens: 7z, rar and the like.
+            if unpack.usable(path) and unpack.ours(app and app.get_id()) or app is None and archives.ending(path):
+                self.unpack(path)
+                return
+            # No program opens this kind: a choice, not an error. So too for a file that only is a zip
+            # inside, as an .epub, for which Gio gives the program for zip files.
+            if app is None or app.get_id() == unpack.DESKTOP:
+                self.open_with(path)
                 return
             try:
                 app.launch([target], launch_context(app))
@@ -893,6 +912,47 @@ class Folder(Gtk.Box):
                 return
             import search
             search.remember(path, P["search_memory"])  # What Sök puts first, and Fortsätt.
+
+    def unpack(self, path):
+        """An archive becomes what is in it, beside it, and is marked. Off the GTK loop."""
+        app = self.win.app
+        if app.transferring:
+            self.tell(T("En överföring pågår redan"))
+            return
+        app.transferring, app.undo = True, None
+        shown = {"percent": None}
+
+        def told(share):
+            percent = min(99, int(share * 100))
+            if percent != shown["percent"]:  # Heard for every file: the window is told a hundred times at most.
+                shown["percent"] = percent
+                GLib.idle_add(say, percent)
+
+        def say(percent):
+            if app.transferring and self.alive:
+                self.tell(T("Packar upp {name} …  {n} %", name=path.name, n=percent), 600)
+            return False
+
+        def finish(made=None, error=None):
+            app.transferring = False
+            if made is not None:
+                app.undo = False, [(made, made.parent)]  # As a copy: Ctrl + Z puts it in Papperskorgen.
+                if self.alive:
+                    self.tell(T("Packade upp {name}   ·   Ctrl + Z ångrar", name=made.name))
+                    if self.history.path == made.parent:
+                        self.arrived = made.name
+            elif self.alive:
+                self.hush()
+                self.update_count()
+            self.reload()
+            owner = self.win if self.alive else None
+            if isinstance(error, archives.Missing):
+                if message(owner, T("{name} packas upp av Xarchiver, som finns i Program. Visa det?", name=path.name), True):
+                    self.win.page("apps").look_for("Xarchiver")
+            elif error is not None:
+                message(owner, str(error))
+        say(0)
+        run_async(lambda: archives.unpack(path, told), finish, lambda error: finish(error=error))
 
     def open_with(self, target):
         """Another program than the one the file opens in by itself, once or from now on."""
@@ -934,7 +994,10 @@ class Folder(Gtk.Box):
             if target.is_dir():
                 out.append(("Öppna i ny flik", lambda: self.win.page("files", target)))
             else:
-                if archives.ending(target):
+                import unpack
+                if unpack.usable(target):  # Also when another program has been chosen for them.
+                    out[0:1] = [("Packa upp", lambda: self.unpack(target))]
+                elif archives.ending(target):
                     out.append(("Packa upp", lambda: self.unpack(target)))
                 out += [("Öppna med …", lambda: self.open_with(target)),
                         ("Snabbvisning   Mellanslag", self.quick_look)]
@@ -1100,36 +1163,6 @@ class Folder(Gtk.Box):
             if error is not None:
                 message(self.win if self.alive else None, str(error))
         run_async(lambda: transfer(items, folder, move), finish, lambda error: finish(error=error))
-
-    def unpack(self, path):
-        """What is in the archive, beside it. Ctrl + Z sends it to Papperskorgen; the archive stays."""
-        app = self.win.app
-        if app.transferring:
-            self.tell(T("En överföring pågår redan"))
-            return
-        app.transferring, app.undo = True, None
-        self.say(T("Packar upp {name} …", name=path.name))
-
-        def finish(made=None, error=None):
-            app.transferring = False
-            if made:
-                app.undo = False, [(made, made.parent)]
-                if self.alive:
-                    self.tell(T("Packade upp {name}   ·   Ctrl + Z ångrar", name=made.name))
-            self.made = made  # Marked when the folder is read again.
-            self.reload()
-            if error is None:
-                return
-            self.say("")
-            owner = self.win if self.alive else None
-            if isinstance(error, archives.Missing):
-                if message(owner, T("{name} packas upp av Xarchiver, som finns i Program. Visa det?", name=path.name), True):
-                    self.win.page("apps").look_for("Xarchiver")
-            elif isinstance(error, archives.Locked):
-                message(owner, T("{name} har ett lösenord. Öppna det med Xarchiver, som finns i Program.", name=path.name))
-            else:
-                message(owner, str(error))
-        run_async(lambda: archives.unpack(path), finish, lambda error: finish(error=error))
 
     def undo(self):
         """Ctrl + Z: what was moved goes back where it was, and a copy goes to Papperskorgen."""

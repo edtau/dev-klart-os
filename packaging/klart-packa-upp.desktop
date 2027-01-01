@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=Packa upp
+Name[en]=Unpack
+Comment=Packar upp zip och tar bredvid filen
+Comment[en]=Unpacks zip and tar beside the file
+Exec=klart unpack %f
+Icon=system-file-manager
+Terminal=false
+NoDisplay=true
+Categories=Utility;Archiving;
+MimeType=application/zip;application/x-tar;application/x-compressed-tar;application/x-bzip-compressed-tar;application/x-bzip2-compressed-tar;application/x-xz-compressed-tar;

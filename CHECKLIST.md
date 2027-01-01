@@ -502,7 +502,11 @@ Provet på en HP Pavilion med 13-tums skärm visade för liten text, en kolumn s
 - [ ] Prova det nya mörka läget på en riktig skärm en hel kväll, med frostat glas: syns raden du står på, och markerade filer, även på en äldre laptop?
 - [x] GitHub visar vad KLART kan: README efter område med bilder ur koden, och historiken i `docs/HISTORIK.md`.
 - [x] Varje utgåvas text börjar med vad som är nytt, ur historikens översta avsnitt. En ny Alfa utan eget avsnitt stoppar testerna. `scripts/publish-iso`, `tests/test_iso_release.py`.
-- [x] Packa upp i Utforskaren: zip och tar utan extra program, 7z och rar med Xarchiver, 7-Zip och The Unarchiver ur butiken. Inget skrivs utanför mappen, inget ersätts och ett avbrott lämnar inga spår. `desktop/archives.py`, `tests/test_archives.py`, `tests/unpack_probe.py`.
+- [x] Zip och tar packas upp bredvid sig själva när de öppnas, i Utforskaren, Sök och från andra program. Inget skrivs över, inget hamnar utanför mappen, och ett halvt arkiv lämnar inget efter sig. En kodredigerare som valts för arkiv får ge vika. `desktop/unpack.py`, `tests/test_unpack.py`, `tests/menu_probe.py`.
+- [x] KLART:s tabell över vilket program som öppnar vad gäller också i Wayfire. Den hette bara `labwc-mimeapps.list` och lästes därför bara i reserven. `scripts/desktop-deb`, `tests/test_unpack.py`.
+- [x] Alt + Tab stänger fönster: × på bilden, mittenknappen eller Delete för ett, Stäng alla eller Shift + Delete för alla. Det som har något att fråga om stannar och kommer fram. Provat med en riktig mus på Labwc. `desktop/switcher.py`, `tests/close_probe.py`.
+- [ ] Packa upp och Stäng alla på en riktig dator med Wayfire, och en zip-fil ur Firefox lista över hämtade filer.
+- [x] 7z, rar och äldre arkiv packas upp på samma sätt när Xarchiver är hämtad från Program, som då har med sig 7-Zip och The Unarchiver. Utan den säger KLART var den finns. `desktop/archives.py`, `tests/test_archives.py`, `tests/unpack_probe.py`.
 
 ## 33. 0.5 Alfa 21 · Visionen, version 2 till 10
 

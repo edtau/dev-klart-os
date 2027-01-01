@@ -15,7 +15,7 @@ Visionen, version 2 till 10. Hur allt används, med bilder, står i [Visionen](h
 - **Samma bord**: två datorer hemma delar Anteckningar direkt med varandra, krypterat och utan konto. Telefonen kan visa sidan. Av från början, under Inställningar → Nätverk.
 - **Stilla**: F11 i Anteckningar lägger texten rakt på landskapet, där bara meningen du skriver är tydlig.
 - **Klart**: börja skriva på det tomma skrivbordet, så blir det ett brev, en lista eller en sida.
-- **Packa upp** med Enter på en zip- eller tar-fil i Utforskaren. 7z och rar packas upp av Xarchiver, som finns i Program.
+- **Packa upp** i Utforskarens meny klarar också 7z och rar, när Xarchiver är hämtad från Program.
 
 ## Alfa 20
 
@@ -23,6 +23,8 @@ Visionen, version 2 till 10. Hur allt används, med bilder, står i [Visionen](h
 
 - **Sök** (Super + Mellanslag) hittar också öppna fönster, tål skrivfel och förstår vanliga ord: `word` ger Writer, `byt bakgrund` leder till bakgrunden. `fortsätt` öppnar det du arbetade med senast.
 - **Dra och släpp** i Utforskaren: till en mapp, en flik, sökvägen, sidopanelen, Papperskorgen, terminalen och andra program. En lapp vid pekaren säger vad som händer, och Ctrl + Z tar tillbaka.
+- **Zip och tar** packas upp bredvid sig själva när du öppnar dem. Ctrl + Z tar tillbaka.
+- **Alt + Tab stänger också fönster**: × på en bild eller Delete för ett, Stäng alla eller Shift + Delete för alla.
 - **Flikarna står i rubrikraden** i Utforskaren och Terminal, så att innehållet får mer plats.
 - **Papperskorgen** skiljer Återställ från Radera för alltid, som alltid frågar först.
 

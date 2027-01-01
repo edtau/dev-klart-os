@@ -1,34 +1,27 @@
-"""Packa upp: what Enter on a zip does in Utforskaren. No GTK here.
+"""Packa upp, every kind there is: zip and tar with Python alone (unpack.py), one packed file (.gz, .bz2, .xz), and
+with the programs that come with Xarchiver in the store also 7z, rar and the older ones. No GTK.
 
-zip and tar need nothing but Python, so they work on every KLART. 7z, rar and the rest are read by 7-Zip
-and The Unarchiver, which come with Xarchiver in the store.
-
-An archive is someone else's list of names. Everything is unpacked in a hidden folder beside it and
-moved to its place only when all of it is there, under a name that is free. Nothing is written outside that
-folder, nothing is replaced, and what was interrupted leaves no trace.
+As with zip and tar, all of it is unpacked into a hidden folder first, nothing is ever replaced, and an archive
+that breaks off half way leaves nothing behind.
 """
 import bz2
 import gzip
 import lzma
 import os
-from pathlib import Path, PurePosixPath
+from pathlib import Path
 import shutil
-import stat
 import subprocess
-import tarfile
 import tempfile
-import zipfile
 
 from lang import T
-from model import rename_new
+import unpack as zips
 
-TAR = (".tar", ".tar.gz", ".tgz", ".tar.bz2", ".tbz2", ".tbz", ".tar.xz", ".txz")
 ONE = {".gz": gzip.open, ".bz2": bz2.open, ".xz": lzma.open}  # One file, smaller, and no list of names.
 # With a program from the store: (the endings, the commands that read them, the first that is there).
 UNAR, SEVEN = ("unar", "-quiet", "-no-directory", "-output-directory"), ("7z", "x", "-y", "-bd")
 OTHER = {".7z": (SEVEN, UNAR), ".rar": (UNAR, SEVEN), ".tar.zst": (SEVEN, UNAR), ".lzh": (UNAR, SEVEN),
          ".lha": (UNAR, SEVEN), ".arj": (UNAR, SEVEN), ".cab": (UNAR, SEVEN)}
-ENDINGS = tuple(sorted({".zip", *TAR, *ONE, *OTHER}, key=len, reverse=True))  # .tar.gz before .gz.
+ENDINGS = tuple(sorted({*zips.ENDINGS, *ONE, *OTHER}, key=len, reverse=True))  # .tar.gz before .gz.
 ROOM = 64 << 20  # Left on the disk, whatever the archive holds.
 
 
@@ -54,75 +47,11 @@ def reader(kind, which=shutil.which):
     return next((list(command) for command in OTHER[kind] if which(command[0])), None)
 
 
-def free(folder, name):
-    """name, or "name 2": nothing is ever replaced."""
-    target, n = folder / name, 2
-    while target.exists() or target.is_symlink():
-        target, n = folder / f"{name} {n}", n + 1
-    return target
-
-
-def safe(name):
-    """Where a name in an archive belongs, or None for one that points out of it."""
-    place = PurePosixPath(name.replace("\\", "/"))
-    if place.is_absolute() or ".." in place.parts or "\0" in name or (place.parts and place.parts[0].endswith(":")):
-        return None
-    return place
-
-
-def room(size, folder):
-    if size > shutil.disk_usage(folder).free - ROOM:
-        raise OSError(T("Det som ligger i arkivet får inte plats på disken."))
-
-
-def zipped(path, folder):
-    with zipfile.ZipFile(path) as archive:
-        members = archive.infolist()
-        if any(member.flag_bits & 1 for member in members):
-            raise Locked(path)
-        room(sum(member.file_size for member in members), folder)
-        for member in members:
-            name = member.filename
-            if not member.flag_bits & 0x800 and not name.isascii():
-                try:  # A Mac writes UTF-8 without saying so. Otherwise it is DOS's own letters, which Python knows.
-                    name = name.encode("cp437").decode("utf-8")
-                except (UnicodeEncodeError, UnicodeDecodeError):
-                    pass
-            place, mode = safe(name), member.external_attr >> 16
-            if place is None or stat.S_ISLNK(mode) or place.parts[:1] == ("__MACOSX",):
-                continue
-            target = folder / place
-            if member.is_dir():
-                target.mkdir(parents=True, exist_ok=True)
-                continue
-            target.parent.mkdir(parents=True, exist_ok=True)
-            left = member.file_size  # What it says. An archive that lies about it would fill the disk.
-            with archive.open(member) as source, open(target, "wb") as out:
-                while piece := source.read(1 << 20):
-                    left -= len(piece)
-                    if left < 0:
-                        raise ValueError(T("Arkivet är skadat."))
-                    out.write(piece)
-            if mode & 0o100:
-                target.chmod(0o755)
-
-
-def tarred(path, folder):
-    with tarfile.open(path) as archive:
-        members = archive.getmembers()
-        room(sum(member.size for member in members), folder)
-        for member in members:
-            try:  # Python's own rules: no way out of the folder, no devices, no odd rights.
-                archive.extract(member, folder, filter="data")
-            except tarfile.FilterError:
-                continue
-
-
 def single(path, folder, opened):
     with opened(path) as source, open(folder / name_of(path), "wb") as out:
         while piece := source.read(1 << 20):
             if shutil.disk_usage(folder).free < ROOM:
-                raise OSError(T("Det som ligger i arkivet får inte plats på disken."))
+                raise OSError(T("{name} får inte plats på disken.", name=path.name))
             out.write(piece)
 
 
@@ -139,44 +68,36 @@ def other(path, folder, kind):
                           env={**os.environ, "LC_ALL": "C.UTF-8"})
     if done.returncode:
         said = (done.stdout + done.stderr).lower()
-        raise Locked(path) if "password" in said or "encrypted" in said else ValueError(T("Arkivet är skadat."))
+        if "password" in said or "encrypted" in said:
+            raise Locked(T("{name} har ett lösenord. Xarchiver i Program kan öppna den.", name=path.name))
+        raise EOFError
     if kind == ".tar.zst":  # 7-Zip takes off the outer half only.
         inner = next((one for one in folder.iterdir() if one.suffix == ".tar"), None)
         if inner:
-            tarred(inner, folder)
+            zips.untar(inner, folder, lambda share: None)
             inner.unlink()
     for one in folder.rglob("*"):  # A link that leads out of what was unpacked.
         if one.is_symlink() and not one.resolve().is_relative_to(folder.resolve()):
             one.unlink()
 
 
-def unpack(path, folder=None):
-    """Unpack beside the archive. One file or folder inside keeps its own name; more get a folder named
-    after the archive. Returns what was made."""
+def unpack(path, told=lambda share: None):
+    """What was made: the one file or folder inside, or a folder named after the archive. told(share) hears how far
+    a zip or tar has come; the others say nothing on their way."""
     path = Path(path)
-    folder, kind = Path(folder or path.parent), ending(path)
+    if zips.ending(path.name):
+        return zips.unpack(path, told)
+    kind = ending(path)
     if kind is None:
         raise ValueError(T("Det är inget arkiv."))
-    with tempfile.TemporaryDirectory(prefix=".klart-", dir=folder) as work:
-        inside = Path(work) / "inside"
-        inside.mkdir()
+    with tempfile.TemporaryDirectory(prefix=".klart-", dir=path.parent) as base:
+        work = Path(base) / "allt"
+        work.mkdir()
         try:
-            if kind == ".zip":
-                zipped(path, inside)
-            elif kind in TAR:
-                tarred(path, inside)
-            elif kind in ONE:
-                single(path, inside, ONE[kind])
-            else:
-                other(path, inside, kind)
-        except (zipfile.BadZipFile, tarfile.TarError, EOFError, lzma.LZMAError, NotImplementedError) as err:
-            raise ValueError(T("Arkivet är skadat.")) from err
-        found = list(inside.iterdir())
+            single(path, work, ONE[kind]) if kind in ONE else other(path, work, kind)
+        except (EOFError, lzma.LZMAError, gzip.BadGzipFile, *zips.BROKEN):
+            raise ValueError(T("{name} är skadad eller inte färdighämtad. Hämta den igen.", name=path.name)) from None
+        found = list(work.iterdir())
         if not found:
-            raise ValueError(T("Arkivet är tomt."))
-        made, name = (found[0], found[0].name) if len(found) == 1 else (inside, name_of(path))
-        target = free(folder, name)
-        rename_new(made, target)
-        if made is inside:
-            target.chmod(0o755)
-        return target
+            raise ValueError(T("{name} är tom.", name=path.name))
+        return zips.publish(found[0], path.parent, found[0].name) if len(found) == 1 else zips.publish(work, path.parent, name_of(path))

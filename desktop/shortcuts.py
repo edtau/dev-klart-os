@@ -37,6 +37,7 @@ SECTIONS = [
         ("Super + F", "Helskärm"),
         ("Super + M", "Minimera"),
         ("Alt + F4", "Stäng fönstret"),
+        ("Alt + Tab, Delete", "Stäng det markerade fönstret. Med Shift alla"),
         ("Super + dra", "Flytta fönstret"),
     ]),
     ("Sökningen", [

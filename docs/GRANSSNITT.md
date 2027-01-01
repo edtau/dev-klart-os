@@ -37,6 +37,8 @@ Sortera efter namn, storlek eller ändrad under **Mer → Sortera**, i rutnätet
 
 **Dra och släpp.** Ta tag i en fil eller mapp och dra den. Är flera markerade följer alla med. En liten lapp vid pekaren säger vad som händer, till exempel "Flytta till Bilder", och mappen under pekaren får en ram. Håll något över en flik en kort stund så kommer fliken fram. På samma disk flyttas filerna, till ett USB-minne eller en annan disk kopieras de, och det som kommer från ett annat program kopieras alltid. Dokument, Bilder och de andra systemmapparna kopieras, så att en hand som slinter aldrig flyttar dem. Det går också att dra till andra program, till exempel för att ladda upp i Firefox, och till terminalen, som får sökvägen.
 
+**Zip och tar.** Öppna en zip- eller tar-fil så packas den upp direkt bredvid sig själv, och det uppackade markeras. Ligger allt i en enda mapp i arkivet blir det den mappen, annars en ny mapp med arkivets namn. Inget skrivs över: finns namnet redan får det nya en siffra. Ctrl + Z lägger det uppackade i Papperskorgen, och arkivet finns alltid kvar. Ett arkiv som är skadat eller bara halvt hämtat säger det och lämnar inget efter sig. Det gäller `.zip`, `.tar`, `.tar.gz`, `.tar.bz2` och `.tar.xz`, också från Sök och Firefox. För arkiv med lösenord finns Xarchiver i **Program → Hämta fler**. När den är hämtad klarar **Packa upp** i menyn också 7z och rar.
+
 Använd Ctrl eller Skift när du klickar för att välja flera objekt. Kopiering och flytt fungerar mellan KLART-fönster. Ett befintligt mål ger ett fel. Ett misslyckat försök att använda papperskorgen övergår aldrig till permanent radering. Sökningen i en mapp filtrerar filnamnen i den mappen. Använd **Super + Mellanslag** för systemets globala sökning.
 
 ## 2. Anpassa arbetsytan
@@ -135,6 +137,8 @@ Bilderna är ritade av `scripts/make-wallpaper-packs`, 2560 × 1440, och fria at
 Fönstren öppnas i sin egen storlek, där de täcker minst. Inget fönster flyttas eller göms när du byter.
 
 **Alt + Tab** går tillbaka till förra fönstret. Håller du Alt visas en rad med bilder av alla fönster mitt på skärmen. Tab flyttar framåt, Skift + Tab bakåt, och när du släpper Alt byter KLART. Du kan också klicka på en bild, trycka Enter eller avbryta med Esc. Minimerade fönster finns med och kommer fram när du väljer dem.
+
+Du kan också stänga fönster därifrån. Peka på en bild och klicka på **×** i hörnet, klicka med mittenknappen eller tryck **Delete** för det markerade. Raden ligger kvar så länge du håller Alt. **Stäng alla** längst ned, eller **Shift + Delete**, stänger alla fönster i raden. Varje program stängs som med sitt eget ×, så det som har något osparat frågar först och kommer fram.
 
 **Super + 1–9** går direkt till ett fönster. Fönstren numreras i den ordning de öppnades, som i ett aktivitetsfält, och numret står under bilden i Alt + Tab. Ett fönster behåller sitt nummer tills det stängs. **Super + ← / →** lägger fönstret på en skärmhalva, **Super + F** ger helskärm och **Super + M** minimerar.
 

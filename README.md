@@ -42,7 +42,7 @@ Allt om versionerna, hur de används och vad som fattas: [Visionen](docs/VISION.
 
 - **Utforskaren** med flikar i rubrikraden, snabbvisning med Mellanslag, sökning när du börjar skriva och USB-minnen med Mata ut.
 - **Dra och släpp** till mappar, flikar, sidopanelen, terminalen och andra program. Ctrl + Z tar tillbaka.
-- **Packa upp** zip och tar med Enter, och 7z och rar med Xarchiver från butiken.
+- **Packa upp** zip och tar genom att öppna dem, och 7z och rar när Xarchiver är hämtad från butiken.
 - **Papperskorg** som frågar innan något raderas för alltid. [Utforskaren och tangenterna](docs/GRANSSNITT.md).
 
 ### Skriva
@@ -121,7 +121,7 @@ Super är tangenten med Windows-symbolen. **Super + F1** visar alla.
 | Super + S | Snabbanteckning. Esc sparar och stänger |
 | Super + I | Inställningar |
 | Super + Esc | Skrivbordets meny, med Ström |
-| Alt + Tab | Byt fönster, med bilder när Alt hålls nere |
+| Alt + Tab | Byt fönster, med bilder när Alt hålls nere. Delete stänger det markerade, Shift + Delete alla |
 | Super + 1–9 | Gå till fönster 1–9, i den ordning de öppnades |
 | Super + ← / → | Vänster eller höger halva |
 | Super + ↑ / ↓ | Maximera eller återställ |
