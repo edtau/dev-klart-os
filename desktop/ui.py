@@ -162,7 +162,7 @@ def pages(win):
 class Session(Gtk.Application):
     def __init__(self):
         super().__init__(application_id="se.klart.Workspace", flags=Gio.ApplicationFlags.HANDLES_COMMAND_LINE)
-        self.last = self.copied = self.undo = self.desktop = self.bg = self.indexer = self.sunset = self.backdrop = self.agent = self.desk = self.edges = self.blank = self.keeper = self.battery = self.level = self.asked_level = None
+        self.last = self.copied = self.undo = self.desktop = self.bg = self.indexer = self.sunset = self.backdrop = self.agent = self.desk = self.edges = self.blank = self.table = self.keeper = self.battery = self.level = self.asked_level = None
         self.connect("window-removed", self.closed)
         self.tidying = self.transferring = self.leaving = self.reading_level = False
         self.stayed, self.stay_word = (None, 0), None  # The window that would not close (stay).
@@ -337,6 +337,8 @@ class Session(Gtk.Application):
         self.stop_reading_light()
         if self.bg and self.bg.poll() is None:
             self.bg.terminate()
+        if self.table:
+            self.table.stop()
         Gtk.Application.do_shutdown(self)
 
     def change(self, **updates):
@@ -581,6 +583,8 @@ class Session(Gtk.Application):
                 import rest  # Locked before the computer sleeps, dark and locked when nobody is there.
                 self.keeper = rest.Keeper(self.desktop.forget, self.desktop.fills, P["rest"], entries.is_live())
                 self.watch_battery()
+                if (xdg.config() / "klart/bord.json").exists():  # Samma bord: another computer at home (tableside.py).
+                    GLib.timeout_add_seconds(3, lambda: self.share_table() and False)
                 if (xdg.state() / "klart/bok/jobb.json").exists():  # A book that was being read (bookjob.py).
                     GLib.timeout_add_seconds(60, lambda: subprocess.Popen(["klart-ai", "bok", "uppta"], start_new_session=True) and False)
                 import welcome
@@ -592,6 +596,14 @@ class Session(Gtk.Application):
             self.welcome()
             return 0
         return self.open_view(args or ["files"])
+
+    def share_table(self):
+        import tableside
+        tableside.side(self)
+
+    def news_of_table(self, words):
+        import notice
+        notice.Notice().show(T("Samma bord"), words, 6)
 
     def step_aside(self):
         """Undan, as Inställningar → Fönster says: the windows arranged by themselves, or as they stood."""

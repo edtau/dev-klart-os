@@ -637,6 +637,12 @@ class Settings(Gtk.Box):
         else:
             import wifisettings
             wifisettings.fill(self)
+        if self.searching:
+            self.link_row("Dela Anteckningar med en annan dator hemma", lambda: self.select("Nätverk"))
+            self.link_row("Visa på telefonen", lambda: self.select("Nätverk"))
+        else:
+            import tableside
+            tableside.fill(self)
         self.section("Mer")
         self.app_row("VPN, fasta adresser och sparade nätverk", "nm-connection-editor")
         self.app_row("Bluetooth-enheter", "blueman-manager")

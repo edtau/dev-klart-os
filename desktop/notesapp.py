@@ -6,12 +6,14 @@ from itertools import islice
 import json
 from pathlib import Path
 import sys
+import time
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 # widgets first: it selects GTK 3 before gi loads it.
 from widgets import T, HOME, P, CombinedHeader, HeaderSearch, Sheet, SidePanel, add, glass, box, button, confirm, follow, label, launch, mark, menu, message, Notice, run_async, scroll, use_style
 import design
 from gi.repository import Gtk, Gdk, GdkPixbuf, Gio, GLib, Pango
+import meet
 import notes
 import palette
 import rings
@@ -97,6 +99,7 @@ class Window(Gtk.ApplicationWindow):
         mark(self.view, "note")
         self.text = self.view.get_buffer()
         self.touched, self.fenced, self.counts = None, [], []  # What restyle() has to do, and each line's words.
+        self.used = time.monotonic()  # When something was last written or gone to here (Samma bord).
         self.styled = None  # Called when lines have been formatted (stillpage.py).
         self.known, self.straight, self.pad = set(), {}, None  # Lines with a sum of KLART's, figures in a column, and a drawing.
         self.written = self.text.create_mark("written", self.text.get_start_iter(), True)  # Its signs show.
@@ -218,6 +221,72 @@ class Window(Gtk.ApplicationWindow):
         changed = [(n, line) for n, line in sums.worked(lines, fenced) if n != here]
         if changed:
             self.undo.also(lambda: [self.set_line(n, line) for n, line in changed])
+
+    # ------------------------------------------------------------ Samma bord (tableside.py)
+    def tell(self):
+        """The other computers at home, and the phone, hear of it."""
+        shared = getattr(self.get_application(), "table", None)
+        if shared:
+            shared.news()
+
+    def cursor(self):
+        """Where the cursor is, in letters of the page and not of the buffer, which counts pictures too."""
+        start, here = self.text.get_start_iter(), self.text.get_iter_at_mark(self.text.get_insert())
+        return len(self.text.get_slice(start, here, True).replace(OBJECT, ""))
+
+    def go_to(self, place):
+        self.text.place_cursor(self.text.get_iter_at_offset(self.in_buffer(min(place, len(self.contents())))))
+        self.to_cursor(self.page)
+
+    def take_in(self, text, layer=None):
+        """The page as another computer at home has it. The cursor stays in its sentence, and what gives way is
+        kept under the page."""
+        now = self.contents()
+        if layer:
+            self.rings.add(*layer)
+        self.loading = self.undo.quiet = True
+        try:
+            for start, end, new in meet.edits(now, text):
+                first, last = self.text.get_iter_at_offset(self.in_buffer(start)), self.text.get_iter_at_offset(self.in_buffer(end))
+                self.text.delete(first, last)
+                self.text.insert(first, new)
+            for line, picture in reversed(notes.pictures(self.page, text)):
+                at = self.text.get_iter_at_line(line)
+                end = at.copy()
+                if not end.ends_line():
+                    end.forward_to_line_end()
+                if OBJECT not in self.text.get_slice(at, end, True):
+                    self.show_picture(at, picture)
+        finally:
+            self.loading = self.undo.quiet = False
+        self.undo.clear()  # What it remembers was said of another text. The layers remember further.
+        notes.save(self.page, text)
+        self.dirty = False
+        self.rings.saved(text)
+        self.rings.keep()
+        self.restyle(True)
+        self.update_meta("Sparad")
+
+    def leave_page(self):
+        """The page was thrown on another computer."""
+        page, self.page, self.dirty, self.rings = self.page, None, False, None
+        others = [other for other in notes.pages(page.parent) if other != page]
+        if others:
+            self.open(others[0])
+        else:
+            self.loading = True
+            self.text.set_text("")
+            self.loading = False
+            self.heading.set_text("")
+        self.refresh_lists()
+
+    def follow(self, new):
+        """The page has another name or another place since a moment."""
+        self.page = self.rings.page = new
+        self.section, self.notebook = new.parent, new.parent.parent
+        self.heading.set_text(notes.title(new))
+        self.set_title(f"{notes.title(new)}  ·  {T('Anteckningar')}")
+        self.remember()
 
     def set_line(self, n, line):
         """Only the part that differs is written, so a cursor or a picture beside it stays."""
@@ -566,7 +635,7 @@ class Window(Gtk.ApplicationWindow):
     def changed(self, _buffer):
         if self.loading:
             return
-        self.dirty = True
+        self.dirty, self.used = True, time.monotonic()
         if self.state != "Ändrad":
             self.update_meta("Ändrad")
         if self.save_timer:
@@ -591,6 +660,7 @@ class Window(Gtk.ApplicationWindow):
                 self.rings.saved(text)
                 self.rings.keep()
                 self.update_meta("Sparad")
+                self.tell()
             except OSError as err:
                 self.update_meta("Kunde inte spara")
                 self.status.set_text(str(err))
@@ -1041,6 +1111,25 @@ def last(base):
         return page if page.is_file() and page.is_relative_to(base) else None
     except (OSError, ValueError):
         return None
+
+
+def left_at(name, place, base=None):
+    """Another computer at home was last in this page, here. Anteckningar opens there next (Samma bord)."""
+    base = base or notes.root(HOME)
+    try:
+        page = base / name
+        text = notes.load(page)
+        before = text[:place].split("\n")
+        place += sum(line < len(before) - 1 for line, _picture in notes.pictures(page, text))  # A picture counts as a letter in the window.
+        kept = places()
+        kept.pop(name, None)
+        kept[name] = place
+        PLACES.parent.mkdir(parents=True, exist_ok=True)
+        notes.write_atomic(PLACES, json.dumps(dict(list(kept.items())[-KEPT:]), ensure_ascii=False))
+        LAST.parent.mkdir(parents=True, exist_ok=True)
+        LAST.write_text(name, encoding="utf-8")
+    except (OSError, ValueError):
+        pass
 
 
 def places():

@@ -136,6 +136,7 @@ button.hit label.hit-note { font-size: $text_body; color: @muted; }
 .ask-keys { padding: $vspace $content 0; }
 .ask-keys label { font-size: $text_body; }
 .ask-keys label.ask-how { color: @muted; }
+label.code-shown { font-size: $text_heading; font-weight: 600; letter-spacing: 1px; padding: $vspace 0; }  /* Samma bord: a code to write on the other computer. */
 /* Undan (edges.py): glass over the neighbours at the screen's edges, with their names on a small card. */
 window.edge, window.edge.background { background: alpha(@paper, .7); border-width: 0; box-shadow: none; }
 window.edge.clear, window.edge.clear.background { background: alpha(@paper, .25); }
