@@ -2,6 +2,7 @@
 import hashlib
 import os
 from pathlib import Path
+import re
 import subprocess
 import tempfile
 from unittest import TestCase
@@ -48,6 +49,9 @@ esac
         (d/"build.txt").write_text("git=" + self.env["GITHUB_SHA"] + "\n")
         (d/"packages.status").write_text("test")
         (d/"licenses.md").write_text("# Licenser")
+        (self.root/"docs").mkdir()
+        (self.root/"docs/HISTORIK.md").write_text(
+            "# Nytt\n\nNyast först.\n\n## Alfa 2\n\n**Filer**\n\n- Dra och släpp\n\n## Alfa 1\n\n- Det gamla\n")
 
     def publish(self, limit=None):
         if limit:
@@ -66,6 +70,26 @@ esac
         self.assertNotIn(".001", notes)
         self.script("fetch-iso", "100", "18", "new").check_returncode()
         self.assertEqual((self.root/"new"/ISO).read_bytes(), self.data)
+
+    def test_the_notes_say_what_is_new(self):
+        self.publish()
+        notes = (self.root/"summary").read_text()
+        self.assertIn("## Nytt i Alfa 2\n\n**Filer**\n\n- Dra och släpp\n\n## Hämta", notes)
+        self.assertNotIn("Det gamla", notes)
+        self.assertNotIn("Privat", notes)
+
+    def test_no_release_without_news(self):
+        (self.root/"docs/HISTORIK.md").write_text("# Nytt\n\n## Alfa 2\n")
+        self.assertNotEqual(self.script("publish-iso").returncode, 0)
+        self.assertFalse((self.root/"release").exists())
+
+    def test_the_history_is_for_this_version(self):
+        """A new Alfa needs its own section, and a link relative to docs/ leads nowhere in a release."""
+        parts = re.split(r"^## ", (ROOT/"docs/HISTORIK.md").read_text(), flags=re.M)
+        alpha = re.search(r"~alpha(\d+)", (ROOT/"packaging/VERSION").read_text())
+        if alpha:
+            self.assertEqual(parts[1].splitlines()[0], "Alfa " + alpha[1])
+        self.assertNotRegex(parts[1], r"\]\((?!https://)")
 
     def test_two_parts_when_it_is_too_big(self):
         names = self.publish(limit=len(self.data) - 1)

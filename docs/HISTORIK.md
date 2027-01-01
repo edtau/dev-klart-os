@@ -1,6 +1,6 @@
 # Vad som är nytt i KLART OS
 
-Nyast först. Utgåvorna finns under [Releases](https://github.com/edtau/dev-klart-os/releases). Varje sak för sig, med hur den är provad, står i [checklistan](../CHECKLIST.md).
+Nyast först. Det översta avsnittet följer med som text till varje utgåva under [Releases](https://github.com/edtau/dev-klart-os/releases). Varje sak för sig, med hur den är provad, står i [checklistan](../CHECKLIST.md).
 
 ## Alfa 20
 

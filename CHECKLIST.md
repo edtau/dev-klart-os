@@ -501,3 +501,4 @@ Provet på en HP Pavilion med 13-tums skärm visade för liten text, en kolumn s
 - [x] KLART:s eget mörka läge vilar ögonen: text utan sken (11,8:1 mot 14,0 förut), rubrikrad och sidopanel som en yta, accenten bara där du är, tydligare ton för markerade filer och markerad text, och en dämpad sjö på natten. `desktop/palette.py`, `tests/test_palette.py`, `tests/test_wallpapers.py`.
 - [ ] Prova det nya mörka läget på en riktig skärm en hel kväll, med frostat glas: syns raden du står på, och markerade filer, även på en äldre laptop?
 - [x] GitHub visar vad KLART kan: README efter område med bilder ur koden, och historiken i `docs/HISTORIK.md`.
+- [x] Varje utgåvas text börjar med vad som är nytt, ur historikens översta avsnitt. En ny Alfa utan eget avsnitt stoppar testerna. `scripts/publish-iso`, `tests/test_iso_release.py`.

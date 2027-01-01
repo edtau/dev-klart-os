@@ -1,5 +1,5 @@
 #!/bin/bash
-# Called only by the private main build after ISO verification.
+# Called only by the build of main that the owner starts by hand, after ISO verification.
 set -euo pipefail
 iso=klart-os-trixie-amd64.iso
 tag="iso-$GITHUB_RUN_NUMBER"
@@ -23,8 +23,16 @@ else
   assets=("$dir/$iso.001" "$dir/$iso.002")
 fi
 {
+  echo "KLART OS är ett lugnt Linuxskrivbord på Debian 13, med lokal AI. Det här är en utvecklingsversion för amd64: prova på en dator eller disk utan något du behöver."
+  echo
+  # The newest section of the history, its own headings a step down. An empty one stops the release.
+  awk '/^## /{ if (seen++) exit; sub(/^## /, "## Nytt i "); print; next } seen' docs/HISTORIK.md > "$dir/news"
+  grep -q '^- ' "$dir/news"
+  cat "$dir/news"
+  echo '## Hämta'
+  echo
   if (( ${#assets[@]} == 1 )); then
-    echo "Privat testversion för amd64. Hämta $iso och SHA256SUMS i en tom mapp. Källkodsarkiven innehåller ingen ISO."
+    echo "Hämta $iso och SHA256SUMS i en tom mapp. Källkodsarkiven innehåller ingen ISO."
     echo
     echo '### Linux'
     echo '~~~sh'
@@ -35,7 +43,7 @@ fi
     echo "Get-FileHash ./$iso -Algorithm SHA256"
     echo '~~~'
   else
-    echo "Privat testversion för amd64. Hämta båda ISO-delarna och SHA256SUMS i en tom mapp. Källkodsarkiven innehåller ingen ISO."
+    echo "Hämta båda ISO-delarna och SHA256SUMS i en tom mapp. Källkodsarkiven innehåller ingen ISO."
     echo
     echo '### Linux'
     echo '~~~sh'
