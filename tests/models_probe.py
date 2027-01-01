@@ -195,7 +195,9 @@ wait(lambda: chat.last_answer(), "an answer")
 assert asked[-1]["model"] == "dolphin-phi:2.7b" and chat.last_answer() == "Svar från dolphin-phi:2.7b"
 chat.switch("bild")
 assert chat.model() == "qwen3.5:2b", "a model that cannot see is never asked about a picture"
-assert [text for text, _act in chosen()][:-1] == ["Qwen 3.5 liten   används"]
+assert [text for text, _act in chosen()] == ["FLUX.2 klein   används", "Fler modeller …"], "with no picture one is made"
+chat.set_picture(str(Path(modelspage.__file__).with_name("gryning.png")))
+assert [text for text, _act in chosen()][:-1] == ["Qwen 3.5 liten   används"], "and with one it is looked at"
 chat.switch("samtal")
 assert chat.model() == "dolphin-phi:2.7b"
 next(act for text, act in chosen() if text.startswith("Qwen 3.5"))()

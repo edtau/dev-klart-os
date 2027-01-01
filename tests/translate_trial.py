@@ -9,9 +9,9 @@ import ai  # noqa: E402
 import create  # noqa: E402
 
 TEXTS = {"bild": ("en katt i ett fönster, akvarell", "en gammal man som läser en bok vid en öppen spis", "ett rött äpple och en grön kaffekopp på ett träbord",
-                  "midsommarstång på en äng, folk som dansar, oljemålning", "omslag till en deckare: en övergiven fyr i storm, mörkt", "tomte i snö"),
-         "musik": ("lugn akustisk gitarr och mjukt piano", "glad svensk visa med gitarr och kvinnlig sång", "mörk och spännande filmmusik med stråkar",
-                   "åttiotalssynt, snabb, till ett spel", "vaggvisa på speldosa")}
+                  "omslag till en deckare: en gammal hamn i dimma, mörkt", "tomte i snö", "älg i en skogsglänta, tidig morgon"),
+         "musik": ("lugn akustisk gitarr och mjukt piano", "glad svensk visa med gitarr och kvinnlig sång", "spännande filmmusik med pukor",
+                   "jazz på en rökig klubb, kontrabas och vispar", "julmusik med klockspel")}
 what, model = sys.argv[1:3]
 kind, client = create.PICTURE if what == "bild" else create.MUSIC, ai.Ollama()
 for text in TEXTS[what]:

@@ -403,10 +403,15 @@ TRANSLATOR = {
     "rita": """You translate short Swedish descriptions of pictures into English. Answer with the translation alone, on one line.
 en röd stuga vid en sjö → a red cottage by a lake
 kvinna framför en öppen spis → a woman in front of an open fireplace
-katt som sover på en matta, akvarell → a cat sleeping on a rug, watercolour""",
+katt som sover på en matta, akvarell → a cat sleeping on a rug, watercolour
+en övergiven fyr, oljemålning → an abandoned lighthouse, oil painting
+folk som dansar kring en midsommarstång → people dancing around a maypole""",
     "musik": """You translate short Swedish descriptions of music into English. Answer with the translation alone, on one line.
 glad visa med gitarr → a cheerful folk song with guitar
 lugn pianomusik, lite sorgsen → calm piano music, a little sad
+åttiotalssynt till ett spel → eighties synth for a game
+vaggvisa på speldosa → a lullaby on a music box
+mörk musik med stråkar → dark music with strings
 fartig dansbandslåt med kvinnlig sång → an upbeat dance band song with female vocals"""}
 
 
