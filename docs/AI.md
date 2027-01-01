@@ -21,7 +21,7 @@ I **Samtal** resonerar AI med dig: den säger vad den håller med om och vad den
 
 - **Tiden sägs innan du börjar.** Första gången är den en gissning från processorn, sedan vad din dator faktiskt har behövt. På fyra trådar i en server utan grafikkort tog en bild 7 minuter och 30 sekunder musik 2 minuter. En nyare laptop med åtta kärnor bör klara en bild på några minuter. Ett grafikkort med Vulkan används av sig självt, om det inte är avstängt under Inställningar → AI.
 - **Bilden syns medan den görs**, suddig först. Esc stoppar, och dina ord står kvar i fältet. Stäng gärna fönstret: bilden görs klart och KLART säger till. Allt annat på datorn går före.
-- **Formen säger du med ord**: `liggande`, `stående` eller `stor bild`. För musik säger du längden: `45 sekunder`, `2 minuter`, högst fyra.
+- **Formen säger du sist, efter ett komma**: `en katt, liggande`, `stående` eller `stor`. För musik säger du längden: `45 sekunder`, `2 minuter`, högst fyra.
 - **Sång**: skriv beskrivningen, en tom rad och sedan texten.
 - **Engelska ger bäst bilder.** Finns modellen för Skriva på datorn översätter den din svenska beskrivning först, och under bilden står hur den tolkades.
 - Allt sparas i **Gjort med AI** i Bilder eller Musik, med namn efter det du bad om. Filerna säger att de är gjorda med AI, men inte vad du skrev eller vems dator det var. Tystnaden efter sista tonen klipps bort.

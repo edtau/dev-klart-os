@@ -115,6 +115,7 @@ class Maker:
             win.status.set_text(T("Något annat görs redan. Vänta tills det är klart."))
             return
         asked = create.ask(kind, text, win.hardware.avx2)
+        plain = asked.about
         turn = {"role": "user", "content": text, "question": text, "made": True}
         win.begin(turn)
         self.busy, self.now = kind, None
@@ -132,7 +133,7 @@ class Maker:
         def work():
             try:
                 if writer and ai.Ollama().has(writer):
-                    asked.about = create.english(asked.about, words)
+                    asked.about = create.english(asked.about, words, kind)
                 ai.Ollama().rest()  # Its memory is needed now.
             except ai.Unavailable:
                 pass  # The words go as they are.
@@ -147,7 +148,7 @@ class Maker:
                 GLib.source_remove(self.timer)
                 self.timer = 0
             made = path and {"role": "assistant", "content": "", "made": True, "file": str(path), "kind": kind.key,
-                             "about": asked.about if asked.about != create.song(text)[0].strip() else ""}
+                             "about": asked.about if asked.about != plain else ""}
             if win.closed.is_set():
                 self.tell(kind, path, err)
                 return

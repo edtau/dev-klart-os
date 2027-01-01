@@ -68,7 +68,7 @@ jobs:
           DEBIAN_FRONTEND=noninteractive apt-get install -y -qq /tmp/pkg/klart-ollama_*.deb > /dev/null
           useradd -m -s /bin/bash klart; ln -s "$PWD/desktop" /usr/share/klart; install -m755 packaging/klart-ai /usr/bin/klart-ai
           chown -R klart /tmp/hylla 2>/dev/null || true
-          runuser -u klart -- env WHAT="${{ matrix.what }}" bash -euc '
+          runuser -u klart -- env WHAT="${{ matrix.what }}" SOURCE="$PWD" bash -euc '
             export HOME=/home/klart KLART_SKAPA_HYLLA=/tmp/hylla
             cd ~; mkdir -p ~/.config/klart
             echo "{\"ai_text\": \"qwen3.5:2b\"}" > ~/.config/klart/preferences.json
@@ -76,6 +76,7 @@ jobs:
             klart-ai hamta 2> /dev/null
             make() { SECONDS=0; path=$(klart-ai skapa "$WHAT" "$1" 2> /tmp/sagt.txt) || { cat /tmp/sagt.txt; tail -20 ~/.local/state/klart/skapa.log; exit 1; }
                      echo "MADE $SECONDS s  $path"; tr "\r" "\n" < /tmp/sagt.txt | grep -v "^[0-9]* %" | grep . | head -3; test -s "$path"; }
+            for name in qwen3.5:0.8b qwen3.5:2b qwen3.5:4b; do klart-ai hamta $name 2> /dev/null; python3 -B "$SOURCE/tests/translate_trial.py" $WHAT $name; done
             if [ "$WHAT" = bild ]; then
               SECONDS=0; klart-ai hamta rita 2> /dev/null; echo "FETCHED $SECONDS s"; du -sh ~/.local/share/klart/skapa/rita
               make "en katt i ett fönster, akvarell"

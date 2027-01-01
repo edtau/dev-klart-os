@@ -223,15 +223,27 @@ def unpack(archive, target):
 # ---------------------------------------------------------------------- what is asked for
 SHAPES = {"fyrkantig": (512, 512), "liggande": (688, 384), "stående": (384, 688)}  # As large, so as quick.
 LARGE = {"fyrkantig": (768, 768), "liggande": (1024, 576), "stående": (576, 1024)}
-WORDS = {"liggande": r"liggande|bredbild|landscape format|wide format|widescreen", "stående": r"stående|portrait format|tall format"}
+# A word on its own, between commas or last: "en katt, liggande" is a wide picture of a cat, and "en katt liggande
+# på en soffa" is a cat lying down. Said to the engine too it would paint the one as the other.
+FORMS = {"liggande": r"liggande(?: format| bild)?|bredbild|landscape(?: format)?|wide(?:screen)?",
+         "stående": r"stående(?: format| bild)?|porträttformat|portrait(?: format)?|tall",
+         "stor": r"stor(?: bild)?|högupplöst|large(?: picture| image)?|high resolution"}
+FORM = re.compile(r"(?:^|,)\s*(?:%s)\s*(?=,|$)" % "|".join(f"(?P<{name}>{words})" for name, words in
+                                                          zip(("wide", "tall", "large"), FORMS.values())), re.I)
 LONGEST, USUAL = 240, 30  # Seconds of music.
 SPAN = re.compile(r"\b(\d+(?:[.,]\d+)?|en|ett|halv|one|half a|a)\s*(sekunder|sekund|sek|seconds|second|minuter|minut|min|minutes|minute|s)\b", re.I)
 
 
 def shape(text):
-    """(width, height) for a picture, by a word in the description: liggande, stående, stor."""
-    name = next((name for name, words in WORDS.items() if re.search(rf"\b(?:{words})\b", text, re.I)), "fyrkantig")
-    return (LARGE if re.search(r"\b(?:stor bild|högupplöst|large picture|large image|high resolution)\b", text, re.I) else SHAPES)[name]
+    """((width, height), the description without the words that said so)."""
+    said = {name for found in FORM.finditer(text) for name, words in found.groupdict().items() if words}
+    name = "liggande" if "wide" in said else "stående" if "tall" in said else "fyrkantig"
+    return (LARGE if "large" in said else SHAPES)[name], tidy(FORM.sub(",", text)) if said else text.strip()
+
+
+def tidy(text):
+    """A description some words have been taken out of."""
+    return re.sub(r"\s*,(?:\s*,)+", ",", re.sub(r"[ \t]+", " ", text)).strip(" ,.\t\n")
 
 
 def span(text):
@@ -258,7 +270,9 @@ SMALL = {"i", "på", "med", "och", "vid", "av", "en", "ett", "till", "från", "s
 
 def file_name(text, words=8):
     """A picture or a tune is called what was asked for."""
-    plain = re.sub(r"\s+", " ", re.sub(r"[^\w\s,–-]", " ", song(text)[0])).strip()
+    text = song(text)[0]
+    text = tidy(FORM.sub(",", SPAN.sub("", text))) or text
+    plain = re.sub(r"\s+", " ", re.sub(r"[^\w\s,–-]", " ", text)).strip()
     first = plain.split()[:words]
     while len(first) > 1 and first[-1].strip(",–-").casefold() in SMALL:
         first.pop()
@@ -384,18 +398,26 @@ def pace_text(kind, avx2=True):
 # Without anyone to translate: told that the words are Swedish, it painted the cat too.
 TOLD = "A picture of this, described in Swedish: "
 SWEDISH = re.compile(r"[åäöÅÄÖ]|\b(?:en|ett|och|i|med|som|av|till|den|det|under|vid|utan|bakom|framför|glad|lugn|sorglig|snabb)\b", re.I)
-TRANSLATOR = ("You translate descriptions of pictures and music into English. Answer with the translation alone, on one line, "
-              "in plain words. Leave nothing out and add nothing.")
+# Small models translate better from examples than from rules: of "glad svensk visa" one made a visa to Sweden.
+TRANSLATOR = {
+    "rita": """You translate short Swedish descriptions of pictures into English. Answer with the translation alone, on one line.
+en röd stuga vid en sjö → a red cottage by a lake
+kvinna framför en öppen spis → a woman in front of an open fireplace
+katt som sover på en matta, akvarell → a cat sleeping on a rug, watercolour""",
+    "musik": """You translate short Swedish descriptions of music into English. Answer with the translation alone, on one line.
+glad visa med gitarr → a cheerful folk song with guitar
+lugn pianomusik, lite sorgsen → calm piano music, a little sad
+fartig dansbandslåt med kvinnlig sång → an upbeat dance band song with female vocals"""}
 
 
-def english(text, chat):
+def english(text, chat, kind):
     """The description in English: the models learned from English words, and of "en katt i ett fönster" one of
     them painted the window without the cat. chat(messages) asks the writing model, when there is one. What it
     makes of it is only used when it looks like a translation."""
     if not SWEDISH.search(text):
         return text
     try:
-        answer = chat([{"role": "system", "content": TRANSLATOR}, {"role": "user", "content": text}]).strip()
+        answer = chat([{"role": "system", "content": TRANSLATOR[kind.key]}, {"role": "user", "content": text + " →"}]).strip()
     except Exception:  # noqa: BLE001 - without it the words go as they are.
         return text
     answer = " ".join(answer.split()).strip(" \"'“”")
@@ -422,10 +444,13 @@ class Asked:
 
 
 def ask(kind, text, avx2=True, seed=None):
-    size, words, about = shape(text), None, text.strip()
+    words = None
     if kind is MUSIC:
         about, words = song(text)
-        size = span(about)
+        size, about = span(about), tidy(SPAN.sub("", about)) or about
+    else:
+        size, about = shape(text)
+        about = about or text.strip()
     steps = steps_for(avx2, size) if kind is PICTURE else 0
     return Asked(kind, text.strip(), size, words, about, steps, int.from_bytes(os.urandom(3), "big") if seed is None else seed,
                  estimate(kind, avx2, size, steps))

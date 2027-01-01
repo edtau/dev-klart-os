@@ -176,10 +176,16 @@ class Fetched(Home):
 
 class AskedFor(Home):
     def test_the_shape_and_the_length_are_said_in_words(self):
-        for text, size in (("en katt", (512, 512)), ("en katt, liggande", (688, 384)), ("a cat, portrait format", (384, 688)),
-                           ("stor bild av en katt", (768, 768)), ("en stående katt, högupplöst", (576, 1024))):
-            self.assertEqual(create.shape(text), size, text)
+        for text, size, left in (
+                ("en katt", (512, 512), "en katt"), ("en katt, liggande", (688, 384), "en katt"),
+                ("a cat, portrait format", (384, 688), "a cat"), ("stor bild, en katt", (768, 768), "en katt"),
+                ("en katt, stående, högupplöst", (576, 1024), "en katt"), ("en katt, liggande, akvarell", (688, 384), "en katt, akvarell"),
+                ("en katt liggande på en soffa", (512, 512), "en katt liggande på en soffa"),
+                ("en stor hund, glad", (512, 512), "en stor hund, glad")):
+            self.assertEqual(create.shape(text), (size, left), text)
             self.assertFalse(any(side % 16 for side in size))
+        asked = create.ask(create.MUSIC, "lugn gitarr, 45 sekunder", seed=1)
+        self.assertEqual((asked.size, asked.about, asked.text), (45, "lugn gitarr", "lugn gitarr, 45 sekunder"))
         for text, seconds in (("lugn gitarr", 30), ("lugn gitarr, 2 minuter", 120), ("en minut piano", 60), ("piano, 45 s", 45),
                               ("en halv minut", 30), ("half a minute of jazz", 30), ("1,5 minuter", 90), ("jazz, one minute", 60),
                               ("90 minuter", 240), ("2 sekunder", 10), ("80-talspop med 3 gitarrer", 30)):
@@ -195,6 +201,8 @@ class AskedFor(Home):
         self.assertEqual(create.file_name("../../etc/passwd"), "Etc passwd")
         self.assertEqual(create.file_name("???"), "Utan namn")
         self.assertEqual(create.file_name("glad visa\n\nhemlig text"), "Glad visa")
+        self.assertEqual(create.file_name("lugn gitarr och mjukt piano, 40 sekunder"), "Lugn gitarr och mjukt piano")
+        self.assertEqual(create.file_name("en katt, liggande"), "En katt")
 
     def test_they_are_kept_where_the_person_has_them(self):
         self.assertEqual(create.shelf(create.PICTURE), self.home / "Bilder/Gjort med AI")
@@ -209,15 +217,15 @@ class AskedFor(Home):
         def chat(messages):
             said.append(messages[-1]["content"])
             return ' "A cat in a window, watercolour."\n'
-        self.assertEqual(create.english("en katt i ett fönster, akvarell", chat), "A cat in a window, watercolour.")
-        self.assertEqual(create.english("a dog on a beach", chat), "a dog on a beach")
-        self.assertEqual(said, ["en katt i ett fönster, akvarell"], "English is not asked about")
+        self.assertEqual(create.english("en katt i ett fönster, akvarell", chat, create.PICTURE), "A cat in a window, watercolour.")
+        self.assertEqual(create.english("a dog on a beach", chat, create.PICTURE), "a dog on a beach")
+        self.assertEqual(said, ["en katt i ett fönster, akvarell →"], "English is not asked about")
         for answer in ("", "Här är din översättning: en katt i ett fönster på svenska", "word " * 200):
-            self.assertEqual(create.english("en katt", lambda _m, a=answer: a), "en katt", answer[:30])
+            self.assertEqual(create.english("en katt", lambda _m, a=answer: a, create.MUSIC), "en katt", answer[:30])
 
         def broken(_messages):
             raise OSError("no Ollama")
-        self.assertEqual(create.english("en katt", broken), "en katt")
+        self.assertEqual(create.english("en katt", broken, create.PICTURE), "en katt")
 
 
 class Time(Home):

@@ -47,7 +47,7 @@ def makes(command, rest, client, prefs, advice, hw, out):
         gpu = prefs.get("ai_gpu", "auto") != "off"
         try:
             if client.has(writer):
-                asked.about = create.english(asked.about, lambda messages: client.chat(writer, messages, gpu=gpu, limit=200, temperature=0))
+                asked.about = create.english(asked.about, lambda messages: client.chat(writer, messages, gpu=gpu, limit=200, temperature=0), kind)
             client.rest()
         except ai.Unavailable:
             pass
