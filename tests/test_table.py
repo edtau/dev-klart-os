@@ -1,6 +1,5 @@
 """Samma bord: texts that meet, two folders that become one, and two computers that find each other and talk. The
 network is this computer's own (127.0.0.1); nothing goes further. The talking needs Python 3.13, as in Debian 13."""
-import json
 import os
 from pathlib import Path
 import random
@@ -431,10 +430,19 @@ class Computers(unittest.TestCase):
         time.sleep(.6)
         self.assertEqual(self.read(self.desk), PAGE)
 
-    def test_quiet_when_there_is_nobody(self):
-        self.assertFalse(self.desk.needed())
+    def test_nothing_is_open_when_there_is_nobody(self):
         self.assertFalse(self.desk.running)
-        self.assertEqual(json.dumps(self.desk.known.pairs), "[]")
+        self.desk.show_code()
+        self.assertTrue(self.desk.running)
+        port = self.desk.talk_port
+        self.desk.hide_code()
+        self.assertFalse(self.desk.running)
+        with self.assertRaises(OSError):
+            socket.create_connection(("127.0.0.1", port), timeout=2)
+        self.pair()  # And it can be opened again.
+        self.desk.known.forget(self.lap.known.id)
+        self.desk.rest()
+        self.assertFalse(self.desk.running)
 
 
 if __name__ == "__main__":

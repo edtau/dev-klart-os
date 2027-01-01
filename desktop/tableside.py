@@ -206,9 +206,13 @@ def fill(page):
         return
     here = side(page.win.app)
 
-    def heard(what, _more):
+    seen = {}  # {number: the quiet words at its row}
+
+    def heard(what, more):
         if what == "pairs":
             rows()
+        elif what == "met" and more.get("who") in seen:
+            seen[more["who"]].set_text(ago(here.met.get(more["who"])))
 
     def gone(*_):
         if heard in here.listeners:
@@ -218,12 +222,13 @@ def fill(page):
     holder.connect("destroy", gone)
 
     def rows():
+        seen.clear()
         for child in holder.get_children():
             child.destroy()
         for pair in here.talk.known.pairs:
             row = add(holder, box(space=10, cls="setting"))
             add(row, label(pair["name"], raw=True), True)
-            add(row, label(ago(here.met.get(pair["id"])), "small", raw=True))
+            seen[pair["id"]] = add(row, label(ago(here.met.get(pair["id"])), "small", raw=True))
             forget = add(row, mark(button("Sluta dela", lambda number=pair["id"]: forgotten(number)), "reset"))
             forget.get_accessible().set_name(T("Sluta dela") + " " + pair["name"])
         quiet(holder, T("Anteckningarna ligger på båda. Det som skrivs på den ena finns på den andra, och det som skrivs på båda möts.") if here.talk.known.pairs
@@ -266,6 +271,7 @@ def fill(page):
 
     def forgotten(number):
         here.talk.known.forget(number)
+        here.talk.rest()
         rows()
     rows()
 

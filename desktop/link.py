@@ -309,21 +309,25 @@ class Table:
             self.door.bind(("", 0))
         self.door.listen(4)
         self.talk_port = self.door.getsockname()[1]
+        self.bell, rung = socket.socketpair()  # Rung to end: a closed socket wakes nobody that waits for it.
         self.running = True
-        threading.Thread(target=self.listen, name="klart-bord", daemon=True).start()
-        threading.Thread(target=self.meetings, name="klart-moten", daemon=True).start()
+        self.listening = threading.Thread(target=self.listen, args=(self.ear, self.door, rung), name="klart-bord", daemon=True)
+        self.listening.start()
+        threading.Thread(target=self.meetings, args=(self.ear,), name="klart-moten", daemon=True).start()
         self.news(0)
 
     def stop(self):
+        if not self.running:
+            return
         self.running = False
         self.wake.set()
-        for sock in (getattr(self, "ear", None), getattr(self, "door", None)):
-            if sock:
-                sock.close()
+        self.bell.close()
+        self.listening.join(2)
 
-    def needed(self):
-        """On only while there is someone to talk to."""
-        return bool(self.known.pairs) or self.code_key is not None
+    def rest(self):
+        """Nothing is open to the network while there is nobody to talk to."""
+        if not self.known.pairs and self.code_key is None:
+            self.stop()
 
     # -------------------------------------------------- listening
     def keys(self):
@@ -332,25 +336,28 @@ class Table:
             found.append(("code", self.code_key))
         return found
 
-    def listen(self):
-        while self.running:
+    def listen(self, ear, door, rung):
+        """Sleeps until somebody calls, knocks or rings. Nothing is done on a clock."""
+        while True:
             try:
-                ready, _, _ = select.select([self.ear, self.door], [], [], 30)
+                ready, _, _ = select.select([ear, door, rung], [], [])
+                if rung in ready:
+                    for sock in (ear, door, rung):
+                        sock.close()
+                    return
                 for sock in ready:
-                    if sock is self.ear:
-                        data, sender = self.ear.recvfrom(2048)
+                    if sock is ear:
+                        data, sender = ear.recvfrom(2048)
                         if home(sender[0]):
                             self.hear(data, sender)
                     else:
-                        line, sender = self.door.accept()
+                        line, sender = door.accept()
                         if not home(sender[0]):
                             line.close()
                             continue
                         threading.Thread(target=self.welcome, args=(line,), name="klart-gast", daemon=True).start()
             except (OSError, ValueError):
-                if self.running:
-                    time.sleep(.2)
-                continue
+                time.sleep(.2)
 
     def hear(self, data, sender):
         found = heard(data, self.keys())
@@ -410,6 +417,7 @@ class Table:
             self.told("trouble", error=str(err))
         finally:
             line.close()
+            self.rest()
 
     def agreement(self, number):
         if number not in self.agreements:
@@ -436,8 +444,8 @@ class Table:
             except OSError:
                 pass
 
-    def meetings(self):
-        while self.running:
+    def meetings(self, ear):
+        while self.running and self.ear is ear:
             left = self.news_at - time.monotonic() if self.news_at else None
             if left is None or left > 0:
                 self.wake.wait(left)
@@ -483,9 +491,11 @@ class Table:
 
     def hide_code(self):
         self.code_key = None
+        self.rest()
 
     def hand_over(self, line):
         """The one with the code on its screen gives the real key to the one it was written on."""
+        self.code_key = None  # Good once, however this ends.
         words, _ = line.hear()
         key, number = secrets.token_bytes(32), str(words["id"])
         if len(number) != 32 or not all(letter in "0123456789abcdef" for letter in number) or number == self.known.id:
@@ -494,7 +504,6 @@ class Table:
         words, _ = line.hear()
         if words.get("do") != "kept":
             return
-        self.hide_code()
         self.known.add(number, str(words.get("name")), key)
         self.told("pairs", name=clean(words.get("name")))
         self.news(.2)

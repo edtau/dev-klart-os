@@ -53,10 +53,10 @@ def tell(what, words=None):
 
 
 # They are made known to each other in Inställningar.
-settings = ui.Explorer(app, HOME)
-settings.page("settings")
+settings = ui.Explorer(app)
+settings.show_all()
+sheet = settings.page("settings")
 settle(.6)
-sheet = settings.current()
 sheet.select("Nätverk")
 settle(.5)
 table_ = app.table or tableside.side(app)
@@ -87,8 +87,9 @@ shot("bord-2-samma-bord")
 print("PASS a code makes two computers known to each other, and the chapter is on both", flush=True)
 
 # The sentence is ended on the other one, and it is seen here, with the cursor after it.
+settings.hide()
+settle(.5)
 win.used -= 60
-win.present()
 tell("add", " sista sidan. ")
 wait(lambda: win.contents() == START + " sista sidan. ", "what is written there is seen here")
 settle(.3)
@@ -120,17 +121,17 @@ print("PASS apart and together again: both are kept, and what gave way is a laye
 
 # The phone.
 switch = next(child for child in inside(sheet) if isinstance(child, ui.Gtk.Switch) and child.get_accessible().get_name() == "Visa på telefonen")
-settings.present()
+settings.show()
 switch.set_active(True)
-settle(.6)
+settle(.8)
 assert app.table.phone
 shot("bord-4-telefonen")
 root = f"http://127.0.0.1:{app.table.phone.port}/{app.table.phone.secret}/"
 seen = json.load(urllib.request.urlopen(root + "nu?0", timeout=5))
 assert seen["name"] == "Kapitel 14" and "Loggboken låg uppslagen" in seen["page"] and "<i></i>" in seen["page"], seen
-win.present()
-win.view.grab_focus()
+settings.hide()
 settle(.5)
+win.view.grab_focus()
 press("ctrl", "End")
 write(" Slut.")
 settle(1.2)
@@ -142,6 +143,8 @@ settle(.3)
 assert app.table.phone is None
 ui.PREFS.change(appearance="dark", dark=True)
 ui.style()
+settings.show()
+settle(.5)
 shot("bord-5-morkt")
 other.stdin.close()
 app.table.stop()
