@@ -8,6 +8,8 @@ How the rest of KLART asks (one argument, as `klart ai` takes):
   ?hur byter jag skrivare      a question from Super + Mellanslag, sent at once
   sammanfatta:/väg/Rapport.odt  Utforskaren's Sammanfatta med AI: attached, asked, sent
   /väg/Rapport.odt              Utforskaren's Fråga AI om filen: attached, the question is yours
+  bok:/väg/Boken.odt            Utforskaren's Rätta: the whole document, overnight (bookapp.py)
+  bok                           the book that is being read, or one to choose
 """
 from datetime import datetime
 from pathlib import Path
@@ -29,6 +31,8 @@ def request(argument):
     if argument.startswith("förklara:"):  # The terminal's Förklara med AI.
         text = argument[len("förklara:"):].strip()
         return ("förklara", text) if text else None
+    if argument == "bok" or argument.startswith("bok:"):
+        return ("bok", argument[4:])
     if argument.startswith("?"):
         text = argument[1:].strip()
         return ("fråga", text) if text else None

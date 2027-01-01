@@ -871,6 +871,10 @@ def show(app, args, cwd=None, win=None):
     """AI: the window there is, or a new one, doing what args ask (a mode, halsa, or a
     request from Sök, the terminal or Utforskaren; paths are relative to cwd). Used by App on its
     own and by the running desktop (ui.Session), which opens it in its own process."""
+    if args and (aiactions.request(args[0]) or ("",))[0] == "bok":
+        import bookapp
+        path = aiactions.request(args[0])[1]
+        return bookapp.show(app, Path(cwd or ".") / path if path else None)
     win = win or Window(app)
     if args and args[0] in ai.MODES:
         win.switch(args[0])

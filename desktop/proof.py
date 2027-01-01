@@ -22,6 +22,14 @@ Answer with the whole text, in the same paragraphs, and nothing more. What is al
 }
 
 
+# The models that were good enough at it, the best first, and the memory they want (tests/book_trial.py).
+MODELS = (("gemma4:e4b", 10), ("gemma4:e2b", 0))
+
+
+def model(ram_gb):
+    return next(name for name, memory in MODELS if ram_gb >= memory)
+
+
 @dataclass(frozen=True)
 class Change:
     start: int  # Where in the paragraph, in characters.
@@ -115,11 +123,16 @@ def clean(text):
     return text.strip()
 
 
+def worth(text):
+    """Whether there is anything to correct in a paragraph: a line of stars between two scenes is not read."""
+    return len(re.findall(r"[^\W\d_]{2,}", text)) > 1
+
+
 def readings(paragraphs, room=ROOM):
     """[[index, ...], ...]: which paragraphs are read together. Empty ones are left out."""
     out, held = [], 0
     for index, text in enumerate(paragraphs):
-        if not text.strip():
+        if not worth(text):
             continue
         if out and held + len(text) <= room:
             out[-1].append(index)
