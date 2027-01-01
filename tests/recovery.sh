@@ -119,3 +119,64 @@ test ! -e /var/lib/klart-update/previous.pristine
 test "$(dpkg-deb -f /var/lib/klart-update/previous.deb Version)" = "$previous"
 cmp /var/lib/klart-update/installed.deb /tmp/github/feed/klart-desktop.deb
 echo "PASS rebuilt backup when no untouched package exists, untouched package kept after upgrade"
+
+# Ollama in the same channel: the real program, packed again as newer versions.
+ollama() { dpkg-query -W -f='${Version}' klart-ollama; }
+packed() {  # packed VERSION [BROKEN]: the same Ollama with another number, or one that cannot start here.
+    test -d /tmp/ollama || dpkg-deb -R /src/build/ollama/klart-ollama_*.deb /tmp/ollama
+    sed -i "s/^Version: .*/Version: $1/" /tmp/ollama/DEBIAN/control
+    if [[ -n ${2:-} ]]; then mv /tmp/ollama/usr/lib/klart-ollama/bin/ollama /tmp/whole; printf '#!/bin/sh\nexit 127\n' > /tmp/ollama/usr/lib/klart-ollama/bin/ollama; chmod 755 /tmp/ollama/usr/lib/klart-ollama/bin/ollama; fi
+    dpkg-deb --build --root-owner-group -Zzstd -z1 /tmp/ollama /tmp/klart-ollama.deb > /dev/null
+    if [[ -n ${2:-} ]]; then mv /tmp/whole /tmp/ollama/usr/lib/klart-ollama/bin/ollama; fi
+    rm -rf /tmp/next; bash /src/scripts/publish-apt "$(echo /src/build/packages/*.deb)" /tmp/next "$fingerprint" /tmp/klart-ollama.deb
+    rm -rf /tmp/github/feed; mkdir /tmp/github/feed; cp /tmp/next/{klart-ollama.deb,klart-desktop.deb,Packages,Packages.gz,klart.gpg,InRelease} /tmp/github/feed/
+}
+serve() { runuser -u lab -- env HOME=/home/lab OLLAMA_HOST=127.0.0.1:11434 ollama serve > /tmp/serve.log 2>&1 & sleep 4; }
+id lab > /dev/null 2>&1 || useradd -d /home/lab lab; chown -R lab /home/lab
+packed 0.90.0-1klart
+/usr/sbin/klart-update apply | tee /tmp/said
+if grep -q Ollama /tmp/said; then exit 1; fi
+test ! -e /var/cache/klart-update/feed/klart-ollama.deb
+echo "PASS a computer without Ollama does not get it"
+apt-get install -y -qq --no-install-recommends /src/build/ollama/klart-ollama_*.deb > /dev/null
+first=$(ollama); number=${first%-*}
+/usr/sbin/klart-update status | grep -qx "Ollama $first"
+# The program says its own number, so a package that claims another one does not pass.
+if /usr/sbin/klart-update apply; then exit 1; fi
+test "$(ollama)" = "$first"; check_version "$version"; test -z "$(dpkg --audit)"
+test ! -e /var/lib/klart-update/paused
+/usr/sbin/klart-update apply | grep -q 'hoppas över'
+echo "PASS an Ollama that is not what it says is taken back, and the desktop's updates go on"
+packed "$number-8klart" broken
+if /usr/sbin/klart-update apply; then exit 1; fi
+test "$(ollama)" = "$first"; HOME=/root /usr/bin/ollama --version | grep -q "$number"
+test ! -e /var/lib/klart-update/paused
+echo "PASS an Ollama that cannot start here is taken back"
+packed "$number-9klart"
+serve
+exec 9<> /dev/tcp/127.0.0.1/11434
+/usr/sbin/klart-update apply | grep -q 'Ollama arbetar'
+test "$(ollama)" = "$first"
+exec 9>&-; sleep 1
+echo "PASS an Ollama at work is left alone"
+SECONDS=0
+/usr/sbin/klart-update apply | tee /tmp/said
+echo "METRIC ollama_uppdatering_s $SECONDS"
+grep -q 'Ollama uppdaterad till' /tmp/said
+test "$(ollama)" = "$number-9klart"; check_version "$version"
+if pgrep -x ollama; then ls -l /proc/$(pgrep -xo ollama)/exe; exit 1; fi
+test ! -e /var/cache/klart-update/feed/klart-ollama.deb
+du -h /var/lib/klart-update/ollama-previous.deb
+serve; python3 -c "import urllib.request; print(urllib.request.urlopen('http://127.0.0.1:11434/api/version').read())" | grep -q "$number"
+pkill -x ollama
+echo "PASS a newer Ollama from the signed channel, and the old server is gone"
+/usr/sbin/klart-update rollback ollama
+test "$(ollama)" = "$first"; check_version "$version"; test ! -e /var/lib/klart-update/paused
+/usr/sbin/klart-update apply | grep -q 'hoppas över'
+/usr/sbin/klart-update resume
+/usr/sbin/klart-update apply | grep -q 'Ollama uppdaterad till'
+printf 'skadad' >> /tmp/github/feed/klart-ollama.deb
+/usr/sbin/klart-update rollback ollama; /usr/sbin/klart-update resume
+if /usr/sbin/klart-update apply; then exit 1; fi
+test "$(ollama)" = "$first"; test ! -e /var/lib/klart-update/ollama-skipped
+echo "PASS Ollama goes back by hand, stays there until resume, and a damaged package is refused"

@@ -484,3 +484,5 @@ Provet på en HP Pavilion med 13-tums skärm visade för liten text, en kolumn s
 - [ ] Bilder och musik med ett riktigt grafikkort. Vägen genom Vulkan är bara provad med Mesas processordrivrutin.
 - [x] Boken: en hel bok rättas av den lokala AI:n i timmar och på egen hand, med paus, omstart och förslag som besvaras från tangentbordet. Originalet rörs aldrig. `desktop/proof.py`, `manuscript.py`, `bookjob.py`, `bookapp.py`, `tests/test_book.py`, `tests/book_probe.py`. LibreOffice själv godkänner och avvisar ändringarna i `tests/tracked_trial.py`, riktiga modeller mäts i `tests/book_trial.py`.
 - [ ] Boken på en riktig dator över en natt, med en riktig bok.
+- [x] Ollama genom den signerade uppdateringen: hämtas bara när den är nyare, väntar medan AI:n arbetar, provas innan den tas i bruk och går tillbaka av sig själv om den inte svarar. Skrivbordets uppdateringar berörs inte. `tests/recovery.sh` (med riktiga Ollama), `tests/test_update.py`.
+- [ ] Ollama uppdaterad genom kanalen på en riktig dator. Går först när `packaging/OLLAMA` får en ny version.

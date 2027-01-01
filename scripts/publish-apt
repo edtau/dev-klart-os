@@ -2,12 +2,17 @@
 # Prepare a flat, signed APT directory offline. No upload or key generation.
 set -euo pipefail
 export LC_ALL=C
-test "$#" = 3 || { echo "Usage: publish-apt DEB EMPTY-OUTPUT-DIR GPG-FINGERPRINT"; exit 2; }
+test "$#" = 3 || test "$#" = 4 || { echo "Usage: publish-apt DEB EMPTY-OUTPUT-DIR GPG-FINGERPRINT [OLLAMA-DEB]"; exit 2; }
 test "$(dpkg-deb -f "$1" Package)" = klart-desktop
 test "$(dpkg-deb -f "$1" Architecture)" = amd64
 [[ "$3" =~ ^[0-9A-F]{40}$ ]]
+if [[ -n ${4:-} ]]; then
+  test "$(dpkg-deb -f "$4" Package)" = klart-ollama
+  test "$(dpkg-deb -f "$4" Architecture)" = amd64
+fi
 mkdir -- "$2"
 cp -- "$1" "$2/klart-desktop.deb"
+if [[ -n ${4:-} ]]; then cp -- "$4" "$2/klart-ollama.deb"; fi
 cd "$2"
 apt-ftparchive packages . > Packages
 gzip -nc Packages > Packages.gz

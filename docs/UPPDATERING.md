@@ -29,9 +29,13 @@ sudo klart-update status
 
 Logga ut och in igen efter uppdateringen: Super + Esc, **Ström …**, **Logga ut**. KLART ber varje program att stänga sitt fönster först. Frågar något om att spara stannar utloggningen där. Sedan uppdaterar datorn sig själv en gång om dygnet, eller direkt med `sudo klart-update apply`.
 
-Uppdateringen gäller KLART:s eget paket. Debians program, som Firefox och LibreOffice, uppdateras av Debians säkerhetsuppdateringar. Ett nytt Debianprogram som bara läggs till i en ny ISO kommer inte med i uppdateringen.
+Uppdateringen gäller KLART:s egna paket. Debians program, som Firefox och LibreOffice, uppdateras av Debians säkerhetsuppdateringar. Ett nytt Debianprogram som bara läggs till i en ny ISO kommer inte med i uppdateringen.
 
 Debians säkerhetsuppdateringar installeras automatiskt en gång om dygnet med unattended-upgrades (`/etc/apt/apt.conf.d/52klart-auto-upgrades`), aldrig i livesystemet och utan automatisk omstart. Inställningar → System visar när de senast kördes och om en omstart behövs. Övriga uppdateringar görs som vanligt med `sudo apt update && sudo apt upgrade`. Emulatorerna följer med `klart-desktop`. VICE (C64) finns bara i ISO:n, eftersom det ligger i Debians contrib.
+
+### Ollama och den lokala AI:n
+
+Ollama kommer samma väg, i paketet `klart-ollama`, direkt efter skrivbordet. Arbetar AI:n just då väntar Ollama till nästa dag. Den nya provas innan den tas i bruk. Svarar den inte kommer den gamla tillbaka av sig själv, och skrivbordet berörs inte. Modellerna rörs aldrig. Tillbaka för hand: `sudo klart-update rollback ollama`.
 
 ### 1. Signeringsnyckel, en gång
 
