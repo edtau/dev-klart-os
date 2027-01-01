@@ -5,6 +5,10 @@ name: Redigera en bok på riktigt
 on:
   workflow_dispatch:
     inputs:
+      models:
+        description: Measure the models too, which takes an hour
+        type: boolean
+        default: false
       ways:
         description: Ways of reading (book_trial.py), the one KLART uses when empty
         default: ''
@@ -27,7 +31,7 @@ jobs:
           DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends libreoffice-writer-nogui python3-uno > /tmp/apt.log
           python3 -B tests/tracked_trial.py
   bok:
-    if: github.event_name == 'workflow_dispatch'
+    if: inputs.models
     strategy:
       fail-fast: false
       matrix:
@@ -101,7 +105,7 @@ jobs:
             klart-ai bok Roman.docx 2> /dev/null
             klart-ai bok
             for _ in $(seq 120); do klart-ai bok | grep -qE " [1-9][0-9]* förslag" && break; sleep 2; done
-            klart-ai bok; pkill -KILL -f "klart-ai bok fortsatt"; sleep 1
+            klart-ai bok; pkill -KILL -f "[k]lart-ai bok fortsatt"; sleep 1
             klart-ai bok uppta
             for _ in $(seq 300); do klart-ai bok | grep -q "100%" && break; sleep 2; done
             klart-ai bok
