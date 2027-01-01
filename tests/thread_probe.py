@@ -6,7 +6,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from onscreen import HOME, WAYFIRE, settle, shot, ui, wait, whole, write
+from onscreen import HOME, WAYFIRE, settle, shot, ui, wait, whole
 from ui import Gio, GLib
 import compositor
 import notes
@@ -90,7 +90,8 @@ assert len(desk.works.all[str(NOVEL)].things) == 3
 # The morning: fortsätt, Enter.
 app.asked(["search"])
 settle(1)
-write("fortsätt")
+app.sok.entry.set_text("fortsätt")  # Wayfire takes no keys from wtype here.
+settle()
 rows = [(item.title, item.note) for item in app.sok.found[:2]]
 print("Sök:", rows)
 assert rows[0] == ("Romanen", "Kapitel 3.odt, fyren.jpg och sidan Personer"), rows
