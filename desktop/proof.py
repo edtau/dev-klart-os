@@ -10,18 +10,25 @@ from difflib import SequenceMatcher
 import re
 
 ROOM = 900  # Characters in one reading: a dialogue needs its neighbours, and a small model loses long texts.
-TOKEN = re.compile(r"\w+(?:[-’']\w+)*|\s+|[^\w\s]")
+WORD = r"\w+(?:[-’']\w+)*"
+TOKEN = re.compile(WORD + r"|\s+|[^\w\s]")
 QUOTES, DASHES = "\"”“„»«", "-–—"
 TELL = {
-    "sv": """Du är korrekturläsare för en svensk roman. Rätta stavfel, särskrivningar, upprepade ord och fel i grammatiken.
-Ändra inget annat: inte stilen, ordvalet, talspråket, namnen, siffrorna eller innehållet. Korta och ofullständiga meningar är avsiktliga.
-Svara med hela texten, med samma styckeindelning, och inget mer. Det som redan är rätt skriver du av precis som det står.""",
-    "en": """You are the proofreader of a novel. Correct spelling, wrongly split words, repeated words and faults in grammar.
-Change nothing else: not the style, the choice of words, the spoken language, the names, the numbers or the content. Short and incomplete sentences are intended.
-Answer with the whole text, in the same paragraphs, and nothing more. What is already right you copy exactly as it stands.""",
+    "sv": """Du är korrekturläsare för en svensk roman. Skriv av texten och rätta bara det som är fel:
+- stavfel: "Han sätte sig på stollen." → "Han satte sig på stolen."
+- särskrivningar: "en läder jacka och en kaffe kopp" → "en läderjacka och en kaffekopp"
+- ord som står två gånger: "hon gick gick hem" → "hon gick hem"
+- grammatik: "ett liten hund" → "en liten hund", "Dem gick." → "De gick.", "jag såg de" → "jag såg dem"
+Allt annat står kvar precis som det är: stil, ordval, talspråk och dialekt i repliker, namn, siffror, korta och ofullständiga meningar.
+Svara med hela texten i samma stycken och inget mer.""",
+    "en": """You are the proofreader of a novel. Copy the text and correct only what is wrong:
+- spelling: "He recieved a lettter." → "He received a letter."
+- words wrongly split or joined: "He went in side." → "He went inside."
+- words that stand twice: "she went went home" → "she went home"
+- grammar: "they was late" → "they were late", "its raining" → "it's raining", "I should of known" → "I should have known"
+Everything else stays exactly as it is: style, choice of words, slang and dialect in dialogue, names, numbers, short and incomplete sentences.
+Answer with the whole text in the same paragraphs and nothing more.""",
 }
-
-
 # The models that were good enough at it, the best first, and the memory they want (tests/book_trial.py).
 MODELS = (("gemma4:e4b", 10), ("gemma4:e2b", 0))
 
@@ -70,19 +77,25 @@ def alike(old, new):
     return SequenceMatcher(None, old.casefold(), new.casefold(), autojunk=False).ratio()
 
 
-SMALL = {frozenset(pair) for pair in (("de", "dem"), ("han", "honom"), ("hon", "henne"), ("sin", "hans"), ("sin", "hennes"), ("var", "vart"),
-                                      ("en", "ett"), ("den", "det"), ("jag", "mig"), ("du", "dig"), ("vi", "oss"), ("ni", "er"),
-                                      ("att", "och"), ("sitt", "hans"), ("sitt", "hennes"), ("sina", "deras"), ("enda", "ända"),
-                                      ("då", "när"), ("än", "ännu"), ("vem", "vilka"), ("i", "på"), ("som", "där"))}
+# Small words that are taken for each other, too short to look alike.
+SMALL = {frozenset(pair.split("/")) for pair in (
+    "de/dem han/honom hon/henne sin/hans sin/hennes sitt/hans sitt/hennes sina/deras var/vart en/ett den/det jag/mig du/dig vi/oss ni/er "
+    "att/och enda/ända då/när än/ännu i/på som/där vist/visst är/var "
+    "is/are was/were say/said of/have has/have do/does go/goes i/me he/him she/her they/them we/us who/whom a/an to/too then/than "
+    "their/there lay/lie laid/lay see/saw come/came").split()}
+# What people say, and a writer writes on purpose: never put right.
+SPOKEN = frozenset(
+    "nån nåt nåra nånting nånstans nånsin sån sånt såna dom mej dej sej sen va å ä e int inge nå la sa ska "
+    "ain't gonna wanna gotta kinda sorta 'em em y'all ya cuz 'cause cause til 'til dunno lemme gimme nope yeah".split())
 
 
 def correction(change, names=frozenset()):
     """Whether a difference looks like a fault put right, and not like something the model would rather have written."""
     old, new = change.old.strip(), change.new.strip()
-    was, now = re.findall(r"\w+", old), re.findall(r"\w+", new)
+    was, now = re.findall(WORD, old), re.findall(WORD, new)
     if re.findall(r"\d+", old) != re.findall(r"\d+", new):
         return False
-    if any(word in names and word not in now for word in was):
+    if now and any((word in names or word.casefold() in SPOKEN) and word not in now for word in was):
         return False
     if len(was) > 6 or len(now) > 6:
         return False
@@ -143,11 +156,11 @@ def readings(paragraphs, room=ROOM):
     return out
 
 
-def read(paragraphs, indexes, chat, task="sv", names=frozenset(), tell=None):
+def read(paragraphs, indexes, chat, task="sv", names=frozenset()):
     """{index: [Change, ...]} for paragraphs read together. chat(messages) asks the model. When it loses count
     of the paragraphs they are read one by one."""
     texts = [paragraphs[index].strip() for index in indexes]
-    answer = clean(chat([{"role": "system", "content": tell or TELL[task]}, {"role": "user", "content": "\n\n".join(texts)}]))
+    answer = clean(chat([{"role": "system", "content": TELL[task]}, {"role": "user", "content": "\n\n".join(texts)}]))
     parts = [part for part in re.split(r"\n\s*\n", answer) if part.strip()]
     if len(parts) != len(texts):
         if len(texts) == 1:
@@ -155,7 +168,7 @@ def read(paragraphs, indexes, chat, task="sv", names=frozenset(), tell=None):
         else:
             out = {}
             for index in indexes:
-                out.update(read(paragraphs, [index], chat, task, names, tell))
+                out.update(read(paragraphs, [index], chat, task, names))
             return out
     out = {}
     for index, text, part in zip(indexes, texts, parts):

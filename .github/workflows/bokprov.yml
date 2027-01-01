@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       ways:
-        description: Which ways of asking (book_trial.py), all when empty
+        description: Ways of reading (book_trial.py), the one KLART uses when empty
         default: ''
   push:
     branches: [bok]
@@ -18,7 +18,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        model: ['gemma4:e2b', 'gemma4:e4b', 'gemma4:12b', 'qwen3.5:9b', 'ministral-3:8b']
+        model: ['gemma4:e2b', 'gemma4:e4b', 'gemma4:12b']
     runs-on: ubuntu-24.04
     timeout-minutes: 150
     container: debian:trixie
