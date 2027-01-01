@@ -37,7 +37,7 @@ RIGHT = {FAULT.sub(r"\1", part): FAULT.sub(r"\2", part) for part in MARKED}
 
 class Model:
     """Ollama with a model that knows this chapter, and takes a moment for every reading."""
-    here, pace = set(), .15
+    here, pace, readings = set(), .15, None  # readings: how many it does before it waits to be paused. None: all.
 
     def version(self):
         return "1"
@@ -53,8 +53,10 @@ class Model:
 
     def chat(self, _model, messages, cancelled=lambda: False, **_more):
         until = time.monotonic() + self.pace
-        while time.monotonic() < until and not cancelled():
+        while (time.monotonic() < until or Model.readings == 0) and not cancelled():
             time.sleep(.01)
+        if Model.readings:
+            Model.readings -= 1
         return "\n\n".join(RIGHT.get(part, part) for part in messages[-1]["content"].split("\n\n"))
 
 
@@ -128,7 +130,7 @@ sound(win)
 frame("fore")
 print("PASS a manuscript is opened: its words, the time it takes here, its chapters, and the model it needs")
 
-Model.pace = .8
+Model.readings = 1  # A slow computer looks at the window seldom: the second reading waits until it has been seen.
 win.begin_button.clicked()
 wait(lambda: "Läser Regnet" in win.now.get_text() and win.job.count(), "the reading does not show")
 assert "förslag" in win.left.get_text() and "kvar" in win.left.get_text(), win.left.get_text()
@@ -144,7 +146,7 @@ turn()
 win = bookapp.show(app)
 turn()
 assert win.now.get_text() == "Pausad" and win.job.count() == before
-Model.pace = .05
+Model.pace, Model.readings = .05, None
 win.rest.clicked()
 wait(lambda: win.now.get_text() == "Boken är läst", "the end")
 assert win.job.count() == 18 and win.go.get_label() == "Gå igenom förslagen" and not win.rest.get_visible(), win.job.count()
