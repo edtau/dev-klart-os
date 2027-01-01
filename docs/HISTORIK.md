@@ -8,6 +8,8 @@ Nyast först. Det översta avsnittet följer med som text till varje utgåva und
 
 - **Sök** (Super + Mellanslag) hittar också öppna fönster, tål skrivfel och förstår vanliga ord: `word` ger Writer, `byt bakgrund` leder till bakgrunden. `fortsätt` öppnar det du arbetade med senast.
 - **Dra och släpp** i Utforskaren: till en mapp, en flik, sökvägen, sidopanelen, Papperskorgen, terminalen och andra program. En lapp vid pekaren säger vad som händer, och Ctrl + Z tar tillbaka.
+- **Zip och tar** packas upp bredvid sig själva när du öppnar dem. Ctrl + Z tar tillbaka.
+- **Alt + Tab stänger också fönster**: × på en bild eller Delete för ett, Stäng alla eller Shift + Delete för alla.
 - **Flikarna står i rubrikraden** i Utforskaren och Terminal, så att innehållet får mer plats.
 - **Papperskorgen** skiljer Återställ från Radera för alltid, som alltid frågar först.
 

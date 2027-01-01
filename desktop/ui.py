@@ -690,6 +690,14 @@ class Session(Gtk.Application):
             if target.is_file():
                 target = target.parent
             self.window(mode, target if target.is_dir() else HOME, before_show=picture)
+        elif mode == "unpack":  # A zip file from another program, such as Firefox's list of downloads, or Sök.
+            import unpack
+            target = Path(args[1]) if len(args) > 1 else HOME
+            page = self.window("files", target.parent if target.parent.is_dir() else HOME, before_show=picture).current()
+            if unpack.usable(target):
+                page.unpack(target)
+            elif target.is_file():  # Only a zip inside, as an .epub.
+                page.open_with(target)
         elif mode in ("settings", "apps", "trash", "keys", "models"):
             if self.last in self.get_windows():
                 page = self.last.page(mode)

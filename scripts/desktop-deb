@@ -18,7 +18,7 @@ CONF = ("etc/profile.d/klart.sh", "etc/xdg/labwc/autostart",
         "etc/systemd/system/apt-daily-upgrade.service.d/klart-live.conf")
 ASSETS = ("ui.py", "widgets.py", "folder.py", "dragging.py", "pointer.py", "settingspage.py", "explorer.py", "switcher.py", "windows.py",
           "display.py", "thumbs.py", "palette.py", "foot.ini", "trash.py", "trashpage.py", "notes.py", "notesapp.py", "daylight.py", "installer.py", "installerapp.py", "icons.py", "wayfire.py", "ai.py", "hf.py", "models.py", "modelspage.py", "create.py", "aiwindow.py", "aimake.py", "tune.py", "midi.py", "compose.py", "groove.py", "drummer.py", "midisound.py", "proof.py", "manuscript.py", "bookjob.py", "bookapp.py", "selftest.py", "selftestapp.py", "selftestpdf.py", "aisettings.py", "health.py", "healthsettings.py", "terminal.py", "termopts.py", "terminal-bashrc", "shortcuts.py", "keyspage.py", "aiactions.py", "accel.py", "preview.py", "quicklook.py", "welcome.py",
-          "model.py", "design.py", "expert.py", "backdrop.py", "sound.py", "wifi.py", "wifisettings.py", "screens.py", "screensettings.py", "findex.py", "entries.py", "search.py", "projects.py", "searchwindow.py", "leave.py", "rest.py", "battery.py", "notice.py", "level.py", "power.py", "tabstrip.py", "forgotten.py", "openwith.py", "catalog.py", "programspage.py", "gamemessage.py", "lang.py", "en.json", "restore.py", "auth.py", "authwindow.py", "storethemes.py", "retro.py", "wallpapers.py", "matning.py", "xdg.py", "klart.css", "gryning.png",
+          "model.py", "design.py", "expert.py", "backdrop.py", "sound.py", "wifi.py", "wifisettings.py", "screens.py", "screensettings.py", "findex.py", "entries.py", "search.py", "projects.py", "searchwindow.py", "leave.py", "rest.py", "battery.py", "notice.py", "level.py", "power.py", "tabstrip.py", "forgotten.py", "openwith.py", "unpack.py", "catalog.py", "programspage.py", "gamemessage.py", "lang.py", "en.json", "restore.py", "auth.py", "authwindow.py", "storethemes.py", "retro.py", "wallpapers.py", "matning.py", "xdg.py", "klart.css", "gryning.png",
           "kvall.jpg", "natt.jpg", "fjall.jpg",
           *(f"bakgrunder/{path.name}" for path in sorted((ROOT / "desktop/bakgrunder").iterdir())))
 THEMES = {f"usr/share/themes/KLART/gtk-3.0/{name}": name
@@ -30,11 +30,14 @@ EXTRA = ("usr/sbin/klart-update", "usr/sbin/klart-install", "usr/bin/klart-hardw
          "usr/share/applications/labwc-mimeapps.list", "usr/bin/klart-spela",
          "usr/share/applications/klart-spela.desktop", "usr/share/applications/klart-amiga.desktop",
          "usr/share/mime/packages/klart-retro.xml", "usr/bin/emu", "usr/share/applications/klart-spel.desktop",
-         "usr/bin/klart-matning", "usr/share/applications/klart-utforskaren.desktop", "usr/bin/klart-ai",
+         "usr/bin/klart-matning", "usr/share/applications/klart-utforskaren.desktop",
+         "usr/share/applications/klart-packa-upp.desktop", "usr/bin/klart-ai",
          "usr/bin/klart-terminal", "usr/share/applications/se.klart.Terminal.desktop",
          "usr/sbin/klart-program", "usr/share/polkit-1/actions/se.klart.program.policy",
          "usr/lib/systemd/system/getty@.service.d/00-klart.conf", "usr/lib/klart/namn",
          "usr/lib/tmpfiles.d/klart-minne.conf")
+# Which program opens what. Gio and xdg-open read the file that has the session's name: Wayfire, and Labwc in reserve.
+SAME = {"usr/share/applications/wayfire-mimeapps.list": "labwc-mimeapps.list"}
 # KLART's programs start with python3 -B, which reads compiled files but never writes them:
 # compiled once here, the modules are not compiled again at every start of a window.
 POSTINST = """#!/bin/sh
@@ -194,6 +197,9 @@ def build(version, out):
             dest.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(ROOT / "packaging" / dest.name, dest)
             dest.chmod(0o755 if dest.parent.name in ("bin", "sbin") or target == "usr/lib/klart/namn" else 0o644)
+        for target, source in SAME.items():
+            shutil.copyfile(ROOT / "packaging" / source, root / target)
+            (root / target).chmod(0o644)
         # Godot 4 from the store: its menu entry and logo (CC BY 4.0), placed by klart-program.
         godot = root / "usr/share/klart/godot"
         godot.mkdir(parents=True)

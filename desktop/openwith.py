@@ -7,6 +7,7 @@ from gi.repository import Gio, GLib, Gtk
 import catalog
 import design
 import lang
+import unpack
 from model import natural
 
 
@@ -31,7 +32,8 @@ def programs(content):
     def rows(apps):
         found = {}
         for app in apps:
-            if app.should_show() and not catalog.hidden(app.get_id() or ""):
+            # Packa upp is in no menu, but is the way back after another program was chosen for archives.
+            if app in fitting and app.get_id() == unpack.DESKTOP or app.should_show() and not catalog.hidden(app.get_id() or ""):
                 found.setdefault(catalog.search_title(app.get_id() or "", app.get_display_name(), lang.current()), app)
         return sorted(found.items(), key=lambda row: (not (usual and row[1].equal(usual)), natural(row[0])))
     return rows(fitting), rows(others), usual

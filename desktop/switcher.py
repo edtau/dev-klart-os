@@ -1,7 +1,10 @@
 """Alt + Tab with pictures, and Super + 1–9, for Labwc through libxfce4windowing.
 
 windows.py decides the order and thumbs.py which pictures may exist. This module draws a row
-of pictures above everything and never moves, resizes or hides a window.
+of pictures above everything and never moves, resizes or hides a window. It closes the ones it is
+asked to: × on a picture, a click with the middle button or Delete for one, Stäng alla or
+Shift + Delete for all in the row. Closing asks the window, as its own × does, so a program with
+something to save asks first.
 
 Labwc keeps Alt + Tab as its own key binding and sends every press here over D-Bus. The row
 takes the keyboard while it is shown, so it sees Alt being released: the marked window comes
@@ -12,11 +15,12 @@ import subprocess
 
 import gi
 # widgets first: it selects GTK 3 before gi loads it.
-from widgets import POOL, P, add, glass, box, label, mark, run_async
+from widgets import POOL, P, T, add, button, glass, box, label, mark, run_async
 from gi.repository import Gtk, Gdk, GLib, GdkPixbuf
+from leave import Leave
 from model import shelf_title
 from thumbs import WIDTH, Pictures, allowed, grim_args, region
-from windows import Order, app_id, normal
+from windows import Order, app_id, attempt, normal, without
 
 SETTLE_MS = 700  # Picture the window in use once it has drawn itself.
 SHOW_MS = 1100  # Without the keyboard, the row stays this long after the last press.
@@ -64,6 +68,7 @@ class Switcher:
         self.pictures = Pictures(self.grab_sync, allowed(P))
         self.settle = self.poll = 0
         self.choices, self.selected, self.started, self.direct = [], 0, 0, False
+        self.shut, self.leaving = False, []  # A window closed in this round, and those Stäng alla waits for.
         self.panel = Gtk.Window()
         mark(self.panel, "switcher")
         self.panel.set_visual(self.panel.get_screen().get_rgba_visual())
@@ -79,6 +84,10 @@ class Switcher:
         frame = box(True, 0)
         mark(frame, "frame")
         add(frame, self.grid)
+        foot = add(frame, box())
+        add(foot, box(), True)
+        self.every = add(foot, mark(button("Stäng alla", self.close_all), "every"))
+        self.every.set_can_focus(False)  # The keyboard stays with the pictures.
         self.panel.add(frame)
         self.screen.connect("window-opened", self.opened)
         self.screen.connect("window-closed", self.closed)
@@ -102,7 +111,37 @@ class Switcher:
 
     def closed(self, _screen, window):
         self.pictures.drop(window)
-        self.order.closed(window, self.windows())
+        if window in self.leaving or self.choices:  # No other window comes forward by itself meanwhile.
+            self.order.closed(window, ())
+        else:
+            self.order.closed(window, self.windows())
+        if window in self.choices:
+            self.shut = True
+            self.choices, self.selected = without(self.choices, self.selected, window)
+            if self.choices:
+                self.draw()
+                self.panel.resize(1, 1)
+            else:
+                self.finish(False)
+
+    # ------------------------------------------------------------ closing
+    def close(self, window):
+        """Asked, as with its own ×. It leaves the row once it has closed (closed)."""
+        attempt(window.close, Gtk.get_current_event_time())
+
+    def close_all(self):
+        """Every window in the row. One that stays, most often to ask whether to save, comes forward."""
+        self.leaving, self.shut = list(self.choices), False
+        self.finish(False)
+
+        def left():
+            return [w for w in self.leaving if w in self.windows()]
+
+        def done(window=None):
+            self.leaving = []
+            if window is not None:
+                self.order.show(window)
+        Leave(left, self.close, done, done, GLib.timeout_add).start()
 
     def front(self):
         window = self.screen.get_active_window()
@@ -302,6 +341,11 @@ class Switcher:
             self.switch(-1)
         elif key in (Gdk.KEY_Return, Gdk.KEY_KP_Enter, Gdk.KEY_space):
             self.finish(True)
+        elif key in (Gdk.KEY_Delete, Gdk.KEY_KP_Delete):
+            if event.state & Gdk.ModifierType.SHIFT_MASK:
+                self.close_all()
+            else:
+                self.close(self.choices[self.selected])
         return True
 
     def finish(self, choose=True):
@@ -310,6 +354,9 @@ class Switcher:
             GLib.source_remove(self.poll)
             self.poll = 0
         chosen = self.choices[self.selected] if self.choices else None
+        if self.shut and not choose:  # Esc: the window you were in, or the latest one if that was closed.
+            chosen, choose = next(iter(self.order.used(self.windows())), None), True
+        self.shut = False
         direct, self.choices, self.direct = self.direct, [], False
         self.layer.set_keyboard_mode(self.panel, self.layer.KeyboardMode.NONE)
         self.panel.hide()
@@ -341,11 +388,12 @@ class Switcher:
 
     # ------------------------------------------------------------ drawing
     def tiles(self):
-        return [tile for row in self.grid.get_children() for tile in row.get_children()]
+        return [place.get_child() for row in self.grid.get_children() for place in row.get_children()]
 
     def highlight(self):
         for index, tile in enumerate(self.tiles()):
             mark(tile, "current", index == self.selected)
+            mark(tile.get_parent(), "current", index == self.selected)
 
     def draw(self):
         for row in self.grid.get_children():
@@ -373,9 +421,20 @@ class Switcher:
             tile.add(inner)
             tile.get_accessible().set_name(title)
             tile.connect("clicked", lambda _b, i=index: self.pick(i))
+            tile.connect("button-press-event", lambda _b, event, window=w: event.button == 2 and (self.close(window) or True))
+            # × in the corner, seen on the marked picture and on the one under the pointer.
+            place = Gtk.Overlay()
+            place.add(tile)
+            shut = mark(button(T("Stäng {name}", name=title), lambda window=w: self.close(window), glyph="×", raw=True), "shut")
+            shut.set_can_focus(False)
+            shut.set_halign(Gtk.Align.END)
+            shut.set_valign(Gtk.Align.START)
+            place.add_overlay(shut)
+            for signal, near in (("enter-notify-event", True), ("leave-notify-event", False)):
+                tile.connect(signal, lambda _t, _e, p=place, on=near: mark(p, "near", on) and False)
             if index % PER_ROW == 0:
                 row = add(self.grid, box(False, 12))
-            add(row, tile)
+            add(row, place)
         self.grid.show_all()
         self.highlight()
 

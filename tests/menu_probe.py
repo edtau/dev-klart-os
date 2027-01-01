@@ -214,6 +214,69 @@ with patch.object(openwith, "show") as asked:
 assert asked.call_args[0][1] == place / "okänd.klartprov", "a file no program opens is not asked about"
 (place / "okänd.klartprov").unlink()
 print("PASS Öppna med: once, always, and for a file that no program opens", flush=True)
+# ---------------------------------------------------------------- Packa upp
+import zipfile  # noqa: E402
+import folder as folderpage  # noqa: E402
+import unpack  # noqa: E402
+
+for name, files in (("Resa.zip", ("a.txt", "b.txt")), ("En.zip", ("ensam.txt",)), ("bok.epub", ("mimetype",))):
+    with zipfile.ZipFile(place / name, "w") as archive:
+        for inside in files:
+            archive.writestr(inside, inside)
+shown = names()
+pump(lambda: "Resa.zip" in names())
+# An editor chosen for zip files, as it was on the first computer: they are unpacked all the same.
+editor = ROOT / "data/applications/codium.desktop"
+editor.write_text((ROOT / "data/applications/beta.desktop").read_text().replace("Beta", "Editor").replace("text/plain", "application/zip"))
+(ROOT / "config/mimeapps.list").write_text("[Default Applications]\napplication/zip=codium.desktop\n")
+pump(lambda: False, .5)
+opened_before = len(written())
+for view in ("grid", "list"):
+    app.change(view=view)
+    pump(lambda: False, .3)
+    folder.open_path("Resa.zip")
+    made = "Resa" if view == "grid" else "Resa 2"
+    assert pump(lambda: [p.name for p in folder.selection()] == [made]), (view, names(), folder.selection())
+    assert sorted(p.name for p in (place / made).iterdir()) == ["a.txt", "b.txt"]
+    assert folder.count.get_text() == f"Packade upp {made}   ·   Ctrl + Z ångrar", folder.count.get_text()
+    if os.path.isdir("evidence"):
+        pump(lambda: False, .4)
+        subprocess.run(["grim", f"evidence/packa-upp-{view}.png"], check=True)
+app.change(view="grid")
+assert len(written()) == opened_before, "the editor got the zip file"
+# KLART's own table again. An .epub is a zip file inside, and no program opens it here: a choice, never unpacked.
+packing = ROOT / "data/applications" / unpack.DESKTOP
+packing.write_text(editor.read_text().replace("Editor", "Packa upp") + "NoDisplay=true\n")
+editor.unlink()
+(ROOT / "config/mimeapps.list").write_text(f"[Default Applications]\napplication/zip={unpack.DESKTOP}\n")
+pump(lambda: False, .5)
+assert [app_.get_id() for _n, app_ in openwith.programs("application/zip")[0]] == [unpack.DESKTOP]  # The way back to it.
+with patch.object(folder, "unpack") as asked, patch.object(openwith, "show") as choice:
+    folder.open_path("bok.epub")
+    assert not asked.called and choice.call_args[0][1] == place / "bok.epub"
+    folder.open_path("En.zip")
+    assert asked.call_args[0][0] == place / "En.zip"
+titles = [title.split("   ")[0] for title, _run in folder.item_actions([place / "En.zip"])]
+assert titles[:2] == ["Packa upp", "Öppna med …"], titles
+assert not pump(lambda: app.transferring, .1)
+with patch.object(folderpage, "message") as said:  # Half a download.
+    (place / "halv.zip").write_bytes((place / "Resa.zip").read_bytes()[:60])
+    folder.open_path("halv.zip")
+    assert pump(lambda: said.called) and "inte färdighämtad" in said.call_args[0][1], said.call_args
+    assert not app.transferring and "Packar upp" not in folder.count.get_text()
+# From another program, as Firefox's list of downloads: klart unpack.
+before = set(app.get_windows())
+app.open_view(["unpack", str(place / "En.zip")])
+new = next(win for win in app.get_windows() if win not in before)
+assert pump(lambda: [p.name for p in new.current().selection()] == ["ensam.txt"]), new.current().selection()
+new.destroy()
+for name in ("Resa.zip", "En.zip", "bok.epub", "halv.zip", "ensam.txt"):
+    (place / name).unlink()
+for name in ("Resa", "Resa 2"):
+    shutil.rmtree(place / name)
+packing.unlink()
+assert pump(lambda: names() == shown), names()
+print("PASS a zip file is unpacked beside itself and marked, in the grid and the list, whatever editor was chosen", flush=True)
 # ---------------------------------------------------------------- the window's own menu, where the compositor has none
 with patch.dict(os.environ, {"XDG_CURRENT_DESKTOP": "wayfire"}):
     window.klart_header.window_menu(None)

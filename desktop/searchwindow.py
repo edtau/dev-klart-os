@@ -413,12 +413,18 @@ class Panel:
 
     def open_file(self, path):
         """As Utforskaren opens it: its usual program, or a choice of programs when it has none."""
+        from pathlib import Path
+        import unpack
         target = Gio.File.new_for_path(path)
         try:
             app = target.query_default_handler(None)
         except GLib.Error:
+            app = None
+        if unpack.usable(Path(path)) and unpack.ours(app and app.get_id()):
+            self.app.asked(["unpack", path])
+            return
+        if app is None or app.get_id() == unpack.DESKTOP:
             import openwith
-            from pathlib import Path
             openwith.show(None, Path(path))
             return
         try:

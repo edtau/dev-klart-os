@@ -114,6 +114,11 @@ menu separator.space { background: transparent; min-height: 0; margin: 4px 0; }
 .switcher button.tile:hover { background: @sel; }
 .switcher button.tile.current { background: @sel; }
 .switcher .blank { background: @tabs; }
+.switcher button.shut { margin: 8px; background: @panel; opacity: 0; }
+.switcher .current button.shut, .switcher .near button.shut, .switcher button.shut:hover { opacity: 1; }
+.switcher button.shut:hover { background: @sel; }
+.switcher button.every { margin: 12px 0 0; background: transparent; color: @muted; }
+.switcher button.every:hover { background: @sel; color: @ink; }
 /* Sök: a field and its answer, one quiet surface. The marked row is as the current row in a side
    panel. The edge is there because it lies over other windows, white ones too, as a menu does. */
 window.sok, window.sok.background { background: transparent; }

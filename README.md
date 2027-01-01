@@ -102,7 +102,7 @@ Super är tangenten med Windows-symbolen. **Super + F1** visar alla.
 | Super + S | Snabbanteckning. Esc sparar och stänger |
 | Super + I | Inställningar |
 | Super + Esc | Skrivbordets meny, med Ström |
-| Alt + Tab | Byt fönster, med bilder när Alt hålls nere |
+| Alt + Tab | Byt fönster, med bilder när Alt hålls nere. Delete stänger det markerade, Shift + Delete alla |
 | Super + 1–9 | Gå till fönster 1–9, i den ordning de öppnades |
 | Super + ← / → | Vänster eller höger halva |
 | Super + ↑ / ↓ | Maximera eller återställ |

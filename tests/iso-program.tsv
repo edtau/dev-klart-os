@@ -13,6 +13,7 @@ fs-uae.desktop	FS-UAE	fs-uae %f	NoDisplay=true TryExec=fs-uae
 gcr-prompter.desktop	Åtkomstbegäran	/usr/libexec/gcr-prompter	NoDisplay=true
 gcr-viewer.desktop	Visa fil	/usr/bin/gcr-viewer	NoDisplay=true
 klart-amiga.desktop	Amiga	fs-uae	TryExec=fs-uae
+klart-packa-upp.desktop	Packa upp	klart unpack %f	NoDisplay=true
 klart-spel.desktop	Spel	emu gtk	
 klart-spela.desktop	Spela med KLART	klart-spela %f	NoDisplay=true
 klart-utforskaren.desktop	Utforskaren	klart files %f	NoDisplay=true

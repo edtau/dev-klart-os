@@ -5,8 +5,8 @@ import sys
 
 # KLART Terminal, or foot where it is missing (both take the same options).
 TERM = "klart-terminal" if os.path.exists("/usr/bin/klart-terminal") else "foot"
-PAGES = ("files", "settings", "apps", "trash", "keys", "models", "welcome", "notes", "ai")  # The desktop opens these.
-WITH_ARGUMENT = ("files", "settings", "ai", "models", "notes", "appearance", "warm", "power")
+PAGES = ("files", "unpack", "settings", "apps", "trash", "keys", "models", "welcome", "notes", "ai")  # The desktop opens these.
+WITH_ARGUMENT = ("files", "unpack", "settings", "ai", "models", "notes", "appearance", "warm", "power")
 # Answered in the terminal, at the end of this file, whatever is written after them.
 TYPED = ("logg", "fonster", "glas", "matning", "prov", "fråga", "fraga", "ask")
 
@@ -51,7 +51,7 @@ def page(action, rest):
     in full, and AI gets the folder a request's file is in."""
     if action == "ai":
         return [os.getcwd(), *rest[:1]]
-    if action in ("files", "notes"):
+    if action in ("files", "unpack", "notes"):
         return [os.path.abspath(os.path.expanduser(rest[0]))] if rest else []
     return list(rest[:2]) if action == "settings" else []  # A section, and a heading in it.
 

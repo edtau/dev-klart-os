@@ -1550,5 +1550,18 @@
  "Kunde inte nå programmets eget arkiv. Inget installerades.": "Could not reach the program's own archive. Nothing was installed.",
  "Flytta till en mapp eller flik. Håll Ctrl först för att kopiera": "Move to a folder or tab. Hold Ctrl first to copy",
  "Ny flik, stäng fliken": "New tab, close the tab",
- "Bakåt, framåt och mappen ovanför": "Back, forward and the folder above"
+ "Bakåt, framåt och mappen ovanför": "Back, forward and the folder above",
+ "Packa upp": "Unpack",
+ "Packar upp {name} …  {n} %": "Unpacking {name} …  {n} %",
+ "Packade upp {name}   ·   Ctrl + Z ångrar": "Unpacked {name}   ·   Ctrl + Z takes it back",
+ "Uppackat": "Unpacked",
+ "{name} har ett lösenord. Xarchiver i Program kan öppna den.": "{name} has a password. Xarchiver in Programs can open it.",
+ "{name} får inte plats på disken.": "There is no room for {name} on the disk.",
+ "{name} har filer som vill hamna utanför mappen, och packades inte upp.": "{name} has files that want to end up outside the folder, and was not unpacked.",
+ "{name} är skadad eller inte färdighämtad. Hämta den igen.": "{name} is damaged or not fully downloaded. Download it again.",
+ "{name} är packad på ett sätt som KLART inte kan läsa. Prova Xarchiver i Program.": "{name} is packed in a way KLART cannot read. Try Xarchiver in Programs.",
+ "{name} är tom.": "{name} is empty.",
+ "Stäng alla": "Close all",
+ "Stäng {name}": "Close {name}",
+ "Stäng det markerade fönstret. Med Shift alla": "Close the marked window. With Shift, all of them"
 }
