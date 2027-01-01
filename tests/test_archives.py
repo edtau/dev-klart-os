@@ -170,6 +170,8 @@ class Unpack(unittest.TestCase):
 
     @unittest.skipUnless(shutil.which("7z") and shutil.which("zstd"), "7-Zip or zstd is not here")
     def test_tar_zst(self):
+        if "zstd" not in subprocess.run(["7z", "i"], capture_output=True, text=True).stdout.lower():
+            self.skipTest("this 7-Zip is older than Debian 13's and knows no zstd")
         (self.dir / "a").mkdir()
         for name in ("ett.txt", "två.txt"):
             (self.dir / "a" / name).write_text("x")
