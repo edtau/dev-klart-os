@@ -70,7 +70,7 @@ class Backdrop:
         from gi.repository import GtkLayerShell as Layer
         if not Layer.is_supported():
             raise OSError("no layer-shell")
-        self.layer, self.run = Layer, run
+        self.layer, self.run, self.quiet = Layer, run, None
         self.screens = {}
         display_ = Gdk.Display.get_default()
         display_.connect("monitor-added", lambda *_a: self.place())
@@ -97,8 +97,9 @@ class Backdrop:
             area = Gtk.DrawingArea()
             area.connect("draw", self.draw)
             win.add(area)  # The picture and nothing else: no text, no icons.
-            win.add_events(Gdk.EventMask.BUTTON_PRESS_MASK)
+            win.add_events(Gdk.EventMask.BUTTON_PRESS_MASK | Gdk.EventMask.ENTER_NOTIFY_MASK)
             win.connect("button-press-event", self.click)
+            win.connect("enter-notify-event", lambda *_: self.quiet and self.quiet(True) and False)
             win.show_all()
             self.screens[monitor] = win
         return False
@@ -138,7 +139,11 @@ class Backdrop:
         return False
 
     def menu(self, win, event=None):
-        return menu(win, [entry and (entry[0], lambda c=entry[1]: self.run(c)) for entry in backdrop.MENU], event)
+        shown = menu(win, [entry and (entry[0], lambda c=entry[1]: self.run(c)) for entry in backdrop.MENU], event)
+        if self.quiet:  # A menu needs the keyboard that the empty desktop has (blank.py).
+            self.quiet(False)
+            shown.connect("deactivate", lambda *_: self.quiet(True))
+        return shown
 
     def click(self, win, event):
         if event.button != Gdk.BUTTON_SECONDARY:
@@ -157,7 +162,7 @@ def pages(win):
 class Session(Gtk.Application):
     def __init__(self):
         super().__init__(application_id="se.klart.Workspace", flags=Gio.ApplicationFlags.HANDLES_COMMAND_LINE)
-        self.last = self.copied = self.undo = self.desktop = self.bg = self.indexer = self.sunset = self.backdrop = self.agent = self.desk = self.edges = self.keeper = self.battery = self.level = self.asked_level = None
+        self.last = self.copied = self.undo = self.desktop = self.bg = self.indexer = self.sunset = self.backdrop = self.agent = self.desk = self.edges = self.blank = self.keeper = self.battery = self.level = self.asked_level = None
         self.connect("window-removed", self.closed)
         self.tidying = self.transferring = self.leaving = self.reading_level = False
         self.stayed, self.stay_word = (None, 0), None  # The window that would not close (stay).
@@ -364,6 +369,8 @@ class Session(Gtk.Application):
             import screensettings
             screensettings.write_wayfire()  # Super + ← and → mean something else.
             self.step_aside()
+        if "begin" in updates and self.desktop:
+            self.listen()
         if "search_memory" in updates and self.desk:
             self.desk.remember(P["search_memory"])
         if "rest" in updates and self.keeper:
@@ -556,6 +563,7 @@ class Session(Gtk.Application):
                 import resume
                 self.desk = resume.Desk(self)  # Tråden: what is open together, and where.
                 self.step_aside()
+                self.listen()
                 self.follow_clock()
                 self.theme_programs()
                 self.reading_light()
@@ -598,6 +606,17 @@ class Session(Gtk.Application):
             self.edges = edges.Undan(self.desktop, compositor.Wayfire())
         except (ImportError, ValueError, OSError) as err:
             print("KLART: the windows cannot step aside:", err, file=sys.stderr, flush=True)
+
+    def listen(self):
+        """Klart: the empty desktop has the keyboard, so that one can just begin to write (blank.py)."""
+        if self.blank is None and P["begin"]:
+            try:
+                import blank
+                self.blank = blank.Blank(self)
+            except (ImportError, ValueError) as err:
+                print("KLART: the desktop cannot be written on:", err, file=sys.stderr, flush=True)
+        elif self.blank:
+            self.blank.look_soon()
 
     def show_level(self, kind):
         """The new volume or light, for a moment. A key held down asks many times a second: while one

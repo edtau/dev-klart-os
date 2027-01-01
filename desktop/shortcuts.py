@@ -118,6 +118,7 @@ SECTIONS = [
         ("=", "Räkna ut: Tillsammans =, eller 940 / 4 ="),
         ("Tab / Shift + Tab", "Dra in och ut"),
         ("Ctrl + Z", "Ångra. Med Shift gör om"),
+        ("F11", "Stilla: bara meningen du skriver lyser. Esc tillbaka"),
         ("Alt + ↑", "Det sidan har varit: bläddra och ta tillbaka det du strukit"),
         ("Esc", "Från texten till sidlistan, och tillbaka"),
         ("Shift + F10", "Menyn för det markerade: sidan, avsnittet eller anteckningsboken"),
@@ -149,6 +150,7 @@ def sections():
     desktop = [(key_text(key), T(DESKTOP[name])) for name, key, _command in wayfire.COMMANDS if name in DESKTOP]
     desktop.append((T("Ljud- och ljustangenterna"), T("Volym, ljud av, mikrofon av och ljusstyrka")))
     desktop.append((T("Högerklick"), T("Samma meny, på skrivbordet")))
+    desktop.append((T("Skriv"), T("Börja en sida, när inget fönster är öppet")))
     out = []
     for title, rows in SECTIONS:
         rows = desktop if rows is None else [(T(keys) if keys in WORDS else keys, T(what)) for keys, what in rows]

@@ -28,7 +28,8 @@ ROWS = 30  # The side list grows by this many at a time: more than show in any w
 
 
 class Window(Gtk.ApplicationWindow):
-    def __init__(self, app, base):
+    def __init__(self, app, base, shown=True):
+        """shown: not for a page that is only seen in Stilla (stillpage.Begun)."""
         super().__init__(application=app, title=T("Anteckningar"))
         glass(self)
         self.set_default_size(1000, 660)
@@ -96,6 +97,7 @@ class Window(Gtk.ApplicationWindow):
         mark(self.view, "note")
         self.text = self.view.get_buffer()
         self.touched, self.fenced, self.counts = None, [], []  # What restyle() has to do, and each line's words.
+        self.styled = None  # Called when lines have been formatted (stillpage.py).
         self.known, self.straight, self.pad = set(), {}, None  # Lines with a sum of KLART's, figures in a column, and a drawing.
         self.written = self.text.create_mark("written", self.text.get_start_iter(), True)  # Its signs show.
         self.make_tags()
@@ -117,7 +119,9 @@ class Window(Gtk.ApplicationWindow):
         self.connect("destroy", self.gone)
         self.connect("focus-in-event", lambda *_: self.refresh_lists())
         self.connect("size-allocate", self.narrow)
-        self.show_all()
+        self.get_child().show_all()
+        if shown:
+            self.show_all()
 
     def gone(self, *_):
         self.looking = self.rest = None  # Nothing comes to a window that has closed.
@@ -202,6 +206,8 @@ class Window(Gtk.ApplicationWindow):
         self.update_meta()
         self.count(lines, fenced)
         self.align(lines)
+        if self.styled:
+            self.styled()
         return False
 
     def count(self, lines, fenced):
@@ -992,6 +998,9 @@ class Window(Gtk.ApplicationWindow):
             self.add_section()
         elif state == ctrl and key == Gdk.KEY_f:
             self.finder.open()
+        elif key == Gdk.KEY_F11 and self.page:
+            import stillpage
+            stillpage.Still(self, self.view.grab_focus)
         elif state == ctrl and key == Gdk.KEY_s:
             self.flush()
         elif key == Gdk.KEY_Escape and self.search.has_focus():

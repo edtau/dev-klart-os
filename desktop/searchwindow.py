@@ -196,6 +196,8 @@ class Panel:
         self.layer.set_keyboard_mode(self.window, self.layer.KeyboardMode.NONE)
         self.window.hide()
         self.window.get_display().flush()  # Off the screen before a picture of it is taken.
+        if self.app.blank:
+            self.app.blank.again()  # Labwc gives the keyboard to no surface but a new one.
         if not self.release:
             self.release = GLib.timeout_add_seconds(RELEASE_S, self.let_go)
 

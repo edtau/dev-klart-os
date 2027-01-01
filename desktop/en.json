@@ -1644,5 +1644,16 @@
  "Det sidan har varit: bläddra och ta tillbaka det du strukit": "What the page has been: turn back and recover what you struck out",
  "Rityta": "Drawing area",
  "Rita för hand. Esc när du är klar": "Draw by hand. Esc when you are done",
- "Räkna ut: Tillsammans =, eller 940 / 4 =": "Work out: Total =, or 940 / 4 ="
+ "Räkna ut: Tillsammans =, eller 940 / 4 =": "Work out: Total =, or 940 / 4 =",
+ "Stilla": "Still",
+ "Brev": "Letters",
+ "Listor": "Lists",
+ "Uträkningar": "Sums",
+ "Uträkning": "Sum",
+ "Lista": "List",
+ "Brev till {name}": "Letter to {name}",
+ "Börja skriva på det tomma skrivbordet": "Begin to write on the empty desktop",
+ "Det blir ett brev, en lista eller en sida av hur det börjar, och hamnar i Anteckningar. Esc när du är klar.": "It becomes a letter, a list or a page from how it begins, and lands in Notes. Esc when you are done.",
+ "Stilla: bara meningen du skriver lyser. Esc tillbaka": "Still: only the sentence you write is lit. Esc goes back",
+ "Börja en sida, när inget fönster är öppet": "Begin a page, when no window is open"
 }

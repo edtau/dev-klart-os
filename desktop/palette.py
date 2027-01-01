@@ -263,6 +263,8 @@ TINT = {"paper": .04, "panel": .10, "tabs": .12, "line": .10, "sel": .10}
 
 
 def _rgb(color):
+    if isinstance(color, tuple):  # A pixel of a picture (still.py).
+        return color
     color = color.lstrip("#")
     return tuple(int(color[i:i + 2], 16) for i in (0, 2, 4))
 

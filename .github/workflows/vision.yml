@@ -35,6 +35,8 @@ jobs:
         run: bash tests/on_wayfire.sh 1280x720 tests/rings_probe.py
       - name: Arket
         run: bash tests/on_wayfire.sh 1280x720 tests/sheet_probe.py
+      - name: Stilla och Klart
+        run: bash tests/on_wayfire.sh 1280x720 tests/still_probe.py
       - name: Pictures
         if: always()
         run: |

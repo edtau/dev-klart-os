@@ -504,6 +504,8 @@ class Settings(Gtk.Box):
             when.set_line_wrap(True)
         self.toggle("Samma färger i andra program", "app_theme", "Andra program byter när de startas om.")
         self.toggle("Animationer", "motion")
+        self.toggle("Börja skriva på det tomma skrivbordet", "begin", "Det blir ett brev, en lista eller en sida av hur det "
+                    "börjar, och hamnar i Anteckningar. Esc när du är klar.")
         self.section("Färgtema")
         self.theme_picker()
         self.note("Färg påverkar humöret lite. Välj det som känns bra.", 60)
