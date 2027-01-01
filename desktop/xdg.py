@@ -35,3 +35,8 @@ def state(env=None, home=None):
 def preferences(env=None, home=None):
     """The desktop's settings file, which Inställningar writes."""
     return config(env, home) / "klart/preferences.json"
+
+
+def another_home(home, env=os.environ):
+    """The same session with another home, and everything a program keeps for itself in it (selftestapp.py)."""
+    return {**env, "HOME": str(home), **{name: str(home / folder) for name, folder in DEFAULTS.items()}}

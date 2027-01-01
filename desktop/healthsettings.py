@@ -28,6 +28,7 @@ def fill(page):
     note.set_max_width_chars(52)
     page.health_button = button("Kontrollera", lambda: check(page))
     page.row("Kontrollera datorn", page.health_button)
+    page.row("Prova fönster, ljud och tangenter", button("Prova datorn", lambda: launch(page.win, "klart", "prov")))
     page.health = add(page.content, box(True, space=7))
 
 

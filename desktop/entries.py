@@ -46,6 +46,7 @@ SETTINGS = {
     "System" + SEP + "inställning: version och uppdateringar": ("klart", "settings", "System"),
     "Språk" + SEP + "inställning: svenska eller engelska": ("klart", "settings", "System"),
     "Datorns hälsa" + SEP + "inställning: minne, disk, värme och fel": ("klart", "settings", "System", "Datorns hälsa"),
+    "Prova datorn" + SEP + "datorn testar sig själv": ("klart", "prov"),
     # Debian's raw tools say so, as in Program and Inställningar (catalog.SYSTEM_TOOLS).
     "Nätverk" + SEP + "systemverktyg": ("nm-connection-editor",),
     "Ljud" + SEP + "systemverktyg": ("pavucontrol",),
@@ -134,6 +135,7 @@ ALSO = {
     "System": "uppdatera uppdatering uppgradera om datorn version update",
     "Språk": "language english",
     "Datorns hälsa": "långsam seg varm batteri health",
+    "Prova datorn": "test testa testsvit testlista checklista kontroll självtest self test check",
     "Bluetooth": "blåtand hörlurar headset",
     "Skrivare": "skriv ut skriva ut utskrift printer print",
     "Hårdvara": "processor grafikkort datorinfo hardware",
