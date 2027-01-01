@@ -59,6 +59,10 @@ class Choice(unittest.TestCase):
         self.assertEqual(ai.own("samtal", prefs, self.advice), "dolphin3:8b")
         self.assertEqual(ai.model_for("bild", {"ai_text": "gemma4:e2b"}, self.advice), "gemma4:e2b")
 
+    def test_the_smallest_is_not_asked_to_translate(self):
+        self.assertFalse(models.translates("qwen3.5:0.8b"))
+        self.assertTrue(models.translates("qwen3.5:2b") and models.translates("hf.co/someone/model:Q4_K_M"))
+
     def test_only_those_that_can_do_it_are_offered(self):
         self.assertFalse(models.suits("dolphin3:8b", "bild"))
         self.assertTrue(models.suits("gemma4:e2b", "bild"))

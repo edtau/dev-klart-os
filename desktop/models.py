@@ -118,6 +118,12 @@ def instead(use, here, ram):
     return max(able, key=lambda key: SIZES[key], default=None)
 
 
+def translates(key):
+    """Whether a model is good enough to put Swedish descriptions into English (create.english). The smallest
+    made a red apple orange and a lighthouse a number: then the words do better as they are."""
+    return SIZES.get(key, 9) >= 2
+
+
 def groups(use, here, ram, advised=()):
     """[(heading, [Model, ...]), ...] for the page: on the computer, those that fit it with KLART's own
     choice first and then the largest, and those that ask for more memory. here: the names Ollama has."""

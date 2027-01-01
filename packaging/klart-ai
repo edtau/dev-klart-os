@@ -35,6 +35,7 @@ def preferences():
 def makes(command, rest, client, prefs, advice, hw, out):
     """Pictures and music (create.py): fetched, and made."""
     import create
+    import models
     kind = create.KINDS[{"bild": "rita"}.get(rest[0], rest[0])]
     try:
         if command == "hamta":
@@ -46,7 +47,7 @@ def makes(command, rest, client, prefs, advice, hw, out):
         writer = ai.model_for("skriva", prefs, advice)
         gpu = prefs.get("ai_gpu", "auto") != "off"
         try:
-            if client.has(writer):
+            if models.translates(writer) and client.has(writer):
                 asked.about = create.english(asked.about, lambda messages: client.chat(writer, messages, gpu=gpu, limit=200, temperature=0), kind)
             client.rest()
         except ai.Unavailable:

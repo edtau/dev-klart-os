@@ -13,6 +13,7 @@ from widgets import T, P, launch
 from gi.repository import Gdk, GdkPixbuf, GLib, Gtk
 import ai
 import create
+import models
 
 VIEW = 340  # The longer side of a picture in the conversation: whole in a new window, with its question.
 HINTS = {"bild": "Beskriv bilden du vill ha", "musik": "Beskriv musiken. Text att sjunga skrivs efter en tom rad"}
@@ -132,7 +133,7 @@ class Maker:
 
         def work():
             try:
-                if writer and ai.Ollama().has(writer):
+                if writer and models.translates(writer) and ai.Ollama().has(writer):
                     asked.about = create.english(asked.about, words, kind)
                 ai.Ollama().rest()  # Its memory is needed now.
             except ai.Unavailable:
