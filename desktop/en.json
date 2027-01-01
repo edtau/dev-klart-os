@@ -1737,5 +1737,9 @@
  "möttes tidigare": "met earlier",
  "{name} och den här datorn har nu samma bord.": "{name} and this computer now share the same table.",
  "Öppna en sida i Anteckningar på datorn.": "Open a page in Notes on the computer.",
- "Det här finns inte på den här datorn än. Uppdatera KLART.": "This is not on this computer yet. Update KLART."
+ "Det här finns inte på den här datorn än. Uppdatera KLART.": "This is not on this computer yet. Update KLART.",
+ "gör en bok av …": "make a book of …",
+ "Skriv vad du vill ha gjort. Du ser det innan det händer": "Write what you want done. You see it before it happens",
+ "ångra": "undo",
+ "Ta tillbaka det du senast bad om": "Take back what you last asked for"
 }

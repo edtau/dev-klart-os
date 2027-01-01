@@ -8,9 +8,27 @@ Ett lugnt Linuxskrivbord för koncentrerat arbete. Tangentbordet först, ingen p
 
 ![Sök öppen på skrivbordet, över en sjö i gryningen](docs/bilder/sok.jpg)
 
-> **Status: 0.5 · Alfa 20.** En utvecklingsversion för den som vill prova. Den är installerad och i bruk på en riktig dator, men ljud, viloläge och bärbara datorer är inte färdigprovade. Installationen raderar hela disken du väljer, så prova först på en dator eller en disk utan något du behöver.
+> **Status: 0.5 · Alfa 21.** En utvecklingsversion för den som vill prova. Den är installerad och i bruk på en riktig dator, men ljud, viloläge och bärbara datorer är inte färdigprovade. Installationen raderar hela disken du väljer, så prova först på en dator eller en disk utan något du behöver.
 
 *KLART OS is a calm, keyboard-first Linux desktop on Debian 13, with its own search, notes and local AI. Everything is available in English: choose* English *on the first sheet, or under Inställningar → System → Språk.*
+
+## Visionen
+
+KLART växer genom att ta bort det som står mellan dig och arbetet. Nio steg i den riktningen finns nu:
+
+- **Skriv vad du vill ha gjort** i Sök, som `gör en bok av kapitel 1 till 3, med kartan först`. Du ser det innan det händer, och `ångra` tar tillbaka det.
+- **Börja skriva på det tomma skrivbordet.** Det blir ett brev, en lista eller en sida av hur det börjar.
+- **Datorn i hela meningar** i stället för inställningar. **Siffror som räknar sig själva** i texten. **Det du strukit ligger kvar** under sidan.
+- **Två datorer hemma delar Anteckningar** direkt med varandra, utan konto.
+
+Allt om versionerna, hur de används och vad som fattas: [Visionen](docs/VISION.md).
+
+<table>
+<tr>
+<td width="50%"><img src="docs/bilder/vision-be.jpg" alt="En begäran i Sök, med vad den kommer att ge i ord och bild"><br>Be</td>
+<td width="50%"><img src="docs/bilder/vision-stilla.jpg" alt="Text rakt på ett landskap, där bara sista meningen är tydlig"><br>Stilla</td>
+</tr>
+</table>
 
 ## Vad KLART kan
 

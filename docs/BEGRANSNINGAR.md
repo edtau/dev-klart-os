@@ -1,6 +1,6 @@
 # Kända begränsningar
 
-Gäller KLART OS 0.5 Alfa 20. Uppdateras med varje utgåva. Det som provas automatiskt står i [testprotokollet](TESTPROTOKOLL.md) och i [checklistan](../CHECKLIST.md).
+Gäller KLART OS 0.5 Alfa 21. Uppdateras med varje utgåva. Det som provas automatiskt står i [testprotokollet](TESTPROTOKOLL.md) och i [checklistan](../CHECKLIST.md).
 
 ## Hårdvara
 
@@ -36,6 +36,10 @@ Gäller KLART OS 0.5 Alfa 20. Uppdateras med varje utgåva. Det som provas autom
 - En låt som MIDI är en skiss att arbeta vidare med: rätt i takt och tonart, men melodin brukar behöva en människa. Sångtext skrivs inte in i noterna. Trummor till en egen låt följer filens taktstreck, så en fri inspelning utan metronom passar sämre.
 - Det frostade glaset mäts och fotograferas i CI (`prov.yml`), men där ritar processorn. Hur snabbt det är med ett grafikkort syns bara på en riktig dator.
 - Unity stöder Ubuntu, inte Debian. Unity Hub och redigeraren går att installera, men är inte provade med inloggning och ett riktigt grafikkort. Unity Spark behöver WebGPU, som många grafikkort på Linux saknar ([Unity](UNITY.md)).
+- **Visionens versioner 2 till 10** är provade i Wayfire och Labwc utan skärm, men inte på en riktig dator.
+- Tråden lägger fönstren på sina platser bara i Wayfire, och bara filer som ett fönster säger i sin rubrik följer med. Undan finns bara i Wayfire.
+- Be kan göra åtta saker med filer och mappar. Boken i PDF har text, rubriker och fristående bilder. Bilder inne i Writer- och Word-dokument följer inte med, och inte heller fet och kursiv text därifrån.
+- Samma bord delar Anteckningar och inget annat. Lagren under en sida stannar på sin dator, utom det som gav vika när båda skrev. Det kräver att datorerna är på samma nät, och ett nät som skiljer sina gäster åt släpper inte fram dem. Till telefonen går texten okrypterad.
 - När en fil dras märker varken Wayfire eller Labwc att Ctrl trycks ned. Håll Ctrl innan du drar för att kopiera.
 - Flutter bygger Android-appar först när du har godkänt Androids licenser. CI bygger därför bara för Linux och webben. iOS-appar kan bara byggas på en Mac, till exempel hos GitHub (`klart-flutter ios`).
 - De minsta AI-modellerna gör fel, särskilt på svenska.

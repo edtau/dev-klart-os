@@ -2,13 +2,27 @@
 
 Nyast först. Det översta avsnittet följer med som text till varje utgåva under [Releases](https://github.com/edtau/dev-klart-os/releases). Varje sak för sig, med hur den är provad, står i [checklistan](../CHECKLIST.md).
 
+## Alfa 21
+
+Visionen, version 2 till 10. Hur allt används, med bilder, står i [Visionen](https://github.com/edtau/dev-klart-os/blob/main/docs/VISION.md).
+
+- **Tråden**: `fortsätt` i Sök öppnar arbetet där det låg, med samma fönster på samma platser och markören på samma rad.
+- **Undan**: fönstret du arbetar i ligger i mitten och de andra i kanterna. Slås på under Inställningar → Fönster.
+- **Klarspråk**: Inställningar börjar med datorn i hela meningar. Byt ett ord, så ändras det.
+- **Be**: skriv i Sök vad du vill ha gjort, till exempel `gör en bok av kapitel 1 till 3, med kartan först`. Du ser det först, Enter gör det och `ångra` tar tillbaka det.
+- **Arket**: siffror i Anteckningar summerar sig själva, och Ctrl + D ritar för hand på samma sida.
+- **Årsringar**: Alt + ↑ visar det sidan har varit, och Enter tar tillbaka ett struket stycke. Anteckningar har också fått Ctrl + Z.
+- **Samma bord**: två datorer hemma delar Anteckningar direkt med varandra, krypterat och utan konto. Telefonen kan visa sidan. Av från början, under Inställningar → Nätverk.
+- **Stilla**: F11 i Anteckningar lägger texten rakt på landskapet, där bara meningen du skriver är tydlig.
+- **Klart**: börja skriva på det tomma skrivbordet, så blir det ett brev, en lista eller en sida.
+- **Packa upp** med Enter på en zip- eller tar-fil i Utforskaren. 7z och rar packas upp av Xarchiver, som finns i Program.
+
 ## Alfa 20
 
 **Hitta och ordna**
 
 - **Sök** (Super + Mellanslag) hittar också öppna fönster, tål skrivfel och förstår vanliga ord: `word` ger Writer, `byt bakgrund` leder till bakgrunden. `fortsätt` öppnar det du arbetade med senast.
 - **Dra och släpp** i Utforskaren: till en mapp, en flik, sökvägen, sidopanelen, Papperskorgen, terminalen och andra program. En lapp vid pekaren säger vad som händer, och Ctrl + Z tar tillbaka.
-- **Packa upp** med Enter på en zip- eller tar-fil. 7z och rar packas upp av Xarchiver, som finns i Program.
 - **Flikarna står i rubrikraden** i Utforskaren och Terminal, så att innehållet får mer plats.
 - **Papperskorgen** skiljer Återställ från Radera för alltid, som alltid frågar först.
 

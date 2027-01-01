@@ -1,4 +1,4 @@
-# Testlista för KLART OS 0.5 · Alfa 20
+# Testlista för KLART OS 0.5 · Alfa 21
 
 Det här är provet på riktig hårdvara: det som inte går att prova i en virtuell maskin.
 

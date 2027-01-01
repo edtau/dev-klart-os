@@ -45,6 +45,8 @@ SECTIONS = [
         ("↑ ↓", "Välj en annan rad"),
         ("? fråga", "Fråga AI direkt från sökrutan"),
         ("fortsätt", "Öppna det du arbetade med senast"),
+        ("gör en bok av …", "Skriv vad du vill ha gjort. Du ser det innan det händer"),
+        ("ångra", "Ta tillbaka det du senast bad om"),
         ("Esc", "Stäng"),
     ]),
     ("Utforskaren", [
@@ -129,7 +131,7 @@ SECTIONS = [
 ]
 
 
-WORDS = {"Mellanslag", "Skriv", "Dra", "Högerklick", "Ctrl + klick", "Menytangenten", "? fråga", "fortsätt", "Vänsterpil"}  # Keys written as words, in the interface language.
+WORDS = {"Mellanslag", "Skriv", "Dra", "Högerklick", "Ctrl + klick", "Menytangenten", "? fråga", "fortsätt", "gör en bok av …", "ångra", "Vänsterpil"}  # Keys written as words, in the interface language.
 
 
 def key_text(binding):

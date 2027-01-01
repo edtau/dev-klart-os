@@ -23,6 +23,15 @@ Allt är vanliga filer: `~/Anteckningar/<anteckningsbok>/<avsnitt>/<sida>.md`. B
 
 Allt sparas medan du skriver. Markdown-tecknen syns men är nedtonade, så filen ser likadan ut i VSCodium och på andra datorer.
 
+## Räkna, rita och ta tillbaka
+
+- Skriv siffror under varandra och `Tillsammans =`, så räknas summan ut och följer med när du ändrar. En uträkning går också mitt i en mening, `940 / 4 =`.
+- **Ctrl + D** ritar för hand. Esc när du är klar.
+- **Ctrl + Z** ångrar, med Shift gör om. **Alt + ↑** visar det sidan har varit, också från förra veckan, och Enter tar tillbaka det du strukit.
+- **F11** lägger sidan rakt på landskapet, där bara meningen du skriver är tydlig.
+
+Mer om det, och om att dela Anteckningar mellan två datorer, står i [Visionen](VISION.md).
+
 ## Hitta
 
 Ctrl + F söker i namn och text i alla anteckningsböcker. Sidor där namnet träffar kommer först. Super + Mellanslag hittar sidor på namn och öppnar dem i Anteckningar.

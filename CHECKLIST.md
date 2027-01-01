@@ -503,3 +503,17 @@ Provet på en HP Pavilion med 13-tums skärm visade för liten text, en kolumn s
 - [x] GitHub visar vad KLART kan: README efter område med bilder ur koden, och historiken i `docs/HISTORIK.md`.
 - [x] Varje utgåvas text börjar med vad som är nytt, ur historikens översta avsnitt. En ny Alfa utan eget avsnitt stoppar testerna. `scripts/publish-iso`, `tests/test_iso_release.py`.
 - [x] Packa upp i Utforskaren: zip och tar utan extra program, 7z och rar med Xarchiver, 7-Zip och The Unarchiver ur butiken. Inget skrivs utanför mappen, inget ersätts och ett avbrott lämnar inga spår. `desktop/archives.py`, `tests/test_archives.py`, `tests/unpack_probe.py`.
+
+## 33. 0.5 Alfa 21 · Visionen, version 2 till 10
+
+- [x] Tråden: `fortsätt` öppnar ett arbete med samma fönster på samma platser och markören på samma rad. `desktop/works.py`, `resume.py`, `compositor.py`, `tests/test_works.py`, `tests/thread_probe.py`.
+- [x] Undan, för den som slår på det: det du gör i mitten, grannarna i kanterna, och tillbaka till platserna när det stängs av. `desktop/aside.py`, `edges.py`, `tests/test_aside.py`, `tests/aside_probe.py`.
+- [x] Klarspråk: datorn i hela meningar, där ett ord byts och kan tas tillbaka. `desktop/plain.py`, `plainpage.py`, `tests/test_plain.py`, `tests/plain_probe.py`.
+- [x] Be: åtta saker att be om, visade i ord och bild innan de görs, och alla går att ta tillbaka. En modell får föreslå men aldrig lägga till ord eller göra något. `desktop/ask.py`, `askview.py`, `deeds.py`, `bookpdf.py`, `tests/test_ask.py`, `tests/ask_probe.py`, `tests/ask_trial.py`.
+- [x] Arket: summor som följer sina siffror, uträkningar mitt i en mening och streck för hand, i en vanlig textfil. `desktop/sums.py`, `strokes.py`, `sketchpad.py`, `tests/test_sums.py`, `tests/sheet_probe.py`.
+- [x] Årsringar och Ctrl + Z i Anteckningar. `desktop/rings.py`, `ringsview.py`, `undo.py`, `tests/test_rings.py`, `tests/rings_probe.py`.
+- [x] Samma bord: två datorer som känner varandra genom en kod, möts mening för mening och går krypterat. Den som saknar nyckeln, visar ett certifikat i stället eller frågar efter något utanför Anteckningar kommer ingen vart. `desktop/meet.py`, `table.py`, `link.py`, `phone.py`, `qr.py`, `tableside.py`, `tests/test_table.py`, `tests/table_probe.py`.
+- [x] Stilla och Klart: bara meningen du skriver är tydlig, kontrasten räknas på bilden, och det tomma skrivbordet går att skriva på i både Wayfire och Labwc, också efter låset. `desktop/still.py`, `stillpage.py`, `blank.py`, `tests/test_still.py`, `tests/still_probe.py`.
+- [x] Minne och start är som förut: eget minne 19,3 MiB mot 19,2, Sök öppnas på 6 ms. Mätt tre gånger om vartannat i Labwc utan skärm.
+- [ ] Allt ovan på en riktig dator, i ljust och mörkt och med frostat glas.
+- [ ] Samma bord mellan två riktiga datorer på ett trådlöst nät, och med en riktig telefon.
