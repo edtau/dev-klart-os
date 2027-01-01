@@ -30,6 +30,8 @@ Välj Fokus, Driv, Balans, Skapa eller Vila och tryck på **Spela**. Prova att s
 - **Flutter och Dart** i Program: bygg och släpp appar för Android och Linux, med signerade släpp för Google Play och iOS-bygge på en Mac hos GitHub ([Flutter](docs/FLUTTER.md)).
 - **Genomskinlig terminal** som val, och **Papperskorgen** där Radera för alltid står isär från Återställ och frågar med ord.
 - **Ljud- och ljustangenterna** på bärbara datorer: volym, ljud av, mikrofon av och ljusstyrka.
+- **Dra och släpp** i Utforskaren: filer och mappar till en mapp, en flik, sökvägen, sidopanelen, Papperskorgen, terminalen och andra program. En lapp vid pekaren säger vad som händer, och Ctrl + Z tar tillbaka.
+- **Unity och Unity Spark** i Program: Unity Hub från Unitys eget signerade arkiv, och Spark i ett eget fönster med WebGPU ([Unity](docs/UNITY.md)).
 - **Testlista** för provet på riktig hårdvara i `~/Dokument/KLART-testlista.md`, att bocka av och skriva i. **Prova datorn** i Sök gör det mesta själv: öppnar fönster, mäter, tar bilder och skriver en rapport.
 
 **Nytt i Alfa 19: grafikkort och NPU, svenska namn, snabbvisning och en lugnare första start.**

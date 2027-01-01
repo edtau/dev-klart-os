@@ -487,4 +487,10 @@ Provet på en HP Pavilion med 13-tums skärm visade för liten text, en kolumn s
 - [x] Ollama genom den signerade uppdateringen: hämtas bara när den är nyare, väntar medan AI:n arbetar, provas innan den tas i bruk och går tillbaka av sig själv om den inte svarar. Skrivbordets uppdateringar berörs inte. `tests/recovery.sh` (med riktiga Ollama), `tests/test_update.py`.
 - [ ] Ollama uppdaterad genom kanalen på en riktig dator. Går först när `packaging/OLLAMA` får en ny version.
 - [x] Prova datorn: KLART öppnar sina fönster, mäter, tar bilder, ber om riktiga tangenter och skriver en PDF och en ifylld testlista. Egen tom hemmapp, inget av användarens syns. `desktop/selftest.py`, `selftestapp.py`, `selftestpdf.py`, `tests/test_selftest.py`, `tests/selftest_probe.py`, `prov.yml` (Wayfire med frostat glas och ljud).
-- [ ] Prova datorn på en riktig dator: grafikkortet, skärmen, ljudet, ljustangenterna och viloläget.
+- [x] Prova datorn på en riktig dator, den del datorn gör själv: 33 av 33 på en AMD FX-8350 med GTX 760, 2560 × 1440, den 1 januari 2027 (bygge 356).
+- [ ] Prova datorn på en riktig dator, delen med tangenter, ljud, ljustangenter och viloläge.
+- [x] Dra och släpp i Utforskaren, som saknades helt: mellan mappar, till sidopanelen, sökvägen, flikar, Papperskorgen och terminalen, och till och från andra program. Flera markerade följer med, Ctrl kopierar, Ctrl + Z ångrar, och systemmapparna kopieras men flyttas aldrig. Provat med en riktig mus på Wayfire och Labwc. `desktop/dragging.py`, `desktop/pointer.py`, `tests/drag_probe.py`, `tests/test_dragging.py`.
+- [ ] Dra och släpp på en riktig dator, och till Firefox.
+- [x] Program: en hårlinje framför varje program skiljer dem åt. `desktop/klart.css`, `docs/DESIGN.md`.
+- [x] Unity Hub från Unitys eget arkiv, med nyckeln i KLART och bara det paketet därifrån, och Unity Spark i Chromium med WebGPU. Installerat, öppnat och borttaget på Debian 13 i `unity.yml`. `packaging/unity`, `packaging/spark`, `docs/UNITY.md`.
+- [ ] Unity med inloggning och ett riktigt grafikkort, och Unity Spark med inbjudan.

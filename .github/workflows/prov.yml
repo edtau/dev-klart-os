@@ -6,7 +6,7 @@ name: Prova datorn
 on:
   workflow_dispatch:
   push:
-    branches: [main, dra-och-slapp]
+    branches: [main]
     paths: ['desktop/**', 'tests/selftest_probe.py', 'tests/drag_probe.py', '.github/workflows/prov.yml']
 permissions:
   contents: read

@@ -111,7 +111,7 @@ class Source:
         if context is None:
             Held.now = None
             return False
-        Gtk.drag_set_icon_widget(context, Held.now.note, -12, -12)
+        Gtk.drag_set_icon_widget(context, Held.now.note, 0, 0)  # Wayfire knows no distance to the pointer: klart.css has it.
         return True
 
     def release(self, view, event):

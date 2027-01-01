@@ -4,10 +4,10 @@ Gäller KLART OS 0.5 Alfa 20. Uppdateras med varje utgåva. Det som provas autom
 
 ## Hårdvara
 
-- **En fysisk dator är provad: en AMD FX 8350, installerad med Alfa 20.** Den startar, kör skrivbordet och uppdaterar sig. Testlistan (`~/Dokument/KLART-testlista.md`) är inte ifylld än, så Wi-Fi, ljud, viloläge, batteri, skärmskalning och flera skärmar är inte bekräftade. **Prova datorn** i Sök fyller i det mesta av listan själv, men har hittills bara körts i molnet. Varje bygge provas också i virtuell maskin med BIOS och UEFI.
+- **En fysisk dator är provad: en AMD FX 8350, installerad med Alfa 20.** Den startar, kör skrivbordet och uppdaterar sig. Testlistan (`~/Dokument/KLART-testlista.md`) är inte ifylld än, så Wi-Fi, ljud, viloläge, batteri, skärmskalning och flera skärmar är inte bekräftade. **Prova datorn** i Sök fyller i det mesta av listan själv. Den delen gick bra på den datorn, men tangenterna, ljudet och viloläget är inte provade där än. Varje bygge provas också i virtuell maskin med BIOS och UEFI.
 - **Secure Boot är inte provat.** Stäng av det om datorn inte startar.
 - **Kärnan är Debians 6.12.** Nyare hårdvara kan sakna drivrutin. USB-adaptrar för Wi-Fi med RTL8812AU får stöd först i 6.14.
-- **NVIDIA körs med den öppna drivrutinen nouveau.** Den proprietära drivrutinen ingår inte. Prestanda och viloläge kan bli sämre.
+- **NVIDIA körs med den öppna drivrutinen nouveau.** Den proprietära drivrutinen ingår inte. Prestanda och viloläge kan bli sämre. Kort från 2012 till 2014 (GTX 600 och 700) ritar skärmen, men Ollama och Nvidias nuvarande drivrutin stöder dem inte, så lokal AI räknar på processorn.
 - Firmware för AMD, Intel, Realtek, Broadcom, MediaTek, Atheros, Cirrus och NVIDIA ingår från Debians `non-free-firmware`, utvald för bärbara och stationära datorer. Firmware för servrar och nätverksutrustning ingår inte, och inte heller för äldre Broadcom-kort som kräver `b43`.
 - Debian Installer har ingen egen firmware på ISO:n. Den installerade datorn får samma firmware som live-systemet.
 
@@ -33,7 +33,9 @@ Gäller KLART OS 0.5 Alfa 20. Uppdateras med varje utgåva. Det som provas autom
 - Synfig Studio finns inte i Debian 13 och ingår därför inte. Pencil2D används för animering.
 - Lokal AI räknar på processorn, eller på grafikkortet där Vulkan finns och Mät visar att det går fortare. NPU:er används inte än. Se [Lokal AI](AI.md).
 - Att göra en bild eller musik tar minuter utan grafikkort. Med ett riktigt grafikkort är det inte provat än. Motorn för bilder kan missa ord på svenska när modellen för Skriva inte är hämtad.
-- Det frostade glaset kan inte fotograferas i CI, eftersom Wayfire behöver en grafikdrivrutin som molndatorerna saknar. Det provas bara på riktig hårdvara.
+- Det frostade glaset mäts och fotograferas i CI (`prov.yml`), men där ritar processorn. Hur snabbt det är med ett grafikkort syns bara på en riktig dator.
+- Unity stöder Ubuntu, inte Debian. Unity Hub och redigeraren går att installera, men är inte provade med inloggning och ett riktigt grafikkort. Unity Spark behöver WebGPU, som många grafikkort på Linux saknar ([Unity](UNITY.md)).
+- När en fil dras märker varken Wayfire eller Labwc att Ctrl trycks ned. Håll Ctrl innan du drar för att kopiera.
 - Flutter bygger Android-appar först när du har godkänt Androids licenser. CI bygger därför bara för Linux och webben. iOS-appar kan bara byggas på en Mac, till exempel hos GitHub (`klart-flutter ios`).
 - De minsta AI-modellerna gör fel, särskilt på svenska.
 - Boken rättar språket men skriver inte om. I provet hittades tre av fyra fel på svenska, så den ersätter ingen korrekturläsare. Fotnoter, textrutor och sidhuvuden läses inte, och ett dokument med spårade ändringar måste först godkännas eller avvisas.

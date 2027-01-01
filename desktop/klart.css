@@ -141,7 +141,7 @@ switch:focus, treeview:focus, list row:focus, .switcher button:focus {
 button.drop, .side button.drop, .crumbs button.drop { background: @sel; box-shadow: inset 2px 0 @accent; color: @ink; }
 iconview.files.takes { outline: 2px solid @accent; outline-offset: -3px; }
 treeview.dnd, treeview:drop(active) { border: 1px solid @accent; box-shadow: none; background: @sel; }
-.drag-note { background: @paper; border: $border solid @line; padding: 7px 12px; color: @ink; }
+.drag-note { background: @paper; border: $border solid @line; padding: 9px 12px 7px 26px; color: @ink; }
 .drag-note label.drag-name { font-weight: 500; }
 .drag-note label.small { color: @accent; }
 tooltip, tooltip.background { background: @ink; color: @paper; border-radius: 0; }
