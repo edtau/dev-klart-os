@@ -1,11 +1,17 @@
 # Testlista för KLART OS 0.5 · Alfa 20
 
 Det här är provet på riktig hårdvara: det som inte går att prova i en virtuell maskin.
+
+**Datorn kan göra det mesta själv.** Sök efter **Prova datorn**. KLART öppnar fönster, mäter, tar
+bilder och ber dig sedan trycka på några tangenter. Det tar omkring fem minuter. Rapporten och en
+ifylld kopia av den här listan hamnar i Dokument, i mappen **KLART prov**.
+
+Resten provar du för hand.
 Bocka av med `[x]`, skriv vad som hände efter `→` och lägg till det som stör under
 **Fynd** längst ned. Filen sparas i Dokument och finns kvar efter installationen om du
 kopierar den till USB-minnet eller en molnmapp innan du startar om.
 
-Skicka gärna hela filen till Claude efteråt, så blir fynden nästa steg.
+Skicka gärna rapporten eller filen till Claude efteråt, så blir fynden nästa steg.
 
 ## Datorn
 

@@ -104,6 +104,25 @@ I den svenska livegästen med BIOS öppnar provet ett nytt filfönster, växlar 
 
 Vid fel i enbart BIOS-provet kan en ändring som redan startar QEMU Live på main använda `[test-bios]` i commit-meddelandet. Detta kör om BIOS med senaste lyckade huvudgrensbygge. Kontrollera alltid artefaktnamn, revision och kontrollsumma. `[test-iso]` kör hela matrisen. När en ny ISO blir klar körs samtliga fyra prov automatiskt.
 
+## Datorn provar sig själv
+
+Sök efter **Prova datorn**, eller öppna **Inställningar → System → Prova fönster, ljud och tangenter**. Först öppnar KLART sina egna fönster på egen hand, mäter dem och tar en bild av varje steg. Rör inget så länge; Esc avbryter. Sedan ber KLART om några riktiga tangenter, spelar två toner och frågar om det bara en människa kan se. Sist frågar det om datorn får somna i tjugo sekunder.
+
+I **Dokument/KLART prov** ligger sedan:
+
+- `KLART prov DATUM.pdf`: datorn, vad som gick bra (✓), vad som inte gick (✗), vad som inte kunde provas (–), det som är kvar att prova för hand före beta, och bilderna.
+- `KLART-testlista DATUM.md`: testlistan, ikryssad där provet svarar på hela raden. Svarar det bara på en del står det "Delvis provat". Originalet rörs inte.
+
+Provet kör i en egen tom hemmapp, så dina filer, anteckningar och webbläsare öppnas aldrig och syns inte på någon bild. Nätverkets namn, skärmens serienummer och anslutna enheter skrivs inte ut. Inget skickas från datorn. Volym och ljusstyrka ställs tillbaka.
+
+Bara det som datorn gör själv, i en terminal:
+
+```sh
+klart prov --sjalv
+```
+
+I molnet körs samma prov på Wayfire med frostat glas och KLART:s skrivbord av [prov.yml](../.github/workflows/prov.yml).
+
 ## Mätning på riktig dator
 
 Starta live eller installerat system. Stäng andra program, öppna en terminal med Super + T och kör:

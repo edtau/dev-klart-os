@@ -38,6 +38,7 @@ Saknas KLART arbetar du bara i koden. Säg då att inget är provat på riktig h
 
 ```sh
 klart matning              # sökning, minne, processor och start. En minut, rör inget
+klart prov --sjalv         # öppnar fönster i en egen hemmapp och skriver en rapport med bilder. Fråga först, tar över skärmen
 klart logg                 # skrivbordets logg, fel från Wayfire och krascher
 systemd-analyze blame | head -20; systemd-analyze critical-chain
 systemctl --failed; systemctl --user --failed

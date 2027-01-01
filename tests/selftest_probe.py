@@ -69,6 +69,7 @@ assert list(results) == [one.key for one in selftest.ALONE]
 pictures = [Path(path) for result in results.values() for path, _caption in result.pictures]
 assert len(pictures) >= 12 and all(path.stat().st_size > 5000 for path in pictures), pictures
 frame("din-tur")
+assert not win.trial.stage.words, "still says that nothing may be touched"
 print(f"PASS the computer tries itself: {selftest.summary(results)}, {len(pictures)} pictures")
 
 win.first.clicked()
@@ -112,8 +113,10 @@ if os.environ.get("KLART_LJUD"):  # PipeWire runs here, with a sound card of the
     win.press(0)
     assert results["ljud"].state == selftest.YES
     print("PASS the tones reach the sound card, and then the person is asked")
-else:
+else:  # No sound card: the step answers itself, and a person who skips it just then must not lose the next question.
+    wait(lambda: "ljud" in results, "the computer without a sound card")
     win.press(0)
+    turn(.6)
 step("text")
 print("PASS the keys it asks for are seen by what they do, and the volume is put back")
 

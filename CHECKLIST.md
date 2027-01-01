@@ -486,3 +486,5 @@ Provet på en HP Pavilion med 13-tums skärm visade för liten text, en kolumn s
 - [ ] Boken på en riktig dator över en natt, med en riktig bok.
 - [x] Ollama genom den signerade uppdateringen: hämtas bara när den är nyare, väntar medan AI:n arbetar, provas innan den tas i bruk och går tillbaka av sig själv om den inte svarar. Skrivbordets uppdateringar berörs inte. `tests/recovery.sh` (med riktiga Ollama), `tests/test_update.py`.
 - [ ] Ollama uppdaterad genom kanalen på en riktig dator. Går först när `packaging/OLLAMA` får en ny version.
+- [x] Prova datorn: KLART öppnar sina fönster, mäter, tar bilder, ber om riktiga tangenter och skriver en PDF och en ifylld testlista. Egen tom hemmapp, inget av användarens syns. `desktop/selftest.py`, `selftestapp.py`, `selftestpdf.py`, `tests/test_selftest.py`, `tests/selftest_probe.py`, `prov.yml` (Wayfire med frostat glas och ljud).
+- [ ] Prova datorn på en riktig dator: grafikkortet, skärmen, ljudet, ljustangenterna och viloläget.

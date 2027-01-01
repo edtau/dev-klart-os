@@ -102,6 +102,8 @@ class Stage(Gtk.Window):
         if self.picture is not None:
             Gdk.cairo_set_source_pixbuf(cr, self.picture, 0, 0)
         cr.paint()
+        if not self.words:  # The person's turn.
+            return False
         layout = PangoCairo.create_layout(cr)
         layout.set_font_description(Pango.FontDescription("Inter 11"))
         layout.set_text(self.words, -1)
@@ -215,7 +217,7 @@ class Trial:
             area.x, area.y = area.x + (area.width - wide) // 2, area.y + (area.height - high) // 2
             area.width, area.height = wide, high
         self.photos += 1
-        path, whole = self.pictures / f"{self.photos:02d}-{key}.jpg", self.home / "bild.png"
+        path, whole = self.pictures / f"{self.photos:02d}-{key}.jpg", self.pictures / "bild.png"
         scale = min(self.monitor().get_scale_factor(), WIDE / max(1, area.width))
 
         def work():  # Not every grim can write JPEG.
@@ -344,7 +346,7 @@ class Trial:
         pane.present()
         try:
             yield 1
-            area, path = self.monitor().get_geometry(), self.home / "glas.png"
+            area, path = self.monitor().get_geometry(), self.pictures / "glas.png"
             where = f"{area.x + area.width // 2 - 300},{area.y + area.height // 2 + 100} 600x1"
             yield from soft(lambda: subprocess.run(["grim", "-g", where, str(path)], check=True, capture_output=True, timeout=20))
             picture = GdkPixbuf.Pixbuf.new_from_file(str(path))
@@ -399,7 +401,7 @@ class Trial:
         page.quick_look()
         yield .6
         first = page.look.path
-        yield from self.photo("snabbvisning", "Snabbvisning", self.win)
+        yield from self.photo("snabbvisning", "Snabbvisning")
         page.look.key(None, type("Key", (), {"keyval": Gdk.KEY_Right})())
         yield .4
         second = page.look.path
@@ -934,7 +936,7 @@ class Window(Gtk.ApplicationWindow):
 
     def escape(self, _window, event):
         """Esc from a real keyboard ends the part the computer does alone."""
-        if event.type == Gdk.EventType.KEY_PRESS and event.get_keyval()[1] == Gdk.KEY_Escape:
+        if self.trial.stage.words and event.type == Gdk.EventType.KEY_PRESS and event.get_keyval()[1] == Gdk.KEY_Escape:
             self.queue = []
             if self.play:
                 self.play.stop()
@@ -975,6 +977,7 @@ class Window(Gtk.ApplicationWindow):
             trial.win = None
         if self.alone:
             return self.finish()
+        trial.stage.say("")
         self.show()
         self.present()
         self.page(T("Det gick bra, nu är det din tur") if selftest.counted(trial.results)[NO] == 0 else T("Klart, nu är det din tur"),
@@ -1020,7 +1023,7 @@ class Window(Gtk.ApplicationWindow):
         if value and value[0] == YES and self.step.asks:
             return self.question()
         self.note(value, err)
-        GLib.timeout_add(350, self.ask_next)
+        GLib.timeout_add(350, lambda step=self.step: self.ask_next() if self.step is step else False)  # Not if the person was quicker.
 
     def why(self):
         self.page(T("Vad var fel?"), "", T("Går att lämna tomt. Enter går vidare."), [(T("Vidare"), self.entered)], entry=True)

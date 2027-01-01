@@ -47,11 +47,17 @@ class Typed(unittest.TestCase):
                     self.assertEqual(started[0][-len(rest):], rest)
                     self.assertTrue(started[0][-len(rest) - 1].endswith("expert.py"))
 
+    def test_the_computer_tries_itself_from_the_terminal_too(self):
+        for rest in ([], ["--sjalv"]):
+            started = self.run_klart("prov", *rest)
+            self.assertEqual(len(started), 1, started)
+            self.assertTrue(" ".join(started[0]).endswith(" ".join(["selftestapp.py", *rest])), started)
+
     def test_every_command_answered_in_the_terminal_is_known(self):
         text = KLART.read_text(encoding="utf-8")
         last = text[text.rindex('if __name__ == "__main__":'):]
         words = {w for found in re.findall(r"sys\.argv\[1:2\] (?:==|in) (.+):", last) for w in re.findall(r'\["(\w+)"\]', found)}
-        self.assertGreaterEqual(words, {"logg", "fonster", "glas", "matning", "fråga"})
+        self.assertGreaterEqual(words, {"logg", "fonster", "glas", "matning", "fråga", "prov"})
         command = runpy.run_path(str(KLART))["command"]
         for word in words:
             for rest in ([], ["av"], ["a", "b"]):

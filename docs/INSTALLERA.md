@@ -49,7 +49,7 @@ Använd Fedora Media Writer, balenaEtcher eller Rufus i DD-läge. Allt på USB-m
 
 Starta datorn från USB-minnet. Startmenyn heter ofta F12, F11, F9 eller Esc vid start. Välj det första alternativet. Skrivbordet startar med svenskt tangentbord, och ingenting skrivs till datorns disk.
 
-Prova grafik, skärm, nätverk, ljud och de program du behöver. Kör `klart matning` i en terminal (Super + T) för att mäta sök, minne och CPU på datorn.
+Sök efter **Prova datorn** med Super + Mellanslag. KLART provar då fönster, skärm, nätverk, ljud och tangenter på omkring fem minuter och skriver en rapport med bilder i Dokument. I livesystemet försvinner den vid omstart, så kopiera mappen **KLART prov** till ett annat USB-minne. Kör `klart matning` i en terminal (Super + T) för att mäta sök, minne och CPU på datorn.
 
 Startar datorn inte från USB-minnet, stäng av Secure Boot i datorns inställningar. Secure Boot är inte provat än.
 

@@ -1,12 +1,13 @@
 name: Prova datorn
 # KLART tries itself (klart prov) on Wayfire with its frosted glass, beside KLART's own desktop, as on a computer:
 # what it does alone, the keys and the questions, two tones through PipeWire, and the report. The processor draws
-# here, so the step about the graphics card says no, as it should.
+# here, so the step about the graphics card says no, as it should. Every step uses the real windows, so a change in
+# any of them is tried.
 on:
   workflow_dispatch:
   push:
     branches: [main, provet]
-    paths: ['desktop/selftest*.py', 'tests/selftest_probe.py', '.github/workflows/prov.yml']
+    paths: ['desktop/**', 'tests/selftest_probe.py', '.github/workflows/prov.yml']
 permissions:
   contents: read
 jobs:
@@ -27,7 +28,7 @@ jobs:
             wayfire grim wlr-randr python3-gi python3-gi-cairo gir1.2-gtk-3.0 gir1.2-gtklayershell-0.1 gir1.2-vte-2.91 \
             gir1.2-libxfce4windowing-0.0 librsvg2-common webp-pixbuf-loader fonts-inter fonts-jetbrains-mono fonts-dejavu-core \
             adwaita-icon-theme libgl1-mesa-dri libegl-mesa0 libgles2 dbus-daemon libglib2.0-bin xdg-user-dirs kmod procps systemd firefox-esr \
-            pipewire wireplumber pipewire-bin poppler-utils ca-certificates > /dev/null
+            pipewire wireplumber pipewire-bin libreoffice-writer libreoffice-gtk3 poppler-utils ca-certificates > /dev/null
           modprobe vkms 2>/dev/null || nsenter -t 1 -m -- modprobe vkms 2>/dev/null || true
           chmod 666 /dev/dri/* 2>/dev/null || true
           useradd -m klart
@@ -52,6 +53,7 @@ jobs:
             sleep .2
           done
           export WAYLAND_DISPLAY GDK_BACKEND=wayland NO_AT_BRIDGE=1
+          wlr-randr --output HEADLESS-1 --custom-mode 1920x1080 || true; sleep 1
           pipewire > /tmp/seat/ljud.log 2>&1 &
           sleep 1; wireplumber >> /tmp/seat/ljud.log 2>&1 &
           sleep 1
@@ -74,4 +76,4 @@ jobs:
           set +x
           for f in /tmp/sida-*.jpg; do base64 -w 3000 "$f" | sed "s|^|SHOT_$(basename "$f") |"; done
           ! grep -E 'Traceback|CRITICAL' /tmp/prov.log
-          grep -q '✓ glas' /tmp/prov.log && grep -q '✓ oppna' /tmp/prov.log && test "$(grep -c '^PASS' /tmp/prov.log)" = 4
+          grep -q '✓ glas' /tmp/prov.log && grep -q '✓ oppna' /tmp/prov.log && grep -q '✓ writer' /tmp/prov.log && test "$(grep -c '^PASS' /tmp/prov.log)" = 4
