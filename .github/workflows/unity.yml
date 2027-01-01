@@ -1,0 +1,110 @@
+name: Unity på Debian 13
+# What Unity needs on KLART: Unity Hub from Unity's own signed archive, an editor installed by it, and WebGPU in
+# Debian's Chromium for Unity Spark. Nothing here is signed in to.
+on:
+  workflow_dispatch:
+  push:
+    branches: [dra-och-slapp]
+    paths: ['.github/workflows/unity.yml']
+permissions:
+  contents: read
+jobs:
+  hub:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    container:
+      image: debian:trixie
+      options: --privileged
+    steps:
+      - name: The archive, its key and what it has
+        run: |
+          apt-get update -qq
+          DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends curl gpg ca-certificates > /dev/null
+          curl -fsSL https://hub.unity3d.com/linux/keys/public -o /tmp/key.asc; sha256sum /tmp/key.asc; wc -c /tmp/key.asc
+          gpg --show-keys --with-fingerprint --with-subkey-fingerprint /tmp/key.asc
+          gpg --dearmor < /tmp/key.asc > /usr/share/keyrings/unityhub.gpg
+          printf 'Types: deb\nURIs: https://hub.unity3d.com/linux/repos/deb\nSuites: stable\nComponents: main\nArchitectures: amd64\nSigned-By: /usr/share/keyrings/unityhub.gpg\n' > /etc/apt/sources.list.d/unityhub.sources
+          apt-get update
+          grep -h '^Package:' /var/lib/apt/lists/*unity*Packages | sort | uniq -c
+          apt-cache policy unityhub | head -8
+          apt-cache show unityhub | head -30
+          apt-get install -s --no-install-recommends unityhub | tail -30
+      - name: Install it
+        run: |
+          DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends unityhub labwc grim dbus-daemon xwayland libgl1-mesa-dri libglx-mesa0 libegl1 fonts-inter procps | tail -5
+          dpkg -L unityhub | grep -v '/opt/unityhub/locales' | head -60
+          cat /usr/share/applications/unityhub.desktop
+          dpkg -s unityhub | grep Installed-Size
+          ls /etc/apt/sources.list.d/ /etc/cron* /etc/default | head -40
+          cat "$(find /var/lib/dpkg/info -name 'unityhub.postinst')" | head -60
+      - name: Open it, and an editor through it
+        run: |
+          useradd -m klart; install -d -o klart -m 700 /tmp/seat
+          cat > /tmp/run.sh <<'SH'
+          labwc > /tmp/seat/labwc.log 2>&1 &
+          for _ in $(seq 50); do WAYLAND_DISPLAY=$(ls "$XDG_RUNTIME_DIR" | grep -m1 '^wayland-[0-9]*$') && break; sleep .2; done
+          export WAYLAND_DISPLAY; sleep 2
+          export DISPLAY=:0
+          unityhub > /tmp/seat/hub.log 2>&1 &
+          sleep 25; grim /tmp/seat/hub.png
+          head -20 /tmp/seat/hub.log
+          pkill -f unityhub; sleep 3
+          timeout 120 unityhub --headless help 2>&1 | head -40
+          timeout 200 unityhub --headless editors --releases 2>&1 | head -20
+          SH
+          runuser -u klart -- env -i HOME=/home/klart PATH=/usr/bin:/bin LANG=C.UTF-8 XDG_RUNTIME_DIR=/tmp/seat XDG_SESSION_TYPE=wayland \
+            WLR_BACKENDS=headless WLR_LIBINPUT_NO_DEVICES=1 WLR_RENDERER=pixman dbus-run-session -- sh /tmp/run.sh 2>&1 | head -120 || true
+          set +x
+          base64 -w 3000 /tmp/seat/hub.png | sed 's/^/SHOT_hub.png /'
+      - name: The editor
+        run: |
+          cat > /tmp/ed.sh <<'SH'
+          v=$(timeout 200 unityhub --headless editors --releases 2>/dev/null | grep -o '6000\.[0-9]*\.[0-9]*f[0-9]*' | sort -V | head -1); echo "editor $v"
+          timeout 1500 unityhub --headless install --version "$v" 2>&1 | tail -5
+          e=$(ls -d $HOME/Unity/Hub/Editor/*/Editor/Unity | head -1); echo "$e"; du -sh "$(dirname "$(dirname "$e")")"
+          ldd "$e" | grep -i 'not found' || echo "no library is missing"
+          "$e" -version 2>&1 | head -5
+          ldd "$(dirname "$e")/Data/Resources/Licensing/Client/Unity.Licensing.Client" 2>&1 | grep 'not found' || true
+          SH
+          runuser -u klart -- env -i HOME=/home/klart PATH=/usr/bin:/bin LANG=C.UTF-8 XDG_RUNTIME_DIR=/tmp/seat xvfb-run true 2>/dev/null || true
+          runuser -u klart -- env -i HOME=/home/klart PATH=/usr/bin:/bin LANG=C.UTF-8 XDG_RUNTIME_DIR=/tmp/seat dbus-run-session -- sh /tmp/ed.sh 2>&1 | tail -40
+  spark:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    container:
+      image: debian:trixie
+      options: --privileged
+    steps:
+      - name: Chromium with WebGPU
+        run: |
+          apt-get update -qq
+          DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends chromium labwc grim dbus-daemon mesa-vulkan-drivers libgl1-mesa-dri libegl1 \
+            vulkan-tools fonts-inter procps python3 ca-certificates > /dev/null
+          chromium --version
+          vulkaninfo --summary 2>/dev/null | grep -i 'deviceName\|driverName\|apiVersion' || true
+          useradd -m klart; install -d -o klart -m 700 /tmp/seat
+          mkdir /tmp/page; cat > /tmp/page/index.html <<'H'
+          <body style="font:28px sans-serif"><script>
+          (async () => { let t = "gpu:" + !!navigator.gpu; try { const a = await navigator.gpu?.requestAdapter(); t += " adapter:" + (a ? JSON.stringify({v: a.info?.vendor, a: a.info?.architecture, d: a.info?.description, f: a.info?.isFallbackAdapter}) : a);
+            if (a) { const d = await a.requestDevice(); t += " device:" + !!d; } } catch (e) { t += " " + e; }
+            document.body.textContent = t; fetch("/SVAR?" + encodeURIComponent(t)); })();
+          </script></body>
+          H
+          cat > /tmp/run.sh <<'SH'
+          cd /tmp/page; python3 -m http.server 8123 > /tmp/seat/web.log 2>&1 &
+          labwc > /tmp/seat/labwc.log 2>&1 &
+          for _ in $(seq 50); do WAYLAND_DISPLAY=$(ls "$XDG_RUNTIME_DIR" | grep -m1 '^wayland-[0-9]*$') && break; sleep .2; done
+          export WAYLAND_DISPLAY; sleep 1
+          try() { echo "== $*"; : > /tmp/seat/web.log; timeout 25 chromium --no-first-run --no-sandbox --user-data-dir=/tmp/seat/c$1 --ozone-platform=wayland "$@" --app=http://localhost:8123/ > /tmp/seat/chromium.log 2>&1; grep -o 'SVAR?[^ ]*' /tmp/seat/web.log | head -1 | python3 -c 'import sys, urllib.parse; print(urllib.parse.unquote(sys.stdin.read()))'; }
+          try
+          try --enable-unsafe-webgpu
+          try --enable-unsafe-webgpu --enable-features=Vulkan
+          try --enable-unsafe-webgpu --enable-features=Vulkan,VulkanFromANGLE,DefaultANGLEVulkan --use-angle=vulkan
+          try --enable-unsafe-webgpu --enable-features=Vulkan --ignore-gpu-blocklist
+          timeout 45 chromium --no-first-run --no-sandbox --user-data-dir=/tmp/seat/spark --ozone-platform=wayland --enable-unsafe-webgpu --enable-features=Vulkan --ignore-gpu-blocklist --app=https://spark.unity.com/ > /dev/null 2>&1 &
+          sleep 35; grim /tmp/seat/spark.png
+          SH
+          runuser -u klart -- env -i HOME=/home/klart PATH=/usr/bin:/bin LANG=C.UTF-8 XDG_RUNTIME_DIR=/tmp/seat \
+            WLR_BACKENDS=headless WLR_LIBINPUT_NO_DEVICES=1 WLR_RENDERER=pixman dbus-run-session -- bash /tmp/run.sh 2>&1 | grep -v '^$' | head -60
+          set +x
+          base64 -w 3000 /tmp/seat/spark.png | sed 's/^/SHOT_spark.png /'
