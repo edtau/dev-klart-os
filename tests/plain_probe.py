@@ -16,6 +16,7 @@ plain.heard.__defaults__ = plain.online.__defaults__ = (machine,)
 plain.paragraphs.__defaults__ = (None, machine)
 app = desktop("PlainProbe")
 ui.PREFS.change(appearance="light", dark=False, language="sv")
+ui.lang.use("sv")  # The last run left it in English.
 ui.style()
 win = app.window("files")
 page = win.page("settings")
