@@ -176,7 +176,8 @@ def diff(a, b, box=None):
         first, second = first.crop(box), second.crop(box)
     pixels = ImageChops.difference(first, second).convert("L")
     return sum(pixels.histogram()[12:])/(pixels.width*pixels.height)
-assert diff("files","settings") > .04, f"Inställningar did not come within a second: {diff('files', 'settings'):.3f}"
+# A page of sentences on white: less of the screen changes than with the pictures it began with before.
+assert diff("files","settings") > .02, f"Inställningar did not come within a second: {diff('files', 'settings'):.3f}"
 assert diff("ensam","fokus") > .03, "the terminal did not open"
 assert diff("fokus","tillbaka") > .03, "Alt+Tab did not bring back the explorer"
 # The switcher sits in the middle of the screen while Alt is held.
