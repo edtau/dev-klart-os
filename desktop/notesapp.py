@@ -15,6 +15,7 @@ from gi.repository import Gtk, Gdk, GdkPixbuf, Gio, GLib, Pango
 import notes
 import palette
 import rings
+import sums
 import undo
 import xdg
 
@@ -95,6 +96,7 @@ class Window(Gtk.ApplicationWindow):
         mark(self.view, "note")
         self.text = self.view.get_buffer()
         self.touched, self.fenced, self.counts = None, [], []  # What restyle() has to do, and each line's words.
+        self.known, self.straight, self.pad = set(), {}, None  # Lines with a sum of KLART's, figures in a column, and a drawing.
         self.written = self.text.create_mark("written", self.text.get_start_iter(), True)  # Its signs show.
         self.make_tags()
         follow(self.make_tags, self)
@@ -153,6 +155,7 @@ class Window(Gtk.ApplicationWindow):
         make("bold", weight=Pango.Weight.BOLD)
         make("italic", style=Pango.Style.ITALIC)
         make("link", foreground=c["accent"], underline=Pango.Underline.SINGLE)
+        make("answer", background=c["sel"], weight=600)  # What KLART worked out (sums.py).
         make("struck", paragraph_background=c["panel"])  # In a layer under the page: not in the page any more.
         make("struck-here", paragraph_background=c["sel"])
         make("picture", foreground=c["dim"], scale=design.TYPE["caption"] / design.TYPE["reading"])
@@ -177,6 +180,12 @@ class Window(Gtk.ApplicationWindow):
             first = after = 0
         elif fenced[len(lines) - after:] != self.fenced[len(self.fenced) - after:]:
             after = 0
+        known, old = sums.known(lines, fenced), self.known
+        if known or old:  # A sum somewhere else may have become one, or stopped being one.
+            grown = len(lines) - len(self.fenced)
+            if known != {n if n < first else n + grown for n in old}:
+                first = after = 0
+        self.known = known
         last = len(lines) - after
         self.counts[first:len(self.counts) - after] = [notes.words(line) for line in lines[first:last]]
         self.fenced = fenced
@@ -184,13 +193,74 @@ class Window(Gtk.ApplicationWindow):
         start = self.text.get_iter_at_offset(offset)
         end = self.text.get_iter_at_offset(offset + sum(map(len, lines[first:last])) + last - first - 1)
         self.text.remove_all_tags(start, end)
-        for line, code in zip(lines[first:last], fenced[first:last]):
-            for tag, a, b in notes.line_spans(line, code):
+        for n, (line, code) in enumerate(zip(lines[first:last], fenced[first:last]), first):
+            for tag, a, b in notes.line_spans(line, code, n in known):
                 self.text.apply_tag_by_name(tag, self.text.get_iter_at_offset(offset + a),
                                             self.text.get_iter_at_offset(offset + b))
             offset += len(line) + 1
         self.show_syntax(True)
         self.update_meta()
+        self.count(lines, fenced)
+        self.align(lines)
+        return False
+
+    def count(self, lines, fenced):
+        """Every sum follows its figures, but for the line that is being written (sums.py)."""
+        if not self.known:
+            return
+        here = self.text.get_iter_at_mark(self.text.get_insert()).get_line()
+        changed = [(n, line) for n, line in sums.worked(lines, fenced) if n != here]
+        if changed:
+            self.undo.also(lambda: [self.set_line(n, line) for n, line in changed])
+
+    def set_line(self, n, line):
+        """Only the part that differs is written, so a cursor or a picture beside it stays."""
+        start = self.text.get_iter_at_line(n)
+        end = start.copy()
+        if not end.ends_line():
+            end.forward_to_line_end()
+        old = self.text.get_slice(start, end, True)
+        same = next((k for k, (a, b) in enumerate(zip(old, line)) if a != b), min(len(old), len(line)))
+        tail = next((k for k, (a, b) in enumerate(zip(reversed(old[same:]), reversed(line[same:]))) if a != b),
+                    min(len(old), len(line)) - same)
+        first = self.text.get_iter_at_line_offset(n, same)
+        self.text.delete(first, self.text.get_iter_at_line_offset(n, len(old) - tail))
+        self.text.insert(self.text.get_iter_at_line_offset(n, same), line[same:len(line) - tail])
+
+    def align(self, lines=None):
+        """Figures under each other get a straight right edge: the space before each is made as wide as it
+        takes. The text itself is not changed."""
+        if lines is None:
+            lines = self.text.get_slice(*self.text.get_bounds(), True).replace(OBJECT, " ").split("\n")
+        gaps = sums.columns(lines)
+        for n in self.straight:
+            if n < self.text.get_line_count():
+                start, end = self.text.get_iter_at_line(n), self.text.get_iter_at_line(n)
+                end.forward_to_line_end()
+                for tag in start.get_tags() + [tag for k in range(end.get_line_offset()) for tag in self.text.get_iter_at_line_offset(n, k).get_tags()]:
+                    if (tag.get_property("name") or "").startswith("gap-"):
+                        self.text.remove_tag(tag, start, end)
+        self.straight = gaps
+        if not gaps or self.view.get_allocated_width() < 2 * self.view.get_left_margin():
+            return False
+        runs, before = [], None
+        for n in sorted(gaps):
+            if before is None or any(lines[k].strip() for k in range(before + 1, n)):
+                runs.append([])
+            runs[-1].append(n)
+            before = n
+        for run in runs:
+            ends = {}
+            for n in run:
+                answer = sums.answers(lines[n]) if n in self.known else None
+                ends[n] = self.view.get_iter_location(self.text.get_iter_at_line_offset(
+                    n, answer[1] if answer else len(lines[n].rstrip()))).x
+            edge = max(max(ends.values()) + 2 * design.SPACE, design.SIDEBAR + design.CONTENT)
+            for n in run:
+                wide = edge - ends[n]
+                tag = self.text.get_tag_table().lookup(f"gap-{wide}") or self.text.create_tag(f"gap-{wide}", letter_spacing=wide * Pango.SCALE)
+                at = gaps[n][0]
+                self.text.apply_tag(tag, self.text.get_iter_at_line_offset(n, at), self.text.get_iter_at_line_offset(n, at + 1))
         return False
 
     def show_syntax(self, changed=False):
@@ -204,6 +274,8 @@ class Window(Gtk.ApplicationWindow):
             return
         self.dress(left.get_line(), "syntax-here", "syntax")
         self.dress(cursor.get_line(), "syntax", "syntax-here")
+        if not changed and {left.get_line(), cursor.get_line()} & self.straight.keys():
+            GLib.idle_add(self.align)  # An equals sign came or went.
         cursor.set_line_offset(0)
         self.text.move_mark(self.written, cursor)
 
@@ -216,7 +288,7 @@ class Window(Gtk.ApplicationWindow):
         self.text.remove_tag_by_name(old, start, end)
         line = self.text.get_slice(start, end, True).replace(OBJECT, " ")
         offset = start.get_offset()
-        for tag, a, b in notes.line_spans(line, self.fenced[min(number, len(self.fenced) - 1)]):
+        for tag, a, b in notes.line_spans(line, self.fenced[min(number, len(self.fenced) - 1)], number in self.known):
             if tag == "syntax":
                 self.text.apply_tag_by_name(new, self.text.get_iter_at_offset(offset + a),
                                             self.text.get_iter_at_offset(offset + b))
@@ -261,6 +333,7 @@ class Window(Gtk.ApplicationWindow):
         GLib.idle_add(self.to_cursor, page)
         self.loading = self.dirty = False
         self.undo.clear()
+        self.pad = None
         self.rings = rings.Rings(page, text)
         self.show_page()
         self.state = "Sparad"
@@ -715,6 +788,8 @@ class Window(Gtk.ApplicationWindow):
                     self.text.insert_at_cursor("\n" + follow)
                     return True
             return False
+        if key == Gdk.KEY_equal and not state & ctrl and not self.text.get_has_selection():
+            return self.answer()
         if key in (Gdk.KEY_Tab, Gdk.KEY_ISO_Left_Tab):
             start, end, _ = self.line_at_cursor()
             if notes.continuation(self.text.get_slice(start, end, True)) is None:
@@ -741,14 +816,110 @@ class Window(Gtk.ApplicationWindow):
             self.replace_line(notes.toggle_check)
         elif key in (Gdk.KEY_1, Gdk.KEY_2, Gdk.KEY_3):
             self.replace_line(lambda line, n=key - Gdk.KEY_0: notes.heading(line, n))
+        elif key == Gdk.KEY_d:
+            self.sketch()
         elif key == Gdk.KEY_v:
             return self.paste_picture()
         else:
             return False
         return True
 
+    def answer(self):
+        """= after something that can be worked out is answered where it stands (sums.py)."""
+        start, end, cursor = self.line_at_cursor()
+        number, left = cursor.get_line(), self.text.get_slice(start, cursor, True)
+        if self.fenced and self.fenced[min(number, len(self.fenced) - 1)]:
+            return False
+        lines = self.text.get_slice(*self.text.get_bounds(), True).replace(OBJECT, " ").split("\n")
+        found = sums.here(lines, number, left)
+        if not found:
+            return False
+        self.text.begin_user_action()
+        self.text.insert_at_cursor("=" + found)
+        self.text.end_user_action()
+        return True
+
+    # ------------------------------------------------------------------ drawn by hand
+    def sketch(self, line=None):
+        """Ctrl + D: a place to draw on, or the drawing on this line again (sketchpad.py, strokes.py)."""
+        import sketchpad
+        import strokes
+        if not self.page or self.pad:
+            return False
+        here = self.text.get_iter_at_line(line) if line is not None else self.line_at_cursor()[0]
+        number, found = here.get_line(), dict(notes.pictures(self.page, self.contents())).get(here.get_line())
+        drawn = []
+        if found:
+            try:
+                text = found.read_text(encoding="utf-8")
+            except (OSError, UnicodeDecodeError):
+                text = ""
+            if not strokes.ours(text):
+                return False
+            drawn = strokes.read(text)
+        elif line is not None:
+            return False
+        start, end, _cursor = self.line_at_cursor()
+        if not found and self.text.get_slice(start, end, True).strip():  # Under the line that is there.
+            self.text.place_cursor(end)
+            self.text.insert_at_cursor("\n")
+            number = end.get_line() + 1
+        self.pad = sketchpad.Pad(drawn, lambda made, changed: self.sketched(found, made, changed))
+
+        def place():
+            at = self.text.get_iter_at_line(number)
+            if not at.ends_line():
+                at.forward_to_line_end()
+            if found and self.text.get_iter_at_offset(at.get_offset() - 1).get_pixbuf() is not None:
+                before = self.text.get_iter_at_offset(at.get_offset() - 1)
+                self.text.delete(before, at)
+                at = before
+            self.anchor = self.text.create_child_anchor(at)
+            self.view.add_child_at_anchor(self.pad, self.anchor)
+        self.undo.unseen(place)
+        self.pad.grab_focus()
+        return True
+
+    def sketched(self, path, made, changed):
+        """The drawing is done: a picture beside the page, and a line that shows it."""
+        import strokes
+        if self.pad is None:
+            return
+        self.pad = None
+        at = self.text.get_iter_at_child_anchor(self.anchor)
+        number = at.get_line()
+
+        def away():
+            start = self.text.get_iter_at_child_anchor(self.anchor)
+            end = start.copy()
+            end.forward_char()
+            self.text.delete(start, end)
+        self.undo.unseen(away)
+        new = path is None
+        if made and changed or made and new:
+            try:
+                path = path or notes.picture_path(self.page, ".svg")
+                notes.write_atomic(path, strokes.write(made))
+            except OSError as err:
+                self.status.set_text(T("Bilden kunde inte sparas: {err}", err=err))
+                new = False
+            if new:
+                self.text.begin_user_action()
+                self.text.insert(self.text.get_iter_at_line(number), notes.picture_link(self.page, path) + "\n")
+                self.text.end_user_action()
+        elif path and not made:  # Everything was taken away: the line goes, the picture stays for the layers.
+            start, end = self.text.get_iter_at_line(number), self.text.get_iter_at_line(number)
+            end.forward_line()
+            self.text.delete(start, end)
+            path = None
+        if path:
+            self.undo.unseen(lambda: self.show_picture(self.text.get_iter_at_line(number), path))
+        after = self.text.get_iter_at_line(min(number + 1, self.text.get_line_count() - 1))
+        self.text.place_cursor(after)
+        self.view.grab_focus()
+
     def click(self, view, event):
-        """A click on [ ] or [x] ticks the box."""
+        """A click on [ ] or [x] ticks the box, and a click on a drawing opens it again."""
         if event.button != 1 or self.text.get_has_selection():
             return False
         x, y = view.window_to_buffer_coords(Gtk.TextWindowType.TEXT, int(event.x), int(event.y))
@@ -761,6 +932,8 @@ class Window(Gtk.ApplicationWindow):
         if not end.ends_line():
             end.forward_to_line_end()
         line = self.text.get_slice(start, end, True)
+        if line.endswith(OBJECT) and notes.IMAGE.fullmatch(line.replace(OBJECT, "").strip()):
+            return self.sketch(where.get_line())
         box_match = notes.CHECK.match(line)
         if box_match and box_match.start(2) - 1 <= where.get_line_offset() <= box_match.start(2) + 1:
             self.text.begin_user_action()
@@ -774,8 +947,12 @@ class Window(Gtk.ApplicationWindow):
         end = line_start.copy()
         if not end.ends_line():
             end.forward_to_line_end()
+        pixbuf = None
+        if path.suffix == ".svg":
+            import sketchpad
+            pixbuf = sketchpad.picture(path)  # Drawn here: in the text's own colour.
         try:
-            pixbuf = GdkPixbuf.Pixbuf.new_from_file(str(path))
+            pixbuf = pixbuf or GdkPixbuf.Pixbuf.new_from_file(str(path))
         except GLib.Error:
             return
         if pixbuf.get_width() > PICTURE_WIDTH:

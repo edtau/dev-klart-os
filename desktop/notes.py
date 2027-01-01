@@ -11,8 +11,10 @@ from datetime import datetime
 import os
 from pathlib import Path
 import re
+from urllib.parse import quote, unquote
 import lang
 from lang import T
+import sums
 from model import natural, write_atomic
 
 EXTENSIONS = (".md", ".txt")
@@ -165,15 +167,15 @@ def save(page, text):
     write_atomic(page, text)
 
 
-def picture_path(page):
+def picture_path(page, ending=".png"):
     folder = page.parent / PICTURES
     folder.mkdir(exist_ok=True)
     stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
-    return free(folder, f"{page.stem}-{stamp}", ".png")
+    return free(folder, f"{page.stem}-{stamp}", ending)
 
 
 def picture_link(page, picture):
-    return f"![]({picture.relative_to(page.parent).as_posix()})"
+    return f"![]({quote(picture.relative_to(page.parent).as_posix())})"  # A name with a space would end the link.
 
 
 IMAGE = re.compile(r"!\[[^\]]*\]\(([^)\s]+)\)")
@@ -185,7 +187,7 @@ def pictures(page, text):
     for n, line in enumerate(text.split("\n")):
         match = IMAGE.fullmatch(line.strip())
         if match:
-            target = (page.parent / match.group(1)).resolve()
+            target = (page.parent / unquote(match.group(1))).resolve()
             if target.is_relative_to(page.parent.resolve()) and target.is_file():
                 found.append((n, target))
     return found
@@ -258,13 +260,14 @@ def fences(lines):
     return out
 
 
-def line_spans(line, fenced=False):
-    """(tag, start, end) to style in one line. The Markdown stays in the text, quiet.
+def line_spans(line, fenced=False, answered=False):
+    """(tag, start, end) to style in one line. The Markdown stays in the text, quiet. answered: KLART worked
+    out what comes after its equals sign (sums.known).
 
     Tags: h1 h2 h3, marker (list dashes and code fences, always shown, dimmed), syntax (the
     # ** * ` > and link signs: hidden except on the line being written, so the page reads as
     formatted text), check, done (ticked line), quote, code (inline and fenced), bold, italic,
-    link, picture.
+    link, picture, answer.
     """
     end = len(line)
     if line.startswith("```"):
@@ -285,7 +288,13 @@ def line_spans(line, fenced=False):
         out += [("quote", 0, end), ("syntax", 0, 2)]
     if IMAGE.fullmatch(line.strip()):
         out.append(("picture", 0, end))
+        if line != line.rstrip():  # The picture itself stands there (notesapp.OBJECT): then its address is a sign too.
+            out.append(("syntax", 0, len(line.rstrip())))
         return out
+    answer = sums.answers(line) if answered else None
+    if answer:  # "blir det Tillsammans / 4 = 485 kr var" reads "blir det 485 kr var" (sums.py).
+        asked = sums.question(line, answer[0])
+        out += [("answer", *answer), *([("syntax", *asked)] if asked else [])]
     for tag, pattern in INLINE:
         for match in pattern.finditer(line):
             out += [(tag, match.start(2), match.end(2)), ("syntax", match.start(1), match.end(1)),
@@ -296,8 +305,10 @@ def line_spans(line, fenced=False):
 def spans(text):
     """(tag, start, end) in the whole text: every line's, moved to where the line stands."""
     out, offset, lines = [], 0, text.split("\n")
-    for line, fenced in zip(lines, fences(lines)):
-        out += [(tag, offset + start, offset + end) for tag, start, end in line_spans(line, fenced)]
+    inside = fences(lines)
+    known = sums.known(lines, inside)
+    for n, (line, fenced) in enumerate(zip(lines, inside)):
+        out += [(tag, offset + start, offset + end) for tag, start, end in line_spans(line, fenced, n in known)]
         offset += len(line) + 1
     return out
 

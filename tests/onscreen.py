@@ -62,7 +62,7 @@ KEYMAP = ("-s", "120")  # Every wtype has letters of its own: the window must ha
 
 
 def write(text):
-    subprocess.run(["wtype", *KEYMAP, "-d", "15", text], check=True)
+    subprocess.run(["wtype", *KEYMAP, "-d", "15", "--", text], check=True)
     settle(.3)
 
 

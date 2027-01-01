@@ -131,6 +131,9 @@ button.hit label.hit-note { font-size: $text_body; color: @muted; }
 window.edge, window.edge.background { background: alpha(@paper, .7); border-width: 0; box-shadow: none; }
 window.edge.clear, window.edge.clear.background { background: alpha(@paper, .25); }
 window.edge label.edge-name { background: @paper; color: @ink; padding: 4px 8px; }
+/* Streck (sketchpad.py): the piece of the page that is being drawn on. */
+.sketch { background: alpha(@panel, .6); border: $border solid @line; }
+.sketch:focus { border-color: @accent; }
 /* Årsringar (ringsview.py): what the page has been, one layer behind the other, dark so that it is not the page. */
 button.ring-edge { border-width: 0; padding: 0 $content; min-height: $target; margin-bottom: 0; color: @ink; background: @sel; }
 button.ring-edge label { font-size: $text_body; }

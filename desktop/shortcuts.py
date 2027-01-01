@@ -114,6 +114,8 @@ SECTIONS = [
         ("Ctrl + B / I", "Fet och kursiv"),
         ("Ctrl + 1 / 2 / 3", "Rubrik"),
         ("Ctrl + L", "Bockruta"),
+        ("Ctrl + D", "Rita för hand. Esc när du är klar"),
+        ("=", "Räkna ut: Tillsammans =, eller 940 / 4 ="),
         ("Tab / Shift + Tab", "Dra in och ut"),
         ("Ctrl + Z", "Ångra. Med Shift gör om"),
         ("Alt + ↑", "Det sidan har varit: bläddra och ta tillbaka det du strukit"),

@@ -86,6 +86,24 @@ class Undo:
         self.buffer.delete(self.buffer.get_iter_at_offset(at), self.buffer.get_iter_at_offset(at + size))
         return at
 
+    def also(self, change):
+        """A change that follows from the last one, as a sum from its figures: both are taken back at once."""
+        steps, self.quiet = len(self.back), False
+        when, self.when = self.when, 0
+        change()
+        made, self.back[steps:] = [step for one in self.back[steps:] for step in one], []
+        if made and self.back:
+            self.back[-1].extend(made)
+        self.when = when
+
+    def unseen(self, change):
+        """What is not part of the text, such as the place to draw on while it is open."""
+        was, self.quiet = self.quiet, True
+        try:
+            change()
+        finally:
+            self.quiet = was
+
     def turn(self, source, target, back):
         if not source:
             return False
