@@ -4,7 +4,7 @@ An edge lies over a window that is mostly outside the screen and blurs it, as Wa
 KLART's glass. At its foot is what the window shows. A click brings it in, as Super + ← and → do.
 """
 # widgets first: it selects GTK 3 before gi loads it.
-from widgets import P, glass, mark
+from widgets import P, glass_active, mark
 import gi
 gi.require_version("GtkLayerShell", "0.1")
 from gi.repository import GLib, Gtk, GtkLayerShell as Layer, Pango  # noqa: E402
@@ -22,8 +22,8 @@ class Edge:
         self.side, self.size = side, None
         self.window = window = Gtk.Window()
         window.set_visual(window.get_screen().get_rgba_visual())
-        glass(window)
-        mark(window, "edge")
+        mark(window, "edge")  # Not widgets.glass: that is made for text to lie on, and lets almost nothing through.
+        window.set_app_paintable(True)
         Layer.init_for_window(window)
         Layer.set_namespace(window, "klart-kant")  # Wayfire blurs behind klart's (GLASS_VIEWS).
         Layer.set_layer(window, Layer.Layer.TOP)
@@ -54,6 +54,7 @@ class Edge:
             self.window.set_size_request(size[0], size[1])
             self.window.resize(size[0], size[1])
             Layer.set_margin(self.window, Layer.Edge.TOP, size[2])
+        mark(self.window, "clear", glass_active())  # Without blur the edge has to be denser.
         self.window.set_visible(size[0] > 0)
 
 

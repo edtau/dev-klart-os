@@ -128,8 +128,18 @@ button.hit label.hit-note { font-size: $text_body; color: @muted; }
 .sok button.hit.current { background: @sel; box-shadow: inset 2px 0 @accent; }
 .sok .hits > label.small { padding: $vspace $content; }
 /* Undan (edges.py): glass over the neighbours at the screen's edges, with their names on a small card. */
-window.edge, window.edge.background { background: alpha(@paper, .22); border-width: 0; box-shadow: none; }
+window.edge, window.edge.background { background: alpha(@paper, .7); border-width: 0; box-shadow: none; }
+window.edge.clear, window.edge.clear.background { background: alpha(@paper, .25); }
 window.edge label.edge-name { background: @paper; color: @ink; padding: 4px 8px; }
+/* Årsringar (ringsview.py): what the page has been, one layer behind the other, dark so that it is not the page. */
+button.ring-edge { border-width: 0; padding: 0 $content; min-height: $target; margin-bottom: 0; color: @ink; background: @sel; }
+button.ring-edge label { font-size: $text_body; }
+button.ring-edge.depth-3 { background: alpha(@sel, .45); color: @muted; }
+button.ring-edge.depth-2 { background: alpha(@sel, .65); color: @muted; }
+button.ring-edge.ring-now { background: @paper; box-shadow: inset 2px 0 @accent; margin-top: 4px; }
+.ring-card { background: @panel; }
+entry.ring-name { background: transparent; border-width: 0; box-shadow: none; font-size: $text_heading; font-weight: 600; padding: $vspace $content 4px $content; min-height: 0; }
+.ring-card textview, .ring-card textview text, .ring-card scrolledwindow, .ring-card viewport { background: transparent; }
 /* A word from KLART (notice.py): the same quiet surface as Sök, over whatever is on the screen. */
 window.notice, window.notice.background { background: transparent; }
 .notice .frame { background: @paper; border: $border solid @line; padding: $vspace $content; }

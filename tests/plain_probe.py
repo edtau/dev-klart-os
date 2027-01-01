@@ -35,7 +35,7 @@ def keys(*typed):
 
 words()["appearance"].grab_focus()
 settle(.3)
-keys("Tab", "Tab", "Tab", "Tab")
+keys(*["Tab"] * list(words()).index("sink"))  # One more where the windows can step aside (edges.py).
 assert win.get_focus().word.key == "sink", win.get_focus().word.key
 shot("klarsprak-1-ord")
 keys("s", "k")

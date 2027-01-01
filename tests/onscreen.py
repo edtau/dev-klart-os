@@ -69,7 +69,8 @@ def write(text):
 def press(*keys):
     """press("ctrl", "End"): the modifiers first."""
     held = keys[:-1]
-    args = [part for key in held for part in ("-M", key)] + ["-k", keys[-1]] + [part for key in held for part in ("-m", key)]
+    pause = ["-s", "60"] if held else []
+    args = [part for key in held for part in ("-M", key)] + pause + ["-k", keys[-1]] + pause + [part for key in held for part in ("-m", key)]
     subprocess.run(["wtype", *KEYMAP, *args], check=True)
     settle(.2)
 

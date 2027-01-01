@@ -31,6 +31,8 @@ jobs:
         run: bash tests/on_wayfire.sh 1600x900 tests/aside_probe.py
       - name: Klarspråk
         run: bash tests/on_wayfire.sh 1280x720 tests/plain_probe.py
+      - name: Årsringar
+        run: bash tests/on_wayfire.sh 1280x720 tests/rings_probe.py
       - name: Pictures
         if: always()
         run: |

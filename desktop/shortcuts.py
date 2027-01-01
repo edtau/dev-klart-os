@@ -115,6 +115,8 @@ SECTIONS = [
         ("Ctrl + 1 / 2 / 3", "Rubrik"),
         ("Ctrl + L", "Bockruta"),
         ("Tab / Shift + Tab", "Dra in och ut"),
+        ("Ctrl + Z", "Ångra. Med Shift gör om"),
+        ("Alt + ↑", "Det sidan har varit: bläddra och ta tillbaka det du strukit"),
         ("Esc", "Från texten till sidlistan, och tillbaka"),
         ("Shift + F10", "Menyn för det markerade: sidan, avsnittet eller anteckningsboken"),
     ]),

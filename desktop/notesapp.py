@@ -14,6 +14,8 @@ import design
 from gi.repository import Gtk, Gdk, GdkPixbuf, Gio, GLib, Pango
 import notes
 import palette
+import rings
+import undo
 import xdg
 
 LAST = xdg.config() / "klart/anteckningar-senast"
@@ -71,7 +73,10 @@ class Window(Gtk.ApplicationWindow):
             self.list.get_row_at_y(int(event.y)), event))
         add(side, scroll(self.list, Gtk.PolicyType.NEVER), True)
 
-        editor = add(body, box(True, cls="reading"), True)
+        self.papers = add(body, Gtk.Stack(transition_type=Gtk.StackTransitionType.NONE), True)
+        editor = box(True, cls="reading")
+        self.papers.add_named(editor, "page")
+        self.rings = self.layers = None  # What the page has been (rings.py), and where it is shown (ringsview.py).
         self.heading = add(editor, Gtk.Entry(has_frame=False))
         mark(self.heading, "pagetitle")
         self.heading.get_accessible().set_name(T("Sidans namn"))
@@ -93,6 +98,7 @@ class Window(Gtk.ApplicationWindow):
         self.written = self.text.create_mark("written", self.text.get_start_iter(), True)  # Its signs show.
         self.make_tags()
         follow(self.make_tags, self)
+        self.undo = undo.Undo(self.text)
         self.text.connect("insert-text", lambda _text, place, *_: self.touch(place, place))
         self.text.connect("delete-range", lambda _text, start, end: self.touch(start, end))
         self.text.connect("changed", self.changed)
@@ -147,6 +153,8 @@ class Window(Gtk.ApplicationWindow):
         make("bold", weight=Pango.Weight.BOLD)
         make("italic", style=Pango.Style.ITALIC)
         make("link", foreground=c["accent"], underline=Pango.Underline.SINGLE)
+        make("struck", paragraph_background=c["panel"])  # In a layer under the page: not in the page any more.
+        make("struck-here", paragraph_background=c["sel"])
         make("picture", foreground=c["dim"], scale=design.TYPE["caption"] / design.TYPE["reading"])
 
     def touch(self, first, last):
@@ -252,6 +260,9 @@ class Window(Gtk.ApplicationWindow):
         self.text.place_cursor(self.text.get_iter_at_offset(min(where, self.text.get_char_count())))
         GLib.idle_add(self.to_cursor, page)
         self.loading = self.dirty = False
+        self.undo.clear()
+        self.rings = rings.Rings(page, text)
+        self.show_page()
         self.state = "Sparad"
         if self.style_timer:  # The page that was left.
             GLib.source_remove(self.style_timer)
@@ -466,7 +477,7 @@ class Window(Gtk.ApplicationWindow):
             self.heading.set_text(self.page.stem)
             self.status.set_text(str(err))
             return False
-        self.page = new
+        self.page = self.rings.page = new
         self.heading.set_text(new.stem)
         self.set_title(f"{new.stem}  ·  {T('Anteckningar')}")
         self.remember()
@@ -495,8 +506,11 @@ class Window(Gtk.ApplicationWindow):
             self.save_timer = 0
         if self.page and self.dirty:
             try:
-                notes.save(self.page, self.contents())
+                text = self.contents()
+                notes.save(self.page, text)
                 self.dirty = False
+                self.rings.saved(text)
+                self.rings.keep()
                 self.update_meta("Sparad")
             except OSError as err:
                 self.update_meta("Kunde inte spara")
@@ -508,6 +522,12 @@ class Window(Gtk.ApplicationWindow):
         is gone), the person decides: nothing written disappears without a question."""
         self.flush()
         self.remember_place()
+        if self.rings and not self.dirty:  # The sitting with this page is over.
+            try:
+                self.rings.over()
+                self.rings.keep()
+            except OSError:
+                pass  # The page itself is saved, or asked about below.
         return not (self.page and self.dirty) or confirm(
             self, T("Sidan kunde inte sparas"), T("Det du skrev försvinner om du lämnar den nu."), "Lämna ändå")
 
@@ -529,8 +549,13 @@ class Window(Gtk.ApplicationWindow):
         except GLib.Error as err:
             message(self, err.message)
             return
+        if path.suffix and rings.place(path).exists():  # What it has been goes with it.
+            try:
+                Gio.File.new_for_path(str(rings.place(path))).trash(None)
+            except GLib.Error:
+                rings.place(path).unlink(missing_ok=True)
         if path == self.page:
-            self.page = None
+            self.page = self.rings = None
             found = notes.pages(self.section)
             self.open(found[0] if found else notes.new_page(self.section))
         elif path == self.section:
@@ -581,10 +606,60 @@ class Window(Gtk.ApplicationWindow):
             message(self, str(err))
             return
         if self.page and self.page.is_relative_to(folder):
-            self.page = moved / self.page.relative_to(folder)
+            self.page = self.rings.page = moved / self.page.relative_to(folder)
             self.section, self.notebook = self.page.parent, self.page.parent.parent
             self.remember()
         self.refresh_lists()
+
+    # ------------------------------------------------------------------ what it has been
+    def show_layers(self):
+        """Alt + ↑: the layers under the page (rings.py)."""
+        if not self.page:
+            return
+        self.flush()
+        if self.layers is None:
+            import ringsview
+            self.layers = ringsview.View(self, self.text.get_tag_table(), self.show_page, self.take_back)
+            self.papers.add_named(self.layers, "rings")
+        if self.layers.open(self.rings, self.contents()):
+            self.papers.set_visible_child_name("rings")
+        else:
+            self.status.set_text(T("Det finns inget under sidan än. Det kommer av sig självt när du har skrivit ett tag."))
+
+    def show_page(self):
+        if self.papers.get_visible_child_name() != "rings":
+            return
+        try:
+            self.rings.keep()  # A layer may have a new name, or be forgotten.
+        except OSError as err:
+            self.status.set_text(str(err))
+        self.papers.set_visible_child_name("page")
+        self.view.grab_focus()
+
+    def take_back(self, text, at):
+        """The page gets this text, at least as Ctrl + Z sees it: only what differs is changed."""
+        now = self.contents()
+        self.rings.over(now)  # So that this can be taken back tomorrow too.
+        start = next((n for n, (a, b) in enumerate(zip(now, text)) if a != b), min(len(now), len(text)))
+        end = next((n for n, (a, b) in enumerate(zip(reversed(now[start:]), reversed(text[start:]))) if a != b),
+                   min(len(now), len(text)) - start)
+        self.show_page()
+        first, last = (self.text.get_iter_at_offset(self.in_buffer(place)) for place in (start, len(now) - end))
+        self.text.begin_user_action()
+        self.text.delete(first, last)
+        self.text.insert(first, text[start:len(text) - end])
+        self.text.end_user_action()
+        self.text.place_cursor(self.text.get_iter_at_offset(self.in_buffer(at)))
+        GLib.idle_add(self.to_cursor, self.page)
+
+    def in_buffer(self, place):
+        """A place in the page's text, counted with the pictures that are shown in it."""
+        for n, char in enumerate(self.text.get_slice(*self.text.get_bounds(), True)):
+            if char == OBJECT:
+                place += n <= place
+            elif n >= place:
+                break
+        return place
 
     # ------------------------------------------------------------------ editing
     def line_at_cursor(self):
@@ -649,9 +724,16 @@ class Window(Gtk.ApplicationWindow):
             else:
                 self.replace_line(lambda line: "  " + line)
             return True
+        if state == ctrl | shift and key == Gdk.KEY_z:
+            return self.undo.redo() or True
+        if state == Gdk.ModifierType.MOD1_MASK and key == Gdk.KEY_Up:
+            self.show_layers()
+            return True
         if state != ctrl:
             return False
-        if key == Gdk.KEY_b:
+        if key == Gdk.KEY_z:
+            self.undo.undo()
+        elif key == Gdk.KEY_b:
             self.wrap("**")
         elif key == Gdk.KEY_i:
             self.wrap("*")

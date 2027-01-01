@@ -150,6 +150,9 @@ def rename(path, name):
         return path
     target = free(path.parent, name, suffix)
     os.rename(path, target)
+    if suffix:
+        import rings
+        rings.moved(path, target)  # What the page has been goes with it.
     return target
 
 
