@@ -1443,9 +1443,6 @@
  "Ångrat": "Taken back",
  "Ångra   Ctrl + Z": "Undo   Ctrl + Z",
  "Dra": "Drag",
- "Flytta till en mapp, en flik eller sidopanelen": "Move to a folder, a tab or the side panel",
- "Ctrl, sedan dra": "Ctrl, then drag",
- "Kopiera dit i stället": "Copy there instead",
  "Ångra senaste flytt eller kopia": "Undo the last move or copy",
  "ritar skärmen, men AI:n kan inte använda det": "draws the screen, but the AI cannot use it",
  "{name} arbetade, så datorn vilade inte": "{name} was working, so the computer was not at rest",
@@ -1459,5 +1456,7 @@
  "Högerklick gav ingen meny.": "A right-click gave no menu.",
  "Dubbelklick fyllde inte skärmen.": "A double-click did not fill the screen.",
  "{time}, och {first} allra första gången": "{time}, and {first} the very first time",
- "Kunde inte nå programmets eget arkiv. Inget installerades.": "Could not reach the program's own archive. Nothing was installed."
+ "Kunde inte nå programmets eget arkiv. Inget installerades.": "Could not reach the program's own archive. Nothing was installed.",
+ "Flytta till en mapp eller flik. Håll Ctrl först för att kopiera": "Move to a folder or tab. Hold Ctrl first to copy",
+ "Ny flik, stäng fliken": "New tab, close the tab"
 }

@@ -55,8 +55,7 @@ SECTIONS = [
         ("Alt + ← / →", "Bakåt och framåt"),
         ("Alt + ↑", "Mappen ovanför"),
         ("Ctrl + C / X / V", "Kopiera, klipp ut, klistra in"),
-        ("Dra", "Flytta till en mapp, en flik eller sidopanelen"),
-        ("Ctrl, sedan dra", "Kopiera dit i stället"),
+        ("Dra", "Flytta till en mapp eller flik. Håll Ctrl först för att kopiera"),
         ("Ctrl + Z", "Ångra senaste flytt eller kopia"),
         ("Ctrl + A", "Markera allt"),
         ("F2", "Byt namn"),
@@ -64,8 +63,7 @@ SECTIONS = [
         ("Delete", "Lägg i papperskorgen"),
         ("Ctrl + Shift + N", "Ny mapp"),
         ("Ctrl + H", "Visa dolda filer"),
-        ("Ctrl + T", "Ny flik"),
-        ("Ctrl + W", "Stäng fliken"),
+        ("Ctrl + T / W", "Ny flik, stäng fliken"),
         ("Ctrl + Tab", "Nästa flik. Med Shift den föregående"),
         ("Ctrl + N", "Nytt fönster"),
         ("Ctrl + ,", "Inställningar"),
@@ -126,7 +124,7 @@ SECTIONS = [
 ]
 
 
-WORDS = {"Mellanslag", "Skriv", "Dra", "Ctrl, sedan dra", "Högerklick", "Ctrl + klick", "Menytangenten", "? fråga", "fortsätt", "Vänsterpil"}  # Keys written as words, in the interface language.
+WORDS = {"Mellanslag", "Skriv", "Dra", "Högerklick", "Ctrl + klick", "Menytangenten", "? fråga", "fortsätt", "Vänsterpil"}  # Keys written as words, in the interface language.
 
 
 def key_text(binding):

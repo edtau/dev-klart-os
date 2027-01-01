@@ -998,7 +998,7 @@ def check():
         keys.links[title].clicked()
         assert sorted(caps()) == sorted(key for key, _what in rows) and len(rows) <= 20, (title, caps())
     keys.finder.type("flik")
-    wait(lambda: "Ctrl + Shift + T" in caps() and "Ctrl + T" in caps(), "what is typed is found in every program")
+    wait(lambda: "Ctrl + Shift + T" in caps() and "Ctrl + T / W" in caps(), "what is typed is found in every program")
     assert "Super + F1" not in caps()
     frame("kortkommandon-sok")
     keys.search.set_text("finns inte")
