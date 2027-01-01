@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['desktop/ai*.py', 'desktop/accel.py', 'desktop/hf.py', 'packaging/klart-ai', 'packaging/OLLAMA', 'scripts/ollama-deb', 'tests/ai_session.py', '.github/workflows/ai.yml']
+    paths: ['desktop/ai*.py', 'desktop/accel.py', 'desktop/hf.py', 'desktop/tune.py', 'desktop/compose.py', 'desktop/drummer.py', 'packaging/klart-ai', 'packaging/OLLAMA', 'scripts/ollama-deb', 'tests/ai_session.py', '.github/workflows/ai.yml']
 permissions:
   contents: read
 jobs:
@@ -91,6 +91,16 @@ jobs:
             echo "ANSWER datorn: $answer"
             echo "$answer" | grep -qi "super"
             python3 -B desktop/expert.py --prov || echo "NOTE the smallest model missed facts in the trial"
+            # A song in notes, thought out by the smallest model, and drums said in words KLART does not know.
+            for words in "en låt om att köra bil hem i regnet" "marsch för en liten robot"; do
+              song=$(klart-ai skapa midi "$words" 2> /tmp/om-laten)
+              echo "ANSWER midi: $song · $(tr "\n" "·" < /tmp/om-laten)"
+              python3 -B -c "import sys; sys.path.insert(0, \"desktop\"); import midi; assert len(midi.notes(midi.read(sys.argv[1]))) > 200" "$song"
+              grep -q "valde själv\|utan språkmodell" /tmp/om-laten && echo "NOTE the smallest model could not fill in the form"
+            done
+            klart-ai skapa trummor "$song" "som regn mot ett plåttak" 2> /tmp/om-laten | sed "s/^/ANSWER trummor: /"
+            cat /tmp/om-laten
+            echo "PASS songs in notes, thought out by a local model"
             # Mät: the same short answer on the processor (no graphics card on the runner).
             klart-ai dator
             speed=$(klart-ai matt)

@@ -191,6 +191,48 @@ assert chat.made_buttons["open"].get_label() == "Spela" and not chat.made_button
 frame("musik-klar")
 print("PASS a tune is described, made and kept in Musik")
 
+# ---------------------------------------------------------------- a song in notes, and drums to one
+chat.clear()
+assert chat.attach_tune.get_visible() and chat.as_midi.get_visible() and "ACE-Step" in chat.model_label.get_text()
+chat.as_midi.set_active(True)
+turn()
+assert ".mid" in chat.guide_model.get_text() and not chat.guide_fetch.get_visible() and "Beskriv låten" in chat.hint.get_text()
+frame("midi-fore")
+ask("glad poplåt om sommaren, 1 minut")
+assert chat.busy and chat.status.get_text() == "Låten tänks ut …", chat.status.get_text()
+wait(lambda: not chat.busy, "the song in notes")
+song = Path(chat.turns["musik"][-1]["file"])
+assert song == ui.HOME / "Musik/Gjort med AI/Glad poplåt om sommaren.mid" and song.read_bytes().startswith(b"MThd"), song
+assert "utan språkmodell" in chat.turns["musik"][-1]["notes"][0]
+assert chat.made_buttons["open"].get_label() == "Spela" and chat.made_buttons["program"].get_visible() == chat.maker.has_program()
+with patch.object(aimake, "launch") as launched:
+    chat.made_buttons["open"].clicked()
+    chat.maker.program()
+assert launched.call_args_list[0].args[1:] == (sys.executable, "-B", str(Path(aimake.__file__).with_name("midisound.py")), str(song))
+assert launched.call_args_list[1].args[1:] == ("lmms", "--import", str(song))
+frame("midi-klar")
+print("PASS a song is described, written in notes without any engine, and can be heard and changed")
+
+chat.set_tune(str(song))
+turn()
+assert chat.tune_chip.get_visible() and not chat.as_midi.get_visible() and "trummorna" in chat.hint.get_text()
+frame("midi-bifogad")
+chat.send()  # No words are needed.
+wait(lambda: not chat.busy, "the drums")
+drums = chat.turns["musik"][-1]
+assert Path(drums["file"]).name == "Glad poplåt om sommaren med trummor.mid" and Path(drums["alone"]).name == "Glad poplåt om sommaren bara trummor.mid", drums
+assert chat.tune is None and chat.as_midi.get_visible()
+frame("midi-trummor")
+broken = ui.HOME / "trasig.mid"
+broken.write_bytes(b"inte musik")
+chat.set_tune(str(broken))
+chat.send()
+wait(lambda: not chat.busy, "a file that is no song")
+assert chat.status.get_text() == "Filen går inte att läsa som MIDI." and chat.tune == str(broken), chat.status.get_text()
+chat.set_tune(None)
+chat.as_midi.set_active(False)
+print("PASS a song of one's own gets drums in a new file, and a broken one is told of")
+
 # ---------------------------------------------------------------- the window is closed while it is made
 chat.switch("bild")
 ask("en stol")

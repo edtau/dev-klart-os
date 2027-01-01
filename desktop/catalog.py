@@ -287,6 +287,9 @@ STORE = (
           "Create and play focus music offline.", "klart-flow", (), kit=True),
     Offer("audacity", "Audacity", "media", "Spela in och redigera ljud.", "Record and edit sound.",
           "audacity", ("audacity",)),
+    # Where the songs in notes that the AI window makes are changed. The sounds are General MIDI's, 6 MB.
+    Offer("lmms", "LMMS", "media", "Gör egen musik med noter, trummor och syntar.",
+          "Make your own music with notes, drums and synths.", "lmms", ("lmms", "timgm6mb-soundfont")),
     Offer("obs", "OBS Studio", "media", "Spela in skärmen och sänd direkt.", "Record the screen and stream live.",
           "obs", ("obs-studio", "qt6ct", "qt6-gtk-platformtheme")),  # Qt 6: KLART's palette through qt6ct.
     Offer("godot", "Godot", "code", "Gör spel i 2D och 3D med Godot 4.",

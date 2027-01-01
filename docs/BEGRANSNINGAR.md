@@ -33,6 +33,7 @@ Gäller KLART OS 0.5 Alfa 20. Uppdateras med varje utgåva. Det som provas autom
 - Synfig Studio finns inte i Debian 13 och ingår därför inte. Pencil2D används för animering.
 - Lokal AI räknar på processorn, eller på grafikkortet där Vulkan finns och Mät visar att det går fortare. NPU:er används inte än. Se [Lokal AI](AI.md).
 - Att göra en bild eller musik tar minuter utan grafikkort. Med ett riktigt grafikkort är det inte provat än. Motorn för bilder kan missa ord på svenska när modellen för Skriva inte är hämtad.
+- En låt som MIDI är en skiss att arbeta vidare med: rätt i takt och tonart, men melodin brukar behöva en människa. Sångtext skrivs inte in i noterna. Trummor till en egen låt följer filens taktstreck, så en fri inspelning utan metronom passar sämre.
 - Det frostade glaset kan inte fotograferas i CI, eftersom Wayfire behöver en grafikdrivrutin som molndatorerna saknar. Det provas bara på riktig hårdvara.
 - Flutter bygger Android-appar först när du har godkänt Androids licenser. CI bygger därför bara för Linux och webben. iOS-appar kan bara byggas på en Mac, till exempel hos GitHub (`klart-flutter ios`).
 - De minsta AI-modellerna gör fel, särskilt på svenska.

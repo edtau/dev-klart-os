@@ -488,3 +488,7 @@ Provet på en HP Pavilion med 13-tums skärm visade för liten text, en kolumn s
 - [ ] Ollama uppdaterad genom kanalen på en riktig dator. Går först när `packaging/OLLAMA` får en ny version.
 - [x] Prova datorn: KLART öppnar sina fönster, mäter, tar bilder, ber om riktiga tangenter och skriver en PDF och en ifylld testlista. Egen tom hemmapp, inget av användarens syns. `desktop/selftest.py`, `selftestapp.py`, `selftestpdf.py`, `tests/test_selftest.py`, `tests/selftest_probe.py`, `prov.yml` (Wayfire med frostat glas och ljud).
 - [ ] Prova datorn på en riktig dator: grafikkortet, skärmen, ljudet, ljustangenterna och viloläget.
+- [x] Låtar som MIDI: en hel låt i noter av en beskrivning, och trummor till en egen MIDI-låt, i AI-fönstret (Musik → Som MIDI, Bifoga MIDI) och `klart-ai skapa midi` och `trummor`. Ett spår per instrument i format 1, originalet rörs aldrig, och KLART spelar låten själv. Provat med egna och 20 främmande MIDI-filer, mot biblioteket mido och i LMMS 1.2.2. `desktop/tune.py`, `compose.py`, `drummer.py`, `groove.py`, `midi.py`, `midisound.py`, `tests/test_tune.py`, `tests/make_probe.py`.
+- [x] LMMS i programbutiken, med ljud till MIDI-låtar och utan inställningsfönstret första gången. `desktop/catalog.py`, `desktop/storethemes.py`.
+- [ ] Låtar som MIDI med en riktig språkmodell. Provet finns i `ai.yml` och körs när det kommer till `main`.
+- [ ] MIDI-låtar öppnade i FL Studio och GarageBand. Formatet följer deras dokumentation, men ingen har provat.

@@ -235,6 +235,7 @@ label.ai-subline { font-size: $text_reading; color: @muted; }
 /* What to do with an answer, and Bifoga: words, not boxes. */
 .answer-actions button, .compose button.attach { background: transparent; color: @accent; }
 .answer-actions button:hover, .compose button.attach:hover { background: @sel; }
+.compose button.attach:checked { background: @sel; color: @ink; }
 label.hint { color: @dim; font-size: $text_reading; }
 button.send { min-width: 34px; min-height: 34px; padding: 0; font-size: $text_reading; background: transparent; }
 

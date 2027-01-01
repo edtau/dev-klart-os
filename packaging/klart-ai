@@ -10,6 +10,8 @@
   klart-ai hamta NAMN            download any other, by the name klart-ai modeller or hf gives
   klart-ai skapa bild TEXT       make a picture of a description, on this computer
   klart-ai skapa musik TEXT      make music from a description; words after an empty line are sung
+  klart-ai skapa midi TEXT       write a whole song in notes (.mid), a track for each instrument
+  klart-ai skapa trummor FIL [TEXT]  add drums to a song of your own (.mid); TEXT says how they should sound
   klart-ai hamta rita|musik      download what makes pictures or music
   klart-ai bok FIL [KAPITEL]     read a whole book for faults (.odt, .docx), for hours and on its own
   klart-ai bok                   how far it has come
@@ -64,6 +66,37 @@ def makes(command, rest, client, prefs, advice, hw, out):
     except create.Trouble as err:
         print(f"klart-ai: {err}", file=sys.stderr)
         return 1
+
+
+def notes(rest, client, prefs, advice, out):
+    """A song in notes, or drums to one (tune.py). The writing model thinks it out when it is here."""
+    import midi
+    import models
+    import tune
+    writer, think, by = ai.model_for("skriva", prefs, advice), None, ""
+    try:
+        ai.start(client)
+        if client.has(writer):
+            by = T(models.title(writer))
+
+            def think(messages, form):
+                try:
+                    return client.chat(writer, messages, gpu=prefs.get("ai_gpu", "auto") != "off", limit=tune.LIMIT, temperature=.8, form=form)
+                except ai.Unavailable:
+                    return ""
+    except ai.Unavailable:
+        pass
+    try:
+        made = tune.write(" ".join(rest[1:]), think, by) if rest[0] == "midi" else tune.drums(rest[1], " ".join(rest[2:]), think, by)
+    except (midi.Trouble, OSError) as err:
+        print(f"klart-ai: {err}", file=sys.stderr)
+        return 1
+    for line in (made.about, *made.notes):
+        print(line, file=sys.stderr)
+    for path in (made.path, made.alone):
+        if path:
+            out(str(path))
+    return 0
 
 
 def book(rest, prefs, hw, out):
@@ -148,6 +181,8 @@ def main(argv, out=print):
     import create
     if command == "hamta" and rest and rest[0] in create.KINDS or command == "skapa" and len(rest) > 1 and rest[0] in ("bild", "musik"):
         return makes(command, rest, client, prefs, advice, hw, out)
+    if command == "skapa" and len(rest) > 1 and rest[0] in ("midi", "trummor"):
+        return notes(rest, client, prefs, advice, out)
     if command == "modeller":
         import models
         try:

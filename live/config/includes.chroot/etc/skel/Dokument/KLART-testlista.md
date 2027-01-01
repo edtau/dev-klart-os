@@ -87,6 +87,8 @@ Skicka gärna rapporten eller filen till Claude efteråt, så blir fynden nästa
 - [ ] Boken (sök efter Boken): låt den läsa ett kapitel. Stämde tiden, och är förslagen bra? →
 - [ ] Boken över natten: starta om datorn mitt i. Fortsätter den av sig själv? →
 - [ ] AI → Musik: 30 sekunder gitarr. Låter det bra? →
+- [ ] AI → Musik → Som MIDI: beskriv en låt och tryck Spela. Hörs den? →
+- [ ] AI → Musik → Bifoga MIDI: en egen låt. Passar trummorna? →
 - [ ] Språk: English på välkomstbladet, och tillbaka i Settings → System → Language →
 - [ ] Datorns hälsa under System visar rimliga värden →
 
