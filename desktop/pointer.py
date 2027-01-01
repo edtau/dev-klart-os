@@ -8,7 +8,7 @@ import socket
 import struct
 import time
 
-LEFT = 0x110
+LEFT, RIGHT = 0x110, 0x111
 
 
 class Mouse:

@@ -103,7 +103,8 @@ def card_text(card, used=None, faster=None):
     elif used is True:
         parts.append(T("Vulkan · används"))
     elif used is False:
-        parts.append(T("Vulkan · används inte") + (" · " + T("processorn är snabbare") if faster == "processor" else ""))
+        parts.append(T("Vulkan · används inte") + " · " + T("processorn är snabbare") if faster == "processor" else
+                     T("ritar skärmen, men AI:n kan inte använda det"))
     else:
         parts.append(T("Vulkan · mät för att se om AI blir snabbare"))
     return " · ".join(parts)
@@ -158,19 +159,39 @@ def summary_path(env=os.environ, home=None):
     return xdg.cache(env, home) / "klart" / "ai-matning.txt"
 
 
-def save_summary(text, env=os.environ, home=None):
-    """The last Mät, for Datorns hälsa's report: which one was faster on this computer."""
+def save_summary(text, env=os.environ, home=None, names=""):
+    """The last Mät, for Datorns hälsa's report: which one was faster on this computer, and with which cards (names)."""
     path = summary_path(env, home)
     try:
         path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(text + "\n", encoding="utf-8")
+        path.write_text(text + "\n" + names + "\n", encoding="utf-8")
     except OSError:
         pass
 
 
+def names(cards):
+    return ", ".join(card.name for card in cards)
+
+
+def last_choice(cards, env=os.environ, home=None):
+    """(used, faster) for card_text, from the last Mät, while the computer has the same cards: what it found then
+    does not change, so Inställningar does not ask for it again."""
+    try:
+        said, *more = summary_path(env, home).read_text(encoding="utf-8").splitlines()
+    except (OSError, ValueError):
+        return None, None
+    if any(more) and more[0] != names(cards):
+        return None, None
+    if "kunde inte användas" in said or "could not be used" in said:
+        return False, None
+    if "processorn väljs" in said or "processor chosen" in said:
+        return False, "processor"
+    return (True, None) if "grafik väljs" in said or "graphics chosen" in said else (None, None)
+
+
 def last_summary(env=os.environ, home=None):
     try:
-        return summary_path(env, home).read_text(encoding="utf-8").strip() or None
+        return summary_path(env, home).read_text(encoding="utf-8").partition("\n")[0].strip() or None
     except OSError:
         return None
 

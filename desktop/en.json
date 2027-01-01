@@ -1446,5 +1446,17 @@
  "Flytta till en mapp, en flik eller sidopanelen": "Move to a folder, a tab or the side panel",
  "Ctrl, sedan dra": "Ctrl, then drag",
  "Kopiera dit i stället": "Copy there instead",
- "Ångra senaste flytt eller kopia": "Undo the last move or copy"
+ "Ångra senaste flytt eller kopia": "Undo the last move or copy",
+ "ritar skärmen, men AI:n kan inte använda det": "draws the screen, but the AI cannot use it",
+ "{name} arbetade, så datorn vilade inte": "{name} was working, so the computer was not at rest",
+ "datorn vilade inte": "the computer was not at rest",
+ "En fil går att dra till en mapp": "A file can be dragged to a folder",
+ "Rubriken flyttar fönstret, fyller skärmen och har en meny": "The header moves the window, fills the screen and has a menu",
+ "Det finns ingen mus att dra med.": "The trial got no mouse.",
+ "En fil dras till en mapp": "A file dragged to a folder",
+ "Filen kom inte till mappen.": "The file did not reach the folder.",
+ "Fönstret följde inte med när rubriken drogs.": "The window did not follow when the header was dragged.",
+ "Högerklick gav ingen meny.": "A right-click gave no menu.",
+ "Dubbelklick fyllde inte skärmen.": "A double-click did not fill the screen.",
+ "{time}, och {first} allra första gången": "{time}, and {first} the very first time"
 }

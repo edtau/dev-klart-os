@@ -43,7 +43,7 @@ if __name__ == "__main__" and KNOWN not in os.environ:
 
 # widgets first: it selects GTK 3 before gi loads it.
 import widgets  # noqa: E402
-from widgets import (T, P, CombinedHeader, Notice, Sheet, add, box, button, follow, glass, label, mark, run_async,  # noqa: E402
+from widgets import (POOL, T, P, CombinedHeader, Notice, Sheet, add, box, button, follow, glass, label, mark, run_async,  # noqa: E402
                      scroll, style)
 import gi  # noqa: E402
 gi.require_version("PangoCairo", "1.0")
@@ -52,6 +52,7 @@ import ai  # noqa: E402
 import design  # noqa: E402
 import health  # noqa: E402
 import level  # noqa: E402
+import pointer  # noqa: E402
 import rest  # noqa: E402
 import sound  # noqa: E402
 
@@ -542,6 +543,119 @@ class Trial:
         yield .4
         return YES, ""
 
+    # ------------------------------------------------------------ with a real mouse
+    def mouse(self):
+        """A mouse of the trial's own, for the whole desk of screens."""
+        display = Gdk.Display.get_default()
+        areas = [display.get_monitor(n).get_geometry() for n in range(display.get_n_monitors())]
+        try:
+            return pointer.Mouse(max(area.x + area.width for area in areas), max(area.y + area.height for area in areas))
+        except (OSError, KeyError, AssertionError) as err:
+            print("prov: no mouse:", err, file=sys.stderr)
+            return None
+
+    def corner(self, mouse):
+        """Where the window's corner is on the screen: Wayland says only where the pointer is in the window."""
+        area = self.monitor().get_geometry()
+        middle = area.x + area.width // 2, area.y + area.height // 2
+        for off in (4, 0):  # Moved, or nothing is said.
+            mouse.at(middle[0] + off, middle[1])
+            yield .15
+        surface = self.win.get_window()
+        _win, x, y, _keys = surface.get_device_position(surface.get_display().get_default_seat().get_pointer())
+        return middle[0] - x, middle[1] - y
+
+    def pulled(self, mouse, start, end, held=None):
+        """Press, move, let go, as a hand does."""
+        mouse.at(*start)
+        yield .15
+        mouse.button(True)
+        yield .1
+        for n in range(1, 21):
+            mouse.at(*(a + (b - a) * n / 20 for a, b in zip(start, end)))
+            yield .02
+        yield .3
+        if held is not None:
+            yield from held()
+        mouse.button(False)
+        yield .3
+
+    def do_dra(self):
+        page = yield from self.explorer()
+        folder = self.home / "Projekt"
+        page.load(folder)
+        yield (lambda: page.monitor is not None and {row[4] for row in page.store} >= {"Läs mig.txt", "Källkod"}), 15
+        yield .4
+        mouse = self.mouse()
+        if mouse is None:
+            return ABSENT, T("Det finns ingen mus att dra med.")
+        corner = yield from self.corner(mouse)
+
+        def at(name):
+            place = next(row.path for row in page.store if row[4] == name)
+            if page.view() is page.grid:
+                _found, area = page.grid.get_cell_rect(place, None)
+                x, y = area.x + area.width // 2, area.y + area.height // 2
+            else:
+                area = page.tree.get_cell_area(place, page.tree.get_column(0))
+                x, y = page.tree.convert_bin_window_to_widget_coords(area.x + 30, area.y + area.height // 2)
+            x, y = page.view().translate_coordinates(self.win, x, y)
+            return corner[0] + x, corner[1] + y
+        yield from self.pulled(mouse, at("Läs mig.txt"), at("Källkod"), lambda: self.photo("dra", "En fil dras till en mapp", self.win))
+        try:
+            yield (folder / "Källkod/Läs mig.txt").is_file, 5
+        except Late:
+            return NO, T("Filen kom inte till mappen.")
+        page.undo()
+        yield (folder / "Läs mig.txt").is_file, 5
+        return YES, ""
+
+    def do_rubrik(self):
+        """The last with Utforskaren's own window: after this it no longer stands in the middle."""
+        yield from self.explorer()
+        mouse = self.mouse()
+        if mouse is None:
+            return ABSENT, T("Det finns ingen mus att dra med.")
+        before = yield from self.corner(mouse)
+        # To the left in the header, where nothing stands. The corner is the shadow's, outside what is seen.
+        spot = self.win.klart_header.translate_coordinates(self.win, 130, self.win.klart_header.get_allocated_height() // 2)
+        grip = before[0] + spot[0], before[1] + spot[1]
+        yield from self.pulled(mouse, grip, (grip[0] + 90, grip[1] + 50))
+        after = yield from self.corner(mouse)
+        said = []
+        if abs(after[0] - before[0] - 90) > 30 or abs(after[1] - before[1] - 50) > 30:
+            said.append(T("Fönstret följde inte med när rubriken drogs."))
+        grip = after[0] + spot[0], after[1] + spot[1]
+        mouse.at(*grip)
+        yield .15
+        mouse.button(True, pointer.RIGHT)
+        yield .05
+        mouse.button(False, pointer.RIGHT)
+        yield .5
+        if os.environ.get("XDG_CURRENT_DESKTOP", "").lower() != "labwc":  # Labwc's own menu is not seen from here.
+            menus = [found for found in Gtk.Menu.get_for_attach_widget(self.win.klart_header) if found.get_visible()]
+            if not menus:
+                said.append(T("Högerklick gav ingen meny."))
+            for found in menus:
+                found.popdown()
+        else:
+            mouse.click((after[0] + 400, after[1] + 400), lambda _seconds: None)
+        yield .6
+        mouse.at(*grip)
+        yield .1
+        for down in (True, False, True, False):
+            mouse.button(down)
+            yield .05
+        try:
+            yield self.win.is_maximized, 4
+        except Late:
+            said.append(T("Dubbelklick fyllde inte skärmen."))
+        self.win.unmaximize()
+        yield .5
+        self.win.destroy()
+        self.win = None
+        return (NO, " ".join(said)) if said else (YES, "")
+
     # ------------------------------------------------------------ the programs
     def do_anteckningar(self):
         win, took = yield from self.shown(lambda: self.app.program("notes", []) or self.app.last)
@@ -615,6 +729,7 @@ class Trial:
             said = client.chat(name, [{"role": "user", "content": T("Vad heter Sveriges huvudstad? Svara med ett ord.")}], temperature=0, limit=400)
             return name, said, time.monotonic() - begun, client.speed
         found = yield from soft(work)
+        POOL.submit(client.rest)  # It would lie in memory for five minutes more.
         if not found:
             return ABSENT, T("Ingen AI-modell är hämtad.")
         name, said, took, speed = found
@@ -623,31 +738,39 @@ class Trial:
         return (YES, text) if "stockholm" in said.lower() else (NO, text + " · " + T("fel svar"))
 
     def outside(self, names, arguments, caption, look=3):
-        """Another program in the trial's home: its window comes, and is closed again."""
+        """Another program in the trial's home: its window comes, and is closed again. Twice: the first time it makes
+        its own settings, which nobody waits for on other days."""
         program = next(filter(None, map(shutil.which, names)), None)
         if program is None or self.screen is None:
             yield 0
             return ABSENT, T("Programmet är inte installerat.")
-        run = {}
+        run, times = {}, []
 
         def start():
             run["it"] = subprocess.Popen([program, *arguments], start_new_session=True, cwd=str(self.home), stdin=subprocess.DEVNULL,
                                          stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, env={k: v for k, v in os.environ.items() if k != KNOWN})
-        try:
-            win, took = yield from self.news_of(start, self.theirs, 90)
-            yield look
-            yield from self.photo(names[0], caption)
-            self.shut(win)
+        for turn in range(2):
+            try:
+                win, took = yield from self.news_of(start, self.theirs, 90)
+                times.append(took)
+                yield look
+                if not turn:
+                    yield from self.photo(names[0], caption)
+                self.shut(win)
+                yield 1.5
+            except Late:
+                if not times:
+                    raise
+            finally:
+                if run:
+                    try:
+                        os.killpg(run["it"].pid, 15)
+                    except ProcessLookupError:
+                        pass
+                    GLib.timeout_add(500, lambda it=run["it"]: it.poll() is None)
             yield 1.5
-        finally:
-            if run:
-                try:
-                    os.killpg(run["it"].pid, 15)
-                except ProcessLookupError:
-                    pass
-                GLib.timeout_add(500, lambda: run["it"].poll() is None)
         self.stage.present()
-        return YES, ms(took) + " " + T("första gången")
+        return YES, T("{time}, och {first} allra första gången", time=ms(times[-1]), first=ms(times[0])) if len(times) > 1 else ms(times[0])
 
     def do_writer(self):
         return (yield from self.outside(("libreoffice", "soffice"), ("--norestore", "--nologo", "--writer", f"-env:UserInstallation=file://{self.home}/lo"), "Writer"))
@@ -845,7 +968,7 @@ class Window(Gtk.ApplicationWindow):
         super().__init__(application=app, title=T("Prova datorn"))
         glass(self)
         self.set_default_size(720, 460)
-        self.app_, self.known, self.alone = app, known, alone
+        self.app_, self.known, self.alone, self.steps = app, known, alone, selftest.ALONE
         self.trial, self.play, self.queue, self.step = None, None, [], None
         page = box(True)
         Sheet(self, page, design.READ)
@@ -930,7 +1053,7 @@ class Window(Gtk.ApplicationWindow):
         self.trial = Trial(self.app_, self, self.known)
         self.hide()
         self.trial.stage = Stage(self.app_, self.escape)
-        self.queue = list(selftest.ALONE)
+        self.queue = list(self.steps)
         self.total = len(self.queue)
         GLib.timeout_add(900, self.next)
 
@@ -1116,6 +1239,9 @@ def main(argv):
         app.activate()  # It is open already, and comes to the front.
         return 0
     window = Window(app, known, "--sjalv" in argv)
+    only = [word for word in argv if word in selftest.BY_KEY]  # klart prov --sjalv dra: just that, after a repair.
+    if only:
+        window.steps = [selftest.BY_KEY[key] for key in only]
     if window.alone:
         GLib.timeout_add(600, lambda: window.begin() and False)
     app.connect("activate", lambda *_: window.present() if window.get_visible() else None)

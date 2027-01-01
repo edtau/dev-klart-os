@@ -39,6 +39,7 @@ class Step:
     does: str = ""  # What the person is asked to do.
 
 
+RESTS = 15  # Percent of the whole processor: above it, something is at work.
 COMPUTER, WINDOWS, PROGRAMS, TOGETHER, REST = "Datorn", "Fönstren", "Programmen", "Tillsammans med dig", "Vila"
 STEPS = (
     Step("grafik", COMPUTER, "Grafikkortet ritar skrivbordet", ("Wayfire, inte Labwc",)),
@@ -67,15 +68,17 @@ STEPS = (
     Step("sokpanel", WINDOWS, "Sök visar sin panel"),
     Step("strom", WINDOWS, "Ström visar sina val", part=("Ström …: panelen",)),
     Step("morkt", WINDOWS, "Mörkt läge", part=("Ljust och mörkt",)),
+    Step("dra", WINDOWS, "En fil går att dra till en mapp", part=("Dra en fil till en mapp",)),
     Step("ark", WINDOWS, "Ett maximerat fönster blir ett ark på en stor skärm", part=("Stor skärm: Maximera ger",)),
+    Step("rubrik", WINDOWS, "Rubriken flyttar fönstret, fyller skärmen och har en meny", ("Rubriken: dra flyttar fönstret",)),
     Step("anteckningar", PROGRAMS, "Anteckningar sparar å, ä och ö", part=("Anteckningar (Super + N)",)),
     Step("terminal", PROGRAMS, "Terminalen kör ett kommando", part=("Terminalen (Super + T)",)),
     Step("aifonster", PROGRAMS, "AI-fönstret öppnas"),
     Step("program", PROGRAMS, "Program listar det som finns", ("Program öppnas med sökningen dold",)),
-    Step("aisvar", PROGRAMS, "Den lokala AI:n svarar", part=("AI (Super + A): modellen hämtas",)),
     Step("writer", PROGRAMS, "Writer startar"),
     Step("firefox", PROGRAMS, "Firefox startar"),
     Step("vscodium", PROGRAMS, "VSCodium öppnar en mapp", part=("VSCodium öppnar en mapp",)),
+    Step("aisvar", PROGRAMS, "Den lokala AI:n svarar", part=("AI (Super + A): modellen hämtas",)),  # Last: nothing is timed beside it.
     Step("bokstaver", TOGETHER, "Tangentbordet skriver å, ä och ö", does="Skriv å ä ö"),
     Step("super_e", TOGETHER, "Super + E öppnar Utforskaren", does="Tryck Super + E"),
     Step("super_sok", TOGETHER, "Super + Mellanslag öppnar Sök", ("Super + Mellanslag öppnar Sök",), does="Tryck Super + Mellanslag"),
@@ -219,9 +222,16 @@ def updating(run=subprocess.run):
     return (YES, "") if on else (SKIPPED, T("Automatisk uppdatering är inte påslagen."))
 
 
-def at_rest(seconds=8):
-    memory, cpu = matning.idle(seconds)
-    return YES, T("{n} MiB använt, processorn {cpu} %", n=number(memory, 0), cpu=number(cpu))
+def at_rest(seconds=8, idle=matning.idle, work=matning.work):
+    """Memory and processor when nothing is done. A computer that works with something else is not measured, and
+    the report says with what: the times after it are then longer than they would be."""
+    before = work()
+    memory, cpu = idle(seconds)
+    said = T("{n} MiB använt, processorn {cpu} %", n=number(memory, 0), cpu=number(cpu))
+    if cpu <= RESTS:
+        return YES, said
+    who = matning.busiest(before, work())
+    return SKIPPED, said + " · " + (T("{name} arbetade, så datorn vilade inte", name=who) if who else T("datorn vilade inte"))
 
 
 # ---------------------------------------------------------------- the glass
@@ -340,9 +350,8 @@ def make_home(home, preferences, pictures):
 LIST = "KLART-testlista.md"
 
 
-def template(documents, here=Path(__file__).resolve().parent):
-    """The list: the person's own, where they may have ticked lines already, else the one KLART came with."""
-    for path in (Path(documents) / LIST, Path("/etc/skel/Dokument") / LIST, here.parent / "live/config/includes.chroot/etc/skel/Dokument" / LIST):
+def first_read(*paths):
+    for path in paths:
         try:
             return path.read_text(encoding="utf-8")
         except OSError:
@@ -350,7 +359,29 @@ def template(documents, here=Path(__file__).resolve().parent):
     return ""
 
 
+def template(documents, here=Path(__file__).resolve().parent):
+    """This KLART's list, with what the person has ticked and written in their own. Theirs came with the
+    installation and is older: the lines that are new since then were missing from the report."""
+    new = first_read(here / LIST, here.parent / "live/config/includes.chroot/etc/skel/Dokument" / LIST, Path("/etc/skel/Dokument") / LIST)
+    return together(new, first_read(Path(documents) / LIST))
+
+
 ROW = re.compile(r"^- \[[ x]\] (.*?)\s*→[^→]*$")  # The last arrow: some lines name the arrow keys.
+
+
+def together(new, old):
+    """The lines of new, with the ticks and answers from old, and what stands under Fynd there."""
+    theirs = {row[1]: line for line in old.splitlines() for row in [ROW.match(line)] if row}
+    lines = []
+    for line in new.splitlines():
+        row = ROW.match(line)
+        kept = theirs.get(row[1]) if row else None
+        lines.append(kept if kept and (kept.startswith("- [x]") or not kept.rstrip().endswith("→")) else line)
+    found = [line for line in old.partition("## Fynd")[2].splitlines() if line.startswith("- ")]
+    if found and "-" in lines:
+        at = len(lines) - 1 - lines[::-1].index("-")
+        lines[at:at] = found
+    return "\n".join(lines) + "\n" if lines else old
 
 
 def filled(text, results, facts=None):

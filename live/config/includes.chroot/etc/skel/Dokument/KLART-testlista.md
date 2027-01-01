@@ -71,6 +71,8 @@ Skicka gärna rapporten eller filen till Claude efteråt, så blir fynden nästa
 - [ ] Mellanslag visar en bild eller PDF, ← → bläddrar →
 - [ ] Flikar: Ctrl + T, Ctrl + W, och de står i rubrikraden. Dra en flik till en annan plats →
 - [ ] Flikar i ett smalt fönster: platsen går att läsa, och siffran visar de andra →
+- [ ] Dra en fil till en mapp, till sidopanelen och till en flik. Ctrl + Z tar tillbaka den →
+- [ ] Dra en fil till Firefox eller ett annat program, och en därifrån till en mapp →
 - [ ] Sidopanelerna är lika breda i Utforskaren, Inställningar och Program →
 - [ ] Papperskorgen: Återställ och Radera för alltid står isär, och Radera frågar först →
 - [ ] Ett USB-minne syns i sidopanelen och går att mata ut →

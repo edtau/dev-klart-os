@@ -68,6 +68,20 @@ class Steps(Base):
         self.assertEqual(text.count("- [x]"), 1)
         self.assertEqual(len(text.splitlines()), len(LIST.splitlines()))
 
+    def test_a_list_from_an_older_klart_gets_the_new_lines(self):
+        # Eddie's own list came with his installation: six of eleven lines before beta were missing in his report.
+        old = "\n".join(line for line in LIST.splitlines() if not line.startswith(("- [ ] Boken", "- [ ] Dra en fil", "- [ ] Släckning")))
+        old = old.replace("- [ ] Flikar: Ctrl + T, Ctrl + W, och de står i rubrikraden. Dra en flik till en annan plats →",
+                          "- [x] Flikar: Ctrl + T, Ctrl + W, och de står i rubrikraden. Dra en flik till en annan plats → bra")
+        old = old.replace("- [ ] Ett USB-minne syns i sidopanelen och går att mata ut →", "- [ ] Ett USB-minne syns i sidopanelen och går att mata ut → syns men går inte att mata ut")
+        old = old.rstrip()[:-1] + "- Musen hoppade\n- [ ] Min egen rad → hej\n"
+        text = selftest.together(LIST, old)
+        self.assertEqual(len(selftest.by_hand(text, {})), len(selftest.BETA_BY_HAND))
+        for line in ("Dra en annan plats → bra".replace("Dra en", "Dra en flik till en"), "→ syns men går inte att mata ut", "- Musen hoppade", "- [ ] Dra en fil till en mapp"):
+            self.assertIn(line, text)
+        self.assertEqual(selftest.together(LIST, ""), LIST)
+        self.assertEqual(selftest.together("", old), old)
+
     def test_what_a_person_has_ticked_stays(self):
         line = next(line for line in LIST.splitlines() if line.startswith("- [ ] Sidopanelerna"))
         ticked = line.replace("[ ]", "[x]") + " ser bra ut"
@@ -95,6 +109,12 @@ class Computer(Base):
         self.assertEqual((state, said), (NO, "66 s från kärnan till skrivbordet, och 17 s innan dess i datorns eget program"))
         self.assertEqual(selftest.startup("Startup finished in 3.1s (kernel) + 9.9s (userspace) = 13s")[0], YES)
         self.assertEqual(selftest.startup("")[0], ABSENT)
+
+    def test_a_computer_at_work_is_not_at_rest(self):
+        looks = [{("1", "systemd"): 5, ("7", "firefox-esr"): 100}, {("1", "systemd"): 6, ("7", "firefox-esr"): 400, ("9", "ny"): 20}]
+        state, said = selftest.at_rest(0, lambda _s: (2972, 23.2), lambda: looks.pop(0))
+        self.assertEqual((state, said), (SKIPPED, "2972 MiB använt, processorn 23,2 % · firefox-esr arbetade, så datorn vilade inte"))
+        self.assertEqual(selftest.at_rest(0, lambda _s: (492, 1.3), lambda: {}), (YES, "492 MiB använt, processorn 1,3 %"))
 
     def test_no_answer_is_not_the_same_as_no_failures(self):
         self.assertEqual(selftest.services({"failed": []}, answer())[0], YES)

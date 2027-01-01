@@ -69,6 +69,29 @@ def idle(seconds, read=lambda p: Path(p).read_text(), sleep=time.sleep):
     return used_mib(read("/proc/meminfo")), cpu_percent(before, after)
 
 
+def work(proc=Path("/proc")):
+    """{(process, its name): clock ticks it has used}"""
+    found = {}
+    for entry in proc.iterdir():
+        if entry.name.isdigit():
+            try:
+                name, _, rest = (entry / "stat").read_text().partition("(")[2].rpartition(")")
+                fields = rest.split()
+                found[entry.name, name] = int(fields[11]) + int(fields[12])
+            except (OSError, ValueError, IndexError):
+                continue  # It ended while we looked.
+    return found
+
+
+def busiest(before, after):
+    """The program that worked the most between two looks at work(), by its name, or None."""
+    used = {}
+    for key, ticks in after.items():
+        used[key[1]] = used.get(key[1], 0) + ticks - before.get(key, 0)
+    name = max(used, key=used.get, default=None)
+    return "".join(c if c.isalnum() or c in "-_." else "_" for c in name)[:24] if name and used[name] > 0 else None
+
+
 def largest(proc=Path("/proc"), count=8, page=os.sysconf("SC_PAGE_SIZE")):
     """Resident memory per program name, largest first. statm is readable for every process.
 

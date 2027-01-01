@@ -606,8 +606,9 @@ if __name__ == "__main__":
     if sys.argv[1:2] in (["fråga"], ["fraga"], ["ask"]):
         # KLART-hjälpen in the terminal: klart fråga "hur uppdaterar jag?" (desktop/expert.py).
         os.execv("/usr/bin/python3", ["python3", "-B", "/usr/share/klart/expert.py", *sys.argv[2:]])
-    if sys.argv[1:2] == ["prov"]:  # The computer tries itself (desktop/selftestapp.py). --sjalv: only what it can do alone.
-        os.execv("/usr/bin/python3", ["python3", "-B", "/usr/share/klart/selftestapp.py", *[a for a in sys.argv[2:3] if a == "--sjalv"]])
+    if sys.argv[1:2] == ["prov"]:  # The computer tries itself (desktop/selftestapp.py). --sjalv: only what it can do alone,
+        # and then maybe which steps, by their keys in selftest.py.
+        os.execv("/usr/bin/python3", ["python3", "-B", "/usr/share/klart/selftestapp.py", *[a for a in sys.argv[2:] if a == "--sjalv" or a.isalnum()]])
     if sys.argv[1:2] == ["matning"]:
         # Letters only, so a test can type it on any keyboard layout.
         seconds = [a for a in sys.argv[2:3] if a.isdigit()]

@@ -194,7 +194,7 @@ def collect(proc=Path("/proc"), sysfs=Path("/sys"), home=None, run=subprocess.ru
     mem = _meminfo(proc)
     facts = {
         "cpu": hw.cpu or "?", "cores": hw.cores, "avx2": hw.avx2, "ram_gb": hw.ram_gb,
-        "gpus": [accel.card_text(card) for card in accel.cards(sysfs)] or sorted({maker for maker, _, _ in hw.gpus}),
+        "gpus": [accel.card_text(card, *accel.last_choice(accel.cards(sysfs))) for card in accel.cards(sysfs)] or sorted({maker for maker, _, _ in hw.gpus}),
         "npus": [accel.npu_text(npu) for npu in accel.npus(sysfs)],
         "available_gb": round(mem.get("MemAvailable", 0) / GB, 1),
         "swap_gb": round(mem.get("SwapTotal", 0) / GB, 1),

@@ -16,7 +16,7 @@ CONF = ("etc/profile.d/klart.sh", "etc/xdg/labwc/autostart",
         "etc/fonts/conf.d/60-klart.conf", "etc/apt/apt.conf.d/52klart-auto-upgrades",
         "etc/systemd/system/apt-daily.service.d/klart-live.conf",
         "etc/systemd/system/apt-daily-upgrade.service.d/klart-live.conf")
-ASSETS = ("ui.py", "widgets.py", "folder.py", "dragging.py", "settingspage.py", "explorer.py", "switcher.py", "windows.py",
+ASSETS = ("ui.py", "widgets.py", "folder.py", "dragging.py", "pointer.py", "settingspage.py", "explorer.py", "switcher.py", "windows.py",
           "display.py", "thumbs.py", "palette.py", "foot.ini", "trash.py", "trashpage.py", "notes.py", "notesapp.py", "daylight.py", "installer.py", "installerapp.py", "icons.py", "wayfire.py", "ai.py", "hf.py", "models.py", "modelspage.py", "create.py", "aiwindow.py", "aimake.py", "proof.py", "manuscript.py", "bookjob.py", "bookapp.py", "selftest.py", "selftestapp.py", "selftestpdf.py", "aisettings.py", "health.py", "healthsettings.py", "terminal.py", "termopts.py", "terminal-bashrc", "shortcuts.py", "keyspage.py", "aiactions.py", "accel.py", "preview.py", "quicklook.py", "welcome.py",
           "model.py", "design.py", "expert.py", "backdrop.py", "sound.py", "wifi.py", "wifisettings.py", "screens.py", "screensettings.py", "findex.py", "entries.py", "search.py", "projects.py", "searchwindow.py", "leave.py", "rest.py", "battery.py", "notice.py", "level.py", "power.py", "tabstrip.py", "forgotten.py", "openwith.py", "catalog.py", "programspage.py", "gamemessage.py", "lang.py", "en.json", "restore.py", "auth.py", "authwindow.py", "storethemes.py", "retro.py", "wallpapers.py", "matning.py", "xdg.py", "klart.css", "gryning.png",
           "kvall.jpg", "natt.jpg", "fjall.jpg",
@@ -133,6 +133,9 @@ def build(version, out):
         for name in ASSETS:
             shutil.copyfile(ROOT / "desktop" / name, data / name)
             (data / name).chmod(0o644)
+        # Prova datorn fills in this KLART's own list, not the one the computer was installed with.
+        shutil.copyfile(BASE / "etc/skel/Dokument/KLART-testlista.md", data / "KLART-testlista.md")
+        (data / "KLART-testlista.md").chmod(0o644)
         # KLART-hjälpen's knowledge (desktop/expert.py DOCS): KLART's documents and Debian's knowledge base.
         knowledge = data / "kunskap"
         knowledge.mkdir()

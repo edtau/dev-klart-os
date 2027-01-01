@@ -74,6 +74,26 @@ class Found(unittest.TestCase):
                          "Intel Iris Xe Graphics · Vulkan · används")
         self.assertEqual(accel.card_text(found[0], used=False, faster="processor"),
                          "Intel Iris Xe Graphics · Vulkan · används inte · processorn är snabbare")
+        self.assertEqual(accel.card_text(found[0], used=False), "Intel Iris Xe Graphics · ritar skärmen, men AI:n kan inte använda det")
+
+    def test_what_mat_found_is_not_asked_for_again(self):
+        # Eddie's GTX 760: "mät för att se om AI blir snabbare" stood beside a Mät that had failed on it.
+        with tempfile.TemporaryDirectory() as base:
+            env, old = {"XDG_CACHE_HOME": base}, [accel.Card("NVIDIA", "NVIDIA GeForce GTX 760", "nouveau", None, True)]
+            self.assertEqual(accel.last_choice(old, env), (None, None))
+            for result, want in (({"processor": 2.1, "grafik": None, "used": False}, (False, None)),
+                                 ({"processor": 6, "grafik": 4, "used": True}, (False, "processor")),
+                                 ({"processor": 6, "grafik": 21, "used": True}, (True, None))):
+                for language in ("sv", "en"):
+                    lang.use(language)
+                    accel.save_summary(accel.summary(result), env, names=accel.names(old))
+                    self.assertEqual(accel.last_choice(old, env), want)
+                    self.assertEqual(accel.last_summary(env), accel.summary(result))
+                lang.use("sv")
+            new = [accel.Card("NVIDIA", "NVIDIA GeForce RTX 3060", "nouveau", None, True)]
+            self.assertEqual(accel.last_choice(new, env), (None, None))  # Another card: measure again.
+            accel.summary_path(env).write_text("processor 2,1 token/s · grafik kunde inte användas · processorn väljs\n")
+            self.assertEqual(accel.last_choice(old, env), (False, None))  # Written before the names were kept.
 
     def test_without_pci_ids_the_maker_alone(self):
         with tempfile.TemporaryDirectory() as base:

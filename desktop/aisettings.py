@@ -91,9 +91,9 @@ def graphics(page, client, advice):
     """Each graphics card with Vulkan and whether the AI uses it, each NPU, and Mät, which
     asks the same short question on the processor and the graphics card and keeps the faster."""
     found, chips = accel.cards(), accel.npus()
-    page.ai_cards = []
+    page.ai_cards, known = [], accel.last_choice(found)
     for card in found:
-        text = label(accel.card_text(card), "small", raw=True)
+        text = label(accel.card_text(card, *known), "small", raw=True)
         text.set_line_wrap(True)
         text.set_max_width_chars(34)
         page.row("Grafik", text)
@@ -133,7 +133,7 @@ def measure(page, client, advice, usable):
     def done(result):
         page.ai_measure.set_sensitive(True)
         page.ai_speed.set_text(accel.summary(result))
-        accel.save_summary(accel.summary(result))
+        accel.save_summary(accel.summary(result), names=accel.names(accel.cards()))
         choice = accel.choose(result)
         page.win.app.change(ai_gpu=choice)
         if getattr(page, "ai_gpu_switch", None):
