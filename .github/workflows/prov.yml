@@ -59,6 +59,7 @@ jobs:
           sleep 1
           pw-cli create-node adapter '{ factory.name=support.null-audio-sink node.name=prov media.class=Audio/Sink object.linger=true audio.position=[FL FR] }' || true
           sleep 1; wpctl status | sed -n '/Audio/,/Video/p' | head -12
+          mkdir -p evidence
           timeout 200 python3 -B tests/drag_probe.py  # Before KLART's own desktop: they have the same name on the bus.
           KLART_WELCOME=0 klart desktop > /tmp/seat/skrivbord.log 2>&1 &
           sleep 5
@@ -71,6 +72,7 @@ jobs:
             WLR_RENDER_DRM_DEVICE=$card WLR_RENDERER=gles2 WLR_RENDERER_ALLOW_SOFTWARE=1 LIBGL_ALWAYS_SOFTWARE=1 \
             dbus-run-session -- sh /tmp/run.sh > /tmp/prov.log 2>&1 || { cat /tmp/prov.log; tail -20 /home/klart/.local/state/klart/wayfire.log; exit 1; }
           grep -v 'Gtk-WARNING\|^$\|dbus-daemon' /tmp/prov.log
+          base64 -w 3000 evidence/drag-annat-program.png | sed 's|^|SHOT_annat.png |' || true
           grep -m2 'renderer' /home/klart/.local/state/klart/wayfire.log || true
           pdf=$(ls /home/klart/Dokument/KLART\ prov/*.pdf | head -1); ls -l "$pdf"
           test "$(pdfimages -list "$pdf" | grep -c jpeg)" -ge 14
