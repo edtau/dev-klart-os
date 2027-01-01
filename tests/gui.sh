@@ -76,6 +76,10 @@ if grep -E 'Traceback|CRITICAL|Error:' evidence/level.log; then exit 1; fi
 python3 -B tests/tabs_probe.py > evidence/tabs.log 2>&1 || { cat evidence/tabs.log; exit 1; }
 cat evidence/tabs.log
 if grep -E 'Traceback|CRITICAL|Error:' evidence/tabs.log; then exit 1; fi
+# Pictures and music: described, seen while they grow, stopped, kept, and made though the window is closed.
+python3 -B tests/make_probe.py > evidence/gora.log 2>&1 || { cat evidence/gora.log; exit 1; }
+grep '^PASS' evidence/gora.log
+if grep -E 'Traceback|CRITICAL|Error:' evidence/gora.log; then exit 1; fi
 # The model store: fetched several at once, stopped, removed, chosen. With an Ollama made for the test.
 python3 -B tests/models_probe.py > evidence/models.log 2>&1 || { cat evidence/models.log; exit 1; }
 grep '^PASS' evidence/models.log

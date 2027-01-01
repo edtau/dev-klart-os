@@ -24,6 +24,7 @@ import time
 import urllib.error
 import urllib.request
 import zipfile
+import zlib
 
 import lang
 from lang import T
@@ -73,7 +74,7 @@ PICTURE = Kind(
         File("motor", "https://github.com/leejet/stable-diffusion.cpp/releases/download/master-1352-400a530/"
              "sd-master-400a530-bin-Linux-Ubuntu-24.04-x86_64-vulkan.zip", 40653433,
              "62a5d3f3913ec80cda499c2d2bd52e6d2e49eff6aa021dfbb2a5aa2bb8193d61", True),
-        hugging("leejet/FLUX.2-klein-4B-GGUF", "main", "flux-2-klein-4b-Q4_0.gguf", 2460378560,
+        hugging("leejet/FLUX.2-klein-4B-GGUF", "3b1f5a9dc3abb32238b053aeb3d823c30afdacbd", "flux-2-klein-4b-Q4_0.gguf", 2460378560,
                 "d1023499ef3f2f82ff7c50e6778495195c1b6cc34835741778868428111f9ff4"),
         hugging("unsloth/Qwen3-4B-GGUF", "22c9fc8a8c7700b76a1789366280a6a5a1ad1120", "Qwen3-4B-Q4_K_M.gguf", 2497281312,
                 "f6f851777709861056efcdad3af01da38b31223a3ba26e61a4f8bf3a2195813a"),
@@ -380,6 +381,8 @@ def pace_text(kind, avx2=True):
 
 
 # ---------------------------------------------------------------------- in English
+# Without anyone to translate: told that the words are Swedish, it painted the cat too.
+TOLD = "A picture of this, described in Swedish: "
 SWEDISH = re.compile(r"[åäöÅÄÖ]|\b(?:en|ett|och|i|med|som|av|till|den|det|under|vid|utan|bakom|framför|glad|lugn|sorglig|snabb)\b", re.I)
 TRANSLATOR = ("You translate descriptions of pictures and music into English. Answer with the translation alone, on one line, "
               "in plain words. Leave nothing out and add nothing.")
@@ -435,7 +438,7 @@ def commands(asked, folder):
         width, height = asked.size
         _motor, model, words, eye = (place(kind, file.name) for file in kind.files)
         return [([engine / "sd-cli", "--diffusion-model", model, "--llm", words, "--vae", eye, "--cfg-scale", "1.0",
-                  "--steps", asked.steps, "-W", width, "-H", height, "--seed", asked.seed, "-p", " " + asked.about,
+                  "--steps", asked.steps, "-W", width, "-H", height, "--seed", asked.seed, "-p", TOLD + asked.about if SWEDISH.search(asked.about) else " " + asked.about,
                   "--preview", "proj", "--preview-path", folder / "steg.png", "--preview-interval", "1",
                   "-o", folder / "klar.png"], 1)]
     wanted = {"caption": asked.about, "lyrics": asked.words or "[Instrumental]", "duration": asked.size, "seed": asked.seed}
@@ -446,7 +449,8 @@ def commands(asked, folder):
             ([engine / "ace-synth", "--models", place(kind), "--request", folder / "a0.json"], .8)]
 
 
-STAGE = re.compile(r"(?:\|\s*(\d+)/(\d+) - |\[DiT\] Step (\d+)/(\d+))")
+STAGE = re.compile(r"\|\s*(\d+)/(\d+) - .*(?:s/it|it/s)|\[DiT\] Step (\d+)/(\d+)")
+CARD = re.compile(r"Vulkan\d|Found [1-9]\d* Vulkan")  # The engine has found a graphics card.
 
 
 def part_of(line, kind):
@@ -505,6 +509,14 @@ def run(command, folder, heard, cancelled, gpu=True, popen=subprocess.Popen):
     return begun.returncode
 
 
+def available(meminfo="/proc/meminfo"):
+    """GB of memory that can be had now without moving anything out to the disk, or None."""
+    try:
+        return int(re.search(r"^MemAvailable:\s*(\d+) kB", Path(meminfo).read_text(), re.M)[1]) * 1024 / GB
+    except (OSError, TypeError):
+        return None
+
+
 def log_file():
     return xdg.state() / "klart" / "skapa.log"
 
@@ -516,6 +528,9 @@ def make(asked, progress=lambda part, left: None, cancelled=lambda: False, seen=
     kind = asked.kind
     if not here(kind):
         raise Trouble(T("Hämta {name} först.", name=kind.name))
+    left = available()
+    if left is not None and left < .6 * kind.needs:  # The computer would stand still for an hour, and then give up.
+        raise Trouble(T("Det behövs {size} ledigt minne. Stäng det du inte använder och försök igen.", size=lang.gigabytes(kind.needs)))
     gpu = gpu and timed().get("gpu_" + kind.key) is not False
     folder = Path(tempfile.mkdtemp(prefix="klart-skapa-"))
     progress(0, asked.seconds)
@@ -538,7 +553,7 @@ def make(asked, progress=lambda part, left: None, cancelled=lambda: False, seen=
             code = runner(command, folder, heard, cancelled, gpu)
             if cancelled():
                 return None
-            if code and gpu and any("ulkan" in line for line in said_last):  # The card could not: the processor can.
+            if code and gpu and any(CARD.search(line) for line in said_last):  # The card could not: the processor can.
                 note(**{"gpu_" + kind.key: False})
                 gpu, begun = False, clock()
                 code = runner(command, folder, heard, cancelled, gpu)
@@ -551,7 +566,9 @@ def make(asked, progress=lambda part, left: None, cancelled=lambda: False, seen=
         if made is None:
             raise Trouble(why(0, said_last))
         remember(kind, clock() - begun, asked.work)
-        if kind is MUSIC:
+        if kind is PICTURE:
+            describe(made, kind.name)
+        else:
             trim(made)
             label(made, file_name(asked.text), T("Gjord med AI på den egna datorn: {name}", name=kind.name))
         shelf(kind).mkdir(parents=True, exist_ok=True)
@@ -576,6 +593,27 @@ def why(code, lines):
     if code in (-4, 132):
         return T("Motorn går inte att köra på den här processorn.")
     return T("Det gick inte. Vad motorn sa står i {path}.", path=str(log_file()).replace(str(Path.home()), "~"))
+
+
+# ---------------------------------------------------------------------- a picture's file
+def describe(path, name):
+    """What the picture says of itself: that an AI made it, and which. The engine writes the words asked for
+    there, and the whole way to its models with the person's own name in it. A picture is something one shares."""
+    data, at, out = path.read_bytes(), 8, []
+    if data[:8] != b"\x89PNG\r\n\x1a\n":
+        return
+
+    def chunk(kind, body):
+        return len(body).to_bytes(4, "big") + kind + body + zlib.crc32(kind + body).to_bytes(4, "big")
+    while at + 8 <= len(data):
+        kind, end = data[at + 4:at + 8], at + 12 + int.from_bytes(data[at:at + 4], "big")
+        if kind not in (b"tEXt", b"iTXt", b"zTXt", b"eXIf"):
+            out.append(data[at:end])
+        if kind == b"IHDR":
+            for key, said in ((b"Software", f"KLART OS, {name}"), (b"Comment", "Made with AI")):
+                out.append(chunk(b"iTXt", key + b"\0\0\0\0\0" + said.encode()))
+        at = end
+    path.write_bytes(data[:8] + b"".join(out))
 
 
 # ---------------------------------------------------------------------- a tune's file

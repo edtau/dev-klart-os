@@ -25,7 +25,7 @@ args = sys.argv
 folder = os.getcwd()
 if "FEL" in " ".join(args): print("[E] alloc of buffer failed"); sys.exit(1)
 if "ILLA" in " ".join(args): os.kill(os.getpid(), 4)
-if "KORT" in " ".join(args) and os.environ.get("GGML_VK_VISIBLE_DEVICES") is None: print("ggml_vulkan: Device memory allocation failed"); sys.exit(1)
+if "KORT" in " ".join(args) and os.environ.get("GGML_VK_VISIBLE_DEVICES") is None: print("ggml_vulkan: Found 1 Vulkan devices:"); print("ggml_vulkan: Device memory allocation failed"); sys.exit(1)
 steps = int(args[args.index("--steps") + 1])
 for n in range(1, steps + 1):
     sys.stdout.write(f"\\r  |====>    | {n}/{steps} - 0.05s/it"); sys.stdout.flush()
@@ -290,6 +290,12 @@ class Made(Home):
         create.make(create.ask(self.kind, "KORT"), runner=lambda *a: calls.append(a[4]) or create.run(*a))
         self.assertEqual(calls, [False])
 
+    def test_with_too_little_memory_left_it_does_not_begin(self):
+        (self.home / "meminfo").write_text("MemTotal: 8000000 kB\nMemAvailable:    2000000 kB\n")
+        self.assertAlmostEqual(create.available(self.home / "meminfo"), 2.048)
+        with patch.object(create, "available", return_value=2.0), self.assertRaisesRegex(create.Trouble, "4,6 GB ledigt minne"):
+            create.make(create.ask(self.kind, "en katt"))
+
     def test_the_engine_gives_way_and_goes_first_when_memory_runs_out(self):
         code = (ROOT / "desktop/create.py").read_text()
         self.assertIn('["nice", "-n", "10"', code)
@@ -298,6 +304,30 @@ class Made(Home):
     def test_the_prompt_is_never_an_option(self):
         command = create.commands(create.ask(self.kind, "--steps 99"), self.home)[0][0]
         self.assertEqual(command[command.index("-p") + 1], " --steps 99")
+
+    def test_swedish_that_no_one_translated_is_said_to_be_swedish(self):
+        """Of "en katt i ett fönster" it painted the window without the cat, until it was told the language."""
+        command = create.commands(create.ask(self.kind, "en katt i ett fönster"), self.home)[0][0]
+        self.assertEqual(command[command.index("-p") + 1], "A picture of this, described in Swedish: en katt i ett fönster")
+
+    def test_a_picture_does_not_give_away_whose_computer_it_is(self):
+        """The engine writes the way to its models, /home/NAME/…, into every picture."""
+        import zlib
+
+        def chunk(kind, body):
+            return len(body).to_bytes(4, "big") + kind + body + zlib.crc32(kind + body).to_bytes(4, "big")
+        path = self.home / "a.png"
+        path.write_bytes(b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", b"1" * 13) + chunk(b"tEXt", b"parameters\0/home/anna/x")
+                         + chunk(b"iTXt", b"dgl\0\0\0\0\0/home/anna/x") + chunk(b"IDAT", b"bild") + chunk(b"IEND", b""))
+        create.describe(path, "FLUX.2 klein")
+        data = path.read_bytes()
+        self.assertNotIn(b"anna", data)
+        for part in (b"IHDR", b"IDATbild", b"IEND", b"KLART OS, FLUX.2 klein", b"Made with AI"):
+            self.assertIn(part, data)
+        other = self.home / "b.png"
+        other.write_bytes(b"something else")
+        create.describe(other, "y")
+        self.assertEqual(other.read_bytes(), b"something else")
 
     def test_no_photo_can_be_given(self):
         """Pictures are made from words. Someone's photo is not something the engine is ever handed."""
@@ -340,7 +370,9 @@ class Tune(Home):
     def test_how_far_a_line_says_it_has_come(self):
         self.assertAlmostEqual(create.part_of("  |=====>     | 2/4 - 99.87s/it", create.PICTURE), .48)
         self.assertAlmostEqual(create.part_of("[DiT] Step 4/8 t=0.833", create.MUSIC), .15)
-        self.assertIsNone(create.part_of("[I] loading 298/398 tensors from qwen.gguf", create.PICTURE))
+        self.assertAlmostEqual(create.part_of("  |====>   | 1/2 -  67.99s/it - ETA 01:07\x1b[K", create.PICTURE), .48)
+        for line in ("[I] loading 298/398 tensors from qwen.gguf", "  |=====>   | 298/398 - 2.50GB/s"):
+            self.assertIsNone(create.part_of(line, create.PICTURE), line)
 
 
 class InEnglish(unittest.TestCase):
