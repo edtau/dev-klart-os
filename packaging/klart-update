@@ -477,8 +477,9 @@ def answers(version, program="/usr/bin/ollama", tries=60):
 
 
 def let_go(proc=Path("/proc")):
-    """Servers that still run the replaced program (dpkg may have renamed it under them). Killed, not asked: then the user's systemd starts the new
-    one (Restart=on-failure), and an open AI window goes on. They have no model and no one waiting (at_work)."""
+    """Servers that still run the replaced program, which dpkg may have renamed under them. Killed, not asked:
+    then the user's systemd starts the new one (Restart=on-failure), and an open AI window goes on. They have
+    no model and no one waiting (at_work)."""
     for exe in proc.glob("[0-9]*/exe"):
         try:
             if os.readlink(exe).startswith(OLLAMA_PROGRAM) and b"serve" in (exe.parent / "cmdline").read_bytes().split(b"\0"):

@@ -482,3 +482,5 @@ Provet på en HP Pavilion med 13-tums skärm visade för liten text, en kolumn s
 - [ ] Fem personer som inte sett KLART förut provar tre uppgifter utan ledtrådar: öppna Utforskaren, göra texten större och öppna två mappar i samma fönster med musen. Inte gjort.
 - [x] Bilder och musik görs på datorn: FLUX.2 klein och ACE-Step i modellbutiken, AI-fönstret (Bild och Musik) och `klart-ai skapa`. Tid och storlek sägs före hämtningen, bilden syns medan den växer, Esc stoppar, filerna kontrolleras mot sina summor och hämtningen fortsätter där den bröts. `desktop/create.py`, `desktop/aimake.py`, `tests/test_create.py`, `tests/make_probe.py`, `skapa.yml`.
 - [ ] Bilder och musik med ett riktigt grafikkort. Vägen genom Vulkan är bara provad med Mesas processordrivrutin.
+- [x] Ollama genom den signerade uppdateringen: hämtas bara när den är nyare, väntar medan AI:n arbetar, provas innan den tas i bruk och går tillbaka av sig själv om den inte svarar. Skrivbordets uppdateringar berörs inte. `tests/recovery.sh` (med riktiga Ollama), `tests/test_update.py`.
+- [ ] Ollama uppdaterad genom kanalen på en riktig dator. Går först när `packaging/OLLAMA` får en ny version.

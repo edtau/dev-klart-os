@@ -2,7 +2,7 @@ name: Signed update and recovery
 on:
   workflow_dispatch:
   push:
-    branches: [main, ollama-kanal]
+    branches: [main]
     paths: ['packaging/**','tests/fake_github.py','scripts/publish-apt','scripts/desktop-deb','scripts/ollama-deb','tests/recovery.sh','.github/workflows/recovery.yml']
 permissions:
   contents: read
