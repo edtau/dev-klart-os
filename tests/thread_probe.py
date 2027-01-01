@@ -1,12 +1,11 @@
 """Tråden on Wayfire: a novel is a chapter, a picture and a page, open side by side. All of it is closed,
 and "fortsätt" in Sök puts it back, each where it stood, with the cursor on the same line."""
-import os
 import subprocess
 import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from onscreen import HOME, WAYFIRE, settle, shot, wait, whole
+from onscreen import HOME, WAYFIRE, programs, settle, shot, wait, whole
 from ui import Gio, GLib
 import compositor
 import notes
@@ -24,33 +23,7 @@ CHAPTER.write_text("Fyren var släckt när hon kom.")
 subprocess.run(["cp", "desktop/gryning.png", str(LIGHT)], check=True)
 PEOPLE.write_text("Mannen på bryggan\nAnna, som skrev breven\n" + "\n".join(f"rad {n}" for n in range(60)))
 
-# Two programs that are not KLART's: one slow, as Writer is. They know nothing of any of this.
-apps = Path(os.environ.get("XDG_DATA_HOME", HOME / ".local/share")) / "applications"
-apps.mkdir(parents=True, exist_ok=True)
-viewer = HOME / "visare.py"
-viewer.write_text("""
-import sys, time
-import gi; gi.require_version("Gtk", "3.0")
-from gi.repository import Gtk, GLib, GdkPixbuf
-name, path = sys.argv[1], sys.argv[2]
-time.sleep(3 if name == "Skrivaren" else 0)
-GLib.set_prgname(name.lower())
-win = Gtk.Window(title=f"{path.rpartition('/')[2]} — {name}", default_width=640, default_height=420)
-if path.endswith("jpg"):
-    win.add(Gtk.Image.new_from_pixbuf(GdkPixbuf.Pixbuf.new_from_file_at_scale(path, 300, 200, False)))
-else:
-    win.add(Gtk.Label(label=open(path).read(), xalign=0, yalign=0, margin=30))
-win.connect("destroy", Gtk.main_quit); win.show_all(); Gtk.main()
-""")
-for name, kind in (("Skrivaren", "application/vnd.oasis.opendocument.text"), ("Bildvisaren", "image/png;image/jpeg")):
-    (apps / f"{name.lower()}.desktop").write_text(
-        f"[Desktop Entry]\nType=Application\nName={name}\nExec=python3 {viewer} {name} %f\nMimeType={kind};\n")
-subprocess.run(["update-desktop-database", str(apps)], check=False)
-for kind, name in (("application/vnd.oasis.opendocument.text", "skrivaren"), ("image/png", "bildvisaren"), ("image/jpeg", "bildvisaren")):
-    app_info = Gio.DesktopAppInfo.new(f"{name}.desktop")
-    assert app_info, name
-    app_info.set_as_default_for_type(kind)
-
+programs()
 app = whole("ThreadProbe")
 desk, wayfire = app.desk, app.desk.wayfire
 took = []

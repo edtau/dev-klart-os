@@ -32,7 +32,8 @@ DEFAULTS = dict(dark=False, app_theme=True, hidden=False, compact=False, titles=
                 pad_natural=False, pad_tap=True,  # The touchpad: scroll as on a phone, tap to click (wayfire.py).
                 rest=10,  # Minutes without a key or the pointer until the screens go dark and lock (rest.py). 0: never.
                 # The order in Utforskaren, in every window: name, size or modified, and the other way round.
-                sort="name", sort_reverse=False)
+                sort="name", sort_reverse=False,
+                aside=False)  # Undan: the window in use in the middle, the others in the edges (aside.py).
 FOLDERS = 32
 SCALES = (0, 100, 125, 150, 175, 200, 250, 300)  # Percent; 0 is automatic. Same as display.CHOICES.
 APP_ID = re.compile(r"[A-Za-z0-9._-]{1,128}")

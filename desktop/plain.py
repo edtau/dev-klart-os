@@ -75,6 +75,15 @@ def screen(P, change):
                    theme=theme())
 
 
+def windows(P, change):
+    """Only where windows can be moved (compositor.py)."""
+    import compositor
+    if compositor.there():
+        yield sentence(T("Fönstren {aside}."), aside=Word(
+            "aside", P["aside"], [(False, T("ligger där du lägger dem")), (True, T("kliver åt sidan för det du gör"))],
+            lambda new: change(aside=new), T("Fönster")))
+
+
 def rest(P, change):
     choices = [(5, T("efter fem minuter")), (10, T("efter tio minuter")), (30, T("efter en halvtimme")), (0, T("aldrig"))]
     yield sentence(T("Lämnar du datorn släcks och låses den {rest}."),
@@ -205,7 +214,7 @@ def kept(facts):
 
 def paragraphs(P, change, facts=None, run=subprocess.run):
     """The whole page: [[sentence, …], …]. Without facts only what KLART itself remembers, at once."""
-    page = [list(screen(P, change))]
+    page = [[*screen(P, change), *windows(P, change)]]
     if facts:
         page += [list(heard(facts, run)), list(online(facts, run))]
         page.append([*rest(P, change), *kept(facts)])

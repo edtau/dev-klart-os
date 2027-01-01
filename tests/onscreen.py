@@ -72,3 +72,39 @@ def press(*keys):
     args = [part for key in held for part in ("-M", key)] + ["-k", keys[-1]] + [part for key in held for part in ("-m", key)]
     subprocess.run(["wtype", *KEYMAP, *args], check=True)
     settle(.2)
+
+
+VIEWER = """
+import sys, time
+import gi; gi.require_version("Gtk", "3.0")
+from gi.repository import Gtk, GLib, GdkPixbuf
+name, path = sys.argv[1], sys.argv[2]
+time.sleep(3 if name == "Skrivaren" else 0)
+GLib.set_prgname(name.lower())
+win = Gtk.Window(title=f"{path.rpartition('/')[2]} — {name}", default_width=640, default_height=420)
+if path.endswith("jpg"):
+    win.add(Gtk.Image.new_from_pixbuf(GdkPixbuf.Pixbuf.new_from_file_at_scale(path, 300, 200, False)))
+else:
+    win.add(Gtk.Label(label=open(path).read(), xalign=0, yalign=0, margin=30, wrap=True))
+win.connect("destroy", Gtk.main_quit); win.show_all(); Gtk.main()
+"""
+
+
+def programs():
+    """Two programs that are not KLART's, Skrivaren for .odt, as slow as Writer, and Bildvisaren for
+    pictures. They know nothing of any of this."""
+    from ui import Gio
+    apps = Path(os.environ.get("XDG_DATA_HOME", HOME / ".local/share")) / "applications"
+    apps.mkdir(parents=True, exist_ok=True)
+    viewer = HOME / "visare.py"
+    viewer.write_text(VIEWER)
+    kinds = (("Skrivaren", ("application/vnd.oasis.opendocument.text",)), ("Bildvisaren", ("image/png", "image/jpeg")))
+    for name, types in kinds:
+        (apps / f"{name.lower()}.desktop").write_text(
+            f"[Desktop Entry]\nType=Application\nName={name}\nExec=python3 {viewer} {name} %f\nMimeType={';'.join(types)};\n")
+    subprocess.run(["update-desktop-database", str(apps)], check=False)
+    for name, types in kinds:
+        program = Gio.DesktopAppInfo.new(f"{name.lower()}.desktop")
+        assert program, name
+        for kind in types:
+            program.set_as_default_for_type(kind)

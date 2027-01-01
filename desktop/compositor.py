@@ -16,6 +16,11 @@ WAIT = .3  # Seconds. A compositor that does not answer must not stop the deskto
 MOST = 8 << 20  # Bytes in an answer.
 
 
+def there():
+    """Whether windows can be moved here at all."""
+    return os.path.exists(os.environ.get("WAYFIRE_SOCKET") or "/nonexistent")
+
+
 class Wayfire:
     def __init__(self, path=None):
         self.path = path or os.environ.get("WAYFIRE_SOCKET", "")

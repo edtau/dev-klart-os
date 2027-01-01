@@ -28,6 +28,7 @@ one_heap()  # Before GTK, which starts threads as soon as it is loaded.
 import widgets  # noqa: F401  Sets GTK_CSD and the GTK version before anything else loads Gtk.
 from gi.repository import Gtk, Gdk, Gio, GLib, GdkPixbuf
 import backdrop
+import compositor
 import findex
 import wallpapers
 import daylight
@@ -156,7 +157,7 @@ def pages(win):
 class Session(Gtk.Application):
     def __init__(self):
         super().__init__(application_id="se.klart.Workspace", flags=Gio.ApplicationFlags.HANDLES_COMMAND_LINE)
-        self.last = self.copied = self.undo = self.desktop = self.bg = self.indexer = self.sunset = self.backdrop = self.agent = self.desk = self.keeper = self.battery = self.level = self.asked_level = None
+        self.last = self.copied = self.undo = self.desktop = self.bg = self.indexer = self.sunset = self.backdrop = self.agent = self.desk = self.edges = self.keeper = self.battery = self.level = self.asked_level = None
         self.connect("window-removed", self.closed)
         self.tidying = self.transferring = self.leaving = self.reading_level = False
         self.stayed, self.stay_word = (None, 0), None  # The window that would not close (stay).
@@ -192,7 +193,8 @@ class Session(Gtk.Application):
         item = Gio.SimpleAction.new("open", GLib.VariantType.new("as"))
         item.connect("activate", lambda _a, value: self.asked(value.unpack()))
         self.add_action(item)
-        for name, action in (("switch", lambda v: self.desktop.switch(1 if v.get_int32() > 0 else -1)),
+        for name, action in (("aside", lambda v: self.edges and self.edges.key(v.get_int32())),
+                             ("switch", lambda v: self.desktop.switch(1 if v.get_int32() > 0 else -1)),
                              ("window", lambda v: self.desktop.number(v.get_int32()))):
             item = Gio.SimpleAction.new(name, GLib.VariantType.new("i"))
             item.connect("activate", lambda _a, value, run=action: self.desktop and run(value))
@@ -358,6 +360,10 @@ class Session(Gtk.Application):
         if updates.keys() & {"pad_natural", "pad_tap"}:
             import screensettings
             screensettings.write_wayfire()  # Wayfire rereads it at once.
+        if "aside" in updates and self.desktop:
+            import screensettings
+            screensettings.write_wayfire()  # Super + ← and → mean something else.
+            self.step_aside()
         if "search_memory" in updates and self.desk:
             self.desk.remember(P["search_memory"])
         if "rest" in updates and self.keeper:
@@ -421,7 +427,7 @@ class Session(Gtk.Application):
                     write_ini(path, make)
             # Wayfire rereads its file by itself when it changes.
             wayfire.write(config / "klart/wayfire.ini", P["dark"], wallpaper_tint(), P["glass"],
-                          wayfire.pad(P))
+                          wayfire.pad(P), P["aside"])
         except OSError:
             pass  # Programs keep their previous look; the desktop itself is unaffected.
         if self.desktop and os.environ.get("LABWC_PID"):
@@ -549,6 +555,7 @@ class Session(Gtk.Application):
                 self.desktop = Switcher()
                 import resume
                 self.desk = resume.Desk(self)  # Tråden: what is open together, and where.
+                self.step_aside()
                 self.follow_clock()
                 self.theme_programs()
                 self.reading_light()
@@ -577,6 +584,20 @@ class Session(Gtk.Application):
             self.welcome()
             return 0
         return self.open_view(args or ["files"])
+
+    def step_aside(self):
+        """Undan, as Inställningar → Fönster says: the windows arranged by themselves, or as they stood."""
+        if bool(self.edges) == (P["aside"] and compositor.there()):
+            return
+        if self.edges:
+            self.edges.stop()
+            self.edges = None
+            return
+        try:
+            import edges
+            self.edges = edges.Undan(self.desktop, compositor.Wayfire())
+        except (ImportError, ValueError, OSError) as err:
+            print("KLART: the windows cannot step aside:", err, file=sys.stderr, flush=True)
 
     def show_level(self, kind):
         """The new volume or light, for a moment. A key held down asks many times a second: while one

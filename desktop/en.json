@@ -1013,7 +1013,6 @@
  "Större, mindre, normal text": "Larger, smaller, normal text",
  "Sök program, filer och inställningar. Börja med ? för att fråga AI": "Search programs, files and settings. Start with ? to ask AI",
  "Sökningen": "Search",
- "Vänster eller höger halva": "Left or right half",
  "Öppna det markerade": "Open the selected",
  "Öppna en länk": "Open a link",
  "Lägg till": "Add",
@@ -1613,5 +1612,12 @@
  "inte med på något nät": "not connected to a network",
  "Datorn är {network}.": "The computer is {network}.",
  "Datorn": "Computer",
- "inställning: hela datorn i några meningar": "setting: the whole computer in a few sentences"
+ "inställning: hela datorn i några meningar": "setting: the whole computer in a few sentences",
+ "Låt fönstren kliva åt sidan": "Let the windows step aside",
+ "Det du gör ligger i mitten och grannarna syns i kanterna. Super + ← och → hämtar in dem, och med Shift ligger två bredvid varandra.": "What you do lies in the middle and its neighbours show at the edges. Super + ← and → bring them in, and with Shift two lie side by side.",
+ "Fönstren {aside}.": "The windows {aside}.",
+ "ligger där du lägger dem": "stay where you put them",
+ "kliver åt sidan för det du gör": "step aside for what you do",
+ "Vänster eller höger halva. Kliver fönstren åt sidan: grannen till mitten": "Left or right half. When the windows step aside: the neighbour to the middle",
+ "Grannen bredvid, för att jämföra, när fönstren kliver åt sidan": "The neighbour beside it, to compare, when the windows step aside"
 }

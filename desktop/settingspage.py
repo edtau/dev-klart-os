@@ -521,6 +521,10 @@ class Settings(Gtk.Box):
         self.note("Fönstren öppnas i sin egen storlek. Alt + Tab visar bilder av alla "
                   "fönster. Super och en siffra går direkt till ett fönster, numrerat "
                   "i den ordning fönstren öppnades.", 46)
+        import compositor
+        if compositor.there() or P["aside"]:
+            self.toggle("Låt fönstren kliva åt sidan", "aside", "Det du gör ligger i mitten och grannarna syns i kanterna. "
+                        "Super + ← och → hämtar in dem, och med Shift ligger två bredvid varandra.")
         self.section("Alt + Tab")
         self.toggle("Visa bilder av fönstren", "thumbs")
         self.toggle("Visa fönstertitlar", "titles")

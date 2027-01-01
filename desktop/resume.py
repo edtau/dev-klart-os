@@ -96,7 +96,8 @@ class Desk:
             if thing is None:
                 continue
             screen = screens.get(view.get("output-id"))
-            if screen and not view.get("fullscreen") and not view.get("tiled-edges"):
+            # Undan puts every window in the same place: where they stood before is what is worth keeping.
+            if screen and not P["aside"] and not view.get("fullscreen") and not view.get("tiled-edges"):
                 thing.box = compositor.share(compositor.box(view["geometry"]), screen)
             out.append((view, thing))
         return out
@@ -195,7 +196,7 @@ class Desk:
             if key not in wanted:
                 continue
             was, screen = wanted[key], screens.get(view.get("output-id"))
-            if was.box and screen:
+            if was.box and screen and not P["aside"]:
                 try:
                     self.wayfire.place(view["id"], compositor.real(was.box, screen))
                     if thing.kind == works.NOTE:  # The line you were on shows in the smaller window too.

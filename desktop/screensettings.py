@@ -134,7 +134,7 @@ def write_wayfire():
     try:
         import wayfire
         wayfire.write(xdg.config() / "klart/wayfire.ini", P["dark"], wallpaper_tint(), P["glass"],
-                      wayfire.pad(P))
+                      wayfire.pad(P), P["aside"])
     except OSError:
         pass  # Labwc, or the file could not be written: the desktop applies it at the next start.
 
