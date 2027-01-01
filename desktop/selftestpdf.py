@@ -122,7 +122,7 @@ def write(results, facts, folder, today=None, documents=None):
     pages.text(T("KLART provade datorn"), 22, True, after=6)
     pages.text(f"{today}  ·  {selftest.summary(results)}", 11, colour="muted", after=16)
     for name, said in computer.items():
-        if said and name != "Datum":
+        if said not in ("", "?") and name != "Datum":
             pages.row("", T(name.partition(" (")[0]), said, "ink")
     bad = [(step, results[step.key]) for step in STEPS if step.key in results and results[step.key].state == NO]
     if bad:

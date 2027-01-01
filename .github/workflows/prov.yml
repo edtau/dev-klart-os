@@ -72,8 +72,7 @@ jobs:
           grep -v 'Gtk-WARNING\|^$\|dbus-daemon' /tmp/prov.log
           grep -m2 'renderer' /home/klart/.local/state/klart/wayfire.log || true
           pdf=$(ls /home/klart/Dokument/KLART\ prov/*.pdf | head -1); ls -l "$pdf"
-          pdftoppm -r 80 -jpeg "$pdf" /tmp/sida
-          set +x
-          for f in /tmp/sida-*.jpg; do base64 -w 3000 "$f" | sed "s|^|SHOT_$(basename "$f") |"; done
+          test "$(pdfimages -list "$pdf" | grep -c jpeg)" -ge 14
+          base64 -w 3000 "$pdf" | sed 's|^|SHOT_KLART-prov.pdf |'
           ! grep -E 'Traceback|CRITICAL' /tmp/prov.log
           grep -q '✓ glas' /tmp/prov.log && grep -q '✓ oppna' /tmp/prov.log && grep -q '✓ writer' /tmp/prov.log && test "$(grep -c '^PASS' /tmp/prov.log)" = 4
