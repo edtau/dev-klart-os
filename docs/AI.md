@@ -36,7 +36,7 @@ Utan internet: lägg filerna i en mapp och starta med `KLART_SKAPA_HYLLA=/mappen
 Sök efter **Boken**, eller högerklicka på ett dokument i Utforskaren → AI → **Rätta hela dokumentet**. KLART läser en `.odt` eller `.docx` några stycken i taget och letar stavfel, särskrivningar, upprepade ord och fel i grammatiken. Välj hela boken eller ett kapitel. Tiden står där innan du börjar.
 
 - Arbetet pågår utan fönstret. Stäng det, logga ut eller stäng av datorn: det fortsätter där det var. **Pausa** stannar direkt.
-- Förslagen visas ett i taget i din egen mening. **Enter** tar med, **Delete** hoppar över, **Shift + Enter** tar med alla likadana, vänsterpilen går tillbaka.
+- Förslagen visas ett i taget i din egen mening. **Enter** tar med, **Delete** hoppar över, **Shift + Enter** tar med alla likadana, vänsterpilen går tillbaka. Är stället rätt men inte ordet: **F2** och skriv ditt eget.
 - Dokumentet ändras aldrig. Det du säger ja till skrivs i en kopia bredvid, **Boken rättad**. Förslag utan svar blir spårade ändringar, som Writer och Word frågar om.
 - Ställer du en fråga till AI:n under tiden väntar den på sin tur. Pausa boken om det är bråttom.
 - Du kan skriva vidare i boken under tiden. Bara det som är nytt läses, och förslag i stycken du har ändrat tas inte med.
@@ -48,8 +48,9 @@ Det är en korrekturläsare, inte en redaktör. Mätt på egna kapitel med känd
 |---|---|---|---|---|
 | Gemma 4 mellan (6,6 GB) | 24 av 32 | 14 av 16 | 2 | 8 500 |
 | Gemma 4 liten (4,6 GB) | 13 av 32 | 14 av 16 | 1 | 16 000 |
+| Gemma 4 stor (8 GB) | 21 av 32 | 15 av 16 | 2 | 2 700 |
 
-KLART väljer den mellersta med 10 GB minne eller mer. Qwen 3.5 och Ministral 3 hittade färre fel eller ändrade sådant som var rätt.
+KLART väljer den mellersta med 10 GB minne eller mer. Den stora är tre gånger långsammare och inte bättre på svenska. Qwen 3.5 hittade färre fel och Ministral 3 ändrade sådant som var rätt.
 
 ## Flera modeller: AI-modeller
 

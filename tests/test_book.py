@@ -287,12 +287,16 @@ class Nights(Base):
         names = [name for name, _part, _change in bookjob.Answers(job).all()]
         bookjob.Answers(job).say(names[0], True)
         bookjob.Answers(job).say(names[1], False)
-        self.assertEqual(bookjob.Answers(job).waiting(), names[2:])
+        self.assertEqual((bookjob.Answers(job).waiting(), bookjob.Answers(job).taken()), (names[2:], 1))
         path, _lost = bookjob.save(job)
         text = xml(path)
         self.assertIn("De kom till hus nummer 0", text)
         self.assertIn("Dem kom till hus nummer 1", text)
         self.assertEqual(text.count("<text:changed-region"), 2)  # Writer asks about the third.
+        bookjob.Answers(job).say(names[2], "Ni")  # The place was right, but not the word.
+        path, _lost = bookjob.save(job)
+        self.assertIn("Ni kom till hus nummer 2", xml(path))
+        self.assertEqual(bookjob.Answers(job).taken(), 2)
 
     def test_one_book_at_a_time(self):
         import fcntl

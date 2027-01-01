@@ -125,16 +125,21 @@ class Window(Gtk.ApplicationWindow):
         self.sentence.set_xalign(0)
         self.sentence.set_width_chars(LINE // 2)  # A short reply stands where a long paragraph does.
         self.sentence.set_max_width_chars(LINE)
+        self.own = add(column, Gtk.Entry(halign=Gtk.Align.START))  # The place was right, but not the word.
+        self.own.set_no_show_all(True)
+        self.own.connect("activate", lambda entry: self.say(entry.get_text()))
         add(outer, scroll(column), True)
         row = add(outer, box(space=8))
         row.set_halign(Gtk.Align.CENTER)
         row.set_margin_bottom(design.CONTENT)
         self.yes = add(row, mark(button("Ta med", lambda: self.say(True)), "suggested-action"))
         self.no = add(row, button("Hoppa över", lambda: self.say(False)))
+        self.write = add(row, button("Skriv själv", self.write_own))
         self.all = add(row, button("", lambda: self.say(True, True), raw=True))
         self.back = add(row, button("Förra", lambda: self.step(-1)))
         self.all.set_no_show_all(True)
-        for each, tip in ((self.yes, "Enter"), (self.no, "Delete"), (self.all, "Shift + Enter"), (self.back, "Vänsterpil")):
+        self.back.set_no_show_all(True)
+        for each, tip in ((self.yes, "Enter"), (self.no, "Delete"), (self.write, "F2"), (self.all, "Shift + Enter"), (self.back, "Vänsterpil")):
             each.set_tooltip_text(T(tip))
         return outer
 
@@ -274,7 +279,7 @@ class Window(Gtk.ApplicationWindow):
         self.count.set_text(job.title)
         found, answers = job.count(), bookjob.Answers(job)
         waiting, working = len(answers.waiting()), not (job.over or job.trouble or paused)
-        yes = sum(1 for name, _part, _change in answers.all() if answers.said.get(name))
+        yes = answers.taken()
         suggestions = T("Inga förslag") if not found else T("Ett förslag") if found == 1 else T("{n} förslag", n=number(found))
         self.bar.set_visible(not job.over)
         self.bar.set_fraction(job.part)
@@ -334,7 +339,7 @@ class Window(Gtk.ApplicationWindow):
             return
         self.answers = bookjob.Answers(self.job)
         waiting = self.answers.waiting()
-        if not waiting and any(self.answers.said.values()):
+        if not waiting and self.answers.taken():
             return self.save()
         names = [name for name, _part, _change in self.answers.all()]
         self.at = names.index(waiting[0]) if waiting else 0
@@ -356,6 +361,7 @@ class Window(Gtk.ApplicationWindow):
     def show_change(self):
         if not self.answers or self.pages.get_visible_child_name() != "review":
             return
+        self.own.hide()
         name, part, change = self.answers.all()[self.at]
         colours, text, said = palette.colors(P["dark"]), part["text"], self.answers.said.get(name)
         before, after = text[:change.start], text[change.end:]
@@ -367,15 +373,17 @@ class Window(Gtk.ApplicationWindow):
         def safe(words):
             return GLib.markup_escape_text(words)
         old = f'<span foreground="{colours["muted"]}" strikethrough="true">{safe(change.old)}</span>' if change.old.strip() else ""
+        if isinstance(said, str):
+            change = proof.Change(change.start, change.end, change.old, said)
         new = f'<span foreground="{colours["accent"]}" weight="bold">{safe(change.new)}</span>' if change.new.strip() else ""
         self.sentence.set_markup(safe(before) + old + (" " if old and new else "") + new + safe(after))
         self.sentence.get_accessible().set_name(T("{old} blir {new}", old=change.old.strip() or T("ingenting"), new=change.new.strip() or T("ingenting")))
-        answer = {True: T("tas med"), False: T("hoppas över")}.get(said, "")
+        answer = "" if said is None else T("hoppas över") if said is False else T("tas med")
         self.where.set_text(" · ".join(filter(None, (part["chapter"], answer))))
         many = len(self.alike())
         self.all.set_visible(many > 1 and said is None)
         self.all.set_label(T("Ta med alla {n} likadana", n=many))
-        self.back.set_sensitive(self.at > 0)
+        self.back.set_visible(self.at > 0)
         self.show_count()
 
     def say(self, yes, every=False):
@@ -383,6 +391,15 @@ class Window(Gtk.ApplicationWindow):
         for each in self.alike() if every else [name]:
             self.answers.say(each, yes)
         self.step(1)
+
+    def write_own(self):
+        """A field with the suggested words, to change them in. Enter takes them, Esc leaves the suggestion as it was."""
+        name, _part, change = self.answers.all()[self.at]
+        said = self.answers.said.get(name)
+        self.own.set_text(said if isinstance(said, str) else change.new)
+        self.own.get_accessible().set_name(T("Skriv själv"))
+        self.own.show()
+        self.own.grab_focus()
 
     def step(self, way):
         """To the next one without an answer, or back to the one before. After the last, to the page that saves."""
@@ -412,10 +429,16 @@ class Window(Gtk.ApplicationWindow):
 
     # ------------------------------------------------------------------ keys
     def key(self, _win, event):
-        """Enter and Delete answer, the left arrow goes back, Escape leaves the suggestions for now."""
+        """Enter and Delete answer, F2 is for words of one's own, the left arrow goes back, Escape leaves for now."""
         held = event.state & Gtk.accelerator_get_default_mod_mask()
         if self.pages.get_visible_child_name() != "review":
             return False
+        if self.own.get_visible():  # The field has the keys.
+            if event.keyval != Gdk.KEY_Escape:
+                return False
+            self.own.hide()
+            self.yes.grab_focus()
+            return True
         enter = event.keyval in (Gdk.KEY_Return, Gdk.KEY_KP_Enter)
         if enter and held == Gdk.ModifierType.SHIFT_MASK:
             self.say(True, True)
@@ -425,6 +448,8 @@ class Window(Gtk.ApplicationWindow):
             self.say(True)
         elif event.keyval in (Gdk.KEY_Delete, Gdk.KEY_KP_Delete, Gdk.KEY_BackSpace):
             self.say(False)
+        elif event.keyval == Gdk.KEY_F2:
+            self.write_own()
         elif event.keyval in (Gdk.KEY_Left, Gdk.KEY_Up):
             self.step(-1)
         elif event.keyval in (Gdk.KEY_Right, Gdk.KEY_Down):

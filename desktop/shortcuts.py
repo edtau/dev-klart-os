@@ -101,6 +101,7 @@ SECTIONS = [
     ("Boken", [
         ("Enter", "Ta med förslaget"),
         ("Delete", "Hoppa över förslaget"),
+        ("F2", "Skriv en egen rättelse i stället"),
         ("Shift + Enter", "Ta med alla likadana"),
         ("Vänsterpil", "Förra förslaget"),
         ("Esc", "Från förslagen, som väntar"),

@@ -13,7 +13,7 @@ on:
         description: Ways of reading (book_trial.py), the one KLART uses when empty
         default: ''
   push:
-    branches: [main, bok]
+    branches: [main]
     paths: ['.github/workflows/bokprov.yml', 'desktop/manuscript.py', 'tests/tracked_trial.py']
 permissions:
   contents: read

@@ -263,7 +263,7 @@ class Paused(Exception):
 
 # ---------------------------------------------------------------- what the writer says
 class Answers:
-    """Yes, no or nothing yet to each suggestion, in the order of the book as it was read."""
+    """Yes, no, the writer's own words or nothing yet to each suggestion, in the order of the book as it was read."""
 
     def __init__(self, job):
         self.job, self.said = job, load("svar.json") or {}
@@ -273,12 +273,12 @@ class Answers:
         return [(f"{key(part['text'])}:{number}", part, proof.Change(*change)) for part in self.job.found
                 for number, change in enumerate(part["changes"])]
 
-    def say(self, name, yes):
-        if yes is None:
-            self.said.pop(name, None)
-        else:
-            self.said[name] = yes
+    def say(self, name, answer):
+        self.said[name] = answer
         keep("svar.json", self.said)
+
+    def taken(self):
+        return sum(1 for name, _part, _change in self.all() if self.said.get(name) not in (None, False))
 
     def waiting(self):
         return [name for name, _part, _change in self.all() if name not in self.said]
@@ -303,13 +303,15 @@ def save(job, dest=None):
         where.setdefault(text, []).append(index)
     edits, lost = {}, 0
     for name, part, change in answers.all():
-        yes = answers.said.get(name)
-        if yes is False:
+        answer = answers.said.get(name)
+        if answer is False:
             continue
+        if isinstance(answer, str):
+            change = proof.Change(change.start, change.end, change.old, answer)
         if part["text"] not in where:
             lost += 1
         for index in where.get(part["text"], ()):
-            edits.setdefault(index, []).append((change, yes is None))
+            edits.setdefault(index, []).append((change, answer is None))
     try:
         return book.save(dest or copy_name(job.book), edits), lost
     except OSError as err:

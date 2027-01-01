@@ -169,6 +169,17 @@ assert win.pages.get_visible_child_name() == "meanwhile" and win.go.get_label() 
 win.go.clicked()
 turn()
 assert win.count.get_text() == "3 av 18", "it goes on where it was"
+press(win, Gdk.KEY_F2)
+turn()
+assert win.own.get_visible() and win.own.get_text() == "köksbordet" and not press(win, Gdk.KEY_Return), "the field has the keys"
+frame("egen")
+press(win, Gdk.KEY_Escape)
+assert not win.own.get_visible() and win.count.get_text() == "3 av 18"
+press(win, Gdk.KEY_F2)
+win.own.set_text("bordet")
+win.own.activate()
+press(win, Gdk.KEY_Left)
+assert "kök bordet bordet" in win.sentence.get_text() and win.where.get_text() == "Regnet · tas med", win.sentence.get_text()
 press(win, Gdk.KEY_Delete)
 for _ in range(15):
     press(win, Gdk.KEY_Return)
