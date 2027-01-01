@@ -113,6 +113,34 @@ esac
         self.assertNotEqual(self.script("publish-iso").returncode, 0)
 
 
+class Older(TestCase):
+    """The ISO:s that the update is tried from (.github/workflows/apply.yml)."""
+
+    def older(self, back):
+        with tempfile.TemporaryDirectory() as tmp:
+            gh = Path(tmp) / "gh"  # 358 published its ISO and then failed; 7 never became a release.
+            gh.write_text("""#!/bin/bash
+case "$2" in
+  *releases*) printf '%s\\n' 356 364 99 359 358 ;;
+  *runs*) printf '%s\\n' '364 10' '361 9' '359 8' '356 6' '7 5' '99 4' ;;
+  *) exit 2 ;;
+esac
+""")
+            gh.chmod(0o755)
+            return subprocess.run(["bash", ROOT / "scripts/older-iso", str(back)], capture_output=True, text=True,
+                                  env={**os.environ, "PATH": f"{tmp}:{os.environ['PATH']}"})
+
+    def test_the_ones_before_the_newest(self):
+        self.assertEqual([self.older(n).stdout for n in (1, 2, 3)],
+                         ["run=8\nnumber=359\n", "run=6\nnumber=356\n", "run=4\nnumber=99\n"])
+
+    def test_none_that_old(self):
+        for back in (4, 0, "x"):
+            answer = self.older(back)
+            self.assertNotEqual(answer.returncode, 0)
+            self.assertEqual(answer.stdout, "")
+
+
 class Channel(TestCase):
     """GitHub answered 500 while a file was replaced, and the channel stood without its package."""
 

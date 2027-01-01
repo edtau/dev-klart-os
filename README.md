@@ -112,9 +112,9 @@ Super är tangenten med Windows-symbolen. **Super + F1** visar alla.
 
 ## Så provas KLART
 
-Varje ändring på `main` kör enhetstester, skrivbordet i en riktig Wayland-session och bilder av fönstren i ljust och mörkt. En ny ISO byggs när en utgåva startas för hand. Den startas och installeras sedan i virtuella maskiner, med BIOS och UEFI, med och utan krypterad disk, och uppdateringens väg tillbaka prövas.
+Varje ändring på `main` kör enhetstester, skrivbordet i en riktig Wayland-session och bilder av fönstren i ljust och mörkt. En ny ISO byggs när en utgåva startas för hand. Den startas och installeras sedan i virtuella maskiner, med BIOS och UEFI, med och utan krypterad disk, och uppdateringens väg tillbaka prövas. Till sist hämtar de två föregående utgåvorna den nya från den riktiga kanalen.
 
-[ISO-byggen](https://github.com/edtau/dev-klart-os/actions/workflows/live.yml) · [Installationer](https://github.com/edtau/dev-klart-os/actions/workflows/smoke.yml) · [Återställning](https://github.com/edtau/dev-klart-os/actions/workflows/recovery-vm.yml) · [Skrivbordet](https://github.com/edtau/dev-klart-os/actions/workflows/gui.yml) · [Paketen i ISO:n](https://github.com/edtau/dev-klart-os/actions/workflows/inventory.yml) · [Provprotokoll](docs/TESTPROTOKOLL.md) · [Testlista för din dator](live/config/includes.chroot/etc/skel/Dokument/KLART-testlista.md)
+[ISO-byggen](https://github.com/edtau/dev-klart-os/actions/workflows/live.yml) · [Installationer](https://github.com/edtau/dev-klart-os/actions/workflows/smoke.yml) · [Återställning](https://github.com/edtau/dev-klart-os/actions/workflows/recovery-vm.yml) · [Uppdateringen](https://github.com/edtau/dev-klart-os/actions/workflows/apply.yml) · [Skrivbordet](https://github.com/edtau/dev-klart-os/actions/workflows/gui.yml) · [Paketen i ISO:n](https://github.com/edtau/dev-klart-os/actions/workflows/inventory.yml) · [Provprotokoll](docs/TESTPROTOKOLL.md) · [Testlista för din dator](live/config/includes.chroot/etc/skel/Dokument/KLART-testlista.md)
 
 Det som bara en riktig dator kan visa står i [begränsningarna](docs/BEGRANSNINGAR.md) tills det är provat.
 

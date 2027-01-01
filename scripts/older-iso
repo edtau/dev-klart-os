@@ -1,0 +1,19 @@
+#!/bin/bash
+# An ISO from before the newest one, as run=… and number=… for fetch-iso: 1 is the one before, 2 the
+# one before that. A build that published its ISO and then failed is skipped; no one was told to use it.
+set -euo pipefail
+back=${1:?How many builds back}
+[[ $back =~ ^[1-9]$ ]]
+repo=edtau/dev-klart-os
+published=$(gh api "repos/$repo/releases?per_page=100" --jq '.[].tag_name | select(test("^iso-[0-9]+$")) | ltrimstr("iso-")' | sort -rn)
+runs=$(gh api "repos/$repo/actions/workflows/live.yml/runs?branch=main&status=success&per_page=100" \
+  --jq '.workflow_runs[] | "\(.run_number) \(.id)"')
+for number in $(tail -n +2 <<< "$published"); do
+  run=$(awk -v n="$number" '$1 == n { print $2; exit }' <<< "$runs")
+  [[ $run =~ ^[0-9]+$ ]] || continue
+  (( --back )) && continue
+  printf 'run=%s\nnumber=%s\n' "$run" "$number"
+  exit 0
+done
+echo "Ingen så gammal utgåva." >&2
+exit 1

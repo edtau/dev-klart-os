@@ -61,7 +61,7 @@ gpg --armor --export-secret-keys 'KLART uppdateringar'
 
 Öppna förrådet på GitHub: **Settings → Secrets and variables → Actions**. Under **Secrets** skapar du `KLART_SIGNING_KEY` med hela blocket från sista raden, inklusive `BEGIN` och `END`. Under **Variables** skapar du `KLART_SIGNING_FINGERPRINT` med fingeravtrycket, 40 tecken.
 
-**Skapa kanalen direkt:** **Actions → Debian Live → Run workflow** på `main`. Bygget publicerar ISO:n och releasen **uppdatering**. Arbetsflödet **Update channel** signerar sedan om den varje måndag, eftersom signaturen gäller i tio dagar.
+**Skapa kanalen direkt:** **Actions → Debian Live → Run workflow** på `main`. Bygget publicerar ISO:n och releasen **uppdatering**. Arbetsflödet **Update channel** signerar sedan om den varje måndag, eftersom signaturen gäller i tio dagar. **Update from the channel** provar kanalen efter varje ny ISO: de två föregående utgåvorna uppdateras, backar och uppdateras igen.
 
 ### 2. Token för datorn, bara om förrådet görs privat igen
 

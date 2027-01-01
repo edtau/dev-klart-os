@@ -1,0 +1,64 @@
+name: Update from the channel
+# After every new ISO: computers installed from the two before it take the update that was just published,
+# from the real channel, as `sudo klart-update apply` does. A broken channel shows here first.
+on:
+  workflow_run:
+    workflows: ["Debian Live"]
+    branches: [main]
+    types: [completed]
+  push:
+    branches: [main]
+    paths: ['tests/apply.sh', 'scripts/older-iso', '.github/workflows/apply.yml']
+  workflow_dispatch:
+permissions:
+  actions: read
+  contents: read
+jobs:
+  apply:
+    if: >-
+      github.event_name != 'workflow_run' ||
+      (github.event.workflow_run.conclusion == 'success' &&
+       (github.event.repository.private || github.event.workflow_run.event == 'workflow_dispatch') &&
+       github.event.workflow_run.event != 'pull_request' &&
+       github.event.workflow_run.head_repository.full_name == github.repository)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        back: [1, 2]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Find the newest ISO and the one to update from
+        id: iso
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          bash scripts/latest-iso | sed 's/^/new_/' >> "$GITHUB_OUTPUT"
+          bash scripts/older-iso ${{ matrix.back }} >> "$GITHUB_OUTPUT"
+      - name: Fetch and verify the older ISO
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash scripts/fetch-iso ${{ steps.iso.outputs.run }} ${{ steps.iso.outputs.number }} dist
+      - name: Take out the package it installs, and the channel's files
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends xorriso squashfs-tools > /dev/null
+          xorriso -osirrox on -indev dist/klart-os-trixie-amd64.iso -extract /live/filesystem.squashfs fs.squashfs 2> /dev/null
+          sudo unsquashfs -q -d root fs.squashfs var/lib/klart-update/installed.deb
+          mkdir -p prov/github/feed
+          sudo install -m644 root/var/lib/klart-update/installed.deb prov/installed.deb
+          dpkg-deb -f prov/installed.deb Package Version
+          for file in InRelease Packages Packages.gz klart.gpg klart-desktop.deb klart-ollama.deb; do
+            curl -fsSL --retry 5 --retry-all-errors -o "prov/github/feed/$file" \
+              "https://github.com/$GITHUB_REPOSITORY/releases/download/uppdatering/$file"
+          done
+      - name: Update, go back, and update again on an isolated Debian 13
+        env:
+          FINGERPRINT: ${{ vars.KLART_SIGNING_FINGERPRINT }}
+          BUILD: ${{ steps.iso.outputs.new_number }}
+        run: |
+          docker run --rm -v "$PWD:/src:ro" -v "$PWD/prov:/prov:ro" -e FINGERPRINT -e BUILD \
+            debian:trixie bash /src/tests/apply.sh

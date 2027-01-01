@@ -77,7 +77,7 @@ En bock för källkod betyder att filen finns i förvaret. Ett godkänt startpro
 - [ ] Genomför installation via webbläsaren och två starter från samma virtuella disk. Bekräfta att anteckningen finns kvar.
 - [ ] Följ [uppdateringsguiden](docs/UPPDATERING.md) i en installerad testmiljö. Prova ändrad programkod, grafisk inloggning efter uppgradering och återställning.
 - [x] Integrera paketet i ISO:n och kontrollera att startprogrammet och skrivbordsfilerna finns i den byggda avbildningen.
-- [ ] Verifiera signerad distribution av skrivbordsuppdateringar. Kedjan är provad i CI mot en lokal kopia av GitHubs API. Den skarpa kanalen väntar på nyckeln i punkt 16.
+- [x] Verifiera signerad distribution av skrivbordsuppdateringar. De två föregående utgåvorna uppdateras från den riktiga kanalen efter varje ny ISO, backar och uppdateras igen. `tests/apply.sh`, `apply.yml`.
 
 ## 8. KLART OS 0.2 och appteman
 
