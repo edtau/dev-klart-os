@@ -47,6 +47,7 @@ Välj Fokus, Driv, Balans, Skapa eller Vila och tryck på **Spela**. Prova att s
 
 - **Kortkommandon** längst ned i varje sidopanel, i sökningen och med Super + F1: en flik med alla tangenter KLART svarar på, grupperade som fönstren (Skrivbordet, Fönster, Sökningen, Utforskaren, Terminal, AI, Anteckningar). Ett avsnitt i taget, och en sökning i alla. Listan provas mot Wayfire och Labwc, så ingen tangent saknas.
 - **Bilder och musik av egna ord**: beskriv en bild under **Bild** eller musik under **Musik** i AI-fönstret, så görs den på datorn. Tiden sägs först, och allt hamnar i Bilder eller Musik.
+- **Låtar som MIDI**: välj **Som MIDI** under Musik så skrivs en hel låt i noter, ett spår för varje instrument, eller bifoga en egen MIDI-låt så görs trummor till den. Spela den i KLART, eller ändra den i LMMS, FL Studio eller GarageBand.
 - **Fråga AI från sökningen**: börja med `?` i Super + Mellanslag, så besvarar den lokala AI:n frågan i en egen tråd.
 - **Under svaret**: Kopiera, Spara som fil, Ny anteckning (i Anteckningar under AI → Svar) och Öppna i VSCodium när svaret har kod. Ctrl + Shift + C kopierar och Ctrl + S sparar.
 - **AI i Utforskaren**: högerklicka på ett dokument och välj **AI**, sedan Sammanfatta eller Fråga om filen. Sammanfattningen kan sparas bredvid dokumentet.

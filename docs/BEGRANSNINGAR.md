@@ -33,6 +33,7 @@ Gäller KLART OS 0.5 Alfa 20. Uppdateras med varje utgåva. Det som provas autom
 - Synfig Studio finns inte i Debian 13 och ingår därför inte. Pencil2D används för animering.
 - Lokal AI räknar på processorn, eller på grafikkortet där Vulkan finns och Mät visar att det går fortare. NPU:er används inte än. Se [Lokal AI](AI.md).
 - Att göra en bild eller musik tar minuter utan grafikkort. Med ett riktigt grafikkort är det inte provat än. Motorn för bilder kan missa ord på svenska när modellen för Skriva inte är hämtad.
+- En låt som MIDI är en skiss att arbeta vidare med: rätt i takt och tonart, men melodin brukar behöva en människa. Sångtext skrivs inte in i noterna. Trummor till en egen låt följer filens taktstreck, så en fri inspelning utan metronom passar sämre.
 - Det frostade glaset mäts och fotograferas i CI (`prov.yml`), men där ritar processorn. Hur snabbt det är med ett grafikkort syns bara på en riktig dator.
 - Unity stöder Ubuntu, inte Debian. Unity Hub och redigeraren går att installera, men är inte provade med inloggning och ett riktigt grafikkort. Unity Spark behöver WebGPU, som många grafikkort på Linux saknar ([Unity](UNITY.md)).
 - När en fil dras märker varken Wayfire eller Labwc att Ctrl trycks ned. Håll Ctrl innan du drar för att kopiera.

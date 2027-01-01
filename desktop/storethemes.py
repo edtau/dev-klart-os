@@ -127,6 +127,18 @@ def audacity(existing, dark, version=None):
     return text
 
 
+SOUNDS = "/usr/share/sounds/sf2/TimGM6mb.sf2"
+
+
+def lmms(existing=""):
+    """LMMS plays a MIDI song with a sound library it has to be told of: without one it says at every import
+    that its setup is not finished, and the song is silent. The library comes with it from KLART's store. Its
+    settings do not open over it at the first start (configured). Its look and everything else are its own."""
+    if not existing.strip():
+        return f'<?xml version="1.0"?>\n<!DOCTYPE lmms-config-file>\n<lmms version="1.2.2" configversion="2">\n  <app configured="1"/>\n  <paths defaultsf2="{SOUNDS}"/>\n</lmms>\n'
+    return re.sub(r'(<paths\b[^>]*\bdefaultsf2=)""', rf'\g<1>"{SOUNDS}"', existing, count=1)
+
+
 def deb_version(package, status=DPKG):
     """(major, minor, micro) of an installed Debian package, or None: 3.7.3+dfsg-1 -> (3, 7, 3)."""
     found = re.match(r"(\d+)\.(\d+)(?:\.(\d+))?", installed(package, status))
@@ -686,6 +698,8 @@ def files(prefs, tint, config, data, which, blender_versions=(), mozilla=None, t
     if which("audacity"):
         version = deb_version("audacity", status)
         out.append((config / "audacity/audacity.cfg", lambda old: audacity(old, dark, version)))
+    if which("lmms"):
+        out.append((config.parent / ".lmmsrc.xml", lmms))
     if which("obs"):
         out.append((config / "obs-studio/global.ini", obs))
     if which("krita"):

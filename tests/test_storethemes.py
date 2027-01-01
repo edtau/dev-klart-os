@@ -19,6 +19,7 @@ HOW = {
     "flow": "own",  # Native KLART widgets and palette, just like Anteckningar.
     "flutter": "none",  # No window of its own: it works in KLART Terminal and VSCodium, already KLART's.
     "unity": "none", "spark": "none",  # Unity draws everything itself, and has its own light and dark.
+    "lmms": "none",  # Its own dark look. KLART only tells it where its sounds are.
     "chromium": "none",  # A tool for web development, in Chrome's own look; Firefox is KLART's browser.
 }
 

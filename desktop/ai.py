@@ -261,13 +261,16 @@ class Ollama:
         self.request("/api/delete", {"model": name}, method="DELETE").close()
 
     def chat(self, model, messages, token=lambda text: None, cancelled=lambda: False, gpu=True, limit=None,
-             temperature=None):
+             temperature=None, form=None):
         """Stream an answer. think=False keeps thinking models from writing their reasoning.
         self.speed is the answer's speed in tokens a second, from Ollama's own count. gpu=False
-        keeps the model off the graphics card (num_gpu 0); limit caps the answer's tokens."""
+        keeps the model off the graphics card (num_gpu 0); limit caps the answer's tokens; form is a
+        JSON schema the answer is held to."""
         parts = []
         self.speed = None
         body = {"model": model, "messages": messages, "stream": True, "think": False}
+        if form:
+            body["format"] = form
         options = {}
         if sum(len(m.get("content", "")) for m in messages) > 6000:  # A document: room to read it.
             options["num_ctx"] = LONG_CONTEXT

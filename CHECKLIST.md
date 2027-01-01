@@ -494,3 +494,7 @@ Provet på en HP Pavilion med 13-tums skärm visade för liten text, en kolumn s
 - [x] Program: en hårlinje framför varje program skiljer dem åt. `desktop/klart.css`, `docs/DESIGN.md`.
 - [x] Unity Hub från Unitys eget arkiv, med nyckeln i KLART och bara det paketet därifrån, och Unity Spark i Chromium med WebGPU. Installerat, öppnat och borttaget på Debian 13 i `unity.yml`. `packaging/unity`, `packaging/spark`, `docs/UNITY.md`.
 - [ ] Unity med inloggning och ett riktigt grafikkort, och Unity Spark med inbjudan.
+- [x] Låtar som MIDI: en hel låt i noter av en beskrivning, och trummor till en egen MIDI-låt, i AI-fönstret (Musik → Som MIDI, Bifoga MIDI) och `klart-ai skapa midi` och `trummor`. Ett spår per instrument i format 1, originalet rörs aldrig, och KLART spelar låten själv. Provat med egna och 20 främmande MIDI-filer, mot biblioteket mido och i LMMS 1.2.2. `desktop/tune.py`, `compose.py`, `drummer.py`, `groove.py`, `midi.py`, `midisound.py`, `tests/test_tune.py`, `tests/make_probe.py`.
+- [x] LMMS i programbutiken, med ljud till MIDI-låtar och utan inställningsfönstret första gången. `desktop/catalog.py`, `desktop/storethemes.py`.
+- [ ] Låtar som MIDI med en riktig språkmodell. Provet finns i `ai.yml` och körs när det kommer till `main`.
+- [ ] MIDI-låtar öppnade i FL Studio och GarageBand. Formatet följer deras dokumentation, men ingen har provat.

@@ -20,6 +20,7 @@ import aimake
 import models
 import palette
 import termopts
+import tune
 
 TRANSCRIPT = os.environ.get("KLART_AI_TRANSCRIPT")  # Tests read finished answers here.
 PICTURES = ("image/png", "image/jpeg", "image/webp", "image/gif", "image/bmp")
@@ -42,7 +43,7 @@ class Window(Gtk.ApplicationWindow):
         self.stop, self.closed = threading.Event(), threading.Event()  # Answer, window.
         self.turns = {mode: [] for mode in ai.MODES}
         self.has = {}  # Model name -> on this computer (True/False), once checked.
-        self.picture = self.document = None
+        self.picture = self.document = self.tune = None
         self.maker = aimake.Maker(self)  # Bild and Musik: what is made here instead of written.
         self.where, self.rate = {}, {}  # Model -> processor/grafik, tokens a second: the line beside it.
         self.source = {mode: None for mode in ai.MODES}  # The document the latest answer is about.
@@ -124,6 +125,7 @@ class Window(Gtk.ApplicationWindow):
             "open": add(self.answer_bar, button("Öppna", lambda: self.maker.open())),
             "folder": add(self.answer_bar, button("Visa i mappen", lambda: self.maker.folder())),
             "background": add(self.answer_bar, button("Använd som bakgrund", lambda: self.maker.background())),
+            "program": add(self.answer_bar, button("Ändra i LMMS", lambda: self.maker.program())),
         }
         self.answer_buttons["copy"].set_tooltip_text(T("Ctrl + Shift + C"))
         self.answer_buttons["save"].set_tooltip_text(T("Ctrl + S"))
@@ -138,6 +140,14 @@ class Window(Gtk.ApplicationWindow):
         # Writing and code read documents: their text goes with the question.
         self.attach_document = add(compose, mark(button("Bifoga dokument", self.choose_document), "attach"))
         self.attach_document.set_tooltip_text(T("Ctrl + O eller dra in ett dokument: text, Writer, Word eller PDF"))
+        # Musik: sound, or notes that can be changed in a music program. A song of one's own gets drums.
+        self.attach_tune = add(compose, mark(button("Bifoga MIDI", self.choose_tune), "attach"))
+        self.attach_tune.set_tooltip_text(T("Ctrl + O eller dra in en MIDI-låt, så görs trummor till den"))
+        self.as_midi = add(compose, mark(Gtk.ToggleButton(label=T("Som MIDI"), focus_on_click=False), "attach"))
+        self.as_midi.set_tooltip_text(T("Noter i stället för ljud, att ändra i ett musikprogram"))
+        self.as_midi.connect("toggled", lambda *_: self.notes_or_sound())
+        self.tune_chip = add(compose, button("", lambda: self.set_tune(None), raw=True))
+        self.tune_chip.set_tooltip_text(T("Ta bort låten"))
         self.chip = add(compose, button("", lambda: self.set_picture(None)))
         self.chip.set_tooltip_text(T("Ta bort bilden"))
         self.document_chip = add(compose, button("", lambda: self.set_document(None), raw=True))
@@ -241,7 +251,7 @@ class Window(Gtk.ApplicationWindow):
     def update_guide(self, error=None):
         kind = self.maker.kind()
         if kind:
-            self.guide_line.set_text(T(ai.GUIDE[self.mode]))
+            self.guide_line.set_text(T("Beskriv en låt så skrivs den i noter, ett spår för varje instrument." if kind is tune.MIDI else ai.GUIDE[self.mode]))
             about, offer = self.maker.guide(kind)
             self.guide_model.set_text(about)
             self.guide_fetch.set_label(offer)
@@ -270,7 +280,8 @@ class Window(Gtk.ApplicationWindow):
     def choose_model(self):
         """The models on the computer that can do what the mode asks, the one in use marked, and the store."""
         mode, kind = self.mode, self.maker.kind()
-        if kind:
+        notes = kind is tune.MIDI
+        if kind and not notes:
             menu(self, [(f"{kind.name}   " + T("används"), lambda: None), None,
                         ("Fler modeller …", lambda: launch(self, "klart", "models", kind.key))], at=self.model_button)
             return
@@ -282,8 +293,11 @@ class Window(Gtk.ApplicationWindow):
                     self.vision[name] = self.client.sees(name)
             return here
 
+        if notes:  # The one that writes thinks out songs in notes too.
+            mode = "skriva"
+
         def done(here):
-            if self.closed.is_set() or mode != self.mode:
+            if self.closed.is_set() or mode != ("skriva" if self.mode == "musik" else self.mode):
                 return
             now, own = self.model(), ai.own(mode, P, self.advice)
             wanted = [name for name in here if models.suits(name, mode, self.vision.get)]
@@ -338,6 +352,9 @@ class Window(Gtk.ApplicationWindow):
         self.tabs[mode].set_active(True)
         self.attach.set_visible(mode == "bild")
         self.attach_document.set_visible(mode not in ("bild", "datorn", "musik"))
+        for widget in (self.attach_tune, self.as_midi):
+            widget.set_visible(mode == "musik")
+        self.set_tune(self.tune if mode == "musik" else None)
         self.set_picture(self.picture if mode == "bild" else None)
         self.set_document(self.document if mode not in ("bild", "datorn", "musik") else None)
         self.show_place()
@@ -432,9 +449,13 @@ class Window(Gtk.ApplicationWindow):
     def show_place(self):
         """Lokalt · qwen3.5:4b over processor · 8 token/s: where the AI runs and how fast it answered."""
         name, kind = self.model(), self.maker.kind()
+        if kind is tune.MIDI and self.has.get(name):
+            self.model_label.set_text(ai.status_line(called(name), live=ai.live_session()))
+            self.hint.set_text(T(self.maker.hint(kind)))
+            return
         self.model_label.set_text(ai.status_line(kind.name, live=ai.live_session()) if kind else
                                   ai.status_line(called(name), self.where.get(name), self.rate.get(name), ai.live_session()))
-        self.hint.set_text(T(aimake.HINTS[self.mode] if kind else "Vad vill du göra?"))
+        self.hint.set_text(T(self.maker.hint(kind) if kind else "Vad vill du göra?"))
 
     def last_answer(self):
         turns = self.turns[self.mode]
@@ -459,8 +480,9 @@ class Window(Gtk.ApplicationWindow):
             button_.set_visible(bool(made))
         if made:
             self.made_buttons["background"].set_visible(made["kind"] == "rita")
+            self.made_buttons["program"].set_visible(made["kind"] == "midi" and self.maker.has_program())
             self.made_buttons["open"].set_label(T("Öppna" if made["kind"] == "rita" else "Spela"))
-        self.answer_name.set_text(T("Svaret" if not made else "Bilden" if made["kind"] == "rita" else "Musiken"))
+        self.answer_name.set_text(T("Svaret" if not made else "Bilden" if made["kind"] == "rita" else "Låten" if made["kind"] == "midi" else "Musiken"))
         if not self.turns[self.mode]:
             self.pages.set_visible_child_name("guide")
             self.update_guide()
@@ -525,8 +547,8 @@ class Window(Gtk.ApplicationWindow):
             self.maker.stop.set()
             return
         question = self.entry.get_buffer().get_property("text").strip()
-        if question and self.maker.kind():
-            self.maker.send(self.maker.kind(), question)
+        if (question or self.tune) and self.maker.kind(question):
+            self.maker.send(self.maker.kind(question), question)
             return
         if not question and not self.picture and not self.document:
             return
@@ -597,6 +619,7 @@ class Window(Gtk.ApplicationWindow):
         self.entry.get_buffer().set_text("")
         self.set_picture(None)
         self.set_document(None)
+        self.set_tune(None)
         self.text.insert_with_tags_by_name(self.text.get_end_iter(), "\nAI\n", "who")
         start = self.text.get_end_iter().get_offset()
         self.busy = True
@@ -624,6 +647,7 @@ class Window(Gtk.ApplicationWindow):
             asked = self.turns[mode].pop()
             if mode == self.mode and not self.entry.get_buffer().get_char_count():
                 self.entry.get_buffer().set_text(asked["question"])
+                self.set_tune(asked.get("tune"))
         if mode == self.mode:
             self.render()
             GLib.idle_add(self.scroll_down)
@@ -677,6 +701,35 @@ class Window(Gtk.ApplicationWindow):
             self.show_place()
             if self.ready or self.maker.kind():
                 self.check_model()
+
+    # ------------------------------------------------------------------ songs in notes
+    def set_tune(self, path):
+        """A song to make drums to. What comes of it is notes, so there is nothing to choose then."""
+        self.tune = path
+        self.tune_chip.set_visible(bool(path))
+        if path:
+            self.tune_chip.set_label(Path(path).name + "  ×")
+        self.as_midi.set_visible(self.mode == "musik" and not path)
+        self.notes_or_sound()
+
+    def notes_or_sound(self):
+        if self.mode == "musik":
+            self.show_place()
+            if self.pages.get_visible_child_name() == "guide":
+                self.update_guide()
+
+    def choose_tune(self):
+        picker = Gtk.FileChooserNative(title=T("Välj MIDI-låt"), transient_for=self, action=Gtk.FileChooserAction.OPEN)
+        songs = Gtk.FileFilter()
+        songs.set_name(T("MIDI-låtar"))
+        for suffix in tune.midi.SUFFIXES:
+            songs.add_pattern("*" + suffix)
+            songs.add_pattern("*" + suffix.upper())
+        picker.add_filter(songs)
+        if picker.run() == Gtk.ResponseType.ACCEPT and picker.get_filename():
+            self.set_tune(picker.get_filename())
+        picker.destroy()
+        self.entry.grab_focus()
 
     # ------------------------------------------------------------------ documents
     def ask(self, question, document=None, fresh=True, send=True):
@@ -802,6 +855,10 @@ class Window(Gtk.ApplicationWindow):
                 self.switch("bild")
                 self.set_picture(path)
                 return
+            if path and tune.suffixed(path):
+                self.switch("musik")
+                self.set_tune(path)
+                return
             if path and Path(path).suffix.lower() in ai.DOCUMENTS:
                 if self.mode in ("bild", "musik"):
                     self.switch("skriva")
@@ -839,7 +896,7 @@ class Window(Gtk.ApplicationWindow):
         elif state == Gdk.ModifierType.CONTROL_MASK and key == Gdk.KEY_n:
             self.clear()
         elif state == Gdk.ModifierType.CONTROL_MASK and key == Gdk.KEY_o:
-            (self.choose_picture if self.mode == "bild" else self.choose_document)()
+            {"bild": self.choose_picture, "musik": self.choose_tune}.get(self.mode, self.choose_document)()
         elif state == Gdk.ModifierType.CONTROL_MASK and key == Gdk.KEY_m:
             self.choose_model()
         elif state == Gdk.ModifierType.CONTROL_MASK and Gdk.KEY_1 <= key <= Gdk.KEY_6:

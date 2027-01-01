@@ -3,8 +3,11 @@
 In Bild a description becomes a picture, and a picture that is attached is looked at as before. In Musik a
 description becomes a tune. It takes minutes without a graphics card, so the time is said before it begins
 and while it goes on, and the window can be closed meanwhile: what was asked for is still made, and said.
+In Musik it can also be a song in notes, or drums to one that is attached (tune.py): that takes no engine.
 """
 from pathlib import Path
+import shutil
+import sys
 import threading
 import time
 
@@ -14,9 +17,11 @@ from gi.repository import Gdk, GdkPixbuf, GLib, Gtk
 import ai
 import create
 import models
+import tune
 
 VIEW = 340  # The longer side of a picture in the conversation: whole in a new window, with its question.
-HINTS = {"bild": "Beskriv bilden du vill ha", "musik": "Beskriv musiken. Text att sjunga skrivs efter en tom rad"}
+HINTS = {"bild": "Beskriv bilden du vill ha", "musik": "Beskriv musiken. Text att sjunga skrivs efter en tom rad",
+         "midi": "Beskriv låten: stil, känsla, tempo, instrument", "trummor": "Hur ska trummorna låta? Lämna tomt så väljer KLART"}
 WORK = threading.Lock()  # One at a time on the whole computer: two would each take twice as long.
 
 
@@ -50,18 +55,24 @@ class Maker:
         self.now = None  # The picture in the conversation while it grows.
         self.fetching = False
 
-    def kind(self):
-        """What the mode in front makes, or None: then a model answers, as it does about an attached picture."""
+    def kind(self, text=""):
+        """What the mode in front makes, or None: then a model answers, as it does about an attached picture.
+        The words can ask for notes too: "en glad låt som midi"."""
         win = self.win
         if win.mode == "musik":
-            return create.MUSIC
+            return tune.MIDI if win.tune or win.as_midi.get_active() or tune.asks(text) else create.MUSIC
         if win.mode == "bild" and not win.picture and not win.last_asked().get("images"):
             return create.PICTURE
         return None
 
+    def hint(self, kind):
+        return HINTS["trummor" if self.win.mode == "musik" and self.win.tune else "midi" if kind is tune.MIDI else self.win.mode]
+
     # ------------------------------------------------------------ before the first one
     def guide(self, kind):
         """(what the mode does, about what it needs, the button's words or "") for the first page."""
+        if kind is tune.MIDI:
+            return T("Ger en .mid-fil att ändra i LMMS, FL Studio eller GarageBand.") + "\n" + T("Bifoga en egen MIDI-låt, så görs trummor till den."), ""
         has, pace = create.here(kind), create.pace_text(kind, self.win.hardware.avx2)
         if has:
             return pace, ""
@@ -109,6 +120,9 @@ class Maker:
     def send(self, kind, text):
         """What was asked for goes into the conversation at once, and the work begins."""
         win, mode = self.win, self.win.mode
+        if kind is tune.MIDI:
+            self.send_notes(text)
+            return
         if not create.here(kind):
             win.status.set_text(T("Hämta {name} först.", name=kind.name))
             return
@@ -157,6 +171,50 @@ class Maker:
             win.status.set_text(str(err) if err else "")
         thread(work, lambda path: over(path), lambda err: over(err=err))
 
+    def send_notes(self, text):
+        """A song in notes, or drums to the one attached. A language model thinks it out when there is one."""
+        win, mode, file = self.win, self.win.mode, self.win.tune
+        if not WORK.acquire(blocking=False):
+            win.status.set_text(T("Något annat görs redan. Vänta tills det är klart."))
+            return
+        asked = text or T("Gör trummor till låten.")
+        win.begin({"role": "user", "content": asked, "question": text, "made": True, "tune": file,
+                   "shown": f"{Path(file).name}\n{asked}" if file else asked})
+        self.busy = tune.MIDI
+        self.stop.clear()
+        win.status.set_text(T("Trummorna läggs …" if file else "Låten tänks ut …"))
+        app = win.get_application()
+        app.hold()
+        writer = win.model("skriva") if win.ready else None
+
+        def work():
+            client, think, by = ai.Ollama(), None, ""
+            try:
+                if writer and client.has(writer):
+                    by = T(models.title(writer))
+
+                    def think(messages, form):
+                        try:
+                            return client.chat(writer, messages, cancelled=self.stop.is_set, gpu=P["ai_gpu"] != "off",
+                                               limit=tune.LIMIT, temperature=.8, form=form)
+                        except ai.Unavailable:
+                            return ""  # KLART thinks it out itself.
+            except ai.Unavailable:
+                pass
+            return tune.drums(file, text, think, by, self.stop.is_set) if file else tune.write(text, think, by, self.stop.is_set)
+
+        def over(made=None, err=None):
+            WORK.release()
+            app.release()
+            self.busy = None
+            if win.closed.is_set():
+                self.tell(tune.MIDI, made and made.path, err)
+                return
+            win.finish_made(mode, made and {"role": "assistant", "content": "", "made": True, "file": str(made.path), "kind": "midi",
+                                            "facts": made.about, "alone": str(made.alone or ""), "notes": made.notes})
+            win.status.set_text(str(err) if err else "")
+        thread(work, lambda made: over(made), lambda err: over(err=err))
+
     def expect(self, seconds):
         """When it ought to be done, from now."""
         if seconds is not None:
@@ -167,7 +225,7 @@ class Maker:
     def tick(self):
         """The line at the bottom: what is made, and about how long is left."""
         win = self.win
-        if self.busy and not win.closed.is_set():
+        if self.busy in (create.PICTURE, create.MUSIC) and not win.closed.is_set():
             left = max(5, self.until - time.monotonic())
             win.status.set_text(T("Bilden görs … ungefär {time} kvar" if self.busy is create.PICTURE else
                                   "Musiken görs … ungefär {time} kvar", time=create.said(left)))
@@ -204,7 +262,7 @@ class Maker:
         except (ImportError, ValueError):
             return
         word = notice.Notice()
-        word.show(T("Bilden är klar" if kind is create.PICTURE else "Musiken är klar") if path else kind.name,
+        word.show(T("Bilden är klar" if kind is create.PICTURE else "Låten är klar" if kind is tune.MIDI else "Musiken är klar") if path else kind.name,
                   T("{name} ligger i {folder}.", name=Path(path).name, folder=Path(path).parent.name) if path else str(err), 12)
 
     # ------------------------------------------------------------ what was made
@@ -232,11 +290,16 @@ class Maker:
         where = T("{folder} i {shelf}", folder=path.parent.name, shelf=path.parent.parent.name) if path.exists() else \
             T("Filen är flyttad eller borttagen.")
         lines = [where] + ([T("Tolkat som: {words}", words=turn["about"])] if turn.get("about") else [])
+        if turn["kind"] == "midi":
+            lines = [turn["facts"], *lines, *([T("Trummorna för sig: {name}", name=Path(turn["alone"]).name)] if turn["alone"] else []), *turn["notes"]]
         text.insert_with_tags_by_name(text.get_end_iter(), "\n".join(lines) + "\n", "note")
 
     def open(self, turn=None):
         turn = turn or self.latest()
-        if turn and Path(turn["file"]).exists():
+        if turn and turn["kind"] == "midi" and Path(turn["file"]).exists():
+            # Notes have no sound of their own, and mpv none to give them: KLART's simple instruments play.
+            launch(self.win, sys.executable, "-B", str(Path(__file__).with_name("midisound.py")), turn["file"])
+        elif turn and Path(turn["file"]).exists():
             launch(self.win, *(("mpv", "--player-operation-mode=pseudo-gui", turn["file"]) if turn["kind"] == "musik" else
                                ("xdg-open", turn["file"])))
 
@@ -244,6 +307,15 @@ class Maker:
         turn = self.latest()
         if turn:
             launch(self.win, "klart", "files", str(Path(turn["file"]).parent))
+
+    def program(self):
+        """On to a music program, where the notes can be changed."""
+        turn = self.latest()
+        if turn and Path(turn["file"]).exists():
+            launch(self.win, "lmms", "--import", turn["file"])
+
+    def has_program(self):
+        return bool(shutil.which("lmms"))
 
     def background(self):
         turn, app = self.latest(), self.win.get_application()

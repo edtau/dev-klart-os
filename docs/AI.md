@@ -29,6 +29,19 @@ I **Samtal** resonerar AI med dig: den säger vad den håller med om och vad den
 
 På en långsam dator görs bilden i två steg i stället för fyra. Det halverar tiden och ger något mindre detaljer.
 
+### Låtar som MIDI, och trummor till en egen låt
+
+Under **Musik** kan du få noter i stället för ljud. Välj **Som MIDI** bredvid fältet, eller skriv det: `glad poplåt om sommaren som midi, 3 minuter`. Inget extra behöver hämtas.
+
+- **En hel låt**: intro, vers, refräng, brygga och slut, med melodi, ackord, matta, bas och trummor på var sitt spår. Det du skriver bestämmer: stil (pop, rock, jazz, visa, vals, Amiga och fler), känsla, tempo (`120 bpm`), tonart (`i A-moll`), längd, instrument (`med gitarr och stråkar`) och vad som ska bort (`utan trummor`).
+- **Trummor till din låt**: välj **Bifoga MIDI**, tryck Ctrl + O eller dra in en `.mid`. Skriv hur trummorna ska låta (`jazzigt`, `hårdare`, `lugna`), eller lämna fältet tomt. KLART lyssnar efter takten, basen och var låten är stark och svag. Du får en ny fil med allt som fanns i din, och en med bara trummorna att dra in i ett projekt du redan har öppet. Din egen fil ändras aldrig.
+- **Språkmodellen under Skriva tänker ut låten**: stil, tonart, ackord, början på melodin och delarnas ordning. KLART spelar den. Utan en modell väljer KLART själv, och det står i svaret.
+- **Spela** låter KLART:s egna enkla instrument spela låten. Det är en skiss av ljudet. De riktiga ljuden väljer du i ett musikprogram.
+- **LMMS** finns i Program → Hämta fler. Där syns också **Ändra i LMMS** under låten.
+- **FL Studio**: File → Import → MIDI file, eller dra in filen. **GarageBand på Mac**: dra in filen under spåren. **GarageBand på iPhone och iPad**: lägg filen i Filer och öppna den från Loop Browser → Filer. Där blir varje spår ett klaviaturspår, så dra filen med bara trummor till ett trumspår.
+
+Sångtext skrivs inte in i noterna, och en låt som är inspelad fritt, utan metronom, får trummor som kan hamna fel. Det sägs i så fall.
+
 Utan internet: lägg filerna i en mapp och starta med `KLART_SKAPA_HYLLA=/mappen klart-ai hamta rita`. Listan med adresser och kontrollsummor finns i `desktop/create.py`, och en fil med fel kontrollsumma kastas.
 
 ## En hel bok
@@ -95,6 +108,8 @@ klart-ai hamta dolphin3:8b            # hämta en annan modell
 klart-ai hamta rita                   # det som gör bilder (eller musik)
 klart-ai skapa bild "en röd stuga"    # en bild i Bilder → Gjort med AI
 klart-ai skapa musik "lugn gitarr"    # musik i Musik → Gjort med AI
+klart-ai skapa midi "glad poplåt"      # en hel låt i noter (.mid)
+klart-ai skapa trummor min.mid "jazz"  # trummor till en egen låt
 klart-ai bok Roman.odt                # rätta en hel bok, i timmar och av sig själv
 klart-ai bok                          # hur långt den har kommit
 klart-ai hf "svenska"                 # fler modeller från Hugging Face som ryms

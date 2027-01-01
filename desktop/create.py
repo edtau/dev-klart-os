@@ -246,14 +246,14 @@ def tidy(text):
     return re.sub(r"\s*,(?:\s*,)+", ",", re.sub(r"[ \t]+", " ", text)).strip(" ,.\t\n")
 
 
-def span(text):
+def span(text, longest=LONGEST):
     """Seconds of music asked for in the description: "2 minuter", "en minut", "45 sekunder"."""
     found = SPAN.search(text)
     if not found:
         return USUAL
     number, unit = found[1].lower(), found[2].lower()
     amount = {"en": 1, "ett": 1, "one": 1, "a": 1, "halv": .5, "half a": .5}.get(number) or float(number.replace(",", "."))
-    return int(min(LONGEST, max(10, amount * (60 if unit.startswith("m") else 1))))
+    return int(min(longest, max(10, amount * (60 if unit.startswith("m") else 1))))
 
 
 def song(text):
