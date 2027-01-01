@@ -1,0 +1,43 @@
+name: Ge ut musikmotorn
+# Publishes the music engine that an earlier run of skapa.yml built and tried, as the release create.py points to.
+# Started by hand, once for each new engine. Nothing is published unless it is the archive create.py names.
+on:
+  workflow_dispatch:
+    inputs:
+      engine_run:
+        description: The run that built it
+        required: true
+permissions:
+  contents: write
+  actions: read
+jobs:
+  ge-ut:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: klart-musikmotor
+          path: ut
+          run-id: ${{ inputs.engine_run }}
+          github-token: ${{ github.token }}
+      - name: The same file as in create.py, and nothing else
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 - <<'PY' > /tmp/wanted
+          import sys
+          sys.path.insert(0, "desktop")
+          import create
+          engine = create.MUSIC.files[0]
+          print(engine.sha256, "ut/" + engine.url.rsplit("/", 1)[-1], engine.url.split("/")[-2])
+          PY
+          read -r sum file tag < /tmp/wanted
+          echo "$sum  $file" | sha256sum -c
+          gh release view "$tag" > /dev/null 2>&1 && { echo "$tag is already published"; exit 0; }
+          gh release create "$tag" "$file" --prerelease --title "Motor för musik i KLART" \
+            --notes "acestep.cpp (MIT) byggd för Linux av scripts/musikmotor. KLART hämtar den själv när du väljer Hämta för ACE-Step i AI-modeller. SHA-256: $sum"
+          echo "PASS $tag"
