@@ -87,12 +87,18 @@ def looks():
     wait_title("Anteckningar", tries=300)
     light = shot()
     sp.run(["klart", "appearance", "dark"], check=True, timeout=10)
+    theme = config / "labwc/themerc-override"
+
+    def menus():
+        """The dark page's colour in Labwc's menus: #181c1e, which the wallpaper may move by a step or two."""
+        line = next((line for line in theme.read_text().splitlines() if line.startswith("menu.items.bg.color: #")), "") if theme.exists() else ""
+        colour = bytes.fromhex(line[-6:])
+        return len(colour) == 3 and all(abs(one - want) <= 3 for one, want in zip(colour, bytes.fromhex("181c1e")))
     for _ in range(40):
-        theme = config / "labwc/themerc-override"
-        if theme.exists() and "#181c1e" in theme.read_text():
+        if menus():
             break
         time.sleep(.25)
-    assert "#181c1e" in (config / "labwc/themerc-override").read_text()
+    assert menus(), theme.read_text()
     assert "gtk-application-prefer-dark-theme=true" in (config / "gtk-3.0/settings.ini").read_text()
     time.sleep(1.5)
     dark = shot()
