@@ -413,7 +413,7 @@ def contents(project):
     if not project.things:
         return ", ".join(path.rpartition("/")[2] for path in project.files)
     said = []
-    for thing in project.things:
+    for thing in sorted(project.things, key=lambda one: (works.FILE, works.NOTE, works.TERMINAL).index(one.kind)):
         name = thing.path.rstrip("/").rpartition("/")[2]
         said.append(T("sidan {name}", name=name.rpartition(".")[0]) if thing.kind == works.NOTE
                     else T("terminalen") if thing.kind == works.TERMINAL else name)
