@@ -73,7 +73,7 @@ class Colours(unittest.TestCase):
         light, dark = storethemes.foot_ini("", False), storethemes.foot_ini("", True)
         self.assertTrue(light.startswith(storethemes.FOOT_MARK))
         self.assertIn("background=ffffff", light)
-        self.assertIn("background=1c2226", dark)
+        self.assertIn("background=181c1e", dark)
         self.assertIn("title=Terminal", light)
         self.assertEqual(storethemes.foot_ini(light, True), dark)  # KLART's: follows the switch.
         seeded = (ROOT / "desktop/foot.ini").read_text()

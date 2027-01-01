@@ -492,3 +492,5 @@ Provet på en HP Pavilion med 13-tums skärm visade för liten text, en kolumn s
 - [x] LMMS i programbutiken, med ljud till MIDI-låtar och utan inställningsfönstret första gången. `desktop/catalog.py`, `desktop/storethemes.py`.
 - [ ] Låtar som MIDI med en riktig språkmodell. Provet finns i `ai.yml` och körs när det kommer till `main`.
 - [ ] MIDI-låtar öppnade i FL Studio och GarageBand. Formatet följer deras dokumentation, men ingen har provat.
+- [x] KLART:s eget mörka läge vilar ögonen: text utan sken (11,8:1 mot 14,0 förut), rubrikrad och sidopanel som en yta, accenten bara där du är, tydligare ton för markerade filer och markerad text, och en dämpad sjö på natten. `desktop/palette.py`, `tests/test_palette.py`, `tests/test_wallpapers.py`.
+- [ ] Prova det nya mörka läget på en riktig skärm en hel kväll, med frostat glas: syns raden du står på, och markerade filer, även på en äldre laptop?

@@ -326,6 +326,24 @@ platsen i dygnets fyra ljus, från vänster till höger, så att inget behöver 
 - Det temat lovar gäller bilden också: Glöd är nästan utan blått och mörk även på dagen, Vass och
   Horisont är nästan utan färg. `tests/test_wallpapers.py` kontrollerar det.
 
+## Mörkt läge
+
+Eddies val i januari 2027: vasst, rent och vänligt mot ögonen. Det gäller KLART:s eget mörka läge
+(`palette.DARK`). De andra färgtemana har sina egna färger och regler.
+
+- **Text utan sken.** Ett varmt ljusgrått i stället för nästan vitt: 11,8:1 mot sidan, mot 14,0 förut.
+  Aldrig under 10, så att texten är skarp.
+- **Två ytor.** Rubrikraden och sidopanelen ser ut som en enda mörk yta, och sidan ligger ett steg
+  ljusare. Alla ytor är samma blågrå i olika ljushet, så att de skiljs åt utan linjer.
+- **Accenten visar var du är** och vad som går att göra, aldrig en rubrik. Rubriker är tystare ord i
+  `@muted`, medelfeta (`palette.EVENING_CSS`).
+- **Raden du står på** har en svag ton och accentlinjen. Det som är markerat bland annat, filer och
+  text, har ingen linje och därför en tydligare ton (`palette.picked`).
+- **Fönstrets kant** är en svag ljus linje, eftersom en skugga inte syns mot en mörk bild.
+- **Sjön på natten** är dämpad och har lite blått, och månen bländar inte.
+
+`tests/test_palette.py` (Evening) och `tests/test_wallpapers.py` håller fast det.
+
 ## Läsbart i alla teman
 
 Varje färgtema ska gå att läsa överallt, inte bara på fönstrets yta. Det mäts på riktiga fönster av

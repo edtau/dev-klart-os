@@ -125,6 +125,14 @@ class Packs(TestCase):
             self.assertLess(max(average("horisont", phase)) - min(average("horisont", phase)), 8, phase)
             self.assertLess(max(average("vass", phase)) - min(average("vass", phase)), 34, phase)
 
+    def test_the_lake_at_night_rests_the_eyes(self):
+        """docs/DESIGN.md, Mörkt läge: dim and with little blue, for KLART's own dark windows."""
+        average, _dark, bright = wallpapers.colours(wallpapers.picture(DESKTOP, "sjo", "", "natt"))
+        r, _g, b = palette._rgb(average)
+        self.assertLess(b - r, 24)
+        self.assertLess(palette.luminance(average), .025)
+        self.assertLess(palette.luminance(bright), .06)
+
     def test_the_script_draws_exactly_these(self):
         script = (ROOT / "scripts/make-wallpaper-packs").read_text(encoding="utf-8")
         drawn = re.findall(r'^    "(\w+)": \(\w+, \{$', script[script.index("\nPACKS = {"):], re.M)

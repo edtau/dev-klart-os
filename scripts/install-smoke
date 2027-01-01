@@ -205,6 +205,9 @@ def read_boot(proc):
             print("BOOT " + re.sub(r"[^A-Za-z0-9_ :./@+()\-\u2514\u2500]", "?", line)[:160], flush=True)
 
 
+PAPER = bytes.fromhex("181c1e")  # palette.DARK["paper"], the console's background (tests/test_install.py).
+
+
 def paper(ppm):
     """Whether the screen is KLART's dark text screen, with the question for the disk or the login.
 
@@ -214,10 +217,11 @@ def paper(ppm):
     _magic, dims, _maximum, data = ppm.split(b"\n", 3)
     width, height = map(int, dims.split())
     line = 3 * width * (height - 10)
-    if data[line:line + 12] == bytes.fromhex("1c222622260026001c001c22"):
+    r, g, b = PAPER
+    if data[line:line + 12] == bytes((r, g, b, g, b, 0, b, 0, r, 0, r, g)):
         return True
     corners = [(10, height - 10), (width - 10, height - 10), (width - 10, 10)]
-    return all(abs(data[3 * (y * width + x) + i] - want) < 16 for x, y in corners for i, want in enumerate((0x1c, 0x22, 0x26)))
+    return all(abs(data[3 * (y * width + x) + i] - want) < 16 for x, y in corners for i, want in enumerate(PAPER))
 
 
 def second_line(ppm):
